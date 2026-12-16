@@ -280,7 +280,7 @@
           </div>
           <div class="px-2 py-1.5 rounded-lg bg-purple-500/10 border border-purple-500/20 text-purple-300 font-semibold flex items-center gap-1">
             <i data-lucide="gem" class="w-3.5 h-3.5 shrink-0"></i>
-            <span id="sidebar-relics-label" class="truncate">0 聖物</span>
+            <span id="sidebar-relics-label" class="truncate">0 聖物點</span>
           </div>
         </div>
       </div>
@@ -476,7 +476,7 @@
       offline:          { label: '離線收益',     fam: 'economy', fmt: v => `+${Math.round(v)}%`, scale: 0.25 },
       mana:             { label: '魔力上限／回魔', fam: 'magic', fmt: v => `+${Math.round(v)}%`, scale: 0.25 },
       cdr:              { label: '技能冷卻',     fam: 'magic',   fmt: v => `-${v.toFixed(1)}%`, scale: 0.15 },
-      relicGain:        { label: '轉生聖物',     fam: 'magic',   fmt: v => `+${Math.round(v)}%`, scale: 0.25 },
+      relicGain:        { label: '轉生聖物點',     fam: 'magic',   fmt: v => `+${Math.round(v)}%`, scale: 0.25 },
       bonusChest:       { label: '雙倍寶箱率',   fam: 'magic',   fmt: v => `+${v.toFixed(1)}%`, scale: 0.20 },
       bountyDoubleChest:{ label: '雙倍寶箱率',   fam: 'magic',   fmt: v => `+${v.toFixed(1)}%`, scale: 0.20 },
       lifeReward:       { label: '生活獎勵倍率', fam: 'life',    fmt: v => `+${Math.round(v)}%`, scale: 0.25 }
@@ -496,8 +496,8 @@
       ['金幣掉落', 'economy'], ['金幣倍率', 'economy'], ['暴富金幣率', 'economy'], ['暴富金幣', 'economy'],
       ['升級折扣', 'economy'], ['離線收益', 'economy'], ['離線倍率', 'economy'],
       ['Boss 雙倍寶箱率', 'magic'], ['雙倍寶箱率', 'magic'], ['魔力上限／回魔', 'magic'], ['魔力上限與回魔', 'magic'],
-      ['魔力與回魔', 'magic'], ['魔力上限', 'magic'], ['技能冷卻', 'magic'], ['轉生聖物', 'magic'],
-      ['裝備寶箱', 'magic'], ['聖物碎片', 'magic'], ['回魔', 'magic'],
+      ['魔力與回魔', 'magic'], ['魔力上限', 'magic'], ['技能冷卻', 'magic'], ['轉生聖物點', 'magic'],
+      ['裝備寶箱', 'magic'], ['聖物點', 'magic'], ['回魔', 'magic'],
       ['生活獎勵倍率', 'life'], ['生活獎勵', 'life']
     ];
     const STAT_TERM_MAP = Object.fromEntries(STAT_COLOR_TERMS);
@@ -584,7 +584,7 @@
         desc2: '普通怪血量額外削弱 12%', desc4: '擊敗 Boss 35% 機率直接跳過 2 關' },
       { id: 'set_sr_will', tier: 'SR', name: '意志超載', role: '自律聖物',
         stats: [{ key: 'lifeReward', base: 75 }, { key: 'streakSynergy', base: 1.5 }, { key: 'relicGain', base: 45 }, { key: 'bonusChest', base: 6.0 }],
-        desc2: '轉生聖物 +50%', desc4: '運動／日記額外贈即時聖物＋主動技延長 10 秒' },
+        desc2: '轉生聖物點 +50%', desc4: '運動／日記額外贈聖物點＋主動技延長 10 秒' },
 
       // === SSR TIER (5 stat lines, Stage 2000+) ===
       { id: 'set_ssr_astral', tier: 'SSR', name: '星界永夜', role: '終極武士',
@@ -595,7 +595,7 @@
         desc2: '全英雄 DPS 額外 +250%', desc4: '浮游軌道砲常駐自動轟炸，離線推關效率突破 100%' },
       { id: 'set_ssr_gold', tier: 'SSR', name: '黃金奇點', role: '終極掠奪',
         stats: [{ key: 'gold', base: 290 }, { key: 'jackpot', base: 6.0 }, { key: 'relicGain', base: 90 }, { key: 'bonusChest', base: 8.0 }, { key: 'costDown', base: 5.0 }],
-        desc2: '暴富金幣升級為 25 倍', desc4: '轉生聖物 +120%，每 10 關 Boss 必額外多掉 1 箱' },
+        desc2: '暴富金幣升級為 25 倍', desc4: '轉生聖物點 +120%，每 10 關 Boss 必額外多掉 1 箱' },
       { id: 'set_ssr_chrono', tier: 'SSR', name: '時空織者', role: '終極速刷',
         stats: [{ key: 'cdr', base: 5.5 }, { key: 'mana', base: 65 }, { key: 'mobHpDown', base: 4.5 }, { key: 'bossTime', base: 4.0 }, { key: 'stageSkip', base: 6.0 }],
         desc2: '主動技能冷卻再 -20%', desc4: '擊敗 Boss 50% 機率跳過 3 關，技能期間必暴擊' },
@@ -746,9 +746,9 @@
         { lv: 10, name: '星核燃燒', desc: '自身 DPS ×2', selfMult: 2 },
         { lv: 25, name: '龍威震懾', desc: '全隊最終傷害 +35%', allDmg: 0.35 },
         { lv: 50, name: '蒼穹吐息', desc: '自身 DPS ×3', selfMult: 3 },
-        { lv: 100, name: '古龍遺產', desc: '轉生聖物獲取 +20%', relicGain: 0.20 },
+        { lv: 100, name: '古龍遺產', desc: '轉生聖物點獲取 +20%', relicGain: 0.20 },
         { lv: 200, name: '星界俯衝', desc: '自身 DPS ×5', selfMult: 5 },
-        { lv: 400, name: '龍巢秘寶', desc: '轉生聖物 +30%，里程碑 Boss 雙倍掉箱 +15%', relicGain: 0.30, bonusChest: 0.15 },
+        { lv: 400, name: '龍巢秘寶', desc: '轉生聖物點 +30%，里程碑 Boss 雙倍掉箱 +15%', relicGain: 0.30, bonusChest: 0.15 },
         { lv: 800, name: '銀河龍神', desc: '自身 DPS ×10', selfMult: 10 },
         { lv: 1000, name: '獵龍寶藏', desc: '每累積擊殺 500 隻怪物額外贈送 1 個裝備寶箱', kill500Chest: true }
       ],
@@ -799,14 +799,14 @@
       { id: 'art_16', cat: '關卡討伐', name: '破甲雷射矩陣', desc: '普通怪血量削弱 -3% / 級', effect: 'mobHpDown', perLv: 0.03, maxLv: 15, baseCost: 5, icon: 'shield-off' },
       { id: 'art_17', cat: '關卡討伐', name: '空間躍遷引擎', desc: '擊敗 Boss 機率跳過 1 關 (+4% / 級)', effect: 'stageSkip', perLv: 0.04, maxLv: 15, baseCost: 6, icon: 'fast-forward' },
       // Economy & Prestige (4)
-      { id: 'art_18', cat: '經濟聖物', name: '暗影之書', desc: '轉生聖物獲取量 +40% / 級', effect: 'relicGain', perLv: 0.40, maxLv: 0, baseCost: 4, icon: 'book-marked' },
+      { id: 'art_18', cat: '經濟聖物', name: '暗影之書', desc: '轉生聖物點獲取量 +40% / 級', effect: 'relicGain', perLv: 0.40, maxLv: 0, baseCost: 4, icon: 'book-marked' },
       { id: 'art_19', cat: '經濟聖物', name: '貪婪黃金聖杯', desc: '怪物金幣掉落 +35% / 級', effect: 'gold', perLv: 0.35, maxLv: 0, baseCost: 3, icon: 'coins' },
       { id: 'art_20', cat: '經濟聖物', name: '暴富金箱雷達', desc: '擊殺觸發 10 倍金幣機率 +2.5% / 級', effect: 'jackpot', perLv: 0.025, maxLv: 16, baseCost: 4, icon: 'radar' },
       { id: 'art_21', cat: '經濟聖物', name: '寶箱幸運骰', desc: '每 10 關 Boss 雙倍掉箱機率 +6% / 級', effect: 'bonusChest', perLv: 0.06, maxLv: 15, baseCost: 5, icon: 'dices' },
       // Real-Life Synergy Artifacts (3)
       { id: 'art_22', cat: '自律連動', name: '生命之泉淨化器', desc: '喝水獲得的金幣與回魔 +40% / 級', effect: 'waterSynergy', perLv: 0.40, maxLv: 30, baseCost: 3, icon: 'droplets' },
       { id: 'art_23', cat: '自律連動', name: '紀律複利引擎', desc: '四大自律連勝總天數每 1 天提供全隊 +3%×級 傷害', effect: 'streakSynergy', perLv: 0.03, maxLv: 30, baseCost: 4, icon: 'trending-up' },
-      { id: 'art_24', cat: '自律連動', name: '鋼鐵意志核心', desc: '運動與日記額外獲得聖物 +25% / 級', effect: 'lifeRelicSynergy', perLv: 0.25, maxLv: 30, baseCost: 4, icon: 'dumbbell' }
+      { id: 'art_24', cat: '自律連動', name: '鋼鐵意志核心', desc: '運動與日記額外獲得聖物點 +25% / 級', effect: 'lifeRelicSynergy', perLv: 0.25, maxLv: 30, baseCost: 4, icon: 'dumbbell' }
     ];
 
     // 3-Branch Neural Skill Tree (Unlocked after 1st Prestige — Free Reset anytime!)
@@ -840,7 +840,7 @@
       { id: 'sk_l1', branch: '深淵掠奪流', tier: 1, currency: 'sp', maxLv: 15, name: '黃金駭客協議', effect: 'gold', base1: 0.55, perLv: 0.45, lateBonus: 0.25, fmt: v => `金幣掉落 +${Math.round(v*100)}%` },
       { id: 'sk_l2', branch: '深淵掠奪流', tier: 1, currency: 'sp', maxLv: 15, name: '成本優化',     effect: 'costDown', base1: 0.04, perLv: 0.025, lateBonus: 0.01, fmt: v => `武士／英雄升級折扣 -${Math.round(v*100)}%` },
       { id: 'sk_l3', branch: '深淵掠奪流', tier: 2, currency: 'sp', maxLv: 12, name: '暴富演算法',   effect: 'jackpot', base1: 0.04, perLv: 0.025, lateBonus: 0.01, fmt: v => `暴富金幣機率 +${Math.round(v*100)}%` },
-      { id: 'sk_l4', branch: '深淵掠奪流', tier: 2, currency: 'sp', maxLv: 12, name: '聖物共鳴器',   effect: 'relicGain', base1: 0.35, perLv: 0.28, lateBonus: 0.18, fmt: v => `轉生聖物倍率 +${Math.round(v*100)}%` },
+      { id: 'sk_l4', branch: '深淵掠奪流', tier: 2, currency: 'sp', maxLv: 12, name: '聖物共鳴器',   effect: 'relicGain', base1: 0.35, perLv: 0.28, lateBonus: 0.18, fmt: v => `轉生聖物點倍率 +${Math.round(v*100)}%` },
       { id: 'sk_l5', branch: '深淵掠奪流', tier: 3, currency: 'sp', maxLv: 10, name: 'Boss 破盾',    effect: 'bossDmg', base1: 0.70, perLv: 0.55, lateBonus: 0.35, effect2: 'bossTime', base2: 4, perLv2: 2.5, lateBonus2: 1.5, fmt: (v,v2) => `對 Boss 傷害 +${Math.round(v*100)}% · 時限 +${Math.round(v2)}秒` },
       { id: 'sk_l6', branch: '深淵掠奪流', tier: 4, currency: 'sp', maxLv: 10, name: '深淵收割者',   isKeystone: true, effect: 'stageSkip', base1: 0.14, perLv: 0.06, lateBonus: 0.02, effect2: 'doubleChest', base2: 0.10, perLv2: 0.05, lateBonus2: 0.02, fmt: (v,v2) => `Boss 跳關 +${Math.round(v*100)}% · 雙倍寶箱 +${Math.round(v2*100)}%` },
 
@@ -850,7 +850,7 @@
       { id: 'sk_d3', branch: '自律覺醒流', tier: 2, currency: 'ap', maxLv: 12, name: '連勝信念',     effect: 'streakSynergy', base1: 0.015, perLv: 0.01, lateBonus: 0.005, fmt: v => `每累積 1 天四大自律連勝額外 +${(v*100).toFixed(1)}% 傷` },
       { id: 'sk_d4', branch: '自律覺醒流', tier: 2, currency: 'ap', maxLv: 12, name: '寶箱獵手',     effect: 'bonusChest', base1: 0.05, perLv: 0.03, lateBonus: 0.015, effect2: 'gold', base2: 0.30, perLv2: 0.22, lateBonus2: 0.12, fmt: (v,v2) => `Boss 雙倍掉箱 +${Math.round(v*100)}% · 金幣 +${Math.round(v2*100)}%` },
       { id: 'sk_d5', branch: '自律覺醒流', tier: 3, currency: 'ap', maxLv: 10, name: '自律全傷',     effect: 'allDmg', base1: 0.30, perLv: 0.22, lateBonus: 0.15, fmt: v => `全隊傷害 +${Math.round(v*100)}%` },
-      { id: 'sk_d6', branch: '自律覺醒流', tier: 4, currency: 'ap', maxLv: 10, name: '現實共鳴',     isKeystone: true, effect: 'realityDmg', base1: 0.50, perLv: 0.40, lateBonus: 0.25, effect2: 'realityRelic', base2: 0.25, perLv2: 0.18, lateBonus2: 0.12, fmt: (v,v2) => `超載狀態下：全隊終傷 ×${(1+v).toFixed(2)} · 聖物 +${Math.round(v2*100)}%` }
+      { id: 'sk_d6', branch: '自律覺醒流', tier: 4, currency: 'ap', maxLv: 10, name: '現實共鳴',     isKeystone: true, effect: 'realityDmg', base1: 0.50, perLv: 0.40, lateBonus: 0.25, effect2: 'realityRelic', base2: 0.25, perLv2: 0.18, lateBonus2: 0.12, fmt: (v,v2) => `超載狀態下：全隊終傷 ×${(1+v).toFixed(2)} · 聖物點 +${Math.round(v2*100)}%` }
     ];
 
     const TITLES_CATALOG = [
@@ -1102,7 +1102,7 @@
         category: '系統秘笈',
         pinned: true,
         updatedAt: today,
-        content: '全自動攻速斬擊免狂點螢幕！先推到第 100 關完成「首次轉生」，即可解鎖 24 件無等級遠古聖物與三流派神經天賦樹；裝備靠重複自動升級至 Lv.10 滿級移出卡池，第 100 / 500 / 2000 關分別解鎖 S / SR / SSR 華麗造型裝備！'
+        content: '全自動攻速斬擊免狂點螢幕！先推到第 100 關完成「首次轉生」，即可解鎖 24 件無等級遠古聖物與三流派天賦樹；裝備靠重複自動升級至 Lv.10 滿級移出卡池，第 100 / 500 / 2000 關分別解鎖 S / SR / SSR 華麗造型裝備！'
       }];
       return base;
     }
@@ -1287,6 +1287,13 @@
       if (st.settings && st.settings.showHeroDamageNumbers === undefined) st.settings.showHeroDamageNumbers = true;
       if (st.settings && st.settings.testerMode === undefined) st.settings.testerMode = false;
       if (st.game && st.game.apEarned === undefined) st.game.apEarned = 0;
+      if (st.game && st.game.skillPointsEarned === undefined) st.game.skillPointsEarned = 0;
+      if (st.game && !st.game.spMigratedV522) {
+        if ((st.game.prestiges || 0) >= 1) {
+          st.game.skillPointsEarned += 3 + Math.floor((st.game.prestiges - 1) / 2);
+        }
+        st.game.spMigratedV522 = true;
+      }
       if (!st.game.lifeBuffs) st.game.lifeBuffs = { overloadUntil: 0, furyUntil: 0, furyMult: 1.0, goldRushUntil: 0 };
       if (!Array.isArray(st.projects)) st.projects = [];
       if (!st.dailySlamClaimed) st.dailySlamClaimed = {};
@@ -1398,6 +1405,16 @@
       return createDefaultState(false);
     }
 
+    let _lastThrottledSaveTs = 0;
+    function saveStateThrottled() {
+      const now = Date.now();
+      if (now - _lastThrottledSaveTs >= 3000) {
+        _lastThrottledSaveTs = now;
+        saveState();
+      }
+    }
+    window.addEventListener('beforeunload', () => { try { saveState(); } catch (_) {} });
+
     function saveState() {
       state.game.lastActiveTs = Date.now();
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
@@ -1421,8 +1438,14 @@
     // =========================================================================
     // 3. WEB AUDIO 8-BIT SFX (Default Muted)
     // =========================================================================
+    const _lastSfxTs = {};
     function playSfx(type) {
       if (!state.settings.soundEnabled) return;
+      if (type === 'slash' || type === 'crit' || type === 'kill') {
+        const nowSfx = Date.now();
+        if (nowSfx - (_lastSfxTs[type] || 0) < 75) return;
+        _lastSfxTs[type] = nowSfx;
+      }
       try {
         if (!audioCtx) {
           const AC = window.AudioContext || window.webkitAudioContext;
@@ -1455,6 +1478,13 @@
           gain.gain.setValueAtTime(0.06, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
           osc.start(now); osc.stop(now + 0.15);
+        } else if (type === 'levelup') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(783.99, now + 0.055);
+          gain.gain.setValueAtTime(0.075, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          osc.start(now); osc.stop(now + 0.16);
         } else if (type === 'gacha') {
           osc.type = 'triangle';
           [440, 554, 659, 880].forEach((f, i) => osc.frequency.setValueAtTime(f, now + i * 0.065));
@@ -2078,6 +2108,13 @@
           '穿滿同套裝 2 件或 4 件即可啟動專屬套裝效果，支援 4 件專精或 2+2 混搭。'
         ]
       },
+      battle_sp: {
+        title: '天賦點 (SP) 取得來源',
+        items: [
+          '推進最高關卡：歷史最高關卡每突破 50 關自動獲得 +1 天賦點 (SP)。',
+          '輪迴轉生（第 100 關解鎖）：依轉生當下關卡結算，基礎 +2 天賦點 (SP)，超過第 100 關每 +50 關再 +1（首次轉生額外 +1）。'
+        ]
+      },
       battle_ap: {
         title: '自律點 (AP) 取得來源',
         items: [
@@ -2167,6 +2204,17 @@
       return Math.min(sb.apsCap + ms.apsCapBonus, (base + eqAps + sb.flatAps + ms.flatAps) * mult * overclock);
     }
 
+    const HERO_MAX_LV = 1000;
+    const HERO_MAX_ASC = 5;
+
+    function getTotalAscensionCount() {
+      return Object.values(state.game.heroAscension || {}).reduce((s, v) => s + (v || 0), 0);
+    }
+
+    function getAscensionTeamMult() {
+      return 1 + getTotalAscensionCount() * 0.15;
+    }
+
     function getSamuraiSlashDamage() {
       const lv = state.game.samuraiLv || 1;
       const milestone = Math.pow(2.0, Math.floor(lv / 25)) * getSelfMilestoneMult(SAMURAI_MILESTONES, lv);
@@ -2177,7 +2225,7 @@
       const lb = getLifeBuffSummary();
       const realRes = lb.overloadSec > 0 ? (1 + getSkillTreeSum('realityDmg')) : 1;
       const hb = getHealthStreakBuffs();
-      const mult = (1 + eqDmg + sb.samuraiDmg + ms.samuraiDmg) * (1 + getArtSum('samuraiDmg') + getSkillTreeSum('samuraiDmg')) * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus);
+      const mult = (1 + eqDmg + sb.samuraiDmg + ms.samuraiDmg) * (1 + getArtSum('samuraiDmg') + getSkillTreeSum('samuraiDmg')) * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult();
       return Math.max(1, base * mult);
     }
 
@@ -2185,7 +2233,7 @@
       if (lv <= 0) return 0;
       const asc = state.game.heroAscension[hero.id] || 0;
       const milestone = Math.pow(2.2, Math.floor(lv / 25)) * getSelfMilestoneMult(HERO_MILESTONES[hero.id], lv);
-      return hero.baseDps * lv * milestone * Math.pow(12 + getSkillTreeSum('ascendBoost'), asc);
+      return hero.baseDps * lv * milestone * Math.pow(1000 + getSkillTreeSum('ascendBoost'), asc);
     }
 
     function getTotalHeroDps() {
@@ -2199,7 +2247,7 @@
       const rateMult = 1 + getArtSum('heroRate') + getSkillTreeSum('heroRate') + eqRate + sb.heroRate + ms.heroRate;
       const realRes = lb.overloadSec > 0 ? (1 + getSkillTreeSum('realityDmg')) : 1;
       const hb = getHealthStreakBuffs();
-      const dmgMult = (1 + eqHero + sb.heroDmg + ms.heroDmg) * (1 + getArtSum('heroDmg') + getSkillTreeSum('heroDmg')) * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus);
+      const dmgMult = (1 + eqHero + sb.heroDmg + ms.heroDmg) * (1 + getArtSum('heroDmg') + getSkillTreeSum('heroDmg')) * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult();
       const overclock = Date.now() < (state.game.activeSkills.overclock.activeUntil || 0)
         ? (2.0 + getSkillTreeSum('overclockPower')) : 1.0;
       return sum * rateMult * dmgMult * overclock;
@@ -2261,7 +2309,7 @@
       } else if (stage <= 1000) {
         hp *= Math.pow(1.195, 99) * Math.pow(1.072, stage - 100);
       } else {
-        hp *= Math.pow(1.195, 99) * Math.pow(1.072, 900) * Math.pow(1.036, stage - 1000);
+        hp *= Math.pow(1.195, 99) * Math.pow(1.072, 900) * Math.pow(1.0115, stage - 1000);
       }
       const sb = getSetBonusSummary();
       const hpRed = getArtSum('mobHpDown') + (getEquipStatSum('mobHpDown') / 100) + sb.mobHpDown + getMilestoneSummary().mobHpDown;
@@ -2276,35 +2324,44 @@
       } else if (stage <= 1000) {
         g *= Math.pow(1.148, 99) * Math.pow(1.058, stage - 100);
       } else {
-        g *= Math.pow(1.148, 99) * Math.pow(1.058, 900) * Math.pow(1.030, stage - 1000);
+        g *= Math.pow(1.148, 99) * Math.pow(1.058, 900) * Math.pow(1.0085, stage - 1000);
       }
       return Math.max(1, Math.round((boss ? g * 4.5 : g) * getGoldMult()));
     }
 
-    function getSamuraiCost(lv) {
+    function getSamuraiCost(lv, disc = null) {
+      const d = disc !== null ? disc : getCostDiscount();
       const exp = lv <= 50 ? Math.pow(1.16, lv - 1) : Math.pow(1.16, 49) * Math.pow(1.112, lv - 50);
-      return Math.max(1, Math.round(15 * exp * getCostDiscount()));
+      return Math.max(1, Math.round(15 * exp * d));
     }
-    function getHeroCost(hero, lv) {
-      const exp = lv <= 50 ? Math.pow(1.165, lv) : Math.pow(1.165, 50) * Math.pow(1.115, lv - 50);
-      return Math.max(1, Math.round(hero.baseCost * exp * getCostDiscount()));
+    function getHeroCost(hero, lv, disc = null) {
+      const d = disc !== null ? disc : getCostDiscount();
+      const asc = state.game.heroAscension[hero.id] || 0;
+      const ascMult = Math.pow(1e5, asc);
+      const exp = lv <= 50 ? Math.pow(1.165, lv) : Math.pow(1.165, 50) * Math.pow(1.0305, lv - 50);
+      return Math.max(1, Math.round(hero.baseCost * exp * ascMult * d));
     }
 
-    function calcBulkCost(costFn, currentLv, mult, maxGold) {
-      if (mult === 1) return { levels: 1, cost: costFn(currentLv) };
+    function calcBulkCost(costFn, currentLv, mult, maxGold, maxLv = Infinity, disc = null) {
+      const rem = Math.max(0, maxLv - currentLv);
+      if (rem === 0) return { levels: 0, cost: 0, maxed: true };
+      const d = disc !== null ? disc : getCostDiscount();
+      if (mult === 1) return { levels: 1, cost: costFn(currentLv, d), maxed: false };
       if (mult === 10) {
+        const n = Math.min(10, rem);
         let total = 0;
-        for (let i = 0; i < 10; i++) total += costFn(currentLv + i);
-        return { levels: 10, cost: total };
+        for (let i = 0; i < n; i++) total += costFn(currentLv + i, d);
+        return { levels: n, cost: total, maxed: false };
       }
       let total = 0, count = 0;
-      while (count < 100) {
-        const next = costFn(currentLv + count);
+      const cap = Math.min(1000, rem);
+      while (count < cap) {
+        const next = costFn(currentLv + count, d);
         if (total + next > maxGold) break;
         total += next; count++;
       }
-      if (count === 0) return { levels: 1, cost: costFn(currentLv) };
-      return { levels: count, cost: total };
+      if (count === 0) return { levels: 1, cost: costFn(currentLv, d), maxed: false };
+      return { levels: count, cost: total, maxed: false };
     }
 
     // Prestige unlocked at Stage 100!
@@ -2315,11 +2372,16 @@
       return Math.round(base * mult);
     }
 
+    function calcPrestigeSp(stage = state.game.stage, prestiges = state.game.prestiges) {
+      if ((stage || 1) < 100) return 0;
+      return 2 + Math.floor((stage - 100) / 50) + ((prestiges || 0) === 0 ? 1 : 0);
+    }
+
     function getAvailableSkillPoints() {
       const stageSp = Math.floor((state.game.maxStage || 1) / 50);
-      const prestigeSp = (state.game.prestiges || 0) >= 1 ? (3 + Math.floor((state.game.prestiges - 1) / 2)) : 0;
+      const prestigeSp = 0;
       const bonusSp = state.game.skillPointsEarned || 0;
-      const totalSp = stageSp + prestigeSp + bonusSp;
+      const totalSp = stageSp + bonusSp;
       const spentSp = SKILL_TREE_CATALOG.filter(s => s.currency === 'sp')
         .reduce((sum, s) => sum + getSkillNodeSpent(s, state.game.skillsTree[s.id] || 0), 0);
       const totalAp = state.game.apEarned || 0;
@@ -2390,7 +2452,7 @@
       if (scaledGold > 0) parts.push(`+${fmtNum(scaledGold)} G`);
       if (manaGain > 0) parts.push(`+${manaGain} MP`);
       if (chests > 0) parts.push(`+${chests} 寶箱`);
-      if (relics > 0) parts.push(`+${relics} 聖物`);
+      if (relics > 0) parts.push(`+${relics} 聖物點`);
       if (parts.length) showToast(`${reason ? reason + ' · ' : ''}${parts.join(' ')}`, chests > 0 ? 'gold' : 'reward');
     }
 
@@ -2502,7 +2564,7 @@
 
       if (merged.length === 0) {
         renderCurrentView();
-        showToast(`當前已解鎖裝備全數滿級！${totalToOpen} 個寶箱轉化為 +${fmtNum(overflowGold)} G${overflowRelics > 0 ? ` 與 +${overflowRelics} 聖物` : ''}`, 'gold');
+        showToast(`當前已解鎖裝備全數滿級！${totalToOpen} 個寶箱轉化為 +${fmtNum(overflowGold)} G${overflowRelics > 0 ? ` 與 +${overflowRelics} 聖物點` : ''}`, 'gold');
         return;
       }
 
@@ -2542,7 +2604,7 @@
             <h3 class="text-lg font-extrabold text-white mt-1">共開啟 ${totalToOpen} 個裝備寶箱</h3>
             <p class="text-[11px] text-slate-400 mt-0.5">
               新解鎖 <strong class="text-cyan-300">${newCount}</strong> 件 · 涵蓋 <strong class="text-white">${merged.length}</strong> 種裝備${maxCount > 0 ? ` · <strong class="text-amber-300">${maxCount} 件滿級移出卡池</strong>` : ''}
-              ${overflowGold > 0 ? `<br><span class="text-amber-300">滿池溢出轉換：+${fmtNum(overflowGold)} G${overflowRelics > 0 ? ` / +${overflowRelics} 聖物` : ''}</span>` : ''}
+              ${overflowGold > 0 ? `<br><span class="text-amber-300">滿池溢出轉換：+${fmtNum(overflowGold)} G${overflowRelics > 0 ? ` / +${overflowRelics} 聖物點` : ''}</span>` : ''}
             </p>
           </div>
           <div class="space-y-1.5 max-h-80 overflow-y-auto pr-1">
@@ -2627,7 +2689,7 @@
       }
       const cost = getDiscoverArtifactCost();
       if (state.game.relics < cost) {
-        showToast(`聖物不足！探索新聖物需要 ${cost} 聖物`, 'danger');
+        showToast(`聖物點不足！探索新聖物需要 ${cost} 聖物點`, 'danger');
         return;
       }
       state.game.relics -= cost;
@@ -2687,7 +2749,7 @@
       }
       const bulk = calcArtifactBulkCost(art, lv, artBuyMult, state.game.relics);
       if (bulk.levels <= 0 || state.game.relics < bulk.cost) {
-        showToast(`聖物不足（需要 ${fmtNum(bulk.cost)} 聖物）`, 'danger');
+        showToast(`聖物點不足（需要 ${fmtNum(bulk.cost)} 聖物點）`, 'danger');
         return;
       }
       state.game.relics -= bulk.cost;
@@ -2725,7 +2787,7 @@
       const sp = getAvailableSkillPoints();
       const cost = getSkillUpgradeCost(sk, lv);
       const avail = sk.currency === 'ap' ? sp.apFree : sp.free;
-      const unit = sk.currency === 'ap' ? '自律點 (AP)' : '戰鬥點 (SP)';
+      const unit = sk.currency === 'ap' ? '自律點 (AP)' : '天賦點 (SP)';
       if (avail < cost) {
         showToast(`${unit}不足（升級需 ${cost} 點，目前剩餘 ${avail} 點）`, 'danger');
         return;
@@ -2757,7 +2819,9 @@
       const gain = calcPrestigeRelics();
       if (gain <= 0) { showToast('需推進至第 100 關才能執行轉生！', 'danger'); return; }
       const isFirst = state.game.prestiges === 0;
+      const spGain = calcPrestigeSp(state.game.stage, state.game.prestiges);
       state.game.relics += gain;
+      state.game.skillPointsEarned = (state.game.skillPointsEarned || 0) + spGain;
       state.game.prestiges += 1;
       state.game.stage = 1;
       state.game.wave = 1;
@@ -2774,7 +2838,7 @@
       if (state.settings.confettiEnabled && typeof confetti === 'function') {
         try { confetti({ particleCount: 90, spread: 80, origin: { y: 0.55 } }); } catch (_) {}
       }
-      showToast(isFirst ? `首次轉生成功！已解鎖【24件聖物系統】與【神經天賦樹】，獲得 +${gain} 聖物！` : `轉生成功！獲得 +${gain} 聖物`, 'gold');
+      showToast(isFirst ? `首次轉生成功！已解鎖【24件聖物系統】與【天賦樹】，獲得 +${gain} 聖物點、+${spGain} 天賦點 (SP)！` : `轉生成功！獲得 +${gain} 聖物點、+${spGain} 天賦點 (SP)`, 'gold');
       battleDrawerTab = 'artifacts';
       renderCurrentView();
     }
@@ -2968,27 +3032,34 @@
       if (canvas && currentTab === 'battle') {
         const { w: kw, h: kh } = getBattleBox(canvas);
         const kFloor = Math.round(kh * 0.78);
-        shockwaves.push({
-          x: kw * 0.69, y: kFloor - 44,
-          r: 10, maxR: boss ? 110 : 72,
-          color: boss ? '#F43F5E' : '#38BDF8',
-          life: 1.0, lineWidth: boss ? 5 : 3
-        });
-        for (let k = 0; k < (boss ? 24 : 14); k++) {
-          const ang = (Math.PI * 2 * k) / (boss ? 24 : 14) + Math.random() * 0.3;
-          const spd = 2.2 + Math.random() * (boss ? 5.5 : 3.8);
-          particles.push({
+        if (shockwaves.length < 12) {
+          shockwaves.push({
             x: kw * 0.69, y: kFloor - 44,
-            vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 1.2,
-            color: k % 3 === 0 ? '#FFFFFF' : (boss ? '#FB7185' : '#38BDF8'),
-            size: boss ? 4 : 3, life: 1.0
+            r: 10, maxR: boss ? 110 : 72,
+            color: boss ? '#F43F5E' : '#38BDF8',
+            life: 1.0, lineWidth: boss ? 5 : 3
           });
         }
-        floatTexts.push({
-          x: kw * 0.66, y: kh * 0.24,
-          text: `${isJackpot ? `暴富x${jpMult}! ` : ''}+${fmtNum(goldDrop)} G`,
-          color: '#FBBF24', size: isJackpot ? 16 : 14, life: 1.2
-        });
+        if (particles.length < 120) {
+          const pCnt = boss ? 20 : 10;
+          for (let k = 0; k < pCnt; k++) {
+            const ang = (Math.PI * 2 * k) / pCnt + Math.random() * 0.3;
+            const spd = 2.2 + Math.random() * (boss ? 5.5 : 3.8);
+            particles.push({
+              x: kw * 0.69, y: kFloor - 44,
+              vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 1.2,
+              color: k % 3 === 0 ? '#FFFFFF' : (boss ? '#FB7185' : '#38BDF8'),
+              size: boss ? 4 : 3, life: 1.0
+            });
+          }
+        }
+        if (floatTexts.length < 24) {
+          floatTexts.push({
+            x: kw * 0.66, y: kh * 0.24,
+            text: `${isJackpot ? `暴富x${jpMult}! ` : ''}+${fmtNum(goldDrop)} G`,
+            color: '#FBBF24', size: isJackpot ? 16 : 14, life: 1.2
+          });
+        }
       }
 
       if (boss) {
@@ -3025,7 +3096,7 @@
       }
 
       spawnMonster();
-      saveState();
+      saveStateThrottled();
       updateHUD();
     }
 
@@ -3115,16 +3186,22 @@
           if (canvas && currentTab === 'battle') {
             const { w: bw, h: bh } = getBattleBox(canvas);
             if (Math.random() < 0.52) {
-              const unlocked = HERO_CATALOG.filter(h => (state.game.heroes[h.id] || 0) > 0);
-              if (unlocked.length > 0) {
-                const h = unlocked[Math.floor(Math.random() * unlocked.length)];
+              const guards = getTopActiveHeroes(4);
+              if (guards.length > 0 && projectiles.length < 20) {
+                const gIdx = Math.floor(Math.random() * guards.length);
+                const h = guards[gIdx];
+                const gp = getGuardSlotPos(gIdx, bw, Math.round(bh * 0.78), Date.now() / 1000);
+                const isBeam = (h.id === 'h_02' || h.id === 'h_05' || h.id === 'h_07');
+                const hAsc = state.game.heroAscension[h.id] || 0;
                 projectiles.push({
-                  x: bw * 0.12 + Math.random() * 54,
-                  y: bh * (0.34 + Math.random() * 0.32),
+                  x: gp.x + 14,
+                  y: gp.y + 10,
                   tx: bw * 0.68 + (Math.random() * 20 - 10),
                   ty: bh * (0.46 + Math.random() * 0.18),
                   color: h.weapon || '#7DD3FC',
-                  arc: (Math.random() - 0.5) * 34,
+                  style: h.id,
+                  awakened: hAsc >= 2,
+                  arc: isBeam ? 0 : (Math.random() - 0.5) * 28,
                   t: 0
                 });
               }
@@ -3197,7 +3274,19 @@
             kunaiTimer = 0;
             const d = getSamuraiSlashDamage() * 10;
             applyHeroDamage(d);
-            if (cvUlt && currentTab === 'battle' && state.settings.showHeroDamageNumbers !== false) floatTexts.push({ x: ultBox.w * 0.64, y: ultBox.h * 0.30, text: `苦無風暴 ${fmtNum(d)}`, color: '#7DD3FC', size: 14, life: 1.1, source: 'hero' });
+            if (cvUlt && currentTab === 'battle') {
+              for (let k = 0; k < 5; k++) {
+                if (projectiles.length < 20) {
+                  projectiles.push({
+                    x: ultBox.w * 0.16, y: ultBox.h * (0.28 + k * 0.08),
+                    tx: ultBox.w * 0.69, ty: ultBox.h * (0.45 + (k - 2) * 0.04),
+                    color: '#22D3EE', style: 'h_01', awakened: true, arc: (k - 2) * 10, t: 0
+                  });
+                }
+              }
+              impactFlares.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.50, size: 28, color: '#38BDF8', life: 0.95 });
+              if (state.settings.showHeroDamageNumbers !== false) floatTexts.push({ x: ultBox.w * 0.64, y: ultBox.h * 0.30, text: `苦無風暴 ${fmtNum(d)}`, color: '#7DD3FC', size: 14, life: 1.1, source: 'hero' });
+            }
           }
         }
         if (msTick.railgunSalvo) {
@@ -3207,7 +3296,9 @@
             const d = monsterHp * (isBossWave() ? 0.05 : 0.15);
             applyHeroDamage(d);
             if (cvUlt && currentTab === 'battle') {
-              lightningBolts.push({ x1: ultBox.w * 0.12, y1: ultBox.h * 0.45, x2: ultBox.w * 0.72, y2: ultBox.h * 0.50, color: '#38BDF8', life: 1.1 });
+              lightningBolts.push({ x1: ultBox.w * 0.10, y1: ultBox.h * 0.42, x2: ultBox.w * 0.72, y2: ultBox.h * 0.48, color: '#FB7185', life: 1.0 });
+              lightningBolts.push({ x1: ultBox.w * 0.10, y1: ultBox.h * 0.49, x2: ultBox.w * 0.72, y2: ultBox.h * 0.52, color: '#38BDF8', life: 1.0 });
+              shockwaves.push({ x: ultBox.w * 0.70, y: ultBox.h * 0.50, r: 8, maxR: 78, color: '#FB7185', life: 0.95, lineWidth: 3.5 });
               if (state.settings.showHeroDamageNumbers !== false) floatTexts.push({ x: ultBox.w * 0.65, y: ultBox.h * 0.26, text: `電磁貫穿 ${fmtNum(d)}`, color: '#7DD3FC', size: 14, life: 1.1, source: 'hero' });
             }
           }
@@ -3219,7 +3310,10 @@
             const d = hDps * 6;
             applyHeroDamage(d);
             if (cvUlt && currentTab === 'battle') {
-              lightningBolts.push({ x1: ultBox.w * 0.69, y1: 0, x2: ultBox.w * 0.69, y2: ultBox.h * 0.66, color: '#22D3EE', life: 1.2 });
+              lightningBolts.push({ x1: ultBox.w * 0.66, y1: 0, x2: ultBox.w * 0.68, y2: ultBox.h * 0.68, color: '#22D3EE', life: 1.0 });
+              lightningBolts.push({ x1: ultBox.w * 0.72, y1: 0, x2: ultBox.w * 0.70, y2: ultBox.h * 0.68, color: '#06B6D4', life: 1.0 });
+              shockwaves.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.62, r: 8, maxR: 88, color: '#22D3EE', life: 1.0, lineWidth: 4 });
+              impactFlares.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.54, size: 36, color: '#22D3EE', life: 1.0 });
               if (state.settings.showHeroDamageNumbers !== false) floatTexts.push({ x: ultBox.w * 0.63, y: ultBox.h * 0.22, text: `軌道光束 ${fmtNum(d)}`, color: '#7DD3FC', size: 14, life: 1.1, source: 'hero' });
             }
           }
@@ -3231,7 +3325,9 @@
             const d = hDps * 10;
             applyHeroDamage(d);
             if (cvUlt && currentTab === 'battle') {
-              shockwaves.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.52, r: 8, maxR: 92, color: '#C084FC', life: 1.0, lineWidth: 3.5 });
+              shockwaves.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.52, r: 8, maxR: 98, color: '#38BDF8', life: 1.0, lineWidth: 3.5 });
+              shockwaves.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.52, r: 16, maxR: 64, color: '#C084FC', life: 0.9, lineWidth: 2.5 });
+              impactFlares.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.52, size: 32, color: '#E0F2FE', life: 1.0 });
               if (state.settings.showHeroDamageNumbers !== false) floatTexts.push({ x: ultBox.w * 0.62, y: ultBox.h * 0.20, text: `因果崩解 ${fmtNum(d)}!`, color: '#7DD3FC', size: 15, life: 1.2, source: 'hero' });
             }
           }
@@ -3243,9 +3339,24 @@
             const d = getTotalCombinedDps() * 20;
             applyHeroDamage(d);
             if (cvUlt && currentTab === 'battle') {
-              screenFlashes.push({ life: 0.9, color: '#C084FC', diagonal: false });
-              shockwaves.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.52, r: 12, maxR: 150, color: '#FDE047', life: 1.1, lineWidth: 5 });
-              if (state.settings.showHeroDamageNumbers !== false) floatTexts.push({ x: ultBox.w * 0.58, y: ultBox.h * 0.18, text: `終焉超新星 ${fmtNum(d)}!`, color: '#7DD3FC', size: 17, life: 1.4, source: 'hero' });
+              screenFlashes.push({ life: 0.9, color: '#FBBF24', diagonal: true });
+              shockwaves.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.52, r: 12, maxR: 150, color: '#FDE047', life: 1.0, lineWidth: 5 });
+              shockwaves.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.52, r: 6, maxR: 105, color: '#C084FC', life: 0.95, lineWidth: 3.5 });
+              impactFlares.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.50, size: 54, color: '#FEF08A', life: 1.0 });
+              if (particles.length < 100) {
+                for (let sp = 0; sp < 16; sp++) {
+                  const ang = (Math.PI * 2 * sp) / 16;
+                  const spd = 2.8 + Math.random() * 4.2;
+                  particles.push({
+                    x: ultBox.w * 0.69, y: ultBox.h * 0.50,
+                    vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 0.6,
+                    color: sp % 3 === 0 ? '#FFFFFF' : (sp % 2 === 0 ? '#FDE047' : '#C084FC'),
+                    size: 3.8, life: 0.95
+                  });
+                }
+              }
+              screenShake = Math.max(screenShake, 5.5);
+              if (state.settings.showHeroDamageNumbers !== false) floatTexts.push({ x: ultBox.w * 0.58, y: ultBox.h * 0.18, text: `終焉超新星 ${fmtNum(d)}!`, color: '#FDE047', size: 17, life: 1.4, source: 'hero' });
             }
           }
         }
@@ -3646,9 +3757,317 @@
       ctx.restore();
     }
 
+    function getTopActiveHeroes(limit = 4) {
+      return HERO_CATALOG
+        .filter(hr => (state.game.heroes[hr.id] || 0) > 0)
+        .map(hr => ({ hr, dps: getHeroSingleDps(hr, state.game.heroes[hr.id] || 0) }))
+        .sort((a, b) => b.dps - a.dps)
+        .slice(0, limit)
+        .map(x => x.hr);
+    }
+
+    function getGuardSlotPos(idx, w, floorY, now) {
+      const slots = [
+        { xr: 0.165, yo: -78 },
+        { xr: 0.075, yo: -94 },
+        { xr: 0.145, yo: -38 },
+        { xr: 0.060, yo: -52 }
+      ];
+      const s = slots[idx] || slots[0];
+      return {
+        x: Math.round(w * s.xr),
+        y: Math.round(floorY + s.yo + Math.sin(now * 3.8 + idx * 1.45) * 3.5)
+      };
+    }
+
+    function drawUniqueHeroGuard(ctx, hr, hx, hy, now, ascCount, isFlagship) {
+      const hc = hr.color || '#38BDF8';
+      const wc = hr.weapon || '#7DD3FC';
+      const cx = hx + 11, cy = hy + 11;
+      ctx.save();
+
+      // Soft thruster/energy aura (scales gently with Awakening stars, no shadowBlur)
+      ctx.globalCompositeOperation = 'lighter';
+      const auraBoost = Math.min(ascCount, 5) * 1.4;
+      const auraR = (isFlagship ? 18 : 15) + auraBoost;
+      const hg = ctx.createRadialGradient(cx, cy + 1, 1, cx, cy + 1, auraR);
+      hg.addColorStop(0, hc + (ascCount > 0 ? '99' : '77'));
+      hg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = hg;
+      ctx.beginPath(); ctx.arc(cx, cy + 1, auraR, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+
+      // Awakening 5-Tier Evolution (Hero-Colored, compact r <= 17px so guards never overlap)
+      if (ascCount >= 1) {
+        // ★3+: Subtle translucent hero-colored energy wings behind unit
+        if (ascCount >= 3) {
+          const flap = Math.sin(now * 4.0) * 1.4;
+          ctx.save();
+          ctx.globalAlpha = 0.28;
+          ctx.fillStyle = hc;
+          ctx.strokeStyle = wc;
+          ctx.lineWidth = 0.9;
+          ctx.beginPath();
+          ctx.moveTo(cx - 4, cy - 2);
+          ctx.lineTo(cx - 16.5, cy - 8 - flap);
+          ctx.lineTo(cx - 13, cy + 2);
+          ctx.lineTo(cx - 4, cy + 4);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(cx + 4, cy - 2);
+          ctx.lineTo(cx + 16.5, cy - 8 - flap);
+          ctx.lineTo(cx + 13, cy + 2);
+          ctx.lineTo(cx + 4, cy + 4);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+
+        // ★1+: Hero-colored rotating primary arc ring
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(now * 1.5);
+        ctx.strokeStyle = hc;
+        ctx.lineWidth = 1.3;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath(); ctx.arc(0, 0, 14.5, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        // ★2+: Counter-rotating inner weapon-colored resonance ring
+        if (ascCount >= 2) {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(-now * 2.2);
+          ctx.globalAlpha = 0.72;
+          ctx.strokeStyle = wc;
+          ctx.lineWidth = 1.0;
+          ctx.setLineDash([4, 5]);
+          ctx.beginPath(); ctx.arc(0, 0, 12.0, 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
+
+        // ★4+: 4 orbiting satellite light pips
+        if (ascCount >= 4) {
+          ctx.save();
+          ctx.fillStyle = wc;
+          for (let s = 0; s < 4; s++) {
+            const ang = now * 3.2 + (s * Math.PI) / 2;
+            ctx.beginPath();
+            ctx.arc(cx + Math.cos(ang) * 15.8, cy + Math.sin(ang) * 15.8, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // ★5+: Platinum-white outer halo + 2 subtle rising stardust sparks
+        if (ascCount >= 5) {
+          ctx.save();
+          ctx.strokeStyle = '#F8FAFC';
+          ctx.globalAlpha = 0.55;
+          ctx.lineWidth = 0.9;
+          ctx.beginPath(); ctx.arc(cx, cy, 17.0, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = wc;
+          for (let sp = 0; sp < 2; sp++) {
+            const syOff = ((now * 18 + sp * 9) % 18);
+            const sxOff = (sp === 0 ? -7 : 7) + Math.sin(now * 3 + sp) * 2;
+            ctx.globalAlpha = 1 - syOff / 18;
+            ctx.fillRect(cx + sxOff, cy + 8 - syOff, 1.6, 1.6);
+          }
+          ctx.restore();
+        }
+
+        // Compact row of star pips above unit (up to 5, hero weapon-colored)
+        const pipCount = Math.min(ascCount, 5);
+        const pipSpan = (pipCount - 1) * 4;
+        ctx.fillStyle = wc;
+        for (let p = 0; p < pipCount; p++) {
+          ctx.fillRect(cx - pipSpan / 2 + p * 4 - 1, hy - 5, 2.2, 2.2);
+        }
+      }
+
+      ctx.fillStyle = '#0B1324';
+      ctx.strokeStyle = hc;
+      ctx.lineWidth = 1.7;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      switch (hr.id) {
+        case 'h_01': { // 機忍：旋轉手裏劍翼＋雙苦無
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(now * 4.5);
+          ctx.beginPath();
+          for (let i = 0; i < 4; i++) {
+            const a = (i * Math.PI) / 2;
+            ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(a) * 11, Math.sin(a) * 11);
+            ctx.lineTo(Math.cos(a + 0.45) * 5, Math.sin(a + 0.45) * 5);
+          }
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = wc;
+          ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fill();
+          break;
+        }
+        case 'h_02': { // 遊俠：霓虹電漿長弓
+          ctx.beginPath();
+          ctx.arc(cx - 2, cy, 11, -Math.PI * 0.45, Math.PI * 0.45);
+          ctx.stroke();
+          ctx.strokeStyle = wc;
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(cx + 1, cy - 10);
+          ctx.lineTo(cx - 4, cy);
+          ctx.lineTo(cx + 1, cy + 10);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(cx - 4, cy);
+          ctx.lineTo(cx + 12, cy);
+          ctx.stroke();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath(); ctx.moveTo(cx + 13, cy); ctx.lineTo(cx + 8, cy - 2.5); ctx.lineTo(cx + 8, cy + 2.5); ctx.closePath(); ctx.fill();
+          break;
+        }
+        case 'h_03': { // 法師：六角數據魔導環
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(-now * 1.8);
+          ctx.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const a = (i * Math.PI) / 3;
+            const px = Math.cos(a) * 10, py = Math.sin(a) * 10;
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = wc;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - 5); ctx.lineTo(cx + 5, cy); ctx.lineTo(cx, cy + 5); ctx.lineTo(cx - 5, cy);
+          ctx.closePath(); ctx.fill();
+          break;
+        }
+        case 'h_04': { // 騎士：重裝六角盾＋大劍
+          ctx.beginPath();
+          ctx.moveTo(cx - 6, cy - 10); ctx.lineTo(cx + 7, cy - 7); ctx.lineTo(cx + 9, cy + 3);
+          ctx.lineTo(cx, cy + 11); ctx.lineTo(cx - 8, cy + 4); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = wc; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(cx - 1, cy + 6); ctx.lineTo(cx + 9, cy - 10); ctx.stroke();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(cx - 3, cy - 2, 5, 3);
+          break;
+        }
+        case 'h_05': { // 砲手：長管雙軌電磁砲
+          ctx.fillRect(cx - 9, cy - 6, 12, 12);
+          ctx.strokeRect(cx - 9, cy - 6, 12, 12);
+          ctx.strokeStyle = wc; ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(cx + 3, cy - 3); ctx.lineTo(cx + 15, cy - 3);
+          ctx.moveTo(cx + 3, cy + 3); ctx.lineTo(cx + 15, cy + 3);
+          ctx.stroke();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath(); ctx.arc(cx - 3, cy, 2.5, 0, Math.PI * 2); ctx.fill();
+          break;
+        }
+        case 'h_06': { // 影刃：雙弧月緋紅光刃翼
+          ctx.strokeStyle = hc; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.arc(cx - 2, cy - 3, 10, -Math.PI * 0.65, Math.PI * 0.25); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx - 2, cy + 3, 10, -Math.PI * 0.25, Math.PI * 0.65); ctx.stroke();
+          ctx.fillStyle = wc;
+          ctx.beginPath(); ctx.moveTo(cx + 10, cy); ctx.lineTo(cx, cy - 4); ctx.lineTo(cx + 2, cy); ctx.lineTo(cx, cy + 4); ctx.closePath(); ctx.fill();
+          break;
+        }
+        case 'h_07': { // 泰坦：重裝雙肩砲機甲
+          ctx.beginPath();
+          ctx.moveTo(cx - 10, cy - 8); ctx.lineTo(cx + 10, cy - 8); ctx.lineTo(cx + 8, cy + 9); ctx.lineTo(cx - 8, cy + 9);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = wc;
+          ctx.fillRect(cx - 12, cy - 11, 5, 6);
+          ctx.fillRect(cx + 7, cy - 11, 5, 6);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(cx - 4, cy - 2, 9, 3);
+          break;
+        }
+        case 'h_08': { // 蘇菲：反物質雙環繞球
+          ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          const a1 = now * 3.6, a2 = a1 + Math.PI;
+          ctx.strokeStyle = wc; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.ellipse(cx, cy, 12, 5, 0.4, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = wc;
+          ctx.beginPath(); ctx.arc(cx + Math.cos(a1) * 11, cy + Math.sin(a1) * 5, 2.8, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(cx + Math.cos(a2) * 11, cy + Math.sin(a2) * 5, 2.8, 0, Math.PI * 2); ctx.fill();
+          break;
+        }
+        case 'h_09': { // 維克：虛空裂縫翼＋鐮刀
+          ctx.beginPath();
+          ctx.moveTo(cx - 11, cy - 9); ctx.lineTo(cx - 2, cy - 2); ctx.lineTo(cx - 11, cy + 9);
+          ctx.lineTo(cx, cy + 4); ctx.lineTo(cx + 8, cy); ctx.lineTo(cx, cy - 4);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = wc; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(cx + 3, cy, 9, -Math.PI * 0.6, Math.PI * 0.35); ctx.stroke();
+          break;
+        }
+        case 'h_10': { // 奧瑞安：星界機械龍翼＋星核
+          ctx.beginPath();
+          ctx.moveTo(cx - 12, cy - 10); ctx.lineTo(cx + 2, cy - 4); ctx.lineTo(cx + 12, cy - 1);
+          ctx.lineTo(cx + 4, cy + 4); ctx.lineTo(cx - 10, cy + 10); ctx.lineTo(cx - 5, cy);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = wc;
+          ctx.beginPath(); ctx.arc(cx + 2, cy, 3.4, 0, Math.PI * 2); ctx.fill();
+          break;
+        }
+        case 'h_11': { // 艾拉：雙向時鐘光環
+          ctx.beginPath(); ctx.arc(cx, cy, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = wc; ctx.lineWidth = 1.5;
+          const hAng = now * 1.5, mAng = now * 5.0;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(hAng) * 5, cy + Math.sin(hAng) * 5);
+          ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(mAng) * 8, cy + Math.sin(mAng) * 8);
+          ctx.stroke();
+          break;
+        }
+        case 'h_12': { // 歐米茄：六翼黃金機神光輪
+          ctx.strokeStyle = hc; ctx.lineWidth = 1.8;
+          for (let wIdx = -1; wIdx <= 1; wIdx++) {
+            const wy = cy + wIdx * 5;
+            ctx.beginPath();
+            ctx.moveTo(cx - 3, wy); ctx.lineTo(cx - 13, wy - 3);
+            ctx.moveTo(cx + 3, wy); ctx.lineTo(cx + 13, wy - 3);
+            ctx.stroke();
+          }
+          ctx.fillStyle = '#1E1B4B';
+          ctx.beginPath(); ctx.moveTo(cx, cy - 9); ctx.lineTo(cx + 7, cy); ctx.lineTo(cx, cy + 9); ctx.lineTo(cx - 7, cy); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = wc;
+          ctx.beginPath(); ctx.arc(cx, cy, 3.3, 0, Math.PI * 2); ctx.fill();
+          break;
+        }
+        default: {
+          ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
     function renderBattleLoop() {
       const canvas = document.getElementById('battle-canvas');
       if (!canvas || currentTab !== 'battle') { animFrameId = null; return; }
+      try {
+
+      if (slashTrails.length > 14) slashTrails.splice(0, slashTrails.length - 14);
+      if (shockwaves.length > 12) shockwaves.splice(0, shockwaves.length - 12);
+      if (impactFlares.length > 14) impactFlares.splice(0, impactFlares.length - 14);
+      if (lightningBolts.length > 10) lightningBolts.splice(0, lightningBolts.length - 10);
+      if (screenFlashes.length > 3) screenFlashes.splice(0, screenFlashes.length - 3);
+      if (projectiles.length > 20) projectiles.splice(0, projectiles.length - 20);
+      if (afterimages.length > 8) afterimages.splice(0, afterimages.length - 8);
+      if (particles.length > 100) particles.splice(0, particles.length - 100);
+      if (floatTexts.length > 24) floatTexts.splice(0, floatTexts.length - 24);
 
       const cw = Math.floor(canvas.clientWidth);
       const ch = Math.floor(canvas.clientHeight);
@@ -3661,8 +4080,11 @@
       const w = cw || 440, h = ch || 230;
       const now = Date.now() / 1000;
       const boss = isBossWave();
-      const ocActive = Date.now() < (state.game.activeSkills.overclock.activeUntil || 0);
-      const hkActive = Date.now() < (state.game.activeSkills.hacker.activeUntil || 0);
+      const nowMs = Date.now();
+      const ocActive = nowMs < (state.game.activeSkills.overclock.activeUntil || 0);
+      const hkActive = nowMs < (state.game.activeSkills.hacker.activeUntil || 0);
+      const ovActive = nowMs < ((state.game.lifeBuffs && state.game.lifeBuffs.overloadUntil) || 0);
+      const buffTheme = ovActive ? 'overload' : (hkActive ? 'hacker' : (ocActive ? 'overclock' : null));
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.imageSmoothingEnabled = true;
@@ -3675,12 +4097,24 @@
 
       const floorY = Math.round(h * 0.78);
 
-      // 1. Atmospheric Cyberpunk Night Sky & Giant Synthwave Hologram Moon
+      // 1. Atmospheric Cyberpunk Night Sky & Giant Synthwave Hologram Moon (Buff-Reactive)
       const bg = ctx.createLinearGradient(0, 0, 0, h);
       if (boss) {
         bg.addColorStop(0, '#120416');
         bg.addColorStop(0.55, '#1D0A26');
         bg.addColorStop(1, '#261036');
+      } else if (buffTheme === 'overload') {
+        bg.addColorStop(0, '#18050E');
+        bg.addColorStop(0.58, '#280B19');
+        bg.addColorStop(1, '#361024');
+      } else if (buffTheme === 'hacker') {
+        bg.addColorStop(0, '#140E03');
+        bg.addColorStop(0.58, '#231907');
+        bg.addColorStop(1, '#30230A');
+      } else if (buffTheme === 'overclock') {
+        bg.addColorStop(0, '#03121E');
+        bg.addColorStop(0.58, '#082036');
+        bg.addColorStop(1, '#0E2E4A');
       } else {
         bg.addColorStop(0, '#040814');
         bg.addColorStop(0.58, '#0B152C');
@@ -3689,23 +4123,26 @@
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
 
+      const accentMain = boss ? '#FB7185' : (buffTheme === 'overload' ? '#FB7185' : (buffTheme === 'hacker' ? '#FBBF24' : (buffTheme === 'overclock' ? '#38BDF8' : '#22D3EE')));
+      const accentRgba = boss ? 'rgba(244,63,94,0.32)' : (buffTheme === 'overload' ? 'rgba(251,113,133,0.32)' : (buffTheme === 'hacker' ? 'rgba(251,191,36,0.28)' : (buffTheme === 'overclock' ? 'rgba(56,189,248,0.32)' : 'rgba(34,211,238,0.22)')));
+
       // Glowing Cyber Moon / Ring on horizon
       ctx.save();
       const moonX = w * 0.52, moonY = floorY * 0.52, moonR = Math.min(w, h) * 0.28;
       const moonGrad = ctx.createRadialGradient(moonX, moonY, moonR * 0.1, moonX, moonY, moonR * 1.5);
-      moonGrad.addColorStop(0, boss ? 'rgba(244,63,94,0.32)' : 'rgba(34,211,238,0.22)');
-      moonGrad.addColorStop(0.55, boss ? 'rgba(168,85,247,0.14)' : 'rgba(99,102,241,0.10)');
+      moonGrad.addColorStop(0, accentRgba);
+      moonGrad.addColorStop(0.55, boss ? 'rgba(168,85,247,0.14)' : (buffTheme ? 'rgba(255,255,255,0.06)' : 'rgba(99,102,241,0.10)'));
       moonGrad.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = moonGrad;
       ctx.beginPath(); ctx.arc(moonX, moonY, moonR * 1.5, 0, Math.PI * 2); ctx.fill();
 
-      ctx.strokeStyle = boss ? 'rgba(251,113,133,0.35)' : 'rgba(56,189,248,0.28)';
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = accentRgba;
+      ctx.lineWidth = buffTheme ? 2 : 1.5;
       ctx.beginPath(); ctx.arc(moonX, moonY, moonR * 0.78, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
 
       // 2. Parallax Distant Cyberpunk Skyline Silhouettes & Neon Windows
-      const bldColors = boss ? ['#14081F', '#1E0E2E'] : ['#081022', '#0E1A34'];
+      const bldColors = boss ? ['#14081F', '#1E0E2E'] : (buffTheme === 'overload' ? ['#1C0915', '#280D1F'] : (buffTheme === 'hacker' ? ['#191306', '#241B09'] : ['#081022', '#0E1A34']));
       const bldCount = Math.max(8, Math.ceil(w / 42));
       for (let i = 0; i < bldCount; i++) {
         const seed = (i * 73 + 19) % 100;
@@ -3715,9 +4152,8 @@
         const by = floorY - bh;
         ctx.fillStyle = bldColors[i % 2];
         ctx.fillRect(bx, by, bw, bh);
-        // Subtle glowing rooftop & vertical neon strip
-        ctx.fillStyle = (i % 3 === 0) ? (boss ? '#FB7185' : '#22D3EE') : (i % 3 === 1 ? '#818CF8' : '#F472B6');
-        ctx.globalAlpha = 0.25 + Math.sin(now * 2.5 + i) * 0.12;
+        ctx.fillStyle = (i % 3 === 0) ? accentMain : (i % 3 === 1 ? (buffTheme === 'hacker' ? '#F59E0B' : '#818CF8') : (buffTheme === 'overclock' ? '#22D3EE' : '#F472B6'));
+        ctx.globalAlpha = (buffTheme ? 0.34 : 0.25) + Math.sin(now * 2.5 + i) * 0.12;
         ctx.fillRect(bx + 3, by + 4, 2, Math.max(8, bh - 16));
         ctx.fillRect(bx, by, bw, 1.5);
         ctx.globalAlpha = 1;
@@ -3725,13 +4161,13 @@
 
       // 3. Perspective Cyber Grid Floor with Neon Horizon Glow
       const flGrad = ctx.createLinearGradient(0, floorY, 0, h);
-      flGrad.addColorStop(0, boss ? '#210C2E' : '#101D38');
+      flGrad.addColorStop(0, boss ? '#210C2E' : (buffTheme === 'overload' ? '#2B0D1D' : (buffTheme === 'hacker' ? '#261C07' : (buffTheme === 'overclock' ? '#0B243B' : '#101D38'))));
       flGrad.addColorStop(1, '#050812');
       ctx.fillStyle = flGrad;
       ctx.fillRect(0, floorY, w, h - floorY);
 
       ctx.save();
-      ctx.strokeStyle = boss ? 'rgba(244,63,94,0.32)' : 'rgba(34,211,238,0.28)';
+      ctx.strokeStyle = accentRgba;
       ctx.lineWidth = 1;
       // Horizontal receding grid lines
       for (let r = 1; r <= 4; r++) {
@@ -3753,9 +4189,9 @@
       }
       // Glowing Horizon Laser Line
       ctx.globalAlpha = 0.85;
-      ctx.strokeStyle = boss ? '#FB7185' : '#22D3EE';
-      ctx.lineWidth = 2;
-      ctx.shadowColor = boss ? '#F43F5E' : '#06B6D4';
+      ctx.strokeStyle = accentMain;
+      ctx.lineWidth = buffTheme ? 2.5 : 2;
+      ctx.shadowColor = accentMain;
       ctx.shadowBlur = 10;
       ctx.beginPath(); ctx.moveTo(0, floorY); ctx.lineTo(w, floorY); ctx.stroke();
       ctx.restore();
@@ -3782,6 +4218,25 @@
           ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 55, ly); ctx.stroke();
         }
       }
+      if (ovActive) {
+        for (let i = 0; i < 14; i++) {
+          const px = ((i * 53 + Math.sin(now * 1.4 + i) * 14) % w + w) % w;
+          const py = floorY - ((now * 42 + i * 27) % Math.max(40, floorY - 8));
+          ctx.fillStyle = i % 2 === 0 ? '#FB7185' : '#FDA4AF';
+          ctx.globalAlpha = 0.48;
+          ctx.beginPath(); ctx.arc(px, py, (i % 2) + 1.5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      if (ovActive || ocActive || hkActive) {
+        const ax = w * 0.28, ay = floorY + 2;
+        const pulse = 1 + Math.sin(now * 5) * 0.08;
+        ctx.strokeStyle = accentMain;
+        ctx.lineWidth = 2;
+        ctx.globalAlpha = 0.55;
+        ctx.beginPath(); ctx.ellipse(ax, ay, 30 * pulse, 8 * pulse, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 0.25;
+        ctx.beginPath(); ctx.ellipse(ax, ay, 42 * pulse, 11 * pulse, 0, 0, Math.PI * 2); ctx.stroke();
+      }
       ambientDust.forEach(d => {
         d.x += d.vx; d.y += d.vy;
         if (d.x < 0) d.x = 1; if (d.y > 0.82) { d.y = 0; d.x = Math.random(); }
@@ -3795,39 +4250,12 @@
       });
       ctx.restore();
 
-      // 5. Hovering Cyber Companion Drones / Phantom Units (Up to 6 unlocked heroes)
-      const unlockedHeroes = HERO_CATALOG.filter(hr => (state.game.heroes[hr.id] || 0) > 0).slice(0, 6);
-      unlockedHeroes.forEach((hr, idx) => {
-        const hx = Math.round(w * 0.06 + (idx % 2) * 34);
-        const hy = Math.round(floorY - 42 - Math.floor(idx / 2) * 30 + Math.sin(now * 4.5 + idx * 1.3) * 4);
-        const hc = hr.color || '#38BDF8';
-        ctx.save();
-        // Hover thruster glow
-        ctx.globalCompositeOperation = 'lighter';
-        const hg = ctx.createRadialGradient(hx + 8, hy + 14, 1, hx + 8, hy + 14, 14);
-        hg.addColorStop(0, hc + '88'); hg.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = hg;
-        ctx.beginPath(); ctx.arc(hx + 8, hy + 14, 14, 0, Math.PI * 2); ctx.fill();
-        ctx.globalCompositeOperation = 'source-over';
-
-        // Sleek diamond drone/phantom silhouette
-        ctx.fillStyle = '#0F172A';
-        ctx.strokeStyle = hc;
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(hx + 8, hy);
-        ctx.lineTo(hx + 18, hy + 9);
-        ctx.lineTo(hx + 8, hy + 18);
-        ctx.lineTo(hx - 2, hy + 9);
-        ctx.closePath();
-        ctx.fill(); ctx.stroke();
-
-        // Glowing core visor
-        ctx.fillStyle = hr.weapon || '#7DD3FC';
-        ctx.beginPath(); ctx.arc(hx + 10, hy + 9, 2.8, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath(); ctx.arc(hx + 10.5, hy + 8.5, 1.1, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
+      // 5. Top-4 Elite Hero Guards (Unique Silhouettes + Awakening Evolution)
+      const activeGuards = getTopActiveHeroes(4);
+      activeGuards.forEach((hr, idx) => {
+        const pos = getGuardSlotPos(idx, w, floorY, now);
+        const asc = state.game.heroAscension[hr.id] || 0;
+        drawUniqueHeroGuard(ctx, hr, pos.x, pos.y, now, asc, idx === 0);
       });
 
       // 6. Dash Afterimages (殘影!)
@@ -3890,20 +4318,27 @@
         const sl = slashTrails[i];
         ctx.save();
         ctx.globalAlpha = Math.max(0, sl.life);
-        ctx.shadowColor = sl.color;
-        ctx.shadowBlur = sl.isCrit ? 22 : 14;
+        ctx.globalAlpha = Math.max(0, sl.life * 0.32);
+        ctx.strokeStyle = sl.color;
+        ctx.lineWidth = sl.width * (1.4 + sl.life * 0.6);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        const slR = Math.max(4, sl.radius + Math.max(0, 1 - sl.life) * 14);
+        ctx.arc(sl.x, sl.y, slR, -1.15 + sl.angleOffset, 1.05 + sl.angleOffset);
+        ctx.stroke();
+        ctx.globalAlpha = Math.max(0, sl.life);
         ctx.lineCap = 'round';
         // Outer neon wave
         ctx.strokeStyle = sl.color;
         ctx.lineWidth = sl.width * (0.6 + sl.life * 0.5);
         ctx.beginPath();
-        ctx.arc(sl.x, sl.y, sl.radius + (1 - sl.life) * 14, -1.15 + sl.angleOffset, 1.05 + sl.angleOffset);
+        ctx.arc(sl.x, sl.y, slR, -1.15 + sl.angleOffset, 1.05 + sl.angleOffset);
         ctx.stroke();
         // Razor white inner core
         ctx.strokeStyle = '#FFFFFF';
         ctx.lineWidth = Math.max(1.8, sl.width * 0.32);
         ctx.beginPath();
-        ctx.arc(sl.x, sl.y, sl.radius + (1 - sl.life) * 14 - 1.5, -0.95 + sl.angleOffset, 0.85 + sl.angleOffset);
+        ctx.arc(sl.x, sl.y, Math.max(2, slR - 1.5), -0.95 + sl.angleOffset, 0.85 + sl.angleOffset);
         ctx.stroke();
         ctx.restore();
         sl.life -= 0.068;
@@ -3913,14 +4348,13 @@
       // Expanding Neon Shockwave Rings
       for (let i = shockwaves.length - 1; i >= 0; i--) {
         const sw = shockwaves[i];
-        const prog = 1 - sw.life;
-        const curR = sw.r + (sw.maxR - sw.r) * (1 - Math.pow(1 - prog, 2));
+        const prog = Math.max(0, Math.min(1, 1 - sw.life));
+        const curR = Math.max(1, sw.r + (sw.maxR - sw.r) * (1 - Math.pow(1 - prog, 2)));
         ctx.save();
         ctx.globalAlpha = Math.max(0, sw.life * 0.85);
         ctx.strokeStyle = sw.color;
         ctx.lineWidth = Math.max(1, sw.lineWidth * sw.life);
-        ctx.shadowColor = sw.color;
-        ctx.shadowBlur = 12;
+        /* zero-shadowBlur lighter ring */
         ctx.beginPath(); ctx.arc(sw.x, sw.y, curR, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
         sw.life -= 0.055;
@@ -3935,7 +4369,6 @@
         ctx.translate(fl.x, fl.y);
         ctx.globalAlpha = Math.max(0, fl.life);
         ctx.fillStyle = fl.color;
-        ctx.shadowColor = fl.color; ctx.shadowBlur = 14;
         // 4-point star flare
         for (let arm = 0; arm < 2; arm++) {
           ctx.rotate(Math.PI / 2);
@@ -3956,7 +4389,6 @@
         const lb = lightningBolts[i];
         ctx.save();
         ctx.globalAlpha = Math.max(0, lb.life);
-        ctx.shadowColor = lb.color; ctx.shadowBlur = 14;
         const pts = [];
         const segs = 5;
         for (let s = 0; s <= segs; s++) {
@@ -3986,23 +4418,49 @@
         const prevPy = pr.y + (pr.ty - pr.y) * prevT + Math.sin(prevT * Math.PI) * arcH;
         ctx.save();
         const col = pr.color || '#7DD3FC';
+        const st = pr.style || 'h_01';
         ctx.strokeStyle = col;
-        ctx.shadowColor = col; ctx.shadowBlur = 10;
-        ctx.lineWidth = 3.2;
         ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(prevPx, prevPy); ctx.lineTo(px, py); ctx.stroke();
-        ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath(); ctx.arc(px, py, 2.4, 0, Math.PI * 2); ctx.fill();
+        if (st === 'h_02' || st === 'h_05' || st === 'h_07') {
+          ctx.lineWidth = st === 'h_07' ? 4.2 : 2.6;
+          ctx.beginPath(); ctx.moveTo(prevPx, prevPy); ctx.lineTo(px, py); ctx.stroke();
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(prevPx, prevPy); ctx.lineTo(px, py); ctx.stroke();
+        } else if (st === 'h_03' || st === 'h_08' || st === 'h_11') {
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = col;
+          ctx.beginPath(); ctx.arc(px, py, 2.8, 0, Math.PI * 2); ctx.fill();
+        } else if (st === 'h_04' || st === 'h_09' || st === 'h_10' || st === 'h_12') {
+          ctx.lineWidth = 3.6;
+          ctx.beginPath(); ctx.moveTo(prevPx, prevPy); ctx.lineTo(px, py); ctx.stroke();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath(); ctx.arc(px, py, 3.2, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(prevPx, prevPy); ctx.lineTo(px, py); ctx.stroke();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath(); ctx.arc(px, py, 2.1, 0, Math.PI * 2); ctx.fill();
+        }
+        if (pr.awakened) {
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.globalAlpha = 0.7;
+          ctx.lineWidth = 1.1;
+          ctx.beginPath(); ctx.moveTo(prevPx, prevPy); ctx.lineTo(px, py); ctx.stroke();
+        }
         ctx.restore();
         if (pr.t >= 1) {
-          for (let s = 0; s < 4; s++) {
-            particles.push({
-              x: pr.tx, y: pr.ty,
-              vx: (Math.random() - 0.5) * 4.5,
-              vy: -Math.random() * 3.5 - 0.5,
-              color: s === 0 ? '#FFFFFF' : (pr.color || '#7DD3FC'),
-              size: 2.8, life: 0.75
-            });
+          if (particles.length < 100) {
+            for (let s = 0; s < 3; s++) {
+              particles.push({
+                x: pr.tx, y: pr.ty,
+                vx: (Math.random() - 0.5) * 4.5,
+                vy: -Math.random() * 3.5 - 0.5,
+                color: s === 0 ? '#FFFFFF' : (pr.color || '#7DD3FC'),
+                size: 2.8, life: 0.75
+              });
+            }
           }
           projectiles.splice(i, 1);
         }
@@ -4027,8 +4485,13 @@
         ctx.fillRect(0, 0, w, h);
         if (sf.diagonal) {
           ctx.globalAlpha = Math.max(0, sf.life);
+          ctx.strokeStyle = sf.color;
+          ctx.lineWidth = 12 * sf.life;
+          ctx.beginPath();
+          ctx.moveTo(w * 0.12, h * 0.85);
+          ctx.lineTo(w * 0.92, h * 0.12);
+          ctx.stroke();
           ctx.strokeStyle = '#FFFFFF';
-          ctx.shadowColor = sf.color; ctx.shadowBlur = 24;
           ctx.lineWidth = 6 * sf.life;
           ctx.beginPath();
           ctx.moveTo(w * 0.12, h * 0.85);
@@ -4075,7 +4538,16 @@
       }
 
       ctx.restore();
-      animFrameId = requestAnimationFrame(renderBattleLoop);
+      } catch (err) {
+        try { ctx.restore(); } catch (_) {}
+        console.error('renderBattleLoop error:', err);
+      } finally {
+        if (currentTab === 'battle' && document.getElementById('battle-canvas')) {
+          animFrameId = requestAnimationFrame(renderBattleLoop);
+        } else {
+          animFrameId = null;
+        }
+      }
     }
 
     // =========================================================================
@@ -4114,7 +4586,7 @@
       document.getElementById('sidebar-title-text').textContent = `「${t.name}」`;
       document.getElementById('mobile-title-text').textContent = t.name;
       document.getElementById('sidebar-gold-label').textContent = `${fmtNum(g.gold)} G`;
-      document.getElementById('sidebar-relics-label').textContent = g.prestiges >= 1 ? `${fmtNum(g.relics)} 聖物` : '100關解鎖';
+      document.getElementById('sidebar-relics-label').textContent = g.prestiges >= 1 ? `${fmtNum(g.relics)} 聖物點` : '100關解鎖';
       document.getElementById('header-gold').textContent = `${fmtNum(g.gold)} G`;
 
       const cb = document.getElementById('header-chest-btn');
@@ -4172,15 +4644,123 @@
 
       const elSamDps = document.getElementById('battle-stat-samurai-dps');
       const elHeroDps = document.getElementById('battle-stat-hero-dps');
-      const elCrit = document.getElementById('battle-stat-crit');
-      const elGoldOff = document.getElementById('battle-stat-gold-offline');
-      if (elSamDps) elSamDps.textContent = `${fmtNum(getSamuraiSlashDamage() * getSamuraiAps())}/s`;
-      if (elHeroDps) elHeroDps.textContent = `${fmtNum(getTotalHeroDps())}/s`;
-      if (elCrit) elCrit.textContent = `${Math.round(getCritChance() * 100)}% · ×${getCritMult().toFixed(1)}`;
-      if (elGoldOff) {
-        const offPct = Math.round(0.35 * (1 + getArtSum('offline') + getSkillTreeSum('offline') + getEquipStatSum('offline') / 100 + getSetBonusSummary().offline) * 100);
-        elGoldOff.textContent = `×${getGoldMult().toFixed(1)} · ${offPct}%`;
+      const elAps = document.getElementById('battle-stat-aps');
+      const elCritC = document.getElementById('battle-stat-crit-chance');
+      const elCritM = document.getElementById('battle-stat-crit-mult');
+      const elGold = document.getElementById('battle-stat-gold');
+      if (elSamDps) elSamDps.textContent = `${fmtNum(getSamuraiSlashDamage() * getSamuraiAps())}`;
+      if (elHeroDps) elHeroDps.textContent = `${fmtNum(getTotalHeroDps())}`;
+      if (elAps) elAps.textContent = `${getSamuraiAps().toFixed(2)}`;
+      if (elCritC) elCritC.textContent = `${Math.round(getCritChance() * 100)}%`;
+      if (elCritM) elCritM.textContent = `×${getCritMult().toFixed(1)}`;
+      if (elGold) elGold.textContent = `×${getGoldMult().toFixed(1)}`;
+      if (battleDrawerTab === 'heroes') updateHeroUpgradeButtonsLive();
+      updateBattleBuffBadgesLive();
+      updateBattleSquadBadgeLive();
+    }
+
+    function fmtShortSec(sec) {
+      const s = Math.max(0, Math.ceil(sec));
+      if (s >= 60) {
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
       }
+      return `${s}s`;
+    }
+
+    function updateBattleSquadBadgeLive() {
+      const box = document.getElementById('battle-squad-badge');
+      if (!box) return;
+      const unlocked = HERO_CATALOG.filter(hr => (state.game.heroes[hr.id] || 0) > 0);
+      const topIds = new Set(getTopActiveHeroes(4).map(hr => hr.id));
+      const pips = unlocked.map(hr => {
+        const isGuard = topIds.has(hr.id);
+        return `<span class="inline-block rounded-full ${isGuard ? 'w-2 h-2 ring-1 ring-white/80' : 'w-1.5 h-1.5 opacity-60'}" style="background:${hr.color || '#38BDF8'}"></span>`;
+      }).join('');
+      const label = unlocked.length > 4
+        ? `護衛 4 · 全隊 ${unlocked.length}/12`
+        : `小隊 ${unlocked.length}/12 在線`;
+      box.innerHTML = `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-black/70 border border-slate-700/80 text-[10px] font-bold text-slate-200 backdrop-blur-sm"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span><span class="flex items-center gap-0.5">${pips}</span><span>${label}</span></span>`;
+    }
+
+    function updateBattleBuffBadgesLive() {
+      const box = document.getElementById('battle-buff-badges');
+      const wrap = document.getElementById('battle-canvas-wrap');
+      if (!box) return;
+      const nowMs = Date.now();
+      const pills = [];
+      const ovRem = ((state.game.lifeBuffs && state.game.lifeBuffs.overloadUntil) || 0) - nowMs;
+      const ocRem = (state.game.activeSkills.overclock.activeUntil || 0) - nowMs;
+      const hkRem = (state.game.activeSkills.hacker.activeUntil || 0) - nowMs;
+      if (ovRem > 0) pills.push(`<span class="px-2 py-0.5 rounded-full bg-obsidian-950/85 border border-rose-400/60 text-rose-300 text-[10px] font-extrabold shadow-[0_0_10px_rgba(244,63,94,0.45)] flex items-center gap-1">🔥 自律超載 ×1.5 <span class="font-mono text-rose-200">${fmtShortSec(ovRem / 1000)}</span></span>`);
+      if (ocRem > 0) pills.push(`<span class="px-2 py-0.5 rounded-full bg-obsidian-950/85 border border-sky-400/60 text-sky-300 text-[10px] font-extrabold shadow-[0_0_10px_rgba(56,189,248,0.45)] flex items-center gap-1">⚡ 超頻疾風 ×2 <span class="font-mono text-sky-200">${fmtShortSec(ocRem / 1000)}</span></span>`);
+      if (hkRem > 0) pills.push(`<span class="px-2 py-0.5 rounded-full bg-obsidian-950/85 border border-amber-400/60 text-amber-300 text-[10px] font-extrabold shadow-[0_0_10px_rgba(251,191,36,0.45)] flex items-center gap-1">💰 黃金駭客 ×3 <span class="font-mono text-amber-200">${fmtShortSec(hkRem / 1000)}</span></span>`);
+
+      const hb = typeof getHealthStreakBuffs === 'function' ? getHealthStreakBuffs() : null;
+      if (hb) {
+        const activeCount = [hb.waterDays, hb.dietDays, hb.workoutDays, hb.journalDays].filter(d => d > 0).length;
+        if (hb.quadWeeks > 0 || hb.quadMonths > 0) {
+          pills.push(`<span class="px-2 py-0.5 rounded-full bg-obsidian-950/85 border border-emerald-400/50 text-emerald-300 text-[10px] font-bold">✨ 四項共振</span>`);
+        } else if (activeCount > 0) {
+          pills.push(`<span class="px-2 py-0.5 rounded-full bg-obsidian-950/85 border border-cyan-500/40 text-cyan-300 text-[10px] font-bold">⚡ 連勝 ${activeCount}/4</span>`);
+        }
+      }
+      box.innerHTML = pills.join('');
+      if (wrap) {
+        if (ovRem > 0) wrap.style.boxShadow = 'inset 0 0 28px rgba(244,63,94,0.28)';
+        else if (hkRem > 0) wrap.style.boxShadow = 'inset 0 0 28px rgba(251,191,36,0.24)';
+        else if (ocRem > 0) wrap.style.boxShadow = 'inset 0 0 28px rgba(56,189,248,0.26)';
+        else wrap.style.boxShadow = '';
+      }
+    }
+
+    function updateHeroUpgradeButtonsLive() {
+      const g = state.game;
+      const disc = getCostDiscount();
+      const sBtn = document.getElementById('btn-upgrade-samurai');
+      if (sBtn) {
+        const sBulk = calcBulkCost(getSamuraiCost, g.samuraiLv, buyMult, g.gold, Infinity, disc);
+        const ok = g.gold >= sBulk.cost ? '1' : '0';
+        if (sBtn.dataset.canAfford !== ok) {
+          sBtn.dataset.canAfford = ok;
+          sBtn.className = `px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 transition ${ok === '1' ? 'bg-cyan-600 hover:bg-cyan-500 text-white shadow-[0_0_12px_rgba(34,211,238,0.45)]' : 'bg-slate-800 text-slate-500'}`;
+        }
+        const sLvEl = document.getElementById('btn-samurai-lv');
+        const sCostEl = document.getElementById('btn-samurai-cost');
+        const nextLvTxt = `+${sBulk.levels} 級`;
+        const nextCostTxt = `${fmtNum(sBulk.cost)} G`;
+        if (sLvEl && sLvEl.textContent !== nextLvTxt) sLvEl.textContent = nextLvTxt;
+        if (sCostEl && sCostEl.textContent !== nextCostTxt) sCostEl.textContent = nextCostTxt;
+      }
+      HERO_CATALOG.forEach(h => {
+        const hBtn = document.getElementById(`btn-upgrade-hero-${h.id}`);
+        if (!hBtn) return;
+        const lv = g.heroes[h.id] || 0;
+        if (lv >= HERO_MAX_LV) {
+          if (hBtn.dataset.canAfford !== 'max') {
+            hBtn.dataset.canAfford = 'max';
+            hBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold transition bg-slate-800/80 border border-amber-500/30 text-amber-300/80 cursor-default';
+          }
+          const hLvEl = document.getElementById(`btn-hero-lv-${h.id}`);
+          const hCostEl = document.getElementById(`btn-hero-cost-${h.id}`);
+          if (hLvEl && hLvEl.textContent !== '已滿等') hLvEl.textContent = '已滿等';
+          if (hCostEl && hCostEl.textContent !== `Lv.${HERO_MAX_LV}`) hCostEl.textContent = `Lv.${HERO_MAX_LV}`;
+          return;
+        }
+        const bulk = calcBulkCost((l, d) => getHeroCost(h, l, d), lv, buyMult, g.gold, HERO_MAX_LV, disc);
+        const ok = g.gold >= bulk.cost ? '1' : '0';
+        if (hBtn.dataset.canAfford !== ok) {
+          hBtn.dataset.canAfford = ok;
+          hBtn.className = `px-3 py-1.5 rounded-xl text-xs font-bold transition ${ok === '1' ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-[0_0_12px_rgba(16,185,129,0.45)]' : 'bg-slate-800 text-slate-500'}`;
+        }
+        const hLvEl = document.getElementById(`btn-hero-lv-${h.id}`);
+        const hCostEl = document.getElementById(`btn-hero-cost-${h.id}`);
+        const nextLvTxt = lv === 0 ? '招募' : `+${bulk.levels}`;
+        const nextCostTxt = `${fmtNum(bulk.cost)} G`;
+        if (hLvEl && hLvEl.textContent !== nextLvTxt) hLvEl.textContent = nextLvTxt;
+        if (hCostEl && hCostEl.textContent !== nextCostTxt) hCostEl.textContent = nextCostTxt;
+      });
 
       const now = Date.now();
       const unlockMap = { iaido: 1, overclock: 20, hacker: 50 };
@@ -4293,6 +4873,225 @@
     function setCodexArtCatFilter(c) { codexArtCatFilter = c; renderCurrentView(); }
 
     const CHANGELOG_ENTRIES = [
+      {
+        ver: 'v5.33',
+        date: '2026-12-17',
+        title: '全 12 英雄技能體檢通過 · Lv.1000 終極大招華麗度全面升級',
+        tag: '視覺升級',
+        tagCls: 'bg-purple-500/20 text-purple-300 border-purple-500/40',
+        items: [
+          '完成全部 12 位英雄 1000 級里程碑技能體檢，確認僅「終焉超新星」先前存在負半徑問題，其餘 11 位技能運作完全正常。',
+          '在零 shadowBlur 高效架構下全面升級五大 Lv.1000 週期大招視覺：艾倫「苦無風暴」五連扇形飛鏢齊射、諾亞「電磁貫穿砲」雙軌電漿光束＋衝擊波、泰坦「軌道光束」雙衛星天基轟炸、艾拉「因果崩解」雙色時空共振環、歐米茄「終焉超新星」金紫雙重核爆環＋對角星閃＋16 顆星塵噴發。'
+        ]
+      },
+      {
+        ver: 'v5.32',
+        date: '2026-12-17',
+        title: '徹底修復 12 秒「終焉超新星」觸發時負半徑導致戰場畫布凍結的錯誤',
+        tag: '關鍵修復',
+        tagCls: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+        items: [
+          '修復第 12 隻英雄 Lv.1000 技能「終焉超新星」（每 12 秒觸發，life = 1.1）計算衝擊波半徑時產生負值（-16.98），導致 Canvas ctx.arc() 拋出 IndexSizeError 並中斷動畫迴圈、造成「關卡照推但戰鬥畫面凍結」的真正元兇。',
+          '為戰場渲染迴圈加上 try/catch/finally 保護與半徑安全下限，確保動畫迴圈永不因單幀異常而停止。'
+        ]
+      },
+      {
+        ver: 'v5.31',
+        date: '2026-12-17',
+        title: '移除高耗能戰場陰影模糊 · 全特效陣列上限保護 · 音效節流',
+        tag: '效能修復',
+        tagCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+        items: [
+          '移除斬擊波、衝擊波、閃電鏈、星芒與全螢幕閃光迴圈內的高耗能 shadowBlur 高斯模糊，改用輕量化雙層疊加發光，徹底解決後期多招式（含 12 秒終焉超新星等週期大招）同時觸發時 GPU 阻塞卡死的問題。',
+          '為所有戰場特效陣列加上幀首上限保護，並對高頻斬擊與擊殺音效加入 75ms 節流，確保長時間掛機與高攻速推關皆穩定維持流暢幀率。'
+        ]
+      },
+      {
+        ver: 'v5.30',
+        date: '2026-12-17',
+        title: '修復終局秒怪時戰鬥畫面卡頓（擊殺存檔節流與粒子上限保護）',
+        tag: '效能修復',
+        tagCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+        items: [
+          '修復終局秒殺怪物（每秒擊殺 10 次以上）時，每次擊殺都觸發 localStorage 同步寫入與 IndexedDB 連線導致的戰場卡頓，改為擊殺自動存檔每 3 秒節流一次（升級、覺醒、轉生等主動操作仍即時寫入，關閉頁面時亦自動存檔）。',
+          '為戰場擊殺粒子、衝擊波與跳字加入數量上限保護，確保高速秒怪推關時畫面依舊絲滑流暢。'
+        ]
+      },
+      {
+        ver: 'v5.29',
+        date: '2026-12-17',
+        title: '修復切換 MAX 批量升級時介面卡頓（預先快取折扣係數）',
+        tag: '效能修復',
+        tagCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+        items: [
+          '修復 MAX 模式在每次戰鬥更新時重複呼叫 13,000 次全隊折扣掃描（聖物／裝備／套裝／天賦／里程碑）導致的介面卡頓，改為單次預先計算折扣係數，切換 MAX 與連點升級完全流暢零延遲。'
+        ]
+      },
+      {
+        ver: 'v5.28',
+        date: '2026-12-17',
+        title: 'MAX 批量升級上限提升至 1,000 級 · 測試員新增 +1e60 金幣選項',
+        tag: '操作優化',
+        tagCls: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
+        items: [
+          '將武士與英雄的「MAX」批量升級單次上限由 100 級提升至 1,000 級，金幣足夠時可一鍵直衝滿等 Lv.1000。',
+          '於隱藏測試員面板新增「+1e60 金幣」選項，方便一鍵測試第 12 隻「歐米茄」升至 ★5 滿覺醒與 Lv.1000 滿級。'
+        ]
+      },
+      {
+        ver: 'v5.27',
+        date: '2026-12-17',
+        title: '5 次覺醒封頂（★5）· 每星 ×1,000 倍戰力／×100,000 花費 · 第 7,000 關終局數值校準',
+        tag: '終局平衡',
+        tagCls: 'bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-500/40',
+        items: [
+          '設定英雄星界覺醒上限為 5 次（HERO_MAX_ASC = 5，對應 ★1～★5 五階同色進化），滿星後顯示「巔峰 ★5」。',
+          '每次覺醒提供自身 DPS ×1,000 倍爆發，同時該英雄升級金幣花費提升 ×100,000 倍（避免覺醒後瞬間點滿），並保留全隊共鳴每星 +15% 總傷。',
+          '校準第 1,000 關後的怪物血量斜率（1.0115）與金幣掉落斜率（1.0085），確保全英雄 ★5 滿覺醒搭配後期聖物、裝備與天賦加成時，有足夠金幣升滿並正好攻破第 7,000 關 Boss。'
+        ]
+      },
+      {
+        ver: 'v5.26',
+        date: '2026-12-17',
+        title: '滿等（Lv.1000）覺醒重構 · 花費曲線對齊最後一隻 Lv.100 · ×50 倍與全隊共鳴 +15%',
+        tag: '系統平衡',
+        tagCls: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+        items: [
+          '調整英雄 50 級後花費成長率為 1.0305，讓第 1 隻英雄升至 Lv.1000 滿等所需的累積金幣，精準對齊最後一隻「歐米茄」升至 Lv.100 的金幣量（保留前 50 級與全部 8 階里程碑）。',
+          '鎖定僅「Lv.1000 滿等」方可進行星界覺醒，滿等後升級按鈕鎖定顯示「已滿等」，避免誤花金幣。',
+          '單次覺醒自身倍率由 ×12 提升為 ×50，並新增「全隊覺醒共鳴」（每顆星永久賦予全隊總傷害 +15%）；按下覺醒時觸發戰場同色衝擊波、星塵粒子爆開與覺醒慶典對比彈窗。'
+        ]
+      },
+      {
+        ver: 'v5.25',
+        date: '2026-12-17',
+        title: '星界覺醒 ★1～★5+ 同色五階進化特效（戰場與縮圖同步）',
+        tag: '視覺升級',
+        tagCls: 'bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-500/40',
+        items: [
+          '將星界覺醒光環由統一黃色改為「該英雄專屬同色霓虹發光」，並將所有特效收斂在半徑 17px 內，確保 4 席護衛站位清晰不擁擠。',
+          '實作 ★1～★5+ 五階覺醒進化：★1 同色旋轉弧環與星芒、★2 雙向共振環＋白芯高光彈幕尾跡、★3 動態同色能量光翼、★4 四顆環繞衛星光球、★5+ 白金聖輝外環與星塵粒子；右側英雄列表縮圖與 ★ 徽章同步套用。'
+        ]
+      },
+      {
+        ver: 'v5.24',
+        date: '2026-12-17',
+        title: '英雄升級列表縮圖與戰場 100% 同步 · 修復升級按鈕頻繁重繪導致連點漏觸發',
+        tag: '體驗修復',
+        tagCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+        items: [
+          '將右側「武士英雄」列表的通用盾牌圖示替換為與戰場畫布完全一致的即時微縮畫布（含主角武士即時裝備造型、12 位夥伴專屬機體輪廓與覺醒金色光環）。',
+          '修復升級按鈕即時高亮檢查時每幀重建按鈕 innerHTML 導致手指／滑鼠點擊中途被 DOM 替換取消的問題，改為僅在文字或可購買狀態實際變化時更新屬性與 textContent，達成零延遲一按即升。'
+        ]
+      },
+      {
+        ver: 'v5.23',
+        date: '2026-12-17',
+        title: '戰場「精銳 4 席護衛」重設計 · 12 位英雄專屬機體與覺醒進化 · 右下小隊在線標記',
+        tag: '視覺升級',
+        tagCls: 'bg-purple-500/20 text-purple-300 border-purple-500/40',
+        items: [
+          '修正舊版僅顯示前 6 位英雄的限制，改為自動依單體 DPS 派出最高的前 4 位夥伴組成「精銳 4 席護衛」登場，確保後期招募的高階主力穩定現身武士身後。',
+          '為全部 12 位英雄繪製專屬賽博機體／武器輪廓（手裏劍翼、電漿長弓、數據魔導環、重裝大盾、雙軌磁軌砲、緋紅光刃、雙肩機甲、反物質雙球、虛空鐮刀、機械龍翼、時鐘光環、六翼機神）與差異化攻擊彈幕，完成「星界覺醒 ★」後還會進化金色旋轉光環。',
+          '畫布右下角新增「小隊全體在線標記」，以動態燈號與 12 色微光點即時顯示所有已招募夥伴的在線狀態（其餘夥伴仍在後台全額提供 DPS）。'
+        ]
+      },
+      {
+        ver: 'v5.22',
+        date: '2026-12-16',
+        title: '轉生天賦點 (SP) 關卡階梯公式 · 統一「天賦點 (SP)／聖物點」名詞 · 精簡轉生按鈕',
+        tag: '平衡與名詞統一',
+        tagCls: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+        items: [
+          '重構輪迴轉生天賦點 (SP) 結算公式：第 100 關轉生基礎 +2 天賦點 (SP)，超過第 100 關每 +50 關額外 +1（首次轉生額外 +1），並保留歷史最高關卡每 50 關 +1 天賦點 (SP)，讓一年內點滿三大戰鬥流派成為明確可達的目標。',
+          '全面統一全站名詞：將「神經天賦點／戰鬥天賦點／戰鬥點」統一為「天賦點 (SP)」，與「自律專屬點 (AP)」明確區隔；將「聖物碎片／即時聖物／聖物（貨幣）」統一為「聖物點」。',
+          '精簡戰場頂部轉生按鈕顯示為純粹的「轉生」，詳細「聖物點」與「天賦點 (SP)」結算數值於確認彈窗與完成提示中呈現。'
+        ]
+      },
+      {
+        ver: 'v5.21',
+        date: '2026-12-16',
+        title: '英雄總 DPS 改為紫色顯示 · 戰鬥天賦點說明改為 ⓘ 微提示',
+        tag: '介面調整',
+        tagCls: 'bg-purple-500/20 text-purple-300 border-purple-500/40',
+        items: [
+          '戰場下方「英雄總 DPS」雙核主卡改為紫色霓虹風格，與主角青色做出明確視覺區隔。',
+          '天賦樹「戰鬥天賦點 (SP)」卡片比照「自律專屬點 (AP)」改為精簡的「取得方式 ⓘ」微提示彈窗。'
+        ]
+      },
+      {
+        ver: 'v5.20',
+        date: '2026-12-16',
+        title: '戰場數值面板「風格 B」重設計（雙核 DPS 主卡＋4 格數據帶）',
+        tag: '視覺升級',
+        tagCls: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',
+        items: [
+          '採用雙區分層「風格 B」：上方為帶霓虹光條的「主角 DPS」與「英雄總 DPS」雙核主卡（移除 /s 單位），下方為「武士攻速」、「暴擊機率」、「暴擊傷害」、「金幣掉落」4 格賽博數據帶。',
+          '將「武士攻速」由畫布左下角移入下方數據帶並僅顯示純數值，同時將暴擊機率與暴擊傷害分開顯示、移除離線收益欄位（完整數值仍可於右上「總數值」查閱）。'
+        ]
+      },
+      {
+        ver: 'v5.19',
+        date: '2026-12-16',
+        title: '天賦樹將最早開放的「自律覺醒流」移至最左側',
+        tag: '介面調整',
+        tagCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+        items: [
+          '依解鎖順序將第 1 天即可使用的「自律覺醒流」移至天賦流派切換列最左側第一位，並同步更新提示文字。'
+        ]
+      },
+      {
+        ver: 'v5.18',
+        date: '2026-12-16',
+        title: '精簡天賦流派大標題列：移除旁側說明小字並修正截斷',
+        tag: '介面精簡',
+        tagCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+        items: [
+          '移除技能樹 4 大流派標題旁的說明小字，並鎖定標題不縮排截斷，讓「自律覺醒流」等流派名稱完整俐落顯示。'
+        ]
+      },
+      {
+        ver: 'v5.17',
+        date: '2026-12-16',
+        title: '戰場畫布左下角標示精簡為「武士攻速」',
+        tag: '介面調整',
+        tagCls: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',
+        items: [
+          '將賽博戰場畫布左下角的速度標籤由「全自動攻速斬擊」調整為更簡潔的「武士攻速」。'
+        ]
+      },
+      {
+        ver: 'v5.16',
+        date: '2026-12-16',
+        title: '移除戰場數值列下方重複的自律超載字樣',
+        tag: '介面精簡',
+        tagCls: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',
+        items: [
+          '移除戰場數值面板下方重複的「自律超載」文字條，統一由畫布左上角即時 Buff 徽章與右側「BUFF 來源」面板顯示。'
+        ]
+      },
+      {
+        ver: 'v5.15',
+        date: '2026-12-16',
+        title: '戰場 Buff 氛圍連動特效 ＋ 即時倒數徽章（方案 C）',
+        tag: '視覺體驗',
+        tagCls: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+        items: [
+          '啟動「自律超載」、「超頻疾風」或「黃金駭客」時，戰場天空、霓虹城市、地平線雷射與透視網格會即時切換成對應色調，主角腳下出現脈衝光環，「自律超載」另帶輕量上升餘燼粒子（零額外模糊濾鏡，低耗電流暢運行）。',
+          '畫布左上角新增即時 Buff 膠囊徽章，直接顯示生效中的限時增益與剩餘秒數，並同步顯示「連勝／四項共振」常駐狀態。'
+        ]
+      },
+      {
+        ver: 'v5.14',
+        date: '2026-12-16',
+        title: '修正英雄／主角升級按鈕即時亮燈與升級專屬音效',
+        tag: 'BUG 修復',
+        tagCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+        items: [
+          '修復掛機金幣達標時主角與夥伴升級按鈕不會即時亮起的問題，現在金幣足夠的瞬間按鈕就會自動亮燈發光（MAX 模式下可升幾級也會即時跳動）。',
+          '修正主角與英雄升級音效與揮砍重疊的問題，改為清脆的雙音階上升升級提示音。'
+        ]
+      },
       {
         ver: 'v5.13',
         date: '2026-12-16',
@@ -4663,11 +5462,11 @@
             cards: [
               { icon: 'crosshair', color: 'text-cyan-300', title: '自動戰鬥、魔王戰與主動技', desc: '武士會依攻速自動揮刀斬擊，無需手動連點。每關擊敗小怪後進入限時魔王戰，超時會自動切回農怪存錢（可隨時按「重戰 Boss」）。卡關時可消耗 MP 施放「居合必殺」、「超頻疾風」或「黃金駭客」爆發突破。' },
               { icon: 'bar-chart-3', color: 'text-sky-300', title: '戰場數值列與「總數值」面板', desc: '畫布下方即時顯示主角 DPS、英雄 DPS、暴擊率／暴擊傷害與金幣／離線倍率；點擊戰場右上角「總數值」可展開完整戰鬥屬性總表。跳字顏色區分：主角暴擊為亮黃色、英雄普攻為淺藍色、英雄暴擊為紫色。' },
-              { icon: 'users', color: 'text-emerald-300', title: '武士、12 位夥伴與 8 階里程碑', desc: '使用金幣升級主角與招募 12 位賽博夥伴（支援 x1 / x10 / MAX 批量升級）。點擊卡片上的「里程碑」可檢視 Lv.10～1000 共 8 階解鎖能力：100 級前專注純傷害成長，100 級起開啟功能增益，最後兩位夥伴則是後期純火力核心。' },
-              { icon: 'star', color: 'text-amber-300', title: '英雄「星界覺醒（覺醒x12）」', desc: '當任一英雄升至 Lv.200 時，卡片右側會出現金色的「覺醒x12」按鈕。點擊後該英雄會重置回 Lv.1 並增加 ★1 星等，同時獲得該英雄 DPS ×12 倍的巨幅增傷（重練成本低、推關爆發極強；執行輪迴轉生時星等會一併重置）。' },
+              { icon: 'users', color: 'text-emerald-300', title: '武士、12 位夥伴與精銳 4 席護衛', desc: '使用金幣升級主角與招募 12 位賽博夥伴（支援 x1 / x10 / MAX 批量升級）。戰場會自動派出 DPS 最高的 4 位精銳夥伴以專屬機體與武器特效現身護衛（覺醒後進化金色光環），其餘夥伴亦全額在線提供 DPS 並顯示於右下角小隊在線標記。點擊「里程碑」可檢視 Lv.10～1000 共 8 階能力。' },
+              { icon: 'star', color: 'text-amber-300', title: '英雄「滿等星界覺醒（Lv.1000 · ×1,000）」', desc: '英雄升至 Lv.1000 滿等後，升級按鈕將鎖定並解鎖「覺醒 ×1,000」（最高 ★5 巔峰）。每次覺醒重置回 Lv.1、升級花費 ×100,000 倍並進化同色外觀特效，獲得自身 DPS ×1,000 倍爆發與永久「全隊總傷害 +15%」共鳴加成（執行輪迴轉生時星等會一併重置）。' },
               { icon: 'shield', color: 'text-purple-300', title: '裝備寶箱與 2+2 套裝混搭', desc: '擊敗每 10 關魔王、達成連勝月大獎、習慣連擊里程碑、≥15 天短期目標達標與跨月守預算大獎皆可獲得寶箱（支援單抽、十連、一鍵全開）。穿戴同套裝 2 件／4 件會啟動專屬特效，自由支援 2+2 混搭；重複裝備自動升等，滿級 Lv.10 後移出抽池。' },
-              { icon: 'sparkles', color: 'text-fuchsia-300', title: '輪迴轉生與遠古聖物', desc: '推進至第 100 關後可執行「輪迴轉生」回到第 1 關重新出發，並換取「聖物碎片」與「天賦點」（所有裝備、聖物、天賦、稱號與生活紀錄皆完整保留）。聖物可抽取 24 件不重複遠古遺物，並支援 x1 / x10 / x100 / MAX 批量無限強化。' },
-              { icon: 'git-branch', color: 'text-indigo-300', title: '四流派電路板天賦樹（SP／AP 雙軌）', desc: '共 4 大霓虹電路板流派（武士疾風／軍團統帥／深淵掠奪使用推關與轉生獲得的戰鬥點 SP；翠綠「自律覺醒流」使用每日全清「未領取獎勵」（+1 AP）、連勝週／月里程碑、48H 冷卻區決策、短期目標達標與跨月守預算大獎獲得的專屬自律點 AP，第 1 天即可開點）。每流派分 T1～T4 階層，隨時免費重置。' },
+              { icon: 'sparkles', color: 'text-fuchsia-300', title: '輪迴轉生與遠古聖物', desc: '推進至第 100 關後可執行「輪迴轉生」回到第 1 關重新出發，並換取「聖物點」與「天賦點 (SP)」（所有裝備、聖物、天賦、稱號與生活紀錄皆完整保留）。聖物可抽取 24 件不重複遠古遺物，並支援 x1 / x10 / x100 / MAX 批量無限強化。' },
+              { icon: 'git-branch', color: 'text-indigo-300', title: '四流派電路板天賦樹（SP／AP 雙軌）', desc: '共 4 大霓虹電路板流派（武士疾風／軍團統帥／深淵掠奪使用推關與轉生獲得的天賦點 (SP)；翠綠「自律覺醒流」使用每日全清「未領取獎勵」（+1 AP）、連勝週／月里程碑、48H 冷卻區決策、短期目標達標與跨月守預算大獎獲得的自律專屬點 (AP)，第 1 天即可開點）。每流派分 T1～T4 階層，隨時免費重置。' },
               { icon: 'moon', color: 'text-blue-300', title: '離線自動推關巡航', desc: '關閉網頁後隊伍仍會持續掛機賺取金幣；只要離線有效火力足以擊敗當前魔王，系統就會自動向前推關並收取沿途每 10 關魔王寶箱（單次最多 24 小時／200 關），重新開啟時彈出完整離線戰報。' }
             ]
           },
@@ -4746,7 +5545,7 @@
             items: [
               { name: '英雄總 DPS', desc: '夥伴每秒自動總傷害' },
               { name: '英雄攻速', desc: '夥伴攻擊頻率加成' },
-              { name: '星界覺醒', desc: '英雄 Lv.200 覺醒後獲得巨幅增傷' }
+              { name: '星界覺醒', desc: '英雄 Lv.1000 滿等覺醒（最高 ★5）獲得自身 ×1,000 倍與全隊 +15% 增傷' }
             ]
           },
           {
@@ -4780,7 +5579,7 @@
             items: [
               { name: '魔力上限／回魔', desc: '施放主動技的能量上限與回復速度' },
               { name: '技能冷卻', desc: '主動技能等待時間 -%' },
-              { name: '轉生聖物', desc: '轉生獲取聖物碎片 × 倍率' },
+              { name: '轉生聖物點', desc: '轉生獲取聖物點 × 倍率' },
               { name: '雙倍寶箱率', desc: '里程碑魔王多掉 1 個裝備寶箱機率' }
             ]
           },
@@ -5081,6 +5880,7 @@
               ${row('武士攻擊速度', `${aps.toFixed(2)} 刀/秒 (上限 ${(sb.apsCap + ms.apsCapBonus).toFixed(1)})`, 'text-cyan-300')}
               ${row('二段殘影斬', `${dblSlash.toFixed(1)}%`, 'text-cyan-300')}
               ${row('英雄總 DPS', `${fmtNum(heroDps)} / 秒`, 'text-sky-300')}
+              ${row('全隊覺醒共鳴', `+${getTotalAscensionCount() * 15}%（${getTotalAscensionCount()} ★）`, 'text-amber-300')}
               ${row('綜合推估總 DPS', `${fmtNum(getTotalCombinedDps())} / 秒`, 'text-white')}
               ${row('暴擊機率 / 暴擊傷害', `${critChance.toFixed(1)}% · ×${critMult.toFixed(2)}`, 'text-orange-300')}
               ${row('自律超載', lb.overloadActive ? '全隊傷害 ×1.50' : '未啟動', 'text-rose-300')}
@@ -5098,7 +5898,7 @@
               ${row('暴富金幣', `${jpChance.toFixed(1)}% · ×${sb.jackpotMult}`, 'text-amber-300')}
               ${row('升級折扣', `-${costDisc.toFixed(1)}%`, 'text-amber-300')}
               ${row('離線收益', `${Math.round(offMult)}%`, 'text-amber-300')}
-              ${row('轉生聖物', `${Math.round(relicMult)}%`, 'text-violet-300')}
+              ${row('轉生聖物點', `${Math.round(relicMult)}%`, 'text-violet-300')}
               ${row('雙倍寶箱率', `${bonusChest.toFixed(1)}%`, 'text-violet-300')}
               ${row('魔力上限／回魔', `${maxMp} MP · ${mpRegen.toFixed(2)}/秒`, 'text-violet-300')}
               ${row('技能冷卻', `-${cdrPct.toFixed(1)}%`, 'text-violet-300')}
@@ -5144,7 +5944,7 @@
                 </div>
                 <div class="flex items-center gap-1.5">
                   ${g.bossFailed ? `<button onclick="retryBoss()" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">重戰 Boss</button>` : ''}
-                  ${g.stage >= 100 ? `<button onclick="openPrestigeConfirm()" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-obsidian-950 text-xs font-extrabold">轉生 +${calcPrestigeRelics()}</button>` : `<span class="px-2 py-1 rounded-lg bg-slate-800/90 text-[10px] text-slate-400">100關解鎖轉生</span>`}
+                  ${g.stage >= 100 ? `<button onclick="openPrestigeConfirm()" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-obsidian-950 text-xs font-extrabold">轉生</button>` : `<span class="px-2 py-1 rounded-lg bg-slate-800/90 text-[10px] text-slate-400">100關解鎖轉生</span>`}
                   <button onclick="openAllStatsModal()" class="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-[11px] font-bold" title="查看全部總數值">
                     <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i>
                     <span>總數值</span>
@@ -5164,45 +5964,57 @@
               </div>
 
               <!-- Pure Auto-Battle Pixel Canvas (No manual tapping!) -->
-              <div class="relative w-full h-60 sm:h-72 bg-obsidian-950 select-none">
+              <div id="battle-canvas-wrap" class="relative w-full h-60 sm:h-72 bg-obsidian-950 select-none transition-shadow duration-300">
                 <canvas id="battle-canvas" class="pixel-canvas w-full h-full block"></canvas>
-                <div class="absolute bottom-2 left-3 pointer-events-none flex items-center gap-2">
-                  <span class="px-2 py-0.5 rounded bg-black/60 text-[10px] text-cyan-300 font-semibold">全自動攻速斬擊 · ${getSamuraiAps().toFixed(2)} 刀/秒</span>
-                  ${getActiveNamedSets().map(a => `<span class="px-2 py-0.5 rounded bg-black/60 text-[10px] font-bold" style="color:${TIER_INFO[a.set.tier].color}">【${esc(a.set.name)}】${a.count}件</span>`).join('')}
+                <div id="battle-buff-badges" class="absolute top-2 left-2.5 right-2.5 pointer-events-none flex items-center gap-1.5 flex-wrap"></div>
+                <div class="absolute bottom-2 left-3 pointer-events-none flex items-center gap-1.5 flex-wrap">
+                  ${getActiveNamedSets().map(a => `<span class="px-2 py-0.5 rounded bg-black/65 border border-slate-700/70 text-[10px] font-bold" style="color:${TIER_INFO[a.set.tier].color}">【${esc(a.set.name)}】${a.count}件</span>`).join('')}
                 </div>
+                <div id="battle-squad-badge" class="absolute bottom-2 right-3 pointer-events-none flex items-center gap-1.5"></div>
               </div>
 
               <!-- Stats + Mana + 3 Progressive Active Skills -->
               <div class="px-3.5 py-3 bg-obsidian-900/95 border-t border-slate-800 space-y-2.5">
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-                  <div class="p-1.5 rounded-lg bg-obsidian-950/80 border border-slate-800">
-                    <div class="text-[10px] text-slate-400">主角 DPS</div>
-                    <div id="battle-stat-samurai-dps" class="text-xs font-bold text-cyan-300 font-mono">${fmtNum(getSamuraiSlashDamage() * getSamuraiAps())}/s</div>
+                <div class="space-y-2">
+                  <!-- Row 1: Dual-Core DPS Hero Cards -->
+                  <div class="grid grid-cols-2 gap-2">
+                    <div class="relative overflow-hidden rounded-xl px-3 py-2 bg-gradient-to-br from-cyan-500/12 via-obsidian-950/95 to-obsidian-950 border border-cyan-500/35 flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="w-1 h-6 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.8)] shrink-0"></span>
+                        <span class="text-[11px] font-bold text-cyan-200/90 truncate">主角 DPS</span>
+                      </div>
+                      <div id="battle-stat-samurai-dps" class="text-sm sm:text-base font-extrabold text-cyan-300 font-mono tracking-tight">${fmtNum(getSamuraiSlashDamage() * getSamuraiAps())}</div>
+                    </div>
+                    <div class="relative overflow-hidden rounded-xl px-3 py-2 bg-gradient-to-br from-purple-500/12 via-obsidian-950/95 to-obsidian-950 border border-purple-500/35 flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="w-1 h-6 rounded-full bg-purple-400 shadow-[0_0_8px_rgba(192,132,252,0.8)] shrink-0"></span>
+                        <span class="text-[11px] font-bold text-purple-200/90 truncate">英雄總 DPS</span>
+                      </div>
+                      <div id="battle-stat-hero-dps" class="text-sm sm:text-base font-extrabold text-purple-300 font-mono tracking-tight">${fmtNum(getTotalHeroDps())}</div>
+                    </div>
                   </div>
-                  <div class="p-1.5 rounded-lg bg-obsidian-950/80 border border-slate-800">
-                    <div class="text-[10px] text-slate-400">英雄總 DPS</div>
-                    <div id="battle-stat-hero-dps" class="text-xs font-bold text-sky-300 font-mono">${fmtNum(getTotalHeroDps())}/s</div>
-                  </div>
-                  <div class="p-1.5 rounded-lg bg-obsidian-950/80 border border-slate-800">
-                    <div class="text-[10px] text-slate-400">暴擊機率 / 暴擊傷害</div>
-                    <div id="battle-stat-crit" class="text-xs font-bold text-orange-300 font-mono">${Math.round(getCritChance()*100)}% · ×${getCritMult().toFixed(1)}</div>
-                  </div>
-                  <div class="p-1.5 rounded-lg bg-obsidian-950/80 border border-slate-800">
-                    <div class="text-[10px] text-slate-400">金幣掉落 / 離線收益</div>
-                    <div id="battle-stat-gold-offline" class="text-xs font-bold text-amber-300 font-mono">×${getGoldMult().toFixed(1)} · ${Math.round(0.35 * (1 + getArtSum('offline') + getSkillTreeSum('offline') + getEquipStatSum('offline') / 100 + getSetBonusSummary().offline) * 100)}%</div>
+
+                  <!-- Row 2: 4-Cell Sleek Tactical Data Strip -->
+                  <div class="rounded-xl bg-obsidian-950/90 border border-slate-800/90 grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-800/80 text-center">
+                    <div class="py-1.5 px-2">
+                      <div class="text-[10px] text-slate-400">武士攻速</div>
+                      <div id="battle-stat-aps" class="text-xs font-extrabold text-teal-300 font-mono mt-0.5">${getSamuraiAps().toFixed(2)}</div>
+                    </div>
+                    <div class="py-1.5 px-2">
+                      <div class="text-[10px] text-slate-400">暴擊機率</div>
+                      <div id="battle-stat-crit-chance" class="text-xs font-extrabold text-orange-300 font-mono mt-0.5">${Math.round(getCritChance()*100)}%</div>
+                    </div>
+                    <div class="py-1.5 px-2">
+                      <div class="text-[10px] text-slate-400">暴擊傷害</div>
+                      <div id="battle-stat-crit-mult" class="text-xs font-extrabold text-rose-300 font-mono mt-0.5">×${getCritMult().toFixed(1)}</div>
+                    </div>
+                    <div class="py-1.5 px-2">
+                      <div class="text-[10px] text-slate-400">金幣掉落</div>
+                      <div id="battle-stat-gold" class="text-xs font-extrabold text-amber-300 font-mono mt-0.5">×${getGoldMult().toFixed(1)}</div>
+                    </div>
                   </div>
                 </div>
 
-                ${(() => {
-                  const lb = getLifeBuffSummary();
-                  if (!lb.overloadActive) return '';
-                  const fmtT = (sec) => sec >= 3600 ? `${Math.floor(sec/3600)}h${Math.floor((sec%3600)/60)}m` : `${Math.floor(sec/60)}m${sec%60}s`;
-                  return `
-                    <div class="flex flex-wrap gap-1.5 text-[10px] font-bold">
-                      <span class="px-2 py-0.5 rounded-full bg-obsidian-950/90 border border-rose-400/50 text-rose-300">⚡ 自律超載 全隊傷害 ×1.5 (${fmtT(lb.overloadSec)})</span>
-                    </div>
-                  `;
-                })()}
                 <div>
                   <div class="flex justify-between text-[10px] text-sky-300 mb-1">
                     <span id="battle-mp-text">MP ${Math.floor(g.mana)} / ${getMaxMana()}</span>
@@ -5253,6 +6065,27 @@
       if (!animFrameId) animFrameId = requestAnimationFrame(renderBattleLoop);
     }
 
+    function renderHeroThumbnails() {
+      const sCv = document.getElementById('samurai-thumb-canvas');
+      if (sCv && typeof drawCyberSamurai === 'function') {
+        const sCtx = sCv.getContext('2d');
+        sCtx.clearRect(0, 0, 36, 36);
+        sCtx.save();
+        sCtx.scale(0.52, 0.52);
+        drawCyberSamurai(sCtx, 12, 4, 0.3, 0, 1.0, null);
+        sCtx.restore();
+      }
+      document.querySelectorAll('.hero-thumb-canvas').forEach(cv => {
+        const hid = cv.dataset.heroId;
+        const asc = parseInt(cv.dataset.asc || '0', 10);
+        const hr = HERO_CATALOG.find(x => x.id === hid);
+        if (!hr || typeof drawUniqueHeroGuard !== 'function') return;
+        const hCtx = cv.getContext('2d');
+        hCtx.clearRect(0, 0, 36, 36);
+        drawUniqueHeroGuard(hCtx, hr, 7, 7, 0.35, asc, false);
+      });
+    }
+
     function renderBattleDrawer() {
       const box = document.getElementById('battle-drawer-content');
       if (!box) return;
@@ -5276,17 +6109,22 @@
 
           <div class="glass-card rounded-2xl p-3.5 border-cyan-500/40 space-y-2">
             <div class="flex items-center justify-between gap-3">
-              <div class="min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 text-[10px] font-bold">主角 Lv.${g.samuraiLv}</span>
-                  <span class="font-bold text-sm text-white truncate">賽博龐克武士</span>
-                  <button onclick="toggleMilestonePanel('samurai')" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-cyan-300 font-semibold">${sOpen ? '收合里程碑' : '里程碑'}</button>
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border border-cyan-500/40 bg-obsidian-950 overflow-hidden">
+                  <canvas id="samurai-thumb-canvas" width="36" height="36" class="w-9 h-9 block"></canvas>
                 </div>
-                <div class="text-xs text-slate-400 mt-1">自動斬擊 ${fmtNum(getSamuraiSlashDamage())} · 攻速 ${getSamuraiAps().toFixed(2)} 刀/秒</div>
-                <div class="text-[10px] text-amber-300/90 mt-0.5">${sNextMs ? `下階 Lv.${sNextMs.lv}【${sNextMs.name}】：${sNextMs.desc}` : '已解鎖全部 8 階里程碑（每 +500 級額外 ×5）'}</div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 text-[10px] font-bold">主角 Lv.${g.samuraiLv}</span>
+                    <span class="font-bold text-sm text-white truncate">賽博龐克武士</span>
+                    <button onclick="toggleMilestonePanel('samurai')" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-cyan-300 font-semibold">${sOpen ? '收合里程碑' : '里程碑'}</button>
+                  </div>
+                  <div class="text-xs text-slate-400 mt-1">自動斬擊 ${fmtNum(getSamuraiSlashDamage())} · 攻速 ${getSamuraiAps().toFixed(2)} 刀/秒</div>
+                  <div class="text-[10px] text-amber-300/90 mt-0.5">${sNextMs ? `下階 Lv.${sNextMs.lv}【${sNextMs.name}】：${sNextMs.desc}` : '已解鎖全部 8 階里程碑（每 +500 級額外 ×5）'}</div>
+                </div>
               </div>
-              <button onclick="upgradeSamurai()" class="px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 ${g.gold >= sBulk.cost ? 'bg-cyan-600 hover:bg-cyan-500 text-white' : 'bg-slate-800 text-slate-500'}">
-                +${sBulk.levels} 級<br><span class="text-amber-200">${fmtNum(sBulk.cost)} G</span>
+              <button id="btn-upgrade-samurai" data-can-afford="${g.gold >= sBulk.cost ? '1' : '0'}" onclick="upgradeSamurai()" class="px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 transition ${g.gold >= sBulk.cost ? 'bg-cyan-600 hover:bg-cyan-500 text-white shadow-[0_0_12px_rgba(34,211,238,0.45)]' : 'bg-slate-800 text-slate-500'}">
+                <span id="btn-samurai-lv" class="pointer-events-none">+${sBulk.levels} 級</span><br><span id="btn-samurai-cost" class="text-amber-200 pointer-events-none">${fmtNum(sBulk.cost)} G</span>
               </button>
             </div>
             ${sOpen ? `
@@ -5303,8 +6141,10 @@
             ${HERO_CATALOG.map(h => {
               const lv = g.heroes[h.id] || 0;
               const asc = g.heroAscension[h.id] || 0;
-              const bulk = calcBulkCost((l) => getHeroCost(h, l), lv, buyMult, g.gold);
-              const canAsc = lv >= 200;
+              const isMaxed = lv >= HERO_MAX_LV;
+              const bulk = calcBulkCost((l, d) => getHeroCost(h, l, d), lv, buyMult, g.gold, HERO_MAX_LV);
+              const canAsc = isMaxed && asc < HERO_MAX_ASC;
+              const isPinnacle = isMaxed && asc >= HERO_MAX_ASC;
               const hMs = HERO_MILESTONES[h.id] || [];
               const nextMs = hMs.find(m => lv < m.lv);
               const isOpen = !!expandedMilestoneIds[h.id];
@@ -5312,13 +6152,13 @@
                 <div class="glass-card rounded-2xl p-3 space-y-2 ${lv === 0 ? 'opacity-85' : ''}">
                   <div class="flex items-center justify-between gap-2.5">
                     <div class="flex items-center gap-2.5 min-w-0">
-                      <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border border-slate-700 bg-obsidian-950" style="color:${h.color}">
-                        <i data-lucide="shield-plus" class="w-4 h-4"></i>
+                      <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border border-slate-700/80 bg-obsidian-950 overflow-hidden">
+                        <canvas class="hero-thumb-canvas w-9 h-9 block" data-hero-id="${h.id}" data-asc="${asc}" width="36" height="36"></canvas>
                       </div>
                       <div class="min-w-0">
                         <div class="flex items-center gap-1.5 flex-wrap">
                           <span class="font-bold text-sm text-slate-100 truncate">${esc(h.name)}</span>
-                          <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">Lv.${lv}${asc > 0 ? ` ★${asc}` : ''}</span>
+                          <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300" style="${asc > 0 ? `border:1px solid ${h.color}66; color:${h.weapon}; box-shadow:0 0 8px ${h.color}44` : ''}">Lv.${lv}${asc > 0 ? ` ★${asc}` : ''}</span>
                           <button onclick="toggleMilestonePanel('${h.id}')" class="px-1.5 py-0.5 rounded bg-slate-800/90 hover:bg-slate-700 text-[10px] text-indigo-300 font-semibold">${isOpen ? '收合' : '里程碑'}</button>
                         </div>
                         <div class="text-[11px] text-slate-400">${esc(h.role)} · ${lv > 0 ? `DPS ${fmtNum(getHeroSingleDps(h, lv))}/s` : `基礎 ${fmtNum(h.baseDps)}/s`}</div>
@@ -5326,9 +6166,9 @@
                       </div>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
-                      ${canAsc ? `<button onclick="ascendHero('${h.id}')" class="px-2 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-obsidian-950 text-[11px] font-extrabold">覺醒x12</button>` : ''}
-                      <button onclick="upgradeHero('${h.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold ${g.gold >= bulk.cost ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-slate-800 text-slate-500'}">
-                        ${lv === 0 ? '招募' : `+${bulk.levels}`}<br><span class="text-amber-200">${fmtNum(bulk.cost)} G</span>
+                      ${canAsc ? `<button onclick="ascendHero('${h.id}')" class="px-2.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-obsidian-950 text-[11px] font-extrabold shadow-[0_0_14px_rgba(245,158,11,0.45)] animate-pulse">覺醒 ×1,000</button>` : (isPinnacle ? `<span class="px-2 py-1.5 rounded-xl bg-fuchsia-500/20 border border-fuchsia-400/40 text-fuchsia-200 text-[10px] font-extrabold">巔峰 ★${HERO_MAX_ASC}</span>` : '')}
+                      <button id="btn-upgrade-hero-${h.id}" data-can-afford="${isMaxed ? 'max' : (g.gold >= bulk.cost ? '1' : '0')}" onclick="upgradeHero('${h.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${isMaxed ? 'bg-slate-800/80 border border-amber-500/30 text-amber-300/80 cursor-default' : (g.gold >= bulk.cost ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-[0_0_12px_rgba(16,185,129,0.45)]' : 'bg-slate-800 text-slate-500')}">
+                        <span id="btn-hero-lv-${h.id}" class="pointer-events-none">${isMaxed ? '已滿等' : (lv === 0 ? '招募' : `+${bulk.levels}`)}</span><br><span id="btn-hero-cost-${h.id}" class="text-amber-200 pointer-events-none">${isMaxed ? `Lv.${HERO_MAX_LV}` : `${fmtNum(bulk.cost)} G`}</span>
                       </button>
                     </div>
                   </div>
@@ -5345,6 +6185,7 @@
             }).join('')}
           </div>
         `;
+        renderHeroThumbnails();
       } else if (battleDrawerTab === 'equip') {
         const unlockedDesc = g.maxStage >= 2000 ? '已解鎖全部 S / SR / SSR 頂級卡池！'
           : g.maxStage >= 500 ? `目前開放 A / S / SR（第 2,000 關解鎖 SSR）`
@@ -5519,7 +6360,7 @@
                 <div class="flex justify-between text-xs text-slate-400 mb-1"><span>解鎖進度</span><span>${g.maxStage} / 100 關</span></div>
                 <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-purple-500 rounded-full" style="width:${pct}%"></div></div>
               </div>
-              ${g.stage >= 100 ? `<button onclick="openPrestigeConfirm()" class="px-5 py-2.5 rounded-xl bg-amber-500 text-obsidian-950 font-extrabold text-sm">立即轉生解鎖聖物 (+${calcPrestigeRelics()} 聖物)</button>` : ''}
+              ${g.stage >= 100 ? `<button onclick="openPrestigeConfirm()" class="px-5 py-2.5 rounded-xl bg-amber-500 text-obsidian-950 font-extrabold text-sm">立即轉生解鎖聖物 (+${calcPrestigeRelics()} 聖物點)</button>` : ''}
             </div>
           `;
         } else {
@@ -5537,7 +6378,7 @@
                 </button>
               </div>
               <div class="flex items-center justify-between pt-2 border-t border-slate-800 text-xs">
-                <span class="text-slate-400">已轉生 ${g.prestiges} 次 · 目前可轉生聖物：+${fmtNum(calcPrestigeRelics())}</span>
+                <span class="text-slate-400">已轉生 ${g.prestiges} 次 · 目前可轉生聖物點：+${fmtNum(calcPrestigeRelics())}</span>
                 <button onclick="openPrestigeConfirm()" class="px-3 py-1.5 rounded-lg font-bold ${calcPrestigeRelics() > 0 ? 'bg-amber-500 text-obsidian-950' : 'bg-slate-800 text-slate-500'}">執行轉生</button>
               </div>
             </div>
@@ -5581,7 +6422,7 @@
         }
       } else if (battleDrawerTab === 'skills') {
         const sp = getAvailableSkillPoints();
-        const branches = ['武士疾風流', '軍團統帥流', '深淵掠奪流', '自律覺醒流'];
+        const branches = ['自律覺醒流', '武士疾風流', '軍團統帥流', '深淵掠奪流'];
         if (!SKILL_BRANCH_META[selectedSkillBranch]) selectedSkillBranch = g.prestiges >= 1 ? '武士疾風流' : '自律覺醒流';
         if (g.prestiges < 1 && SKILL_BRANCH_META[selectedSkillBranch].currency === 'sp' && sp.apTotal > 0 && !box.dataset.branchPicked) {
           selectedSkillBranch = '自律覺醒流';
@@ -5675,11 +6516,11 @@
           <div class="grid grid-cols-2 gap-2">
             <div class="glass-card rounded-xl p-2.5 border-cyan-500/30 space-y-1">
               <div class="flex items-center justify-between gap-1">
-                <span class="text-[11px] font-bold text-cyan-300">戰鬥天賦點 (SP)</span>
+                <span class="text-[11px] font-bold text-cyan-300">天賦點 (SP)</span>
                 <button onclick="resetSkillTree('sp')" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300">重置</button>
               </div>
               <div class="text-base font-extrabold text-white font-mono">${sp.free} <span class="text-[11px] text-slate-400 font-normal">/ ${sp.total}</span></div>
-              <div class="text-[10px] text-slate-400 leading-tight">推關+${sp.stageSp} · 轉生+${sp.prestigeSp}${sp.bonusSp ? ` · 額外+${sp.bonusSp}` : ''} · 再推 ${sp.nextStageIn} 關+1</div>
+              <div class="text-[10px] text-slate-400 flex items-center">取得方式${infoTipBtn('battle_sp')}</div>
             </div>
             <div class="glass-card rounded-xl p-2.5 border-emerald-500/35 space-y-1">
               <div class="flex items-center justify-between gap-1">
@@ -5712,15 +6553,14 @@
             <div class="flex items-center justify-between gap-2 pb-2 mb-1 border-b border-slate-800/80">
               <div class="flex items-center gap-1.5 min-w-0">
                 <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${meta.color}; box-shadow:0 0 8px ${meta.color}"></span>
-                <span class="text-xs font-extrabold truncate" style="color:${meta.color}">${selectedSkillBranch}</span>
-                <span class="text-[10px] text-slate-400 truncate hidden sm:inline">· ${meta.desc}</span>
+                <span class="text-xs font-extrabold whitespace-nowrap shrink-0" style="color:${meta.color}">${selectedSkillBranch}</span>
               </div>
               <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700 shrink-0" style="color:${meta.color}">已投入 ${brSpent} ${meta.currency.toUpperCase()}</span>
             </div>
 
             ${isCombatLocked ? `
               <div class="p-2.5 mb-2 rounded-xl bg-amber-500/10 border border-amber-500/35 text-[11px] text-amber-200 text-center">
-                🔒 戰鬥三大流派將於【第 100 關首次轉生】後解鎖並贈送 3 SP（可先切換至右側翠綠色「自律覺醒」立即使用 AP！）
+                🔒 戰鬥三大流派將於【第 100 關首次轉生】後解鎖並贈送 3 SP（可先切換至最左側翠綠色「自律覺醒」立即使用 AP！）
               </div>
             ` : ''}
 
@@ -5846,7 +6686,7 @@
       if (state.game.gold < bulk.cost) { showToast('金幣不足！', 'danger'); return; }
       state.game.gold -= bulk.cost;
       state.game.samuraiLv += bulk.levels;
-      playSfx('slash');
+      playSfx('levelup');
       saveState(); updateHUD(); renderBattleDrawer(); updateBattleHudLive();
     }
 
@@ -5854,31 +6694,84 @@
       const h = HERO_CATALOG.find(x => x.id === heroId);
       if (!h) return;
       const lv = state.game.heroes[heroId] || 0;
-      const bulk = calcBulkCost((l) => getHeroCost(h, l), lv, buyMult, state.game.gold);
+      if (lv >= HERO_MAX_LV) { showToast(`【${h.name}】已達 Lv.${HERO_MAX_LV} 滿等，可執行星界覺醒！`, 'info'); return; }
+      const bulk = calcBulkCost((l) => getHeroCost(h, l), lv, buyMult, state.game.gold, HERO_MAX_LV);
       if (state.game.gold < bulk.cost) { showToast('金幣不足！', 'danger'); return; }
       state.game.gold -= bulk.cost;
-      state.game.heroes[heroId] = lv + bulk.levels;
+      state.game.heroes[heroId] = Math.min(HERO_MAX_LV, lv + bulk.levels);
       if (lv === 0) showToast(`已招募新英雄：${h.name}！`, 'gold');
-      playSfx('slash');
+      playSfx('levelup');
       saveState(); updateHUD(); renderBattleDrawer(); updateBattleHudLive();
     }
 
     function ascendHero(heroId) {
       const h = HERO_CATALOG.find(x => x.id === heroId);
-      if (!h || (state.game.heroes[heroId] || 0) < 200) return;
+      if (!h || (state.game.heroes[heroId] || 0) < HERO_MAX_LV || (state.game.heroAscension[heroId] || 0) >= HERO_MAX_ASC) return;
+      const beforeDps = getHeroSingleDps(h, state.game.heroes[heroId]);
+      const guardsBefore = getTopActiveHeroes(4);
+      const guardIdx = guardsBefore.findIndex(x => x.id === heroId);
       state.game.heroAscension[heroId] = (state.game.heroAscension[heroId] || 0) + 1;
       state.game.heroes[heroId] = 1;
+      const newAsc = state.game.heroAscension[heroId];
+      const afterDps = getHeroSingleDps(h, 1);
+      const totalAsc = getTotalAscensionCount();
+
+      playSfx('levelup');
+      const canvas = document.getElementById('battle-canvas');
+      if (canvas && currentTab === 'battle') {
+        const { w: bw, h: bh } = getBattleBox(canvas);
+        const gp = getGuardSlotPos(guardIdx >= 0 ? guardIdx : 0, bw, Math.round(bh * 0.78), Date.now() / 1000);
+        const cx = gp.x + 11, cy = gp.y + 11;
+        shockwaves.push({ x: cx, y: cy, r: 8, maxR: 135, color: h.color || '#FBBF24', life: 1.0, lineWidth: 4.5 });
+        shockwaves.push({ x: cx, y: cy, r: 4, maxR: 85, color: h.weapon || '#FFFFFF', life: 0.9, lineWidth: 2.5 });
+        for (let i = 0; i < 24; i++) {
+          const ang = (Math.PI * 2 * i) / 24;
+          const spd = 2.2 + Math.random() * 4.5;
+          particles.push({
+            x: cx, y: cy,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 0.8,
+            color: i % 3 === 0 ? '#FFFFFF' : (i % 2 === 0 ? h.weapon : h.color),
+            size: 3.2, life: 1.0
+          });
+        }
+        screenShake = Math.max(screenShake, 5);
+      }
+
       saveState(); renderBattleDrawer(); updateBattleHudLive();
-      showToast(`【${h.name}】完成星界覺醒！DPS 永久 x12 倍！`, 'gold');
+      openModal(`
+        <div class="text-center py-2 space-y-3">
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold border" style="background:${h.color}22; border-color:${h.color}66; color:${h.weapon}">
+            ★${newAsc} 星界覺醒突破
+          </div>
+          <h3 class="text-xl font-extrabold text-white">${esc(h.name)} 完成覺醒！</h3>
+          <div class="p-3.5 rounded-xl bg-obsidian-950/90 border border-slate-700/80 space-y-2 text-xs text-left">
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">自身永久倍率</span>
+              <span class="font-extrabold" style="color:${h.weapon}">×1,000 倍（已覺醒 ★${newAsc}/${HERO_MAX_ASC}）</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">基礎 Lv.1 起始 DPS</span>
+              <span class="font-mono font-bold text-slate-200">${fmtNum(afterDps)}/s <span class="text-[10px] text-slate-400">(原滿等 ${fmtNum(beforeDps)}/s)</span></span>
+            </div>
+            <div class="flex justify-between items-center pt-1.5 border-t border-slate-800">
+              <span class="text-amber-300 font-bold">全隊覺醒共鳴加成</span>
+              <span class="font-extrabold text-amber-300">+15%（累計 +${totalAsc * 15}% 全隊總傷）</span>
+            </div>
+          </div>
+          <button onclick="closeModal()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-obsidian-950 font-extrabold text-sm">載入戰場，繼續衝鋒！</button>
+        </div>
+      `);
     }
 
     function openPrestigeConfirm() {
       const gain = calcPrestigeRelics();
       if (gain <= 0) { showToast('需推進至第 100 關才能轉生！', 'info'); return; }
+      const spGain = calcPrestigeSp(state.game.stage, state.game.prestiges);
       openModal(`
         <h3 class="text-lg font-bold text-white mb-2">確認執行輪迴轉生？</h3>
         <p class="text-xs text-slate-300 leading-relaxed mb-4">
-          將從第 1 關重新出發，並立即獲得 <strong class="text-purple-300">+${fmtNum(gain)} 聖物</strong> 與 <strong class="text-cyan-300">+1 神經天賦點</strong>！<br>
+          將從第 1 關重新出發，並立即獲得 <strong class="text-purple-300">+${fmtNum(gain)} 聖物點</strong> 與 <strong class="text-cyan-300">+${spGain} 天賦點 (SP)</strong>！<br>
           你的所有<strong>裝備造型、聖物、天賦樹、稱號與生活管理資料</strong>都會完整保留。
         </p>
         <div class="flex gap-2">
@@ -6054,7 +6947,7 @@
           <div class="text-center py-2 space-y-3">
             <p class="text-xs uppercase tracking-widest text-amber-400 font-bold">TODAY'S GRAND SLAM · 100%</p>
             <h3 class="text-xl font-extrabold text-white">今日自律大滿貫！獎勵已自動發放</h3>
-            <p class="text-sm text-slate-300">已獲得 <strong class="text-amber-300">1 個裝備寶箱</strong>、<strong class="text-amber-300">+${fmtNum(gBag)} G</strong>、<strong class="text-emerald-300">+1 自律點(AP)</strong>${rGain > 0 ? `、<strong class="text-purple-300">+${rGain} 聖物碎片</strong>` : ''}，以及 <strong>60 分鐘雙倍傷害＋雙倍金幣祝福</strong>！</p>
+            <p class="text-sm text-slate-300">已獲得 <strong class="text-amber-300">1 個裝備寶箱</strong>、<strong class="text-amber-300">+${fmtNum(gBag)} G</strong>、<strong class="text-emerald-300">+1 自律點(AP)</strong>${rGain > 0 ? `、<strong class="text-purple-300">+${rGain} 聖物點</strong>` : ''}，以及 <strong>60 分鐘雙倍傷害＋雙倍金幣祝福</strong>！</p>
             <button onclick="closeModal()" class="mt-2 px-6 py-2 rounded-xl bg-amber-500 text-obsidian-950 font-bold text-sm">太棒了！</button>
           </div>
         `);
@@ -6360,7 +7253,7 @@
             <div class="text-rose-300 font-bold">🔥 ${info.hours} 小時全隊傷害 ×${info.fury}${info.goldRush ? ' ＆ 金幣 ×2' : ''} 祝福</div>
             <div class="text-emerald-300 font-bold">🌿 +${projAp} 點自律專屬天賦點 (AP)</div>
             <div class="text-emerald-300 font-bold">⚡ 永久五維全屬性 +${info.stat}</div>
-            ${rGain > 0 ? `<div class="text-cyan-300 font-bold">💎 +${rGain} 即時聖物</div>` : ''}
+            ${rGain > 0 ? `<div class="text-cyan-300 font-bold">💎 +${rGain} 聖物點</div>` : ''}
           </div>
           <button onclick="closeModal(); renderCurrentView()" class="w-full py-2.5 rounded-xl bg-amber-500 text-obsidian-950 font-extrabold text-sm">載入專案榮譽殿堂</button>
         </div>
@@ -9448,9 +10341,10 @@
               <button onclick="testerAction('gold', 1e6)" class="py-2 px-2 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-200 hover:bg-amber-500/25 text-xs font-semibold">+1M 金幣</button>
               <button onclick="testerAction('gold', 1e12)" class="py-2 px-2 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-200 hover:bg-amber-500/25 text-xs font-semibold">+1T 金幣</button>
               <button onclick="testerAction('gold', 1e24)" class="py-2 px-2 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-200 hover:bg-amber-500/25 text-xs font-semibold">+1e24 金幣</button>
-              <button onclick="testerAction('relics', 5000)" class="py-2 px-2 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-200 hover:bg-indigo-500/25 text-xs font-semibold">+5,000 聖物</button>
+              <button onclick="testerAction('gold', 1e60)" class="py-2 px-2 rounded-lg bg-amber-500/25 border border-amber-400/50 text-amber-100 hover:bg-amber-500/35 text-xs font-extrabold">+1e60 金幣</button>
+              <button onclick="testerAction('relics', 5000)" class="py-2 px-2 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-200 hover:bg-indigo-500/25 text-xs font-semibold">+5,000 聖物點</button>
               <button onclick="testerAction('chests', 50)" class="py-2 px-2 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-200 hover:bg-purple-500/25 text-xs font-semibold">+50 裝備寶箱</button>
-              <button onclick="testerAction('sp', 20)" class="py-2 px-2 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-200 hover:bg-cyan-500/25 text-xs font-semibold">+20 戰鬥點 (SP)</button>
+              <button onclick="testerAction('sp', 20)" class="py-2 px-2 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-200 hover:bg-cyan-500/25 text-xs font-semibold">+20 天賦點 (SP)</button>
               <button onclick="testerAction('ap', 20)" class="py-2 px-2 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-200 hover:bg-emerald-500/25 text-xs font-semibold">+20 自律點 (AP)</button>
             </div>
           </div>
@@ -9516,19 +10410,19 @@
         g.prestiges = Math.max(1, g.prestiges);
         g.relics = (g.relics || 0) + 500;
         g.skillPointsEarned = (g.skillPointsEarned || 0) + 10;
-        showToast('已解鎖轉生、聖物與天賦系統（+500 聖物、+10 SP）！', 'reward');
+        showToast('已解鎖轉生、聖物與天賦系統（+500 聖物點、+10 天賦點 (SP)）！', 'reward');
       } else if (type === 'gold') {
         g.gold += val;
         showToast(`已補給 +${fmtNum(val)} G！`, 'gold');
       } else if (type === 'relics') {
         g.relics = (g.relics || 0) + val;
-        showToast(`已補給 +${fmtNum(val)} 聖物碎片！`, 'reward');
+        showToast(`已補給 +${fmtNum(val)} 聖物點！`, 'reward');
       } else if (type === 'chests') {
         g.chests = (g.chests || 0) + val;
         showToast(`已補給 +${val} 個裝備寶箱！`, 'reward');
       } else if (type === 'sp') {
         g.skillPointsEarned = (g.skillPointsEarned || 0) + val;
-        showToast(`已補給 +${val} 戰鬥天賦點 (SP)！`, 'success');
+        showToast(`已補給 +${val} 天賦點 (SP)！`, 'success');
       } else if (type === 'ap') {
         g.apEarned = (g.apEarned || 0) + val;
         showToast(`已補給 +${val} 自律專屬點 (AP)！`, 'success');
