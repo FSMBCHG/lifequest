@@ -877,7 +877,7 @@
       { id: 'sk_h2', branch: '軍團統帥流', tier: 1, currency: 'sp', maxLv: 15, name: '自動巡航 AI', effect: 'offline', base1: 0.50, perLv: 0.40, lateBonus: 0.25, fmt: v => `離線放置收益 +${Math.round(v*100)}%` },
       { id: 'sk_h3', branch: '軍團統帥流', tier: 2, currency: 'sp', maxLv: 12, name: '霓虹超載',   effect: 'heroRate', base1: 0.18, perLv: 0.14, lateBonus: 0.08, effect2: 'overclockPower', base2: 0.30, perLv2: 0.22, lateBonus2: 0.12, fmt: (v,v2) => `英雄攻速 +${Math.round(v*100)}% · 超頻 +${v2.toFixed(2)}×` },
       { id: 'sk_h4', branch: '軍團統帥流', tier: 2, currency: 'sp', maxLv: 12, name: '星界紫雷',   effect: 'heroCritMult', base1: 0.40, perLv: 0.35, lateBonus: 0.20, fmt: v => `英雄紫色暴傷額外 +${Math.round(v*100)}%` },
-      { id: 'sk_h5', branch: '軍團統帥流', tier: 3, currency: 'sp', maxLv: 10, name: '覺醒共鳴',   effect: 'ascendBoost', base1: 2.0, perLv: 1.5, lateBonus: 1.0, effect2: 'costDown', base2: 0.03, perLv2: 0.02, lateBonus2: 0.01, fmt: (v,v2) => `覺醒倍率改為 ×${(12+v).toFixed(1)} · 折扣 -${Math.round(v2*100)}%` },
+      { id: 'sk_h5', branch: '軍團統帥流', tier: 3, currency: 'sp', maxLv: 10, name: '覺醒共鳴',   effect: 'ascendBoost', base1: 100, perLv: 75, lateBonus: 50, effect2: 'costDown', base2: 0.03, perLv2: 0.02, lateBonus2: 0.01, fmt: (v,v2) => `覺醒倍率改為 ×${Math.round(1000+v)} · 折扣 -${Math.round(v2*100)}%` },
       { id: 'sk_h6', branch: '軍團統帥流', tier: 4, currency: 'sp', maxLv: 10, name: '星界齊射',   isKeystone: true, effect: 'astralVolleyChance', base1: 0.18, perLv: 0.06, lateBonus: 0.02, effect2: 'astralVolleyMult', base2: 2.5, perLv2: 0.85, lateBonus2: 0.45, fmt: (v,v2) => `英雄攻擊 ${Math.round(v*100)}% 觸發 ${v2.toFixed(1)}× 協同光束` },
 
       // 3. 深淵掠奪流 (Neon Amber/Gold PCB · SP)
@@ -886,7 +886,7 @@
       { id: 'sk_l3', branch: '深淵掠奪流', tier: 2, currency: 'sp', maxLv: 12, name: '暴富演算法',   effect: 'jackpot', base1: 0.04, perLv: 0.025, lateBonus: 0.01, fmt: v => `暴富金幣機率 +${Math.round(v*100)}%` },
       { id: 'sk_l4', branch: '深淵掠奪流', tier: 2, currency: 'sp', maxLv: 12, name: '聖物共鳴器',   effect: 'relicGain', base1: 0.35, perLv: 0.28, lateBonus: 0.18, fmt: v => `轉生聖物點倍率 +${Math.round(v*100)}%` },
       { id: 'sk_l5', branch: '深淵掠奪流', tier: 3, currency: 'sp', maxLv: 10, name: 'Boss 破盾',    effect: 'bossDmg', base1: 0.70, perLv: 0.55, lateBonus: 0.35, effect2: 'bossTime', base2: 4, perLv2: 2.5, lateBonus2: 1.5, fmt: (v,v2) => `對 Boss 傷害 +${Math.round(v*100)}% · 時限 +${Math.round(v2)}秒` },
-      { id: 'sk_l6', branch: '深淵掠奪流', tier: 4, currency: 'sp', maxLv: 10, name: '深淵收割者',   isKeystone: true, effect: 'stageSkip', base1: 0.14, perLv: 0.06, lateBonus: 0.02, effect2: 'doubleChest', base2: 0.10, perLv2: 0.05, lateBonus2: 0.02, fmt: (v,v2) => `Boss 跳關 +${Math.round(v*100)}% · 雙倍寶箱 +${Math.round(v2*100)}%` },
+      { id: 'sk_l6', branch: '深淵掠奪流', tier: 4, currency: 'sp', maxLv: 10, name: '深淵收割者',   isKeystone: true, effect: 'stageSkip', base1: 0.14, perLv: 0.06, lateBonus: 0.02, effect2: 'bonusChest', base2: 0.10, perLv2: 0.05, lateBonus2: 0.02, fmt: (v,v2) => `Boss 跳關 +${Math.round(v*100)}% · 雙倍寶箱 +${Math.round(v2*100)}%` },
 
       // 4. 自律覺醒流 (Neon Emerald PCB · 專屬自律點 AP)
       { id: 'sk_d1', branch: '自律覺醒流', tier: 1, currency: 'ap', maxLv: 15, name: '生活增幅器',   effect: 'lifeReward', base1: 0.30, perLv: 0.22, lateBonus: 0.12, fmt: v => `生活打卡金幣／回魔 +${Math.round(v*100)}%` },
@@ -1835,17 +1835,6 @@
     // 4. CORE FORMULAS: 100-STAGE PRESTIGE WALL -> 10,000+ ENDGAME SCALING
     // =========================================================================
     const ARTIFACT_HIDDEN_HARD_CAP = 100000;
-    const ARTIFACT_ASYMPTOTIC_CAPS = {
-      critChance: 0.60,
-      doubleSlash: 0.65,
-      costDown: 0.55,
-      cdr: 0.50,
-      mobHpDown: 0.50,
-      stageSkip: 0.65,
-      jackpot: 0.50,
-      bonusChest: 0.85
-    };
-
     function getArtifactMaxLv(art) {
       return (art && art.maxLv > 0) ? art.maxLv : ARTIFACT_HIDDEN_HARD_CAP;
     }
@@ -2292,23 +2281,27 @@
       const curCritDmgPct = Math.round(hb.quadCritDmg * 100);
       const rawCritDmgPct = Math.round(hb.rawQuadCritDmg * 100);
 
-      const status7Text = hb.quadActive
-        ? `⚡ 生效中 (Lv.${hb.quadWeeks})`
-        : (hb.quadWeeks > 0
-            ? `休眠・補 ${hb.missDays} 天復活`
-            : `${hb.charge7}/7 天`);
-      const status7Cls = hb.quadActive
-        ? 'text-emerald-300 font-extrabold'
-        : (hb.quadWeeks > 0 ? 'text-rose-300 font-bold' : 'text-slate-400 font-mono');
+      const badge7Text = hb.quadActive
+        ? `⚡ 金幣掉落 +${curGoldPct}%`
+        : (rawGoldPct > 0
+            ? `金幣掉落 +0%（休眠儲 +${rawGoldPct}%・補 ${hb.missDays} 天）`
+            : `金幣掉落 +0%`);
+      const badge7Cls = hb.quadActive
+        ? 'bg-emerald-500/20 border-emerald-400/50 text-amber-300'
+        : (rawGoldPct > 0
+            ? 'bg-rose-950/60 border-rose-400/40 text-rose-300'
+            : 'bg-emerald-500/10 border-emerald-400/25 text-emerald-200/75');
 
-      const status21Text = hb.quadCycles21 > 0
-        ? (hb.quadActive
-            ? `✨ 生效中 (Lv.${hb.quadCycles21})`
-            : `待復活 (+${rawCritDmgPct}%)`)
-        : `${hb.seg21Filled}/3 段 (${hb.totalSyncedDays % 21}/21 天)`;
-      const status21Cls = (hb.quadCycles21 > 0 && hb.quadActive)
-        ? 'text-fuchsia-300 font-extrabold'
-        : (hb.quadCycles21 > 0 ? 'text-violet-300/70 font-bold' : 'text-slate-400 font-mono');
+      const badge21Text = (hb.quadCycles21 > 0 && hb.quadActive)
+        ? `✨ 暴擊傷害 +${curCritDmgPct}%`
+        : (rawCritDmgPct > 0
+            ? `暴擊傷害 +0%（休眠儲 +${rawCritDmgPct}%）`
+            : `暴擊傷害 +0%`);
+      const badge21Cls = (hb.quadCycles21 > 0 && hb.quadActive)
+        ? 'bg-fuchsia-500/20 border-fuchsia-400/50 text-fuchsia-200'
+        : (rawCritDmgPct > 0
+            ? 'bg-violet-950/60 border-violet-400/40 text-violet-300'
+            : 'bg-fuchsia-500/10 border-fuchsia-400/25 text-fuchsia-200/75');
 
       return `
         <div class="${compact ? 'p-2.5' : 'p-3'} rounded-xl bg-obsidian-950/90 border ${hb.quadActive ? 'border-emerald-400/45 shadow-[0_0_16px_rgba(16,185,129,0.12)]' : (hb.quadWeeks > 0 ? 'border-rose-500/35' : 'border-slate-800')} space-y-2">
@@ -2330,24 +2323,18 @@
 
           <!-- 中間：7 天充能條（翡翠綠，無限成長金幣掉落） -->
           <div class="space-y-1">
-            <div class="flex items-center justify-between text-[10px] gap-2">
-              <div class="flex items-center gap-1.5 min-w-0">
-                <span class="font-bold text-emerald-300 shrink-0">7 天共振充能</span>
-                <span class="px-1.5 py-0.2 rounded bg-emerald-500/15 border border-emerald-400/35 font-mono font-bold text-[9px] ${curGoldPct > 0 ? 'text-amber-300' : 'text-emerald-200/65'} truncate">金幣掉落 +${curGoldPct}%${!hb.quadActive && rawGoldPct > 0 ? ` (儲 ${rawGoldPct}%)` : ''}</span>
-              </div>
-              <span class="${status7Cls} shrink-0">${status7Text}</span>
+            <div class="flex items-center justify-between flex-wrap gap-1.5 text-[10px]">
+              <span class="font-bold text-emerald-300 shrink-0">7 天共振充能</span>
+              <span class="px-1.5 py-0.5 rounded border font-mono font-bold text-[10px] whitespace-nowrap ${badge7Cls}">${badge7Text}</span>
             </div>
             <div class="grid grid-cols-7 gap-1">${segs7}</div>
           </div>
 
           <!-- 下方：21 天分段充能條（紫羅蘭/洋紅，3 段每段 7 天，無限成長暴傷） -->
           <div class="space-y-1">
-            <div class="flex items-center justify-between text-[10px] gap-2">
-              <div class="flex items-center gap-1.5 min-w-0">
-                <span class="font-bold text-fuchsia-300 shrink-0">21 天暴傷週期</span>
-                <span class="px-1.5 py-0.2 rounded bg-fuchsia-500/15 border border-fuchsia-400/35 font-mono font-bold text-[9px] ${curCritDmgPct > 0 ? 'text-fuchsia-200' : 'text-fuchsia-200/65'} truncate">暴擊傷害 +${curCritDmgPct}%${!hb.quadActive && rawCritDmgPct > 0 ? ` (儲 ${rawCritDmgPct}%)` : ''}</span>
-              </div>
-              <span class="${status21Cls} shrink-0">${status21Text}</span>
+            <div class="flex items-center justify-between flex-wrap gap-1.5 text-[10px]">
+              <span class="font-bold text-fuchsia-300 shrink-0">21 天暴傷週期</span>
+              <span class="px-1.5 py-0.5 rounded border font-mono font-bold text-[10px] whitespace-nowrap ${badge21Cls}">${badge21Text}</span>
             </div>
             <div class="grid grid-cols-3 gap-1.5">${segs21}</div>
           </div>
@@ -3803,8 +3790,10 @@
         }
         // Every 10th stage Boss drops an Equipment Chest (+ extra chance via Lucky Dice + Equip + Sets)
         if (clearedStage % 10 === 0) {
-          const extraChance = getArtSum('bonusChest') + (getEquipStatSum('bonusChest') / 100) + sb.bonusChest + ms.bonusChest;
-          const extra = 1 + (Math.random() < extraChance ? 1 : 0);
+          const extraChance = Math.max(0, getArtSum('bonusChest') + getSkillTreeSum('bonusChest') + (getEquipStatSum('bonusChest') / 100) + sb.bonusChest + ms.bonusChest);
+          const guaranteedExtra = Math.floor(extraChance);
+          const remChance = extraChance - guaranteedExtra;
+          const extra = 1 + guaranteedExtra + (Math.random() < remChance ? 1 : 0);
           state.game.chests = (state.game.chests || 0) + extra;
           showToast(`擊敗第 ${clearedStage} 關 Boss！掉落 ${extra} 個裝備寶箱！`, 'gold');
         }
@@ -5682,6 +5671,28 @@
 
     const CHANGELOG_ENTRIES = [
       {
+        ver: 'v5.49', date: '2026-12-17', title: '裝備寶箱機率溢出改為多段保底掉落（每滿 100% 多掉 1 箱）',
+        items: [
+          '每 10 關 Boss 的額外寶箱掉落改為無上限多段判定：每滿 100% 保底多掉 1 個裝備寶箱，剩餘溢出機率繼續骰再多 1 個（例如 145% = 保底 2 箱＋45% 機率第 3 箱）。',
+          '屬性面板移除 100% 顯示封頂並更名為「額外寶箱率」，達 100% 以上時自動標註保底額外箱數，所有裝備、聖物與天賦投資零浪費。'
+        ]
+      },
+      {
+        ver: 'v5.48', date: '2026-12-17', title: '修復天賦雙倍寶箱未接線、覺醒共鳴數值與說明錯亂及移除死代碼',
+        items: [
+          '修復深淵掠奪流大絕「深淵收割者」副詞條名稱錯誤（doubleChest → bonusChest），並將天賦樹 bonusChest 正式接入 Boss 掉箱判定與屬性面板（「寶箱獵手」sk_d4 與「深淵收割者」sk_l6 現在皆完整生效）。',
+          '修正軍團統帥流天賦「覺醒共鳴」sk_h5：配合現行英雄每星 ×1,000 覺醒倍率，數值調整為每級 +100 / +75（Lv.10 達 ×1,975）並同步修正顯示文字。',
+          '移除 v5.44 改回線性計算後已無引用的死代碼常數 ARTIFACT_ASYMPTOTIC_CAPS。'
+        ]
+      },
+      {
+        ver: 'v5.47', date: '2026-12-17', title: '四項共振充能條版面精簡：移除重複文字計數、完整顯示 Buff 數值',
+        items: [
+          '移除「7 天共振充能」與「21 天暴傷週期」右側重複的文字計數（X/7 天、X/3 段），直接以分段充能格視覺判讀。',
+          '移除截斷樣式並改為完整換行保護徽章（py-0.5 whitespace-nowrap），確保「金幣掉落 +X%」與「暴擊傷害 +X%」在手機與摺疊機寬度下都能清楚完整顯示。'
+        ]
+      },
+      {
         ver: 'v5.46', date: '2026-12-17', title: '四項共振 7 天獎勵改為金幣掉落（無上限）＋標題直顯 Buff 與總同步天數',
         items: [
           '7 天共振獎勵由暴擊機率改為「金幣掉落 +10%／每 7 天」（無上限 ∞），與原本飲食連勝金幣加成疊加計算。',
@@ -6492,7 +6503,7 @@
               { name: '魔力上限／回魔', desc: '施放主動技的能量上限與回復速度' },
               { name: '技能冷卻', desc: '主動技能等待時間 -%' },
               { name: '轉生聖物點', desc: '轉生獲取聖物點 × 倍率' },
-              { name: '雙倍寶箱率', desc: '里程碑魔王多掉 1 個裝備寶箱機率' }
+              { name: '額外寶箱率', desc: '每 10 關 Boss 多掉寶箱機率；每滿 100% 保底 +1 箱，溢出機率繼續抽再多 1 箱（無上限）' }
             ]
           },
           {
@@ -6756,7 +6767,7 @@
       const costDisc = (1 - getCostDiscount()) * 100;
       const offMult = 0.35 * (1 + getArtSum('offline') + getSkillTreeSum('offline') + getEquipStatSum('offline') / 100 + sb.offline) * 100;
       const relicMult = (1 + getArtSum('relicGain') + getSkillTreeSum('relicGain') + getEquipStatSum('relicGain') / 100 + sb.relicGain) * 100;
-      const bonusChest = Math.min(100, (getArtSum('bonusChest') + getEquipStatSum('bonusChest') / 100 + sb.bonusChest) * 100);
+      const bonusChest = (getArtSum('bonusChest') + getSkillTreeSum('bonusChest') + getEquipStatSum('bonusChest') / 100 + sb.bonusChest + getMilestoneSummary().bonusChest) * 100;
       const maxMp = getMaxMana();
       const mpRegen = 0.55 * (1 + getArtSum('mana') + getEquipStatSum('mana') / 100 + sb.mana);
       const cdrPct = Math.min(65, (getArtSum('cdr') + getEquipStatSum('cdr') / 100 + sb.cdr) * 100);
@@ -6811,7 +6822,7 @@
               ${row('升級折扣', `-${costDisc.toFixed(1)}%`, 'text-amber-300')}
               ${row('離線收益', `${Math.round(offMult)}%`, 'text-amber-300')}
               ${row('轉生聖物點', `${Math.round(relicMult)}%`, 'text-violet-300')}
-              ${row('雙倍寶箱率', `${bonusChest.toFixed(1)}%`, 'text-violet-300')}
+              ${row('額外寶箱率', `${bonusChest.toFixed(1)}%` + (bonusChest >= 100 ? ` (保底+${Math.floor(bonusChest/100)})` : ''), 'text-violet-300')}
               ${row('魔力上限／回魔', `${maxMp} MP · ${mpRegen.toFixed(2)}/秒`, 'text-violet-300')}
               ${row('技能冷卻', `-${cdrPct.toFixed(1)}%`, 'text-violet-300')}
             </div>
