@@ -1201,6 +1201,7 @@
             hacker: { cdUntil: 0, activeUntil: 0 }
           },
           totalKills: 0,
+          bossRush: { weekKey: '', bestDamage: 0, bestTier: 0, allTimeBestDamage: 0, claimedTier: 0 },
           bonusCompletedTotal: 0,
           lifeBuffs: { overloadUntil: 0, furyUntil: 0, furyMult: 1.0, goldRushUntil: 0 },
           lastActiveTs: Date.now()
@@ -1601,7 +1602,7 @@
       return st;
     }
 
-    const DATA_SCHEMA_VERSION = 2;
+    const DATA_SCHEMA_VERSION = 4;
     const STATE_MIGRATIONS = [
       // v0 -> v1: Legacy equipment + baseline schemaVersion stamp
       (st) => migrateLegacyEquip(st),
@@ -1612,6 +1613,30 @@
         }
         if (!st.achievements.unlocked || typeof st.achievements.unlocked !== 'object') {
           st.achievements.unlocked = {};
+        }
+        return st;
+      },
+      // v2 -> v3: Weekly Boss Rush state
+      (st) => {
+        if (!st.game.bossRush || typeof st.game.bossRush !== 'object') {
+          st.game.bossRush = { weekKey: '', bestDamage: 0, bestTier: 0, allTimeBestDamage: 0, claimedTier: 0 };
+        }
+        return st;
+      },
+      // v3 -> v4: Enforce artifact maxLv strictly & refund excess relic cost
+      (st) => {
+        if (st.game && st.game.artifacts && typeof ARTIFACT_CATALOG !== 'undefined') {
+          let refunded = 0;
+          ARTIFACT_CATALOG.forEach(a => {
+            if (a.maxLv > 0 && (st.game.artifacts[a.id] || 0) > a.maxLv) {
+              const curLv = st.game.artifacts[a.id];
+              for (let k = a.maxLv; k < curLv; k++) {
+                refunded += Math.max(1, Math.round(a.baseCost * Math.pow(1.38, k)));
+              }
+              st.game.artifacts[a.id] = a.maxLv;
+            }
+          });
+          if (refunded > 0) st.game.relics = (st.game.relics || 0) + refunded;
         }
         return st;
       }
@@ -1821,19 +1846,20 @@
       bonusChest: 0.85
     };
 
+    function getArtifactMaxLv(art) {
+      return (art && art.maxLv > 0) ? art.maxLv : ARTIFACT_HIDDEN_HARD_CAP;
+    }
+
     function calcArtifactEffectValue(art, lv) {
-      const safeLv = Math.min(ARTIFACT_HIDDEN_HARD_CAP, Math.max(0, lv || 0));
-      const raw = safeLv * art.perLv;
-      const cap = ARTIFACT_ASYMPTOTIC_CAPS[art.effect];
-      if (cap) return cap * (raw / (raw + cap));
-      return raw;
+      const safeLv = Math.min(getArtifactMaxLv(art), Math.max(0, lv || 0));
+      return safeLv * art.perLv;
     }
 
     function formatArtifactCurrentBonus(art, lv) {
       const val = calcArtifactEffectValue(art, lv);
       if (art.effect === 'overclockDur' || art.effect === 'bossTime') return `目前 +${Math.round(val)} 秒`;
       if (art.effect === 'costDown' || art.effect === 'cdr' || art.effect === 'mobHpDown') return `目前 -${(val * 100).toFixed(1)}%`;
-      if (ARTIFACT_ASYMPTOTIC_CAPS[art.effect]) return `目前 +${(val * 100).toFixed(1)}%`;
+      if (['critChance', 'doubleSlash', 'stageSkip', 'jackpot', 'bonusChest'].includes(art.effect)) return `目前 +${(val * 100).toFixed(1)}%`;
       if (art.effect === 'streakSynergy') return `目前 +${(val * 100).toFixed(1)}%/天`;
       return `目前 +${fmtNum(Math.round(val * 100))}%`;
     }
@@ -2153,19 +2179,195 @@
       };
     }
 
+    function calcQuadResonance() {
+      const today = getTodayStr();
+      const waterGoal = state.settings.waterGoal || 2000;
+      const mealDates = new Set((state.meals || []).map(m => m.date));
+      const woDates = new Set((state.workouts || []).map(w => w.date));
+      const jrDates = new Set((state.journals || []).map(j => j.date));
+      const isWater = d => (state.waterLogs && state.waterLogs[d] || 0) >= waterGoal;
+      const isDiet = d => mealDates.has(d);
+      const isWorkout = d => woDates.has(d);
+      const isJournal = d => jrDates.has(d);
+      const isAllSynced = d => isWater(d) && isDiet(d) && isWorkout(d) && isJournal(d);
+
+      const allDates = [
+        ...Object.keys(state.waterLogs || {}).filter(d => (state.waterLogs[d] || 0) >= waterGoal),
+        ...Array.from(mealDates),
+        ...Array.from(woDates),
+        ...Array.from(jrDates)
+      ].filter(d => typeof d === 'string' && d <= today && /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+
+      const earliest = allDates.length ? allDates[0] : today;
+      const limitStart = shiftDateStr(today, -365);
+      const startDate = earliest < limitStart ? limitStart : earliest;
+      const syncedToday = isAllSynced(today);
+      const endDate = syncedToday ? today : shiftDateStr(today, -1);
+
+      let charge7 = 0;
+      let totalSyncedDays = 0;
+      if (startDate <= endDate) {
+        let cur = startDate;
+        let guard = 0;
+        while (cur <= endDate && guard < 400) {
+          if (isAllSynced(cur)) {
+            charge7 = Math.min(7, charge7 + 1);
+            totalSyncedDays++;
+          } else if (charge7 > 0) {
+            charge7 = Math.max(0, charge7 - 1);
+          }
+          cur = shiftDateStr(cur, 1);
+          guard++;
+        }
+      }
+
+      const quadWeeks = Math.floor(totalSyncedDays / 7);
+      const quadCycles21 = Math.floor(totalSyncedDays / 21);
+      const quadActive = charge7 >= 7;
+      const quadDormant = !quadActive && totalSyncedDays > 0 && charge7 < 7;
+      const missDays = Math.max(0, 7 - charge7);
+      const is21Full = quadCycles21 >= 1 && (quadWeeks % 3 === 0);
+      const seg21Filled = is21Full ? 3 : (quadWeeks % 3);
+      const rawQuadGoldBonus = quadWeeks * 0.10;     // +10% gold drop per 7 synced days, ∞ uncapped
+      const rawQuadCritDmg = quadCycles21 * 0.15;    // +15% crit dmg per 21 synced days, ∞ uncapped
+      return {
+        charge7,
+        totalSyncedDays,
+        quadWeeks,
+        quadCycles21,
+        quadMonths: quadCycles21, // legacy alias
+        quadActive,
+        quadDormant,
+        missDays,
+        seg21Filled,
+        is21Full,
+        syncedToday,
+        rawQuadGoldBonus,
+        rawCritBonus: 0, // legacy alias
+        rawQuadCritDmg,
+        quadGoldBonus: quadActive ? rawQuadGoldBonus : 0,
+        critBonus: 0,
+        quadCritDmg: quadActive ? rawQuadCritDmg : 0
+      };
+    }
+
+    function renderQuadResonancePanelHtml(hb, compact = false) {
+      const lights = [
+        { label: '飲水', done: hb.waterDoneToday, on: 'bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.85)] border-cyan-200', txt: 'text-cyan-300' },
+        { label: '飲食', done: hb.dietDoneToday, on: 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.85)] border-amber-200', txt: 'text-amber-300' },
+        { label: '運動', done: hb.workoutDoneToday, on: 'bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.85)] border-rose-200', txt: 'text-rose-300' },
+        { label: '日記', done: hb.journalDoneToday, on: 'bg-orange-400 shadow-[0_0_8px_rgba(251,146,60,0.85)] border-orange-200', txt: 'text-orange-300' }
+      ];
+      const doneTodayCount = lights.filter(l => l.done).length;
+      const segs7 = Array.from({ length: 7 }, (_, i) => {
+        const filled = i < hb.charge7;
+        if (filled && hb.quadActive) {
+          return `<div class="h-2.5 rounded-sm bg-gradient-to-r from-emerald-400 to-teal-300 shadow-[0_0_8px_rgba(52,211,153,0.65)] border border-emerald-200/80 transition-all"></div>`;
+        }
+        if (filled) {
+          return `<div class="h-2.5 rounded-sm bg-emerald-500/85 border border-emerald-300/60 transition-all"></div>`;
+        }
+        if (hb.quadDormant && hb.quadWeeks > 0) {
+          return `<div class="h-2.5 rounded-sm bg-rose-950/60 border border-dashed border-rose-400/50 transition-all"></div>`;
+        }
+        return `<div class="h-2.5 rounded-sm bg-slate-900/90 border border-slate-700/80 transition-all"></div>`;
+      }).join('');
+
+      const segs21 = Array.from({ length: 3 }, (_, i) => {
+        const filled = i < hb.seg21Filled;
+        if (filled && hb.is21Full && hb.quadActive) {
+          return `<div class="h-2.5 rounded-sm bg-gradient-to-r from-violet-400 via-fuchsia-400 to-pink-400 shadow-[0_0_10px_rgba(217,70,239,0.75)] border border-fuchsia-200/90 transition-all"></div>`;
+        }
+        if (filled && hb.quadActive) {
+          return `<div class="h-2.5 rounded-sm bg-gradient-to-r from-violet-500 to-fuchsia-400 border border-violet-300/70 transition-all"></div>`;
+        }
+        if (filled) {
+          return `<div class="h-2.5 rounded-sm bg-violet-500/55 border border-violet-400/40 transition-all"></div>`;
+        }
+        return `<div class="h-2.5 rounded-sm bg-slate-900/90 border border-slate-700/80 transition-all"></div>`;
+      }).join('');
+
+      const curGoldPct = Math.round(hb.quadGoldBonus * 100);
+      const rawGoldPct = Math.round(hb.rawQuadGoldBonus * 100);
+      const curCritDmgPct = Math.round(hb.quadCritDmg * 100);
+      const rawCritDmgPct = Math.round(hb.rawQuadCritDmg * 100);
+
+      const status7Text = hb.quadActive
+        ? `⚡ 生效中 (Lv.${hb.quadWeeks})`
+        : (hb.quadWeeks > 0
+            ? `休眠・補 ${hb.missDays} 天復活`
+            : `${hb.charge7}/7 天`);
+      const status7Cls = hb.quadActive
+        ? 'text-emerald-300 font-extrabold'
+        : (hb.quadWeeks > 0 ? 'text-rose-300 font-bold' : 'text-slate-400 font-mono');
+
+      const status21Text = hb.quadCycles21 > 0
+        ? (hb.quadActive
+            ? `✨ 生效中 (Lv.${hb.quadCycles21})`
+            : `待復活 (+${rawCritDmgPct}%)`)
+        : `${hb.seg21Filled}/3 段 (${hb.totalSyncedDays % 21}/21 天)`;
+      const status21Cls = (hb.quadCycles21 > 0 && hb.quadActive)
+        ? 'text-fuchsia-300 font-extrabold'
+        : (hb.quadCycles21 > 0 ? 'text-violet-300/70 font-bold' : 'text-slate-400 font-mono');
+
+      return `
+        <div class="${compact ? 'p-2.5' : 'p-3'} rounded-xl bg-obsidian-950/90 border ${hb.quadActive ? 'border-emerald-400/45 shadow-[0_0_16px_rgba(16,185,129,0.12)]' : (hb.quadWeeks > 0 ? 'border-rose-500/35' : 'border-slate-800')} space-y-2">
+          <!-- 上方：4 項今日代表色燈號（每日刷新） -->
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] font-bold text-slate-300 shrink-0">今日同步</span>
+              <div class="flex items-center gap-1.5">
+                ${lights.map(l => `
+                  <span title="${l.label}${l.done ? '（今日已完成）' : '（今日待完成）'}" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold border transition ${l.done ? 'bg-slate-900/90 border-slate-700/80 ' + l.txt : 'bg-slate-950/60 border-slate-800/80 text-slate-600'}">
+                    <span class="w-2 h-2 rounded-full border ${l.done ? l.on : 'bg-slate-800 border-slate-700'}"></span>
+                    ${l.label}
+                  </span>
+                `).join('')}
+              </div>
+            </div>
+            <span class="text-[10px] font-mono ${doneTodayCount === 4 ? 'text-emerald-300 font-bold' : 'text-slate-500'} shrink-0">${doneTodayCount}/4</span>
+          </div>
+
+          <!-- 中間：7 天充能條（翡翠綠，無限成長金幣掉落） -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[10px] gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="font-bold text-emerald-300 shrink-0">7 天共振充能</span>
+                <span class="px-1.5 py-0.2 rounded bg-emerald-500/15 border border-emerald-400/35 font-mono font-bold text-[9px] ${curGoldPct > 0 ? 'text-amber-300' : 'text-emerald-200/65'} truncate">金幣掉落 +${curGoldPct}%${!hb.quadActive && rawGoldPct > 0 ? ` (儲 ${rawGoldPct}%)` : ''}</span>
+              </div>
+              <span class="${status7Cls} shrink-0">${status7Text}</span>
+            </div>
+            <div class="grid grid-cols-7 gap-1">${segs7}</div>
+          </div>
+
+          <!-- 下方：21 天分段充能條（紫羅蘭/洋紅，3 段每段 7 天，無限成長暴傷） -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[10px] gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="font-bold text-fuchsia-300 shrink-0">21 天暴傷週期</span>
+                <span class="px-1.5 py-0.2 rounded bg-fuchsia-500/15 border border-fuchsia-400/35 font-mono font-bold text-[9px] ${curCritDmgPct > 0 ? 'text-fuchsia-200' : 'text-fuchsia-200/65'} truncate">暴擊傷害 +${curCritDmgPct}%${!hb.quadActive && rawCritDmgPct > 0 ? ` (儲 ${rawCritDmgPct}%)` : ''}</span>
+              </div>
+              <span class="${status21Cls} shrink-0">${status21Text}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">${segs21}</div>
+          </div>
+        </div>
+      `;
+    }
+
     function getHealthStreakBuffs() {
       const s = calcHealthStreaks();
       const calcTiered = (d, rate1, rate2) => (Math.min(30, d) * rate1) + (Math.max(0, d - 30) * rate2);
       const apsBonus = calcTiered(s.waterDays, 0.015, 0.005);          // +1.5%/d (1~30d), +0.5%/d (31d+), ∞
-      const goldBonus = calcTiered(s.dietDays, 0.02, 0.008);           // +2.0%/d (1~30d), +0.8%/d (31d+), ∞
+      const dietGoldBonus = calcTiered(s.dietDays, 0.02, 0.008);       // +2.0%/d (1~30d), +0.8%/d (31d+), ∞
       const dmgBonus = calcTiered(s.workoutDays, 0.025, 0.01);         // +2.5%/d (1~30d), +1.0%/d (31d+), ∞
       const journalCritDmg = calcTiered(s.journalDays, 0.03, 0.012);   // +3.0%/d (1~30d), +1.2%/d (31d+), ∞
       const minAll = Math.min(s.waterDays, s.dietDays, s.workoutDays, s.journalDays);
-      const quadWeeks = Math.floor(minAll / 7);
-      const quadMonths = Math.floor(minAll / 30);
-      const critBonus = Math.min(0.25, quadWeeks * 0.015);             // +1.5% crit chance per shared 7d
-      const critDmgBonus = journalCritDmg + (quadMonths * 0.15);       // journal crit dmg + quad 30d resonance, ∞
-      return { ...s, apsBonus, goldBonus, dmgBonus, journalCritDmg, minAll, quadWeeks, quadMonths, critBonus, critDmgBonus };
+      const qr = calcQuadResonance();
+      const goldBonus = dietGoldBonus + qr.quadGoldBonus;              // diet gold + quad 7d resonance gold, ∞ uncapped
+      const critBonus = 0;                                             // quad 7d switched to uncapped gold drop
+      const critDmgBonus = journalCritDmg + qr.quadCritDmg;            // journal crit dmg + quad 21d resonance, ∞
+      return { ...s, ...qr, apsBonus, dietGoldBonus, goldBonus, dmgBonus, journalCritDmg, minAll, critBonus, critDmgBonus };
     }
 
     function checkHealthStreakMilestones(kind) {
@@ -2250,7 +2452,7 @@
           rateDesc: '前 30 天 +2.0%/天，第 31 天起 +0.8%/天（無上限 ∞）',
           days: hb.dietDays,
           done: hb.dietDoneToday,
-          buffLabel: `金幣掉落 +${(hb.goldBonus * 100).toFixed(1)}%`,
+          buffLabel: `金幣掉落 +${(hb.dietGoldBonus * 100).toFixed(1)}%`,
           ...mkNext(hb.dietDays),
           icon: 'utensils',
           accent: 'text-amber-300',
@@ -2296,7 +2498,7 @@
     function openStreakDetailModal(focusKey = null) {
       const hb = getHealthStreakBuffs();
       const items = getStreakItemsMeta(hb);
-      const quadActive = hb.quadWeeks > 0 || hb.quadMonths > 0;
+      const quadActive = !!hb.quadActive;
       const ordered = focusKey ? [...items.filter(i => i.key === focusKey), ...items.filter(i => i.key !== focusKey)] : items;
       openModal(`
         <div class="space-y-3.5">
@@ -2308,10 +2510,9 @@
             <button onclick="closeModal()" class="text-slate-400 hover:text-white text-sm px-1">✕</button>
           </div>
 
-          <div class="p-2.5 rounded-xl text-[11px] ${quadActive ? 'bg-fuchsia-500/15 border border-fuchsia-400/40 text-fuchsia-200' : 'bg-obsidian-950 border border-slate-800 text-slate-400'}">
-            ${quadActive
-              ? `⚡ 四合一共振啟動中（同步 ${hb.minAll} 天）：暴擊率 +${(hb.critBonus * 100).toFixed(1)}%${hb.quadMonths > 0 ? ` · 額外暴傷 +${hb.quadMonths * 15}%` : ''}`
-              : '四合一共振：四項同步每連勝 7 天暴擊率 +1.5%，每滿 30 天額外暴傷 +15%（無上限）'}
+          ${renderQuadResonancePanelHtml(hb, false)}
+          <div class="text-[10px] text-slate-400 leading-relaxed px-1">
+            每同步 7 天獲得金幣掉落 <span class="text-emerald-300 font-bold">+10%（無上限）</span>、每滿 21 天（3 段）額外獲得暴傷 <span class="text-fuchsia-300 font-bold">+15%（無上限）</span>。若不小心中斷，充能僅會依中斷天數遞減（不清除已解鎖層數），隔天繼續補回缺的天數即可立刻恢復所有共振加成！
           </div>
 
           <div class="space-y-2.5 max-h-[55vh] overflow-y-auto">
@@ -2346,7 +2547,7 @@
         items: [
           '橫條以 7 天為滿格，實際連勝天數與 Buff 成長無上限（∞）。',
           '點擊任一橫條可查看 4 大項目詳細加成、每 7 天小獎與每 30 天大獎進度。',
-          '四項同時維持滿 7 / 30 天會自動觸發「四項共振」額外暴擊與暴傷加成。'
+          '四項同步充能：每 7 天亮滿翡翠綠充能條啟動「四項共振」（金幣掉落 +10%/週，無上限）；每 21 天亮滿 3 段紫羅蘭充能條額外 +15% 暴傷（無上限）。中斷僅依缺天數衰減充能，不掉層數，補回即復活。'
         ]
       },
       habits: {
@@ -2456,7 +2657,7 @@
     function renderHealthStreaksCardHtml() {
       const hb = getHealthStreakBuffs();
       const items = getStreakItemsMeta(hb);
-      const quadActive = hb.quadWeeks > 0 || hb.quadMonths > 0;
+      const quadActive = !!hb.quadActive;
       return `
         <section class="glass-card rounded-2xl px-3.5 py-3 border-cyan-500/30 space-y-2">
           <div class="flex items-center justify-between gap-2">
@@ -2467,10 +2668,11 @@
               </button>
               ${infoTipBtn('streaks')}
             </div>
-            <button onclick="openStreakDetailModal()" class="text-[10px] px-2 py-0.5 rounded-full ${quadActive ? 'bg-obsidian-950/90 border border-orange-400/50 text-orange-300 font-bold' : 'bg-slate-800/80 text-slate-400'}">
-              ${quadActive ? `⚡ 共振 暴擊機率 +${(hb.critBonus * 100).toFixed(1)}%` : '四項共振'}
+            <button onclick="openStreakDetailModal()" class="text-[10px] px-2 py-0.5 rounded-full font-mono ${hb.quadActive ? 'bg-obsidian-950/90 border border-emerald-400/60 text-emerald-300 font-bold' : (hb.quadWeeks > 0 ? 'bg-rose-950/70 border border-rose-400/50 text-rose-300 font-bold' : 'bg-slate-800/80 text-slate-300 border border-slate-700/70')}">
+              ${hb.quadActive ? '⚡ ' : (hb.quadWeeks > 0 ? '⏸ ' : '')}總同步 ${hb.totalSyncedDays} 天
             </button>
           </div>
+          <div onclick="openStreakDetailModal()" class="cursor-pointer">${renderQuadResonancePanelHtml(hb, true)}</div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
             ${items.map(c => `
               <button onclick="openStreakDetailModal('${c.key}')" class="relative w-full h-9 rounded-xl bg-obsidian-950/90 border ${c.border} overflow-hidden text-left transition group">
@@ -3230,7 +3432,7 @@
     }
 
     function calcArtifactBulkCost(art, currentLv, mult, maxRelics) {
-      const capRem = Math.max(0, ARTIFACT_HIDDEN_HARD_CAP - currentLv);
+      const capRem = Math.max(0, getArtifactMaxLv(art) - currentLv);
       if (capRem <= 0) return { levels: 0, cost: 0 };
       if (mult === 1) return { levels: 1, cost: getUpgradeArtifactCost(art, currentLv) };
       if (typeof mult === 'number') {
@@ -3257,8 +3459,9 @@
       if (!art) return;
       const lv = state.game.artifacts[artId] || 0;
       if (lv <= 0) return;
-      if (lv >= ARTIFACT_HIDDEN_HARD_CAP) {
-        showToast('此聖物已達傳說極限境界！', 'gold');
+      const aMax = getArtifactMaxLv(art);
+      if (lv >= aMax) {
+        showToast(art.maxLv > 0 ? `此聖物已達滿級（Lv.${aMax}）！` : '此聖物已達傳說極限境界！', 'gold');
         return;
       }
       const bulk = calcArtifactBulkCost(art, lv, artBuyMult, state.game.relics);
@@ -3646,25 +3849,45 @@
       if (ms.skillGoldBurst) { const bg = calcMonsterGold(state.game.stage, false) * 15; state.game.gold += bg; }
 
       if (key === 'iaido') {
-        const mult = 25 * (1 + getArtSum('iaido') + getSkillTreeSum('iaido') + sb.iaidoMult + ms.iaidoMult);
+        const ocActive = now < (state.game.activeSkills.overclock.activeUntil || 0);
+        const hkActive = now < (state.game.activeSkills.hacker.activeUntil || 0);
+        const comboMult = ocActive ? 1.5 : 1.0;
+        const mult = 25 * (1 + getArtSum('iaido') + getSkillTreeSum('iaido') + sb.iaidoMult + ms.iaidoMult) * comboMult;
         const burst = getSamuraiSlashDamage() * mult;
-        screenShake = 11;
+        let bonusGold = 0;
+        if (hkActive) {
+          bonusGold = calcMonsterGold(state.game.stage, false) * 20;
+          state.game.gold += bonusGold;
+        }
+        if (window._bossRushActive) {
+          window._bossRushDamage = (window._bossRushDamage || 0) + burst;
+        }
+        screenShake = ocActive ? 15 : 11;
         monsterHp -= burst;
         hitFlash = 1.0;
         swordSwing = 1.0;
         playSfx('crit');
+        const slashColor = ocActive && hkActive ? '#FBBF24' : (ocActive ? '#F43F5E' : (hkActive ? '#FBBF24' : '#22D3EE'));
+        const comboTitle = ocActive && hkActive ? '雙重連攜・黃金極斬' : (ocActive ? '連攜【超載極斬】' : (hkActive ? '連攜【掠奪居合】' : '居合必殺'));
         const canvas = document.getElementById('battle-canvas');
         if (canvas && currentTab === 'battle') {
           const { w: iw, h: ih } = getBattleBox(canvas);
-          monsterRecoil = 18;
-          screenFlashes.push({ life: 1.0, color: '#22D3EE', diagonal: true });
-          shockwaves.push({ x: iw * 0.68, y: ih * 0.52, r: 12, maxR: 135, color: '#22D3EE', life: 1.0, lineWidth: 5 });
-          slashTrails.push({ x: iw * 0.66, y: ih * 0.52, radius: 78, color: '#22D3EE', angleOffset: -0.2, life: 1.35, width: 11, isCrit: true });
-          impactFlares.push({ x: iw * 0.68, y: ih * 0.50, size: 52, color: '#22D3EE', life: 1.2 });
-          floatTexts.push({ x: iw * 0.54, y: ih * 0.32, text: `居合必殺 ${fmtNum(burst)}!`, color: '#22D3EE', size: 21, life: 1.4 });
+          monsterRecoil = ocActive ? 24 : 18;
+          screenFlashes.push({ life: 1.0, color: slashColor, diagonal: true });
+          shockwaves.push({ x: iw * 0.68, y: ih * 0.52, r: 12, maxR: ocActive ? 165 : 135, color: slashColor, life: 1.0, lineWidth: ocActive ? 6 : 5 });
+          slashTrails.push({ x: iw * 0.66, y: ih * 0.52, radius: ocActive ? 92 : 78, color: slashColor, angleOffset: -0.25, life: 1.35, width: ocActive ? 14 : 11, isCrit: true });
+          if (ocActive) {
+            slashTrails.push({ x: iw * 0.66, y: ih * 0.52, radius: 84, color: '#22D3EE', angleOffset: 0.65, life: 1.25, width: 10, isCrit: true });
+          }
+          impactFlares.push({ x: iw * 0.68, y: ih * 0.50, size: ocActive ? 64 : 52, color: slashColor, life: 1.2 });
+          floatTexts.push({ x: iw * 0.50, y: ih * 0.30, text: `${comboTitle} ${fmtNum(burst)}!`, color: slashColor, size: ocActive ? 22 : 21, life: 1.4 });
+          if (bonusGold > 0) {
+            floatTexts.push({ x: iw * 0.62, y: ih * 0.22, text: `+${fmtNum(bonusGold)} G`, color: '#FBBF24', size: 16, life: 1.2 });
+          }
         }
         if (monsterHp <= 0) onMonsterKilled();
-        showToast(`施放【居合必殺斬】造成 ${fmtNum(burst)} 爆發傷害！`, 'gold');
+        const extraMsg = bonusGold > 0 ? `，並掠奪 +${fmtNum(bonusGold)} G！` : '！';
+        showToast(`施放${comboTitle}造成 ${fmtNum(burst)} 爆發傷害${extraMsg}`, 'gold');
       } else if (key === 'overclock') {
         const dur = (20 + getArtSum('overclockDur') + sb.activeSkillExtraSec) * 1000;
         sk.activeUntil = now + dur;
@@ -4611,12 +4834,21 @@
 
       const floorY = Math.round(h * 0.78);
 
-      // 1. Atmospheric Cyberpunk Night Sky & Giant Synthwave Hologram Moon (Buff-Reactive)
+      // 1. Atmospheric Cyberpunk Night Sky (Changes every 50 stages + Dramatic Boss Shift)
+      const ZONE_PALETTES = [
+        { name: '雨夜貧民窟', top: '#040814', mid: '#0B152C', bot: '#13203E', accent: '#22D3EE', rgba: 'rgba(34,211,238,0.24)' },
+        { name: '霓虹商業區', top: '#11061B', mid: '#1E0B30', bot: '#291240', accent: '#E879F9', rgba: 'rgba(232,121,249,0.26)' },
+        { name: '紫紅伺服器海', top: '#160511', mid: '#260A1E', bot: '#331029', accent: '#FB7185', rgba: 'rgba(251,113,133,0.24)' },
+        { name: '軌道天梯', top: '#040F1A', mid: '#0A2136', bot: '#12334F', accent: '#38BDF8', rgba: 'rgba(56,189,248,0.28)' },
+        { name: '琥珀虛空核心', top: '#120C04', mid: '#211708', bot: '#30210B', accent: '#FBBF24', rgba: 'rgba(251,191,36,0.26)' }
+      ];
+      const zoneIdx = Math.floor((Math.max(1, state.game.stage || 1) - 1) / 50) % ZONE_PALETTES.length;
+      const zone = ZONE_PALETTES[zoneIdx];
       const bg = ctx.createLinearGradient(0, 0, 0, h);
       if (boss) {
-        bg.addColorStop(0, '#120416');
-        bg.addColorStop(0.55, '#1D0A26');
-        bg.addColorStop(1, '#261036');
+        bg.addColorStop(0, '#160309');
+        bg.addColorStop(0.55, '#2A0614');
+        bg.addColorStop(1, '#3D0A1E');
       } else if (buffTheme === 'overload') {
         bg.addColorStop(0, '#18050E');
         bg.addColorStop(0.58, '#280B19');
@@ -4630,15 +4862,25 @@
         bg.addColorStop(0.58, '#082036');
         bg.addColorStop(1, '#0E2E4A');
       } else {
-        bg.addColorStop(0, '#040814');
-        bg.addColorStop(0.58, '#0B152C');
-        bg.addColorStop(1, '#13203E');
+        bg.addColorStop(0, zone.top);
+        bg.addColorStop(0.58, zone.mid);
+        bg.addColorStop(1, zone.bot);
       }
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
 
-      const accentMain = boss ? '#FB7185' : (buffTheme === 'overload' ? '#FB7185' : (buffTheme === 'hacker' ? '#FBBF24' : (buffTheme === 'overclock' ? '#38BDF8' : '#22D3EE')));
-      const accentRgba = boss ? 'rgba(244,63,94,0.32)' : (buffTheme === 'overload' ? 'rgba(251,113,133,0.32)' : (buffTheme === 'hacker' ? 'rgba(251,191,36,0.28)' : (buffTheme === 'overclock' ? 'rgba(56,189,248,0.32)' : 'rgba(34,211,238,0.22)')));
+      const accentMain = boss ? '#F43F5E' : (buffTheme === 'overload' ? '#FB7185' : (buffTheme === 'hacker' ? '#FBBF24' : (buffTheme === 'overclock' ? '#38BDF8' : zone.accent)));
+      const accentRgba = boss ? 'rgba(244,63,94,0.40)' : (buffTheme === 'overload' ? 'rgba(251,113,133,0.32)' : (buffTheme === 'hacker' ? 'rgba(251,191,36,0.30)' : (buffTheme === 'overclock' ? 'rgba(56,189,248,0.32)' : zone.rgba)));
+
+      // Boss pulsing danger vignette & horizon alert scanline
+      if (boss) {
+        const pulse = 0.14 + Math.sin(now * 5.2) * 0.08;
+        ctx.fillStyle = `rgba(244,63,94,${pulse.toFixed(3)})`;
+        ctx.fillRect(0, floorY - 3, w, 4);
+        ctx.fillStyle = `rgba(244,63,94,${(pulse * 0.45).toFixed(3)})`;
+        ctx.fillRect(0, 0, w, 12);
+        ctx.fillRect(0, h - 10, w, 10);
+      }
 
       // Glowing Cyber Moon / Ring on horizon
       ctx.save();
@@ -4792,9 +5034,9 @@
       // 8. Monster / Boss with Glowing Aura, Recoil & Crystal Shading
       const mIdx = (state.game.stage - 1) % MONSTERS.length;
       const monster = boss && state.game.stage % 10 === 0 ? MONSTERS[5] : MONSTERS[mIdx];
-      const pSize = boss ? Math.max(6, Math.min(9.5, Math.floor(w / 50))) : Math.max(5, Math.min(7.5, Math.floor(w / 60)));
+      const pSize = boss ? Math.max(8, Math.min(12.5, Math.floor(w / 38))) : Math.max(5, Math.min(7.5, Math.floor(w / 60)));
       const mw = 12 * pSize;
-      const mx = Math.round(w * 0.69 - mw / 2 + monsterRecoil);
+      const mx = Math.round(w * 0.68 - mw / 2 + monsterRecoil);
       const my = Math.round(floorY - mw + 4 + Math.sin(now * (boss ? 2.6 : 4.2)) * 4.5);
       if (monsterRecoil > 0.2) monsterRecoil *= 0.78; else monsterRecoil = 0;
 
@@ -4809,11 +5051,16 @@
       ctx.beginPath(); ctx.arc(mCx, mCy, mw * (boss ? 0.9 : 0.72), 0, Math.PI * 2); ctx.fill();
 
       if (boss) {
-        ctx.strokeStyle = 'rgba(251,113,133,0.65)';
-        ctx.lineWidth = 2;
-        ctx.setLineDash([10, 6]);
-        ctx.lineDashOffset = now * 35;
-        ctx.beginPath(); ctx.ellipse(mCx, floorY - 1, mw * 0.56, 10, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(244,63,94,0.82)';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([12, 6]);
+        ctx.lineDashOffset = now * 42;
+        ctx.beginPath(); ctx.ellipse(mCx, floorY - 1, mw * 0.60, 11, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(251,191,36,0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 10]);
+        ctx.lineDashOffset = -now * 28;
+        ctx.beginPath(); ctx.ellipse(mCx, floorY - 1, mw * 0.72, 14, 0, 0, Math.PI * 2); ctx.stroke();
         ctx.setLineDash([]);
       }
       ctx.restore();
@@ -5225,8 +5472,10 @@
       const hb = typeof getHealthStreakBuffs === 'function' ? getHealthStreakBuffs() : null;
       if (hb) {
         const activeCount = [hb.waterDays, hb.dietDays, hb.workoutDays, hb.journalDays].filter(d => d > 0).length;
-        if (hb.quadWeeks > 0 || hb.quadMonths > 0) {
-          pills.push(`<span class="px-2 py-0.5 rounded-full bg-obsidian-950/85 border border-emerald-400/50 text-emerald-300 text-[10px] font-bold">✨ 四項共振</span>`);
+        if (hb.quadActive) {
+          pills.push(`<span class="px-2 py-0.5 rounded-full bg-obsidian-950/85 border border-emerald-400/60 text-emerald-300 text-[10px] font-bold">✨ 四項共振 Lv.${hb.quadWeeks}</span>`);
+        } else if (hb.quadWeeks > 0 && hb.quadDormant) {
+          pills.push(`<span class="px-2 py-0.5 rounded-full bg-obsidian-950/85 border border-rose-400/50 text-rose-300 text-[10px] font-bold">⏸ 共振補 ${hb.missDays} 天</span>`);
         } else if (activeCount > 0) {
           pills.push(`<span class="px-2 py-0.5 rounded-full bg-obsidian-950/85 border border-cyan-500/40 text-cyan-300 text-[10px] font-bold">⚡ 連勝 ${activeCount}/4</span>`);
         }
@@ -5432,6 +5681,38 @@
     function setCodexArtCatFilter(c) { codexArtCatFilter = c; renderCurrentView(); }
 
     const CHANGELOG_ENTRIES = [
+      {
+        ver: 'v5.46', date: '2026-12-17', title: '四項共振 7 天獎勵改為金幣掉落（無上限）＋標題直顯 Buff 與總同步天數',
+        items: [
+          '7 天共振獎勵由暴擊機率改為「金幣掉落 +10%／每 7 天」（無上限 ∞），與原本飲食連勝金幣加成疊加計算。',
+          '「7 天共振充能」與「21 天暴傷週期」標題旁直接嵌入當前生效 Buff 徽章（休眠中會另標儲存加成）。',
+          '大標題右上角改顯示「總同步 X 天」（累計所有四項同時完成的總天數）。'
+        ]
+      },
+      {
+        ver: 'v5.45', date: '2026-12-17', title: '四項共振全面重製：分段充能條＋斷幾天補幾天＋雙Buff無限成長',
+        items: [
+          '重構「四項共振」判定引擎：改以「7 天充能條」作為共振開關，偶爾中斷 1 天只需隔天補同步 1 天即可恢復（中斷 2 天補 2 天），已累積的共振層數永不歸零。',
+          '取消 7 天共振暴擊機率上限，改為每同步滿 7 天 +1.5% 無限成長；原 30 天暴傷週期縮短為每 21 天 +15% 無上限。',
+          '全新三層視覺面板：最上方顯示今日 4 項代表色燈號（飲水青／飲食黃／運動紅／日記橘，每日刷新），中間為翡翠綠 7 格充能條，下方為紫羅蘭 3 段 21 天週期條，一眼看清今日待補與生效加成。'
+        ]
+      },
+      {
+        ver: 'v5.44', date: '2026-12-17', title: '修復聖物上限未生效與遞減顯示不符 Bug（全面改回線性＋嚴格鎖定 maxLv）',
+        items: [
+          '修復 upgradeArtifact() 與 calcArtifactBulkCost() 忽略 maxLv 的問題，所有含上限的聖物（如暴擊率 Lv.20、二段殘影 Lv.20、冷卻壓縮 Lv.12 等）現在嚴格鎖定於 maxLv 並顯示 MAX。',
+          '移除 8 件機率／減免聖物的漸進遞減公式，全面改為純線性計算（例：精準瞄準義眼 Lv.20 精準提供 +50.0% 暴擊率），文字說明與實際數值 100% 一致。',
+          '資料版本升至 schemaVersion 4：舊存檔若曾突破上限等級，會自動校正回 maxLv 並將多花的聖物點全額退還。'
+        ]
+      },
+      {
+        ver: 'v5.43', date: '2026-12-17', title: '每週 Boss Rush 極限試煉、主動技連攜 Combo 與 Level 1 賽博場景升級',
+        items: [
+          '新增「每週 60 秒 Boss Rush 極限試煉」（戰場右上「試煉」按鈕）：含 5 階獎勵門檻、獨立不中斷主線推關，歷史巔峰總傷害同步寫入社群炫耀卡。',
+          '實裝主動技連攜 Combo：「超頻疾風」期間施放「居合必殺」觸發【超載極斬】（傷害額外 ×1.5＋雙重十字電漿斬痕）；「黃金駭客」期間施放觸發【掠奪居合】（額外噴發 20 倍金幣）。',
+          'Level 1 HD-2D 視覺升級：每 50 關輪替 5 種賽博城區色調，Boss 戰切換警示紅黑夜空、脈衝掃描線、雙層危險光環並放大約 30% 體型。'
+        ]
+      },
       {
         ver: 'v5.42', date: '2026-12-17', title: '聖物介面精簡：聖物點移至頂部資源列並移除抽取說明文字',
         items: [
@@ -6192,8 +6473,8 @@
           {
             title: '暴擊爆發系（熾熱橘）', icon: 'sparkles', color: 'text-orange-300', fam: 'crit',
             items: [
-              { name: '暴擊機率', desc: '普攻觸發暴擊的機率（四項共振可提升）' },
-              { name: '暴擊傷害', desc: '暴擊時傷害 × 倍率（日記連勝無上限提升）' }
+              { name: '暴擊機率', desc: '普攻觸發暴擊的機率（裝備、套裝、天賦與聖物可提升）' },
+              { name: '暴擊傷害', desc: '暴擊時傷害 × 倍率（日記連勝與四項共振每 21 天 +15% 無上限提升）' }
             ]
           },
           {
@@ -6576,6 +6857,10 @@
                 <div class="flex items-center gap-1.5">
                   ${g.bossFailed ? `<button onclick="retryBoss()" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">重戰 Boss</button>` : ''}
                   ${g.stage >= 100 ? `<button onclick="openPrestigeConfirm()" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-obsidian-950 text-xs font-extrabold">轉生</button>` : `<span class="px-2 py-1 rounded-lg bg-slate-800/90 text-[10px] text-slate-400">100關解鎖轉生</span>`}
+                  <button onclick="openBossRushModal()" class="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 text-rose-300 text-[11px] font-bold" title="每週 60 秒極限 Boss Rush">
+                    <i data-lucide="flame" class="w-3.5 h-3.5"></i>
+                    <span>試煉</span>
+                  </button>
                   <button onclick="openAllStatsModal()" class="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-[11px] font-bold" title="查看全部總數值">
                     <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i>
                     <span>總數值</span>
@@ -7035,7 +7320,8 @@
               ${ARTIFACT_CATALOG.filter(a => (g.artifacts[a.id] || 0) > 0).length === 0 ? `<div class="glass-card rounded-2xl p-6 text-center text-xs text-slate-400">點擊上方「抽取新聖物」解鎖你的第一件遠古聖物！</div>` :
                 ARTIFACT_CATALOG.filter(a => (g.artifacts[a.id] || 0) > 0).map(a => {
                   const lv = g.artifacts[a.id];
-                  const isMax = lv >= ARTIFACT_HIDDEN_HARD_CAP;
+                  const aMax = getArtifactMaxLv(a);
+                  const isMax = lv >= aMax;
                   const aBulk = calcArtifactBulkCost(a, lv, artBuyMult, g.relics);
                   return `
                     <div class="glass-card rounded-xl p-3 flex items-center justify-between gap-2.5">
@@ -7045,14 +7331,14 @@
                           <div class="flex items-center gap-1.5 flex-wrap">
                             <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${a.cat}</span>
                             <span class="font-bold text-sm text-white truncate">${esc(a.name)}</span>
-                            <span class="text-xs font-bold text-purple-300">Lv.${fmtNum(lv)}</span>
+                            <span class="text-xs font-bold text-violet-300">Lv.${fmtNum(lv)}${a.maxLv > 0 ? ` / ${a.maxLv}` : ''}</span>
                           </div>
                           <div class="text-[11px] text-slate-400 mt-0.5">${colorizeStatText(a.desc)}</div>
                           <div class="text-[10px] text-emerald-300 font-semibold mt-0.5">${formatArtifactCurrentBonus(a, lv)}</div>
                         </div>
                       </div>
                       <button onclick="upgradeArtifact('${a.id}')" ${isMax ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 ${isMax ? 'bg-emerald-500/20 text-emerald-300' : g.relics >= aBulk.cost ? 'bg-purple-600 hover:bg-purple-500 text-white' : 'bg-slate-800 text-slate-500'}">
-                        ${isMax ? '極限' : `+${aBulk.levels}<br><span class="text-purple-200">${fmtNum(aBulk.cost)}</span>`}
+                        ${isMax ? (a.maxLv > 0 ? 'MAX' : '極限') : `+${aBulk.levels}<br><span class="text-violet-200">${fmtNum(aBulk.cost)}</span>`}
                       </button>
                     </div>
                   `;
@@ -7250,7 +7536,7 @@
 
         const streakRows = [
           { icon: '💧', label: '飲水連勝', days: hb.waterDays, val: `武士攻擊速度 +${(hb.apsBonus * 100).toFixed(1)}%`, col: 'text-cyan-300', act: "switchTab('health'); setHealthSubtab('water_diet')" },
-          { icon: '🍱', label: '飲食連勝', days: hb.dietDays, val: `金幣掉落 +${(hb.goldBonus * 100).toFixed(1)}%`, col: 'text-amber-300', act: "switchTab('health'); setHealthSubtab('water_diet')" },
+          { icon: '🍱', label: '飲食連勝', days: hb.dietDays, val: `金幣掉落 +${(hb.dietGoldBonus * 100).toFixed(1)}%`, col: 'text-amber-300', act: "switchTab('health'); setHealthSubtab('water_diet')" },
           { icon: '🔥', label: '運動連勝', days: hb.workoutDays, val: `全隊傷害 +${(hb.dmgBonus * 100).toFixed(1)}%`, col: 'text-rose-300', act: "switchTab('health'); setHealthSubtab('workout')" },
           { icon: '📖', label: '日記連勝', days: hb.journalDays, val: `暴擊傷害 +${(hb.journalCritDmg * 100).toFixed(1)}%`, col: 'text-orange-300', act: "switchTab('review')" }
         ];
@@ -7274,8 +7560,9 @@
           <div class="glass-card rounded-2xl p-3.5 space-y-2">
             <div class="flex items-center justify-between">
               <h4 class="font-bold text-white text-xs sm:text-sm flex items-center gap-1.5"><i data-lucide="flame" class="w-4 h-4 text-cyan-400"></i>四大自律連勝 BUFF</h4>
-              <span class="text-[10px] font-mono ${hb.critBonus > 0 ? 'text-orange-300 font-bold' : 'text-slate-500'}">${hb.critBonus > 0 ? `共振 暴擊機率 +${(hb.critBonus * 100).toFixed(1)}%` : '四項共振未啟動'}</span>
+              <button onclick="openStreakDetailModal()" class="text-[10px] font-mono ${hb.quadActive ? 'text-emerald-300 font-bold' : (hb.quadWeeks > 0 ? 'text-rose-300 font-bold' : 'text-slate-300')}">${hb.quadActive ? '⚡ ' : (hb.quadWeeks > 0 ? '⏸ ' : '')}總同步 ${hb.totalSyncedDays} 天</button>
             </div>
+            <div onclick="openStreakDetailModal()" class="cursor-pointer">${renderQuadResonancePanelHtml(hb, true)}</div>
             <div class="grid grid-cols-2 gap-1.5">
               ${streakRows.map(r => `
                 <button onclick="${r.act}" class="p-2 rounded-xl bg-obsidian-950/80 hover:bg-slate-800/80 border border-slate-800 hover:border-cyan-500/40 text-left transition">
@@ -10878,6 +11165,143 @@
         ${bodyHtml}
       `);
     }
+
+    // ---- Weekly Boss Rush (60s Extreme Challenge) ----
+    function getIsoWeekKey() {
+      const d = new Date();
+      const tmp = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+      const dayNum = tmp.getUTCDay() || 7;
+      tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
+      const weekNo = Math.ceil((((tmp - yearStart) / 86400000) + 1) / 7);
+      return `${tmp.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+    }
+    function ensureBossRushState() {
+      const wk = getIsoWeekKey();
+      if (!state.game.bossRush || typeof state.game.bossRush !== 'object') {
+        state.game.bossRush = { weekKey: wk, bestDamage: 0, bestTier: 0, allTimeBestDamage: 0, claimedTier: 0 };
+      }
+      const br = state.game.bossRush;
+      if (br.weekKey !== wk) {
+        br.weekKey = wk;
+        br.bestDamage = 0;
+        br.bestTier = 0;
+        br.claimedTier = 0;
+      }
+      return br;
+    }
+    const BOSS_RUSH_TIERS = [
+      { tier: 1, dmg: 1e6,  chests: 1, relics: 50,  label: 'T1 新星試煉' },
+      { tier: 2, dmg: 1e12, chests: 1, relics: 150, label: 'T2 深淵獵手' },
+      { tier: 3, dmg: 1e24, chests: 2, relics: 400, label: 'T3 修羅霸主' },
+      { tier: 4, dmg: 1e40, chests: 3, relics: 1000, label: 'T4 星界武神' },
+      { tier: 5, dmg: 1e58, chests: 5, relics: 2500, label: 'T5 終焉神話' }
+    ];
+    let _brTimerId = null;
+    function openBossRushModal() {
+      const br = ensureBossRushState();
+      openModal(`
+        <div class="space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-extrabold text-white flex items-center gap-2"><span class="text-rose-400">🔥</span> 每週 Boss Rush 極限試煉</h3>
+            <button onclick="closeModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <div class="p-3 rounded-xl bg-obsidian-950/90 border border-rose-500/40 text-xs space-y-1.5">
+            <div class="flex justify-between"><span class="text-slate-400">本週期數</span><span class="font-mono text-rose-300 font-bold">${br.weekKey}</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">本週最高輸出</span><span class="font-mono text-amber-300 font-bold">${fmtNum(br.bestDamage || 0)}</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">歷史巔峰輸出</span><span class="font-mono text-cyan-300 font-bold">${fmtNum(br.allTimeBestDamage || 0)}</span></div>
+          </div>
+          <div class="space-y-1.5">
+            ${BOSS_RUSH_TIERS.map(t => {
+              const hit = (br.bestTier || 0) >= t.tier;
+              const claimed = (br.claimedTier || 0) >= t.tier;
+              return `<div class="p-2.5 rounded-xl border flex items-center justify-between text-xs ${claimed ? 'bg-emerald-500/10 border-emerald-400/40' : hit ? 'bg-amber-500/10 border-amber-400/50' : 'bg-obsidian-950/60 border-slate-800'}">
+                <div><div class="font-bold text-white">${t.label}</div><div class="text-[10px] text-slate-400">門檻 ${fmtNum(t.dmg)} 總傷害</div></div>
+                <div class="text-right text-[10px] font-bold">${claimed ? '<span class="text-emerald-300">本週已領</span>' : `<span class="text-orange-400">${t.chests} 寶箱</span> · <span class="text-violet-300">${t.relics} 聖物點</span>`}</div>
+              </div>`;
+            }).join('')}
+          </div>
+          <p class="text-[11px] text-slate-400 leading-relaxed">限時 60 秒內不中斷主線推關，期間可自由開啟主動技與連攜爆發，結算紀錄會同步顯示於炫耀卡。</p>
+          <button onclick="startBossRush()" class="w-full py-3 rounded-xl bg-gradient-to-r from-rose-600 via-orange-500 to-amber-400 hover:from-rose-500 hover:to-amber-300 text-white font-extrabold text-sm shadow-lg transition">開始 60 秒極限挑戰</button>
+        </div>
+      `);
+    }
+    function startBossRush() {
+      if (_brTimerId) { clearInterval(_brTimerId); _brTimerId = null; }
+      window._bossRushActive = true;
+      window._bossRushDamage = 0;
+      let remain = 60;
+      const tick = () => {
+        if (!window._bossRushActive) return;
+        const dps = getTotalCombinedDps();
+        window._bossRushDamage += dps * 0.25;
+        remain = Math.max(0, remain - 0.25);
+        const dmgEl = document.getElementById('br-live-dmg');
+        const timeEl = document.getElementById('br-live-time');
+        const barEl = document.getElementById('br-live-bar');
+        const dpsEl = document.getElementById('br-live-dps');
+        if (dmgEl) dmgEl.textContent = fmtNum(window._bossRushDamage);
+        if (timeEl) timeEl.textContent = `${remain.toFixed(1)}s`;
+        if (barEl) barEl.style.width = `${(remain / 60) * 100}%`;
+        if (dpsEl) dpsEl.textContent = `${fmtNum(dps)}/s`;
+        if (remain <= 0) finishBossRush();
+      };
+      openModal(`
+        <div class="text-center space-y-4 py-2">
+          <div class="text-xs font-extrabold tracking-widest uppercase text-rose-400">Boss Rush Live</div>
+          <div class="text-4xl font-black font-mono text-white" id="br-live-time">60.0s</div>
+          <div class="w-full h-3 rounded-full bg-slate-800 overflow-hidden">
+            <div id="br-live-bar" class="h-full bg-gradient-to-r from-rose-500 to-amber-400 transition-all" style="width:100%"></div>
+          </div>
+          <div class="p-4 rounded-2xl bg-obsidian-950/90 border border-rose-500/45">
+            <div class="text-[11px] text-slate-400">累計試煉總傷害</div>
+            <div id="br-live-dmg" class="text-3xl font-black font-mono text-amber-300 mt-1">0</div>
+            <div class="text-[11px] text-cyan-300 mt-1.5">即時 DPS：<span id="br-live-dps">${fmtNum(getTotalCombinedDps())}/s</span></div>
+          </div>
+          <button onclick="finishBossRush()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">提前結算本次挑戰</button>
+        </div>
+      `);
+      _brTimerId = setInterval(tick, 250);
+    }
+    function finishBossRush() {
+      if (_brTimerId) { clearInterval(_brTimerId); _brTimerId = null; }
+      window._bossRushActive = false;
+      const total = Math.max(0, window._bossRushDamage || 0);
+      const br = ensureBossRushState();
+      if (total > (br.bestDamage || 0)) br.bestDamage = total;
+      if (total > (br.allTimeBestDamage || 0)) br.allTimeBestDamage = total;
+      let reachedTier = 0, addChests = 0, addRelics = 0;
+      BOSS_RUSH_TIERS.forEach(t => {
+        if (total >= t.dmg) {
+          reachedTier = t.tier;
+          if (t.tier > (br.claimedTier || 0)) {
+            addChests += t.chests;
+            addRelics += t.relics;
+            br.claimedTier = t.tier;
+          }
+        }
+      });
+      if (reachedTier > (br.bestTier || 0)) br.bestTier = reachedTier;
+      if (addChests > 0) state.game.chests = (state.game.chests || 0) + addChests;
+      if (addRelics > 0) state.game.relics = (state.game.relics || 0) + addRelics;
+      saveState(); updateHUD();
+      if (reachedTier > 0 && typeof playSfx === 'function') playSfx('levelup');
+      if (reachedTier > 0 && typeof launchConfetti === 'function') launchConfetti();
+      openModal(`
+        <div class="text-center space-y-3.5 py-2">
+          <div class="text-4xl">🔥</div>
+          <h3 class="text-xl font-extrabold text-white">Boss Rush 結算！</h3>
+          <div class="p-3.5 rounded-2xl bg-obsidian-950/90 border border-amber-400/50">
+            <div class="text-[11px] text-slate-400">本次 60 秒總傷害</div>
+            <div class="text-3xl font-black font-mono text-amber-300 mt-1">${fmtNum(total)}</div>
+            <div class="text-xs text-cyan-300 mt-1">${reachedTier > 0 ? `突破 ${BOSS_RUSH_TIERS[reachedTier - 1].label}！` : '再強化武士與英雄即可突破 T1！'}</div>
+          </div>
+          ${(addChests > 0 || addRelics > 0) ? `<div class="flex justify-center gap-2 text-xs font-bold"><span class="px-3 py-1 rounded-full bg-orange-500/20 border border-orange-500/50 text-orange-200">+${addChests} 裝備寶箱</span><span class="px-3 py-1 rounded-full bg-violet-500/20 border border-violet-400/50 text-violet-300">+${addRelics} 聖物點</span></div>` : ''}
+          <button onclick="openBossRushModal()" class="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-obsidian-950 font-extrabold text-sm">確認戰績</button>
+        </div>
+      `);
+    }
+
     function updatePlayerName(v) { state.player.name = v.trim() || '賽博浪人'; saveState(); updateHUD(); }
     function equipTitle(id) { state.player.equippedTitle = id; saveState(); updateHUD(); openTitlesAndFlexModal(); }
     function copyFlexText() {
@@ -10912,7 +11336,8 @@
       ctx.fillStyle = '#CBD5E1'; ctx.font = '600 18px sans-serif';
       ctx.fillText(`四大自律連勝｜飲水 ${hbCard.waterDays}天 · 飲食 ${hbCard.dietDays}天 · 運動 ${hbCard.workoutDays}天 · 日記 ${hbCard.journalDays}天`, 52, 408);
       ctx.fillStyle = '#64748B'; ctx.font = '500 14px sans-serif';
-      ctx.fillText(`生成日期：${getTodayStr()} · 輪迴轉生 ${g.prestiges} 次`, 52, 444);
+      const brBest = (g.bossRush && g.bossRush.allTimeBestDamage) || 0;
+      ctx.fillText(`Boss Rush 巔峰：${fmtNum(brBest)} · 輪迴轉生 ${g.prestiges} 次 · ${getTodayStr()}`, 52, 444);
       c.toBlob(blob => { if (blob) { downloadBlob(blob, `LifeQuest_CyberSamurai_Stage${g.maxStage}.png`); showToast('已下載賽博武士炫耀圖卡 PNG！', 'gold'); } });
     }
 
