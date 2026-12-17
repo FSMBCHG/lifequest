@@ -218,15 +218,214 @@
       box-shadow: 0 0 10px rgba(34, 211, 238, 0.5);
       transition: width 0.35s ease;
     }
-    .nav-active-desktop {
-      background: linear-gradient(90deg, rgba(34, 211, 238, 0.22) 0%, rgba(168, 85, 247, 0.08) 100%);
-      border-left: 3px solid #22D3EE;
-      color: #ECFEFF !important;
-      box-shadow: inset 8px 0 18px -10px rgba(34, 211, 238, 0.65);
+    /* === 6-Color Cyberpunk Neon Main Tabs === */
+    .nav-btn[data-tab="battle"], .mob-nav-btn[data-tab="battle"]       { --tc: #22D3EE; --tg: rgba(34,211,238,0.22); --tb: rgba(34,211,238,0.55); --tt: #ECFEFF; }
+    .nav-btn[data-tab="dashboard"], .mob-nav-btn[data-tab="dashboard"] { --tc: #818CF8; --tg: rgba(129,140,248,0.22); --tb: rgba(129,140,248,0.55); --tt: #EEF2FF; }
+    .nav-btn[data-tab="health"], .mob-nav-btn[data-tab="health"]       { --tc: #34D399; --tg: rgba(52,211,153,0.22); --tb: rgba(52,211,153,0.55); --tt: #ECFDF5; }
+    .nav-btn[data-tab="finance"], .mob-nav-btn[data-tab="finance"]     { --tc: #FBBF24; --tg: rgba(251,191,36,0.22); --tb: rgba(251,191,36,0.55); --tt: #FFFBEB; }
+    .nav-btn[data-tab="review"], .mob-nav-btn[data-tab="review"]       { --tc: #C084FC; --tg: rgba(192,132,252,0.22); --tb: rgba(192,132,252,0.55); --tt: #FAF5FF; }
+    .nav-btn[data-tab="codex"], .mob-nav-btn[data-tab="codex"]         { --tc: #38BDF8; --tg: rgba(56,189,248,0.22); --tb: rgba(56,189,248,0.55); --tt: #F0F9FF; }
+
+    .nav-btn {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(51, 65, 85, 0.35);
+      background: rgba(15, 23, 42, 0.25);
+      transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, color 0.18s ease;
     }
-    .nav-active-mobile {
-      color: #22D3EE !important;
-      text-shadow: 0 0 8px rgba(34, 211, 238, 0.6);
+    .nav-btn svg {
+      color: var(--tc);
+      opacity: 0.72;
+      transition: opacity 0.2s ease, transform 0.18s ease, filter 0.2s ease;
+    }
+    .nav-btn:hover {
+      border-color: var(--tb);
+      background: linear-gradient(90deg, var(--tg) 0%, rgba(15,23,42,0.18) 100%);
+      color: var(--tt) !important;
+      transform: translateX(2px);
+    }
+    .nav-btn:hover svg {
+      opacity: 1;
+      filter: drop-shadow(0 0 6px var(--tc));
+    }
+    .nav-active-desktop {
+      background: linear-gradient(95deg, var(--tg) 0%, rgba(15,23,42,0.35) 95%) !important;
+      border: 1px solid var(--tb) !important;
+      border-left: 3px solid var(--tc) !important;
+      color: var(--tt) !important;
+      font-weight: 800 !important;
+      box-shadow: inset 12px 0 22px -12px var(--tc), 0 0 14px -6px var(--tc);
+    }
+    .nav-active-desktop svg {
+      opacity: 1 !important;
+      transform: scale(1.06);
+      filter: drop-shadow(0 0 7px var(--tc));
+    }
+    .nav-active-desktop::before {
+      content: '';
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: var(--tc);
+      box-shadow: 0 0 8px var(--tc);
+      transform: translateY(-50%);
+      animation: tabDotPulse 1.9s ease-in-out infinite;
+    }
+    .nav-active-desktop::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 25%, rgba(255,255,255,0.14) 50%, transparent 75%);
+      transform: translateX(-120%);
+      animation: tabSweep 3.8s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @media (max-width: 1023px) {
+      .nav-active-desktop::before { display: none; }
+    }
+
+    .mob-nav-btn {
+      position: relative;
+      overflow: hidden;
+      border-top: 2px solid transparent;
+      transition: transform 0.16s ease, color 0.18s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+    .mob-nav-btn svg {
+      color: var(--tc);
+      opacity: 0.65;
+      transition: opacity 0.18s ease, transform 0.18s ease, filter 0.18s ease;
+    }
+    .mob-nav-btn.nav-active-mobile {
+      color: var(--tt) !important;
+      font-weight: 800;
+      border-top-color: var(--tc);
+      background: radial-gradient(circle at 50% 0%, var(--tg) 0%, transparent 82%) !important;
+      text-shadow: 0 0 9px var(--tc);
+    }
+    .mob-nav-btn.nav-active-mobile svg {
+      opacity: 1 !important;
+      transform: translateY(-1px) scale(1.1);
+      filter: drop-shadow(0 0 7px var(--tc));
+    }
+    @keyframes tabDotPulse {
+      0%, 100% { opacity: 1; transform: translateY(-50%) scale(1); }
+      50% { opacity: 0.45; transform: translateY(-50%) scale(0.75); }
+    }
+    @keyframes tabSweep {
+      0%, 60% { transform: translateX(-120%); }
+      100% { transform: translateX(120%); }
+    }
+
+    /* === Dynamic Cyberpunk Neon Page Title Header === */
+    #main-header {
+      --hc1: #22D3EE;
+      --hc2: #A855F7;
+      --hg: rgba(34,211,238,0.18);
+      --hb: rgba(34,211,238,0.42);
+      position: sticky;
+    }
+    #main-header::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 1.5px;
+      background: linear-gradient(90deg, transparent 0%, var(--hc1) 20%, var(--hc2) 60%, transparent 100%);
+      opacity: 0.72;
+      pointer-events: none;
+    }
+    #page-title-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-width: 0;
+    }
+    #page-title-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.75rem;
+      height: 1.75rem;
+      border-radius: 0.55rem;
+      background: var(--hg);
+      border: 1px solid var(--hb);
+      color: var(--hc1);
+      box-shadow: 0 0 12px -2px var(--hc1);
+      flex-shrink: 0;
+      transition: all 0.25s ease;
+    }
+    #page-title {
+      background: linear-gradient(95deg, #FFFFFF 0%, var(--hc1) 52%, var(--hc2) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent !important;
+      filter: drop-shadow(0 0 8px var(--hg));
+      letter-spacing: 0.04em;
+      font-weight: 900;
+    }
+    .title-pop-anim {
+      animation: tabTitleIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* === Tiered Title Visual FX (C / B / A / S / SSR) === */
+    @keyframes titleShimmer {
+      0%   { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+    @keyframes titleAuraPulse {
+      0%, 100% { filter: drop-shadow(0 0 4px rgba(192,132,252,0.55)); }
+      50%      { filter: drop-shadow(0 0 11px rgba(232,121,249,0.9)); }
+    }
+    @keyframes titleMythicPulse {
+      0%, 100% { filter: drop-shadow(0 0 6px rgba(251,191,36,0.75)) drop-shadow(0 0 12px rgba(34,211,238,0.45)); }
+      50%      { filter: drop-shadow(0 0 11px rgba(244,114,182,0.85)) drop-shadow(0 0 16px rgba(251,191,36,0.75)); }
+    }
+    .title-fx-C { color: #CBD5E1 !important; font-weight: 600; }
+    .title-fx-B { color: #67E8F9 !important; font-weight: 700; text-shadow: 0 0 6px rgba(34,211,238,0.35); }
+    .title-fx-A { color: #38BDF8 !important; font-weight: 800; text-shadow: 0 0 9px rgba(56,189,248,0.65); }
+    .title-fx-S {
+      background: linear-gradient(90deg, #C084FC 0%, #F0ABFC 45%, #818CF8 75%, #C084FC 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent !important;
+      font-weight: 800;
+      animation: titleShimmer 3.2s linear infinite, titleAuraPulse 2.4s ease-in-out infinite;
+    }
+    .title-fx-SSR {
+      background: linear-gradient(90deg, #FDE047 0%, #FB7185 28%, #67E8F9 55%, #C084FC 80%, #FDE047 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent !important;
+      font-weight: 900;
+      animation: titleShimmer 2.4s linear infinite, titleMythicPulse 2.2s ease-in-out infinite;
+    }
+    .title-card-SSR {
+      background: linear-gradient(135deg, rgba(251,191,36,0.14) 0%, rgba(236,72,153,0.12) 50%, rgba(34,211,238,0.14) 100%) !important;
+      border-color: rgba(251,191,36,0.72) !important;
+      box-shadow: 0 0 18px -6px rgba(251,191,36,0.65), inset 0 0 20px -12px rgba(244,114,182,0.5);
+    }
+    .title-card-S {
+      background: linear-gradient(135deg, rgba(168,85,247,0.16) 0%, rgba(99,102,241,0.12) 100%) !important;
+      border-color: rgba(192,132,252,0.62) !important;
+      box-shadow: 0 0 14px -6px rgba(192,132,252,0.55);
+    }
+    .title-card-A {
+      background: rgba(14,165,233,0.10) !important;
+      border-color: rgba(56,189,248,0.48) !important;
+    }
+    .title-card-B {
+      background: rgba(6,182,212,0.06) !important;
+      border-color: rgba(103,232,249,0.32) !important;
+    }
+    @keyframes tabTitleIn {
+      from { opacity: 0.35; transform: translateX(-6px); }
+      to   { opacity: 1; transform: translateX(0); }
     }
     .safe-bottom { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
     /* 5-Tier Equipment Rarity Borders: B / A / S / SR / SSR */
@@ -360,60 +559,58 @@
           <span class="hidden lg:inline flex-1 text-left">稱號與炫耀卡</span>
           <span id="sidebar-ach-badge" class="hidden px-1.5 py-0.5 rounded-full bg-amber-400 text-obsidian-950 text-[10px] font-extrabold leading-none"></span>
         </button>
-        <button onclick="openBackupModal()" class="w-full flex items-center justify-center lg:justify-start gap-3 px-3 py-2 rounded-xl text-sm font-medium text-slate-400 hover:text-sky-300 hover:bg-slate-800/60 transition" title="本地備份與同步">
-          <i data-lucide="hard-drive-download" class="w-5 h-5 shrink-0"></i>
-          <span class="hidden lg:inline">本地備份 / 同步</span>
-        </button>
+
       </div>
     </aside>
 
     <!-- Main Column -->
     <div class="flex-1 flex flex-col min-w-0 pb-20 md:pb-6">
-      <header class="sticky top-0 z-20 bg-obsidian-950/92 backdrop-blur-md border-b border-slate-800/80">
-        <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <button onclick="openTitlesAndFlexModal()" class="md:hidden w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-400 to-amber-400 p-[1.5px] shrink-0">
-              <div class="w-full h-full rounded-[7px] bg-obsidian-950 flex flex-col items-center justify-center leading-none">
-                <span class="text-[8px] text-slate-400">STG</span>
-                <span class="text-[11px] font-extrabold text-amber-300" id="mobile-stage-badge">1</span>
+      <header id="main-header" class="sticky top-0 z-20 bg-obsidian-950/92 backdrop-blur-md border-b border-slate-800/60">
+        <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2 md:py-2.5 flex flex-col gap-1.5 md:flex-row md:items-center md:justify-between md:gap-2">
+          <!-- Row 1 on mobile (Full-width Title + Codex/Settings), Left group on desktop -->
+          <div class="flex items-center justify-between gap-2 min-w-0 w-full md:w-auto">
+            <div class="flex items-center gap-2 min-w-0">
+              <button onclick="openTitlesAndFlexModal()" class="md:hidden w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 to-amber-400 p-[1.5px] shrink-0">
+                <div class="w-full h-full rounded-[6.5px] bg-obsidian-950 flex flex-col items-center justify-center leading-none">
+                  <span class="text-[7px] text-slate-400">STG</span>
+                  <span class="text-[11px] font-extrabold text-amber-300" id="mobile-stage-badge">1</span>
+                </div>
+              </button>
+              <div class="flex items-center gap-2 min-w-0">
+                <div id="page-title-wrap">
+                  <span id="page-title-icon"><i data-lucide="swords" class="w-4 h-4"></i></span>
+                  <h1 id="page-title" class="text-[17px] sm:text-xl font-black whitespace-nowrap">賽博戰場</h1>
+                </div>
+                <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border transition-colors shrink-0" style="background:var(--hg); color:var(--hc1); border-color:var(--hb);" id="header-date-pill"></span>
               </div>
-            </button>
-            <div class="min-w-0">
-              <div class="flex items-center gap-2">
-                <h1 id="page-title" class="text-base sm:text-lg font-bold text-slate-100 truncate">賽博武士戰場</h1>
-                <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-cyan-500/15 text-cyan-300 border border-cyan-500/25" id="header-date-pill"></span>
-              </div>
-              <div class="md:hidden text-[11px] text-amber-400 truncate max-w-[140px]" id="mobile-title-text">初入深淵者</div>
+            </div>
+            <div class="flex md:hidden items-center gap-1.5 shrink-0">
+              <button onclick="switchTab('codex')" class="p-1.5 rounded-lg bg-slate-800/85 border border-slate-700/70 text-sky-300 hover:bg-slate-700" title="指南與圖鑑">
+                <i data-lucide="book-open" class="w-4 h-4"></i>
+              </button>
+              <button onclick="openSettingsModal()" class="p-1.5 rounded-lg bg-slate-800/85 border border-slate-700/70 text-cyan-300 hover:bg-slate-700" title="設定">
+                <i data-lucide="settings" class="w-4 h-4"></i>
+              </button>
             </div>
           </div>
 
-          <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <button onclick="switchTab('battle'); setBattleDrawer('equip')" class="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-300 text-xs font-bold">
-              <i data-lucide="coins" class="w-3.5 h-3.5"></i>
-              <span id="header-gold">0</span>
-            </button>
-            <button onclick="switchTab('battle'); setBattleDrawer('equip')" id="header-chest-btn" class="hidden items-center gap-1 px-2 py-1.5 rounded-lg bg-orange-500/20 border border-orange-500/55 text-orange-200 text-xs font-bold animate-pulse">
-              <i data-lucide="box" class="w-3.5 h-3.5"></i>
-              <span id="header-chests">0</span>
-            </button>
-            <button onclick="switchTab('battle'); setBattleDrawer('artifacts')" id="header-relics-btn" class="hidden items-center gap-1 px-2 py-1.5 rounded-lg bg-violet-500/15 border border-violet-400/40 text-violet-300 text-xs font-bold">
-              <i data-lucide="gem" class="w-3.5 h-3.5"></i>
-              <span id="header-relics">0</span>
-            </button>
-            <button onclick="openTitlesAndFlexModal()" class="relative hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-500/10 border border-indigo-500/25 text-indigo-300 hover:bg-indigo-500/20 transition text-xs font-semibold">
-              <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
-              <span>炫耀戰績</span>
-              <span id="header-ach-badge" class="hidden px-1.5 py-0.5 rounded-full bg-amber-400 text-obsidian-950 text-[9px] font-extrabold leading-none"></span>
-            </button>
-            <button onclick="switchTab('codex')" class="md:hidden p-2 rounded-lg bg-slate-800/80 text-slate-300 hover:text-cyan-300" title="指南與圖鑑">
-              <i data-lucide="book-open" class="w-4 h-4"></i>
-            </button>
-            <button onclick="openSettingsModal()" class="md:hidden p-2 rounded-lg bg-slate-800/80 text-slate-300 hover:text-cyan-300" title="設定">
-              <i data-lucide="settings" class="w-4 h-4"></i>
-            </button>
-            <button onclick="openBackupModal()" class="md:hidden p-2 rounded-lg bg-slate-800/80 text-slate-300 hover:text-sky-300" title="本地備份">
-              <i data-lucide="hard-drive-download" class="w-4 h-4"></i>
-            </button>
+          <!-- Row 2 on mobile (Title tag + Resource pills), Right group on desktop -->
+          <div class="flex items-center justify-between md:justify-end gap-1.5 sm:gap-2 min-w-0 w-full md:w-auto">
+            <div class="md:hidden text-[11px] text-amber-400 truncate max-w-[110px]" id="mobile-title-text">初入深淵者</div>
+            <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar shrink-0">
+              <button onclick="switchTab('battle'); setBattleDrawer('equip')" class="flex items-center gap-1 px-2 py-1 md:py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-300 text-[11px] md:text-xs font-bold whitespace-nowrap">
+                <i data-lucide="coins" class="w-3.5 h-3.5 shrink-0"></i>
+                <span id="header-gold">0</span>
+              </button>
+              <button onclick="switchTab('battle'); setBattleDrawer('equip')" id="header-chest-btn" class="hidden items-center gap-1 px-2 py-1 md:py-1.5 rounded-lg bg-orange-500/20 border border-orange-500/55 text-orange-200 text-[11px] md:text-xs font-bold animate-pulse whitespace-nowrap">
+                <i data-lucide="box" class="w-3.5 h-3.5 shrink-0"></i>
+                <span id="header-chests">0</span>
+              </button>
+              <button onclick="switchTab('battle'); setBattleDrawer('artifacts')" id="header-relics-btn" class="hidden items-center gap-1 px-2 py-1 md:py-1.5 rounded-lg bg-violet-500/15 border border-violet-400/40 text-violet-300 text-[11px] md:text-xs font-bold whitespace-nowrap">
+                <i data-lucide="gem" class="w-3.5 h-3.5 shrink-0"></i>
+                <span id="header-relics">0</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -468,7 +665,7 @@
 
   <script>
     // =========================================================================
-    // 1. CATALOGS: 5-TIER GEAR (B/A/S/SR/SSR), 12 HEROES, 24 ARTIFACTS, SKILL TREE
+    // 1. CATALOGS: 5-TIER GEAR (B/A/S/SR/SSR), 12 HEROES, 30 ARTIFACTS, SKILL TREE
     // =========================================================================
     const STORAGE_KEY = 'lifequest_os_v3_cyber_samurai';
     const IDB_NAME = 'LifeQuestCyberDB';
@@ -521,8 +718,8 @@
       mana:             { label: '魔力上限／回魔', fam: 'magic', fmt: v => `+${Math.round(v)}%`, scale: 0.25 },
       cdr:              { label: '技能冷卻',     fam: 'magic',   fmt: v => `-${v.toFixed(1)}%`, scale: 0.15 },
       relicGain:        { label: '轉生聖物點',     fam: 'magic',   fmt: v => `+${Math.round(v)}%`, scale: 0.25 },
-      bonusChest:       { label: '雙倍寶箱率',   fam: 'magic',   fmt: v => `+${v.toFixed(1)}%`, scale: 0.20 },
-      bountyDoubleChest:{ label: '雙倍寶箱率',   fam: 'magic',   fmt: v => `+${v.toFixed(1)}%`, scale: 0.20 },
+      bonusChest:       { label: '額外寶箱率',   fam: 'magic',   fmt: v => `+${v.toFixed(1)}%`, scale: 0.20 },
+      bountyDoubleChest:{ label: '額外寶箱率',   fam: 'magic',   fmt: v => `+${v.toFixed(1)}%`, scale: 0.20 },
       lifeReward:       { label: '生活獎勵倍率', fam: 'life',    fmt: v => `+${Math.round(v)}%`, scale: 0.25 }
     };
 
@@ -539,7 +736,7 @@
       ['暴擊機率', 'crit'], ['暴擊傷害', 'crit'], ['暴擊率', 'crit'], ['暴傷', 'crit'],
       ['金幣掉落', 'economy'], ['金幣倍率', 'economy'], ['暴富金幣率', 'economy'], ['暴富金幣', 'economy'],
       ['升級折扣', 'economy'], ['離線收益', 'economy'], ['離線倍率', 'economy'],
-      ['Boss 雙倍寶箱率', 'magic'], ['雙倍寶箱率', 'magic'], ['魔力上限／回魔', 'magic'], ['魔力上限與回魔', 'magic'],
+      ['Boss 額外寶箱率', 'magic'], ['額外寶箱率', 'magic'], ['Boss 雙倍寶箱率', 'magic'], ['雙倍寶箱率', 'magic'], ['魔力上限／回魔', 'magic'], ['魔力上限與回魔', 'magic'],
       ['魔力與回魔', 'magic'], ['魔力上限', 'magic'], ['技能冷卻', 'magic'], ['轉生聖物點', 'magic'],
       ['裝備寶箱', 'magic'], ['聖物點', 'magic'], ['回魔', 'magic'],
       ['生活獎勵倍率', 'life'], ['生活獎勵', 'life']
@@ -611,7 +808,7 @@
         desc2: '【居合必殺】倍率 +80%', desc4: '施放任一主動技能後 8 秒內全傷害翻倍' },
       { id: 'set_s_iron', tier: 'S', name: '鋼鐵紀律', role: '自律複利',
         stats: [{ key: 'lifeReward', base: 40 }, { key: 'streakSynergy', base: 0.8 }, { key: 'offline', base: 42 }],
-        desc2: '雙倍寶箱率 +15%', desc4: '當日完成 3 項生活紀錄後，獲得全隊傷害 +80%' },
+        desc2: '額外寶箱率 +15%', desc4: '當日完成 3 項生活紀錄後，獲得全隊傷害 +80%' },
 
       // === SR TIER (4 stat lines, Stage 500+) ===
       { id: 'set_sr_asura', tier: 'SR', name: '血月修羅', role: '殘血處決',
@@ -792,7 +989,7 @@
         { lv: 50, name: '蒼穹吐息', desc: '自身 DPS ×3', selfMult: 3 },
         { lv: 100, name: '古龍遺產', desc: '轉生聖物點獲取 +20%', relicGain: 0.20 },
         { lv: 200, name: '星界俯衝', desc: '自身 DPS ×5', selfMult: 5 },
-        { lv: 400, name: '龍巢秘寶', desc: '轉生聖物點 +30%，里程碑 Boss 雙倍掉箱 +15%', relicGain: 0.30, bonusChest: 0.15 },
+        { lv: 400, name: '龍巢秘寶', desc: '轉生聖物點 +30%，里程碑 Boss 額外掉箱 +15%', relicGain: 0.30, bonusChest: 0.15 },
         { lv: 800, name: '銀河龍神', desc: '自身 DPS ×10', selfMult: 10 },
         { lv: 1000, name: '獵龍寶藏', desc: '每累積擊殺 500 隻怪物額外贈送 1 個裝備寶箱', kill500Chest: true }
       ],
@@ -819,38 +1016,43 @@
       ]
     };
 
-    // 24 Diverse Artifacts (NO rarity tiers — TT2 Discovery Mode A: unlock unowned, then level up directly!)
+    // 30 Diverse Artifacts split into 3 Stage-Gated Waves (Early 100: 12 / Mid 1,000: 10 / Late 3,000: 8)
     const ARTIFACT_CATALOG = [
-      // Samurai & Attack Speed (5)
-      { id: 'art_01', cat: '武士攻速', name: '超頻神經晶片', desc: '武士基礎攻速 +8% / 級', effect: 'aps', perLv: 0.08, maxLv: 50, baseCost: 3, icon: 'zap' },
+      // === Wave 1: 前期池 (100 關轉生後開放，12 件) ===
+      { id: 'art_01', cat: '武士攻速', name: '超頻神經晶片', desc: '武士基礎攻速 +10% / 級', effect: 'aps', perLv: 0.10, maxLv: 40, baseCost: 3, icon: 'zap' },
       { id: 'art_02', cat: '武士攻速', name: '高頻振動刃核', desc: '武士斬擊傷害 +35% / 級', effect: 'samuraiDmg', perLv: 0.35, maxLv: 0, baseCost: 3, icon: 'sword' },
-      { id: 'art_03', cat: '武士攻速', name: '雙影殘像模組', desc: '觸發二段殘影斬機率 +4% / 級', effect: 'doubleSlash', perLv: 0.04, maxLv: 20, baseCost: 4, icon: 'copy' },
-      { id: 'art_04', cat: '武士攻速', name: '修羅暴擊稜鏡', desc: '暴擊傷害 +45% / 級', effect: 'critDmg', perLv: 0.45, maxLv: 0, baseCost: 3, icon: 'eye' },
       { id: 'art_05', cat: '武士攻速', name: '精準瞄準義眼', desc: '暴擊機率 +2.5% / 級', effect: 'critChance', perLv: 0.025, maxLv: 20, baseCost: 4, icon: 'crosshair' },
-      // Heroes & Idle (4)
       { id: 'art_06', cat: '軍團放置', name: '遠古英雄號角', desc: '全英雄自動 DPS +35% / 級', effect: 'heroDmg', perLv: 0.35, maxLv: 0, baseCost: 3, icon: 'megaphone' },
-      { id: 'art_07', cat: '軍團放置', name: '量子同步核心', desc: '英雄火力頻率 +12% / 級', effect: 'heroRate', perLv: 0.12, maxLv: 40, baseCost: 4, icon: 'cpu' },
       { id: 'art_08', cat: '軍團放置', name: '星界時光沙漏', desc: '離線放置收益 +45% / 級', effect: 'offline', perLv: 0.45, maxLv: 0, baseCost: 3, icon: 'hourglass' },
       { id: 'art_09', cat: '軍團放置', name: '招募折價憑證', desc: '武士與英雄升級費用 -3% / 級', effect: 'costDown', perLv: 0.03, maxLv: 18, baseCost: 5, icon: 'tag' },
-      // Active Skills & Mana (4)
       { id: 'art_10', cat: '技能魔力', name: '秘銀魔力反應爐', desc: '魔力上限與回魔速度 +25% / 級', effect: 'mana', perLv: 0.25, maxLv: 40, baseCost: 3, icon: 'battery-charging' },
-      { id: 'art_11', cat: '技能魔力', name: '居合過載電容', desc: '【居合必殺斬】倍率 +40% / 級', effect: 'iaido', perLv: 0.40, maxLv: 0, baseCost: 3, icon: 'flame' },
-      { id: 'art_12', cat: '技能魔力', name: '疾風延長模組', desc: '【超頻疾風】持續 +3 秒 / 級', effect: 'overclockDur', perLv: 3, maxLv: 20, baseCost: 4, icon: 'wind' },
-      { id: 'art_13', cat: '技能魔力', name: '冷卻壓縮晶片', desc: '主動技能冷卻 -4% / 級', effect: 'cdr', perLv: 0.04, maxLv: 12, baseCost: 5, icon: 'timer' },
-      // Stage & Boss (4)
-      { id: 'art_14', cat: '關卡討伐', name: '屠龍王權徽章', desc: '對 Boss 傷害 +50% / 級', effect: 'bossDmg', perLv: 0.50, maxLv: 0, baseCost: 3, icon: 'crown' },
       { id: 'art_15', cat: '關卡討伐', name: '時空凝滯沙盤', desc: 'Boss 倒數時間 +3 秒 / 級', effect: 'bossTime', perLv: 3, maxLv: 15, baseCost: 4, icon: 'clock' },
-      { id: 'art_16', cat: '關卡討伐', name: '破甲雷射矩陣', desc: '普通怪血量削弱 -3% / 級', effect: 'mobHpDown', perLv: 0.03, maxLv: 15, baseCost: 5, icon: 'shield-off' },
-      { id: 'art_17', cat: '關卡討伐', name: '空間躍遷引擎', desc: '擊敗 Boss 機率跳過 1 關 (+4% / 級)', effect: 'stageSkip', perLv: 0.04, maxLv: 15, baseCost: 6, icon: 'fast-forward' },
-      // Economy & Prestige (4)
-      { id: 'art_18', cat: '經濟聖物', name: '暗影之書', desc: '轉生聖物點獲取量 +40% / 級', effect: 'relicGain', perLv: 0.40, maxLv: 0, baseCost: 4, icon: 'book-marked' },
       { id: 'art_19', cat: '經濟聖物', name: '貪婪黃金聖杯', desc: '怪物金幣掉落 +35% / 級', effect: 'gold', perLv: 0.35, maxLv: 0, baseCost: 3, icon: 'coins' },
-      { id: 'art_20', cat: '經濟聖物', name: '暴富金箱雷達', desc: '擊殺觸發 10 倍金幣機率 +2.5% / 級', effect: 'jackpot', perLv: 0.025, maxLv: 16, baseCost: 4, icon: 'radar' },
-      { id: 'art_21', cat: '經濟聖物', name: '寶箱幸運骰', desc: '每 10 關 Boss 雙倍掉箱機率 +6% / 級', effect: 'bonusChest', perLv: 0.06, maxLv: 15, baseCost: 5, icon: 'dices' },
-      // Real-Life Synergy Artifacts (3)
       { id: 'art_22', cat: '自律連動', name: '生命之泉淨化器', desc: '喝水獲得的金幣與回魔 +40% / 級', effect: 'waterSynergy', perLv: 0.40, maxLv: 30, baseCost: 3, icon: 'droplets' },
-      { id: 'art_23', cat: '自律連動', name: '紀律複利引擎', desc: '四大自律連勝總天數每 1 天提供全隊 +3%×級 傷害', effect: 'streakSynergy', perLv: 0.03, maxLv: 30, baseCost: 4, icon: 'trending-up' },
-      { id: 'art_24', cat: '自律連動', name: '鋼鐵意志核心', desc: '運動與日記額外獲得聖物點 +25% / 級', effect: 'lifeRelicSynergy', perLv: 0.25, maxLv: 30, baseCost: 4, icon: 'dumbbell' }
+      { id: 'art_24', cat: '自律連動', name: '鋼鐵意志核心', desc: '運動與日記額外獲得聖物點 +25% / 級', effect: 'lifeRelicSynergy', perLv: 0.25, maxLv: 30, baseCost: 4, icon: 'dumbbell' },
+      { id: 'art_25', cat: '經濟聖物', name: '霓虹戰術目鏡', desc: '普通怪金幣額外 +20% / 級', effect: 'mobGold', perLv: 0.20, maxLv: 25, baseCost: 3, icon: 'scan-eye' },
+
+      // === Wave 2: 中期池 (1,000 關解鎖，10 件) ===
+      { id: 'art_03', cat: '武士攻速', name: '雙影殘像模組', desc: '觸發二段殘影斬機率 +4% / 級（第 1,000 關解鎖）', effect: 'doubleSlash', perLv: 0.04, maxLv: 20, baseCost: 4, unlockStage: 1000, icon: 'copy' },
+      { id: 'art_04', cat: '武士攻速', name: '修羅暴擊稜鏡', desc: '暴擊傷害 +45% / 級（第 1,000 關解鎖）', effect: 'critDmg', perLv: 0.45, maxLv: 0, baseCost: 3, unlockStage: 1000, icon: 'eye' },
+      { id: 'art_07', cat: '軍團放置', name: '量子同步核心', desc: '英雄火力頻率 +12% / 級（第 1,000 關解鎖）', effect: 'heroRate', perLv: 0.12, maxLv: 40, baseCost: 4, unlockStage: 1000, icon: 'cpu' },
+      { id: 'art_11', cat: '技能魔力', name: '居合過載電容', desc: '【居合必殺斬】倍率 +40% / 級（第 1,000 關解鎖）', effect: 'iaido', perLv: 0.40, maxLv: 0, baseCost: 3, unlockStage: 1000, icon: 'flame' },
+      { id: 'art_12', cat: '技能魔力', name: '疾風延長模組', desc: '【超頻疾風】持續 +3 秒 / 級（第 1,000 關解鎖）', effect: 'overclockDur', perLv: 3, maxLv: 20, baseCost: 4, unlockStage: 1000, icon: 'wind' },
+      { id: 'art_13', cat: '技能魔力', name: '冷卻壓縮晶片', desc: '主動技能冷卻 -4% / 級（第 1,000 關解鎖）', effect: 'cdr', perLv: 0.04, maxLv: 12, baseCost: 5, unlockStage: 1000, icon: 'timer' },
+      { id: 'art_14', cat: '關卡討伐', name: '屠龍王權徽章', desc: '對 Boss 傷害 +50% / 級（第 1,000 關解鎖）', effect: 'bossDmg', perLv: 0.50, maxLv: 0, baseCost: 3, unlockStage: 1000, icon: 'crown' },
+      { id: 'art_16', cat: '關卡討伐', name: '破甲雷射矩陣', desc: '普通怪血量削弱 -3% / 級（第 1,000 關解鎖）', effect: 'mobHpDown', perLv: 0.03, maxLv: 15, baseCost: 5, unlockStage: 1000, icon: 'shield-off' },
+      { id: 'art_20', cat: '經濟聖物', name: '暴富金箱雷達', desc: '擊殺觸發 10 倍金幣機率 +2.5% / 級（第 1,000 關解鎖）', effect: 'jackpot', perLv: 0.025, maxLv: 16, baseCost: 4, unlockStage: 1000, icon: 'radar' },
+      { id: 'art_26', cat: '技能魔力', name: '雙核連攜電容器', desc: '【超載極斬／掠奪居合】連攜倍率 +25% / 級（第 1,000 關解鎖）', effect: 'comboMult', perLv: 0.25, maxLv: 20, baseCost: 4, unlockStage: 1000, icon: 'sparkles' },
+
+      // === Wave 3: 後期池 (3,000 關解鎖，8 件) ===
+      { id: 'art_17', cat: '關卡討伐', name: '空間躍遷引擎', desc: '擊敗 Boss 機率跳過 1 關 (+4% / 級)（第 3,000 關解鎖）', effect: 'stageSkip', perLv: 0.04, maxLv: 15, baseCost: 6, unlockStage: 3000, icon: 'fast-forward' },
+      { id: 'art_18', cat: '經濟聖物', name: '暗影之書', desc: '轉生聖物點獲取量 +40% / 級（第 3,000 關解鎖）', effect: 'relicGain', perLv: 0.40, maxLv: 0, baseCost: 4, unlockStage: 3000, icon: 'book-marked' },
+      { id: 'art_21', cat: '經濟聖物', name: '寶箱幸運骰', desc: '每 10 關 Boss 額外掉箱機率 +6% / 級（第 3,000 關解鎖）', effect: 'bonusChest', perLv: 0.06, maxLv: 15, baseCost: 5, unlockStage: 3000, icon: 'dices' },
+      { id: 'art_23', cat: '自律連動', name: '紀律複利引擎', desc: '四大自律連勝總天數每 1 天提供全隊 +3%×級 傷害（第 3,000 關解鎖）', effect: 'streakSynergy', perLv: 0.03, maxLv: 30, baseCost: 4, unlockStage: 3000, icon: 'trending-up' },
+      { id: 'art_27', cat: '關卡討伐', name: '試煉破壞者核心', desc: '每週 Boss Rush 總傷害 +30% / 級（第 3,000 關解鎖）', effect: 'bossRushDmg', perLv: 0.30, maxLv: 0, baseCost: 5, unlockStage: 3000, icon: 'skull' },
+      { id: 'art_28', cat: '軍團放置', name: '星界覺醒增幅器', desc: '每顆英雄覺醒星全隊共鳴額外 +5% / 級（第 3,000 關解鎖）', effect: 'ascendTeamBonus', perLv: 0.05, maxLv: 20, baseCost: 5, unlockStage: 3000, icon: 'star' },
+      { id: 'art_29', cat: '經濟聖物', name: '黃金駭客超載器', desc: '【黃金駭客】額外金幣倍率 +25% / 級（第 3,000 關解鎖）', effect: 'hackerGold', perLv: 0.25, maxLv: 20, baseCost: 5, unlockStage: 3000, icon: 'badge-dollar-sign' },
+      { id: 'art_30', cat: '武士攻速', name: '終焉虛空核心', desc: '全隊最終傷害 +20% / 級（第 3,000 關解鎖）', effect: 'allFinalDmg', perLv: 0.20, maxLv: 0, baseCost: 6, unlockStage: 3000, icon: 'orbit' }
     ];
 
     // 3-Branch Neural Skill Tree (Unlocked after 1st Prestige — Free Reset anytime!)
@@ -886,32 +1088,57 @@
       { id: 'sk_l3', branch: '深淵掠奪流', tier: 2, currency: 'sp', maxLv: 12, name: '暴富演算法',   effect: 'jackpot', base1: 0.04, perLv: 0.025, lateBonus: 0.01, fmt: v => `暴富金幣機率 +${Math.round(v*100)}%` },
       { id: 'sk_l4', branch: '深淵掠奪流', tier: 2, currency: 'sp', maxLv: 12, name: '聖物共鳴器',   effect: 'relicGain', base1: 0.35, perLv: 0.28, lateBonus: 0.18, fmt: v => `轉生聖物點倍率 +${Math.round(v*100)}%` },
       { id: 'sk_l5', branch: '深淵掠奪流', tier: 3, currency: 'sp', maxLv: 10, name: 'Boss 破盾',    effect: 'bossDmg', base1: 0.70, perLv: 0.55, lateBonus: 0.35, effect2: 'bossTime', base2: 4, perLv2: 2.5, lateBonus2: 1.5, fmt: (v,v2) => `對 Boss 傷害 +${Math.round(v*100)}% · 時限 +${Math.round(v2)}秒` },
-      { id: 'sk_l6', branch: '深淵掠奪流', tier: 4, currency: 'sp', maxLv: 10, name: '深淵收割者',   isKeystone: true, effect: 'stageSkip', base1: 0.14, perLv: 0.06, lateBonus: 0.02, effect2: 'bonusChest', base2: 0.10, perLv2: 0.05, lateBonus2: 0.02, fmt: (v,v2) => `Boss 跳關 +${Math.round(v*100)}% · 雙倍寶箱 +${Math.round(v2*100)}%` },
+      { id: 'sk_l6', branch: '深淵掠奪流', tier: 4, currency: 'sp', maxLv: 10, name: '深淵收割者',   isKeystone: true, effect: 'stageSkip', base1: 0.14, perLv: 0.06, lateBonus: 0.02, effect2: 'bonusChest', base2: 0.10, perLv2: 0.05, lateBonus2: 0.02, fmt: (v,v2) => `Boss 跳關 +${Math.round(v*100)}% · 額外寶箱 +${Math.round(v2*100)}%` },
 
       // 4. 自律覺醒流 (Neon Emerald PCB · 專屬自律點 AP)
       { id: 'sk_d1', branch: '自律覺醒流', tier: 1, currency: 'ap', maxLv: 15, name: '生活增幅器',   effect: 'lifeReward', base1: 0.30, perLv: 0.22, lateBonus: 0.12, fmt: v => `生活打卡金幣／回魔 +${Math.round(v*100)}%` },
       { id: 'sk_d2', branch: '自律覺醒流', tier: 1, currency: 'ap', maxLv: 15, name: '超載續航',     effect: 'buffDur', base1: 0.25, perLv: 0.18, lateBonus: 0.10, fmt: v => `自律 Buff 持續時間 +${Math.round(v*100)}%` },
       { id: 'sk_d3', branch: '自律覺醒流', tier: 2, currency: 'ap', maxLv: 12, name: '連勝信念',     effect: 'streakSynergy', base1: 0.015, perLv: 0.01, lateBonus: 0.005, fmt: v => `每累積 1 天四大自律連勝額外 +${(v*100).toFixed(1)}% 傷` },
-      { id: 'sk_d4', branch: '自律覺醒流', tier: 2, currency: 'ap', maxLv: 12, name: '寶箱獵手',     effect: 'bonusChest', base1: 0.05, perLv: 0.03, lateBonus: 0.015, effect2: 'gold', base2: 0.30, perLv2: 0.22, lateBonus2: 0.12, fmt: (v,v2) => `Boss 雙倍掉箱 +${Math.round(v*100)}% · 金幣 +${Math.round(v2*100)}%` },
+      { id: 'sk_d4', branch: '自律覺醒流', tier: 2, currency: 'ap', maxLv: 12, name: '寶箱獵手',     effect: 'bonusChest', base1: 0.05, perLv: 0.03, lateBonus: 0.015, effect2: 'gold', base2: 0.30, perLv2: 0.22, lateBonus2: 0.12, fmt: (v,v2) => `Boss 額外掉箱 +${Math.round(v*100)}% · 金幣 +${Math.round(v2*100)}%` },
       { id: 'sk_d5', branch: '自律覺醒流', tier: 3, currency: 'ap', maxLv: 10, name: '自律全傷',     effect: 'allDmg', base1: 0.30, perLv: 0.22, lateBonus: 0.15, fmt: v => `全隊傷害 +${Math.round(v*100)}%` },
-      { id: 'sk_d6', branch: '自律覺醒流', tier: 4, currency: 'ap', maxLv: 10, name: '現實共鳴',     isKeystone: true, effect: 'realityDmg', base1: 0.50, perLv: 0.40, lateBonus: 0.25, effect2: 'realityRelic', base2: 0.25, perLv2: 0.18, lateBonus2: 0.12, fmt: (v,v2) => `超載狀態下：全隊終傷 ×${(1+v).toFixed(2)} · 聖物點 +${Math.round(v2*100)}%` }
+      { id: 'sk_d6', branch: '自律覺醒流', tier: 4, currency: 'ap', maxLv: 10, name: '現實共鳴',     isKeystone: true, effect: 'realityDmg', base1: 0.50, perLv: 0.40, lateBonus: 0.25, effect2: 'realityRelic', base2: 0.25, perLv2: 0.18, lateBonus2: 0.12, fmt: (v,v2) => `超載狀態下：全隊終傷 ×${(1+v).toFixed(2)} · 聖物點 +${Math.round(v2*100)}%` },
+
+      // ∞ 溢出核心節點（無上限消化多餘 SP / AP）
+      { id: 'sk_inf_sp', branch: '深淵掠奪流', tier: 4, currency: 'sp', maxLv: 0, isOverflow: true, fixedCost: 5, name: '∞ 超限核心', effect: 'allDmg', base1: 0.20, perLv: 0.20, lateBonus: 0, fmt: v => `全隊傷害 +${Math.round(v*100)}%（無上限）` },
+      { id: 'sk_inf_ap', branch: '自律覺醒流', tier: 4, currency: 'ap', maxLv: 0, isOverflow: true, fixedCost: 3, name: '∞ 自律超限', effect: 'lifeReward', base1: 0.15, perLv: 0.15, lateBonus: 0, effect2: 'allDmg', base2: 0.15, perLv2: 0.15, lateBonus2: 0, fmt: (v,v2) => `生活獎勵 +${Math.round(v*100)}% · 全隊傷害 +${Math.round(v2*100)}%（無上限）` }
     ];
 
+    const TITLE_TIERS = {
+      C:   { label: 'C 見習',  badge: 'bg-slate-700/70 text-slate-200 border border-slate-600/60',      fx: 'title-fx-C',   card: '',               rank: 1 },
+      B:   { label: 'B 精銳',  badge: 'bg-cyan-500/15 text-cyan-200 border border-cyan-400/45',         fx: 'title-fx-B',   card: 'title-card-B',   rank: 2 },
+      A:   { label: 'A 稀有',  badge: 'bg-sky-500/20 text-sky-200 border border-sky-400/60',            fx: 'title-fx-A',   card: 'title-card-A',   rank: 3 },
+      S:   { label: 'S 史詩',  badge: 'bg-purple-500/25 text-fuchsia-200 border border-fuchsia-400/70', fx: 'title-fx-S',   card: 'title-card-S',   rank: 4 },
+      SSR: { label: 'SSR 神話',badge: 'bg-gradient-to-r from-amber-400/30 via-rose-400/30 to-cyan-400/30 text-amber-100 border border-amber-300/80', fx: 'title-fx-SSR', card: 'title-card-SSR', rank: 5 }
+    };
+    let titleTierFilter = 'ALL';
+    function setTitleTierFilter(tier) { titleTierFilter = tier; openTitlesAndFlexModal(); }
+
     const TITLES_CATALOG = [
-      { id: 't_stg1',    name: '初入深淵者',   desc: '踏入賽博地下城', group: '關卡稱號', check: () => true },
-      { id: 't_stg50',   name: '霓虹夜行者',   desc: '推進至第 50 關', group: '關卡稱號', check: (s) => s.game.maxStage >= 50 },
-      { id: 't_stg100',  name: '百關破壁者',   desc: '突破第 100 關轉生牆', group: '關卡稱號', check: (s) => s.game.maxStage >= 100 },
-      { id: 't_stg500',  name: '修羅覺醒者',   desc: '推進至第 500 關（解鎖 SR 裝）', group: '關卡稱號', check: (s) => s.game.maxStage >= 500 },
-      { id: 't_stg1000', name: '千關深淵霸主', desc: '推進至第 1,000 關', group: '關卡稱號', check: (s) => s.game.maxStage >= 1000 },
-      { id: 't_stg2000', name: '星界武神',     desc: '推進至第 2,000 關（解鎖 SSR 裝）', group: '關卡稱號', check: (s) => s.game.maxStage >= 2000 },
-      { id: 't_stg5000', name: '五千關半神',   desc: '推進至第 5,000 關', group: '關卡稱號', check: (s) => s.game.maxStage >= 5000 },
-      { id: 't_stg10k',  name: '萬關永恆神話', desc: '推進至第 10,000 關傳奇境界', group: '關卡稱號', check: (s) => s.game.maxStage >= 10000 },
-      { id: 't_prestige',name: '輪迴覺醒者',   desc: '完成首次轉生解鎖聖物與天賦', group: '關卡稱號', check: (s) => s.game.prestiges >= 1 },
-      { id: 't_water',   name: '水之守護者',   desc: '累計 3 天達成每日飲水目標', group: '自律稱號', check: (s) => Object.values(s.waterLogs).filter(v => v >= s.settings.waterGoal).length >= 3 },
-      { id: 't_iron',    name: '鋼鐵體魄',     desc: '累計完成 5 次運動紀錄', group: '自律稱號', check: (s) => s.workouts.length >= 5 },
-      { id: 't_habit',   name: '習慣鍊金師',   desc: '任一習慣達成連續 5 天打卡', group: '自律稱號', check: (s) => s.habits.some(h => calcHabitStreak(h) >= 5) },
-      { id: 't_wealth',  name: '理財先鋒',     desc: '累計記帳達 10 筆', group: '自律稱號', check: (s) => s.transactions.length >= 10 },
-      { id: 't_sage',    name: '復盤賢者',     desc: '累計撰寫 3 篇日記或復盤', group: '自律稱號', check: (s) => s.journals.length >= 3 }
+      // === C 見習 ===
+      { id: 't_stg1',     tier: 'C',   name: '初入深淵者',   desc: '踏入賽博地下城', group: '關卡稱號', check: () => true },
+      // === B 精銳 ===
+      { id: 't_stg50',    tier: 'B',   name: '霓虹夜行者',   desc: '推進至第 50 關', group: '關卡稱號', check: (s) => s.game.maxStage >= 50 },
+      { id: 't_water',    tier: 'B',   name: '水之守護者',   desc: '累計 3 天達成每日飲水目標', group: '自律稱號', check: (s) => Object.values(s.waterLogs).filter(v => v >= s.settings.waterGoal).length >= 3 },
+      { id: 't_iron',     tier: 'B',   name: '鋼鐵體魄',     desc: '累計完成 5 次運動紀錄', group: '自律稱號', check: (s) => s.workouts.length >= 5 },
+      { id: 't_wealth',   tier: 'B',   name: '理財先鋒',     desc: '累計記帳達 10 筆', group: '自律稱號', check: (s) => s.transactions.length >= 10 },
+      { id: 't_sage',     tier: 'B',   name: '復盤賢者',     desc: '累計撰寫 3 篇日記', group: '自律稱號', check: (s) => s.journals.length >= 3 },
+      // === A 稀有 ===
+      { id: 't_stg100',   tier: 'A',   name: '百關破壁者',   desc: '突破第 100 關轉生牆', group: '關卡稱號', check: (s) => s.game.maxStage >= 100 },
+      { id: 't_prestige', tier: 'A',   name: '輪迴覺醒者',   desc: '完成首次轉生解鎖聖物與天賦', group: '關卡稱號', check: (s) => s.game.prestiges >= 1 },
+      { id: 't_habit',    tier: 'A',   name: '習慣鍊金師',   desc: '任一習慣達成連續 5 天打卡', group: '自律稱號', check: (s) => s.habits.some(h => calcHabitStreak(h) >= 5) },
+      { id: 't_rush1',    tier: 'A',   name: '試煉挑戰者',   desc: '每週 Boss Rush 突破 T1', group: '試煉稱號', check: (s) => ((s.game.bossRush && s.game.bossRush.bestTier) || 0) >= 1 },
+      // === S 史詩 ===
+      { id: 't_stg500',   tier: 'S',   name: '修羅覺醒者',   desc: '推進至第 500 關（解鎖 SR 裝）', group: '關卡稱號', check: (s) => s.game.maxStage >= 500 },
+      { id: 't_stg1000',  tier: 'S',   name: '千關深淵霸主', desc: '推進至第 1,000 關', group: '關卡稱號', check: (s) => s.game.maxStage >= 1000 },
+      { id: 't_art15',    tier: 'S',   name: '聖物蒐藏家',   desc: '累計解鎖 15 件遠古聖物', group: '收藏稱號', check: (s) => Object.values(s.game.artifacts || {}).filter(v => v > 0).length >= 15 },
+      { id: 't_asc1',     tier: 'S',   name: '星界喚靈師',   desc: '任一英雄完成星界覺醒 ★1', group: '養成稱號', check: (s) => Object.values(s.game.heroAscension || {}).some(v => v >= 1) },
+      { id: 't_quad21',   tier: 'S',   name: '自律行者',     desc: '四大連勝總同步達 21 天', group: '自律稱號', check: () => (typeof calcQuadResonance === 'function' ? calcQuadResonance().totalSynced : 0) >= 21 },
+      // === SSR 神話 ===
+      { id: 't_stg2000',  tier: 'SSR', name: '星界武神',     desc: '推進至第 2,000 關（解鎖 SSR 裝）', group: '關卡稱號', check: (s) => s.game.maxStage >= 2000 },
+      { id: 't_stg5000',  tier: 'SSR', name: '五千關半神',   desc: '推進至第 5,000 關', group: '關卡稱號', check: (s) => s.game.maxStage >= 5000 },
+      { id: 't_stg10k',   tier: 'SSR', name: '萬關永恆神話', desc: '推進至第 10,000 關傳奇境界', group: '關卡稱號', check: (s) => s.game.maxStage >= 10000 },
+      { id: 't_art30',    tier: 'SSR', name: '聖物大宗師',   desc: '集滿全部 30 件遠古聖物', group: '收藏稱號', check: (s) => Object.values(s.game.artifacts || {}).filter(v => v > 0).length >= 30 },
+      { id: 't_rush5',    tier: 'SSR', name: '終焉征服者',   desc: '每週 Boss Rush 突破 T5', group: '試煉稱號', check: (s) => ((s.game.bossRush && s.game.bossRush.bestTier) || 0) >= 5 }
     ];
 
 
@@ -1173,6 +1400,9 @@
           confettiEnabled: true,
           showDamageNumbers: true,
           showHeroDamageNumbers: true,
+          compactDamageNumbers: false,
+          screenEffectsEnabled: true,
+          lowPowerBattle: false,
           testerMode: false
         },
         game: {
@@ -1320,7 +1550,7 @@
         category: '系統秘笈',
         pinned: true,
         updatedAt: today,
-        content: '全自動攻速斬擊免狂點螢幕！先推到第 100 關完成「首次轉生」，即可解鎖 24 件無等級遠古聖物與三流派天賦樹；裝備靠重複自動升級至 Lv.10 滿級移出卡池，第 100 / 500 / 2000 關分別解鎖 S / SR / SSR 華麗造型裝備！'
+        content: '全自動攻速斬擊免狂點螢幕！先推到第 100 關完成「首次轉生」，即可解鎖 30 件無等級遠古聖物（100 / 1,000 / 3,000 關分波開放）與四流派天賦樹；裝備靠重複自動升級至 Lv.10 滿級移出卡池，第 100 / 500 / 2000 關分別解鎖 S / SR / SSR 華麗造型裝備！'
       }];
       return base;
     }
@@ -1602,7 +1832,7 @@
       return st;
     }
 
-    const DATA_SCHEMA_VERSION = 4;
+    const DATA_SCHEMA_VERSION = 5;
     const STATE_MIGRATIONS = [
       // v0 -> v1: Legacy equipment + baseline schemaVersion stamp
       (st) => migrateLegacyEquip(st),
@@ -1637,6 +1867,17 @@
             }
           });
           if (refunded > 0) st.game.relics = (st.game.relics || 0) + refunded;
+        }
+        return st;
+      },
+      // v4 -> v5: Refund excess relic cost if art_01 exceeded new maxLv 40
+      (st) => {
+        if (st.game && st.game.artifacts && (st.game.artifacts.art_01 || 0) > 40) {
+          const curLv = st.game.artifacts.art_01;
+          let refunded = 0;
+          for (let k = 40; k < curLv; k++) refunded += Math.max(1, Math.round(3 * Math.pow(1.38, k)));
+          st.game.artifacts.art_01 = 40;
+          st.game.relics = (st.game.relics || 0) + refunded;
         }
         return st;
       }
@@ -1768,6 +2009,13 @@
     // 3. WEB AUDIO 8-BIT SFX (Default Muted)
     // =========================================================================
     const _lastSfxTs = {};
+    function launchConfetti(opts) {
+      if (state.settings.confettiEnabled === false || typeof confetti !== 'function') return;
+      try {
+        confetti(Object.assign({ particleCount: 70, spread: 70, origin: { y: 0.55 } }, opts || {}));
+      } catch (_) {}
+    }
+
     function playSfx(type) {
       if (!state.settings.soundEnabled) return;
       if (type === 'slash' || type === 'crit' || type === 'kill') {
@@ -1870,6 +2118,7 @@
     }
 
     function getSkillUpgradeCost(sk, currentLv) {
+      if (sk.fixedCost) return sk.fixedCost;
       let base = 1;
       if (sk.tier === 1) base = 1 + Math.floor(currentLv / 2);
       else if (sk.tier === 2) base = currentLv === 0 ? 2 : (1 + currentLv);
@@ -2673,7 +2922,7 @@
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0">
                     <span class="px-1.5 py-0.5 rounded-md bg-obsidian-950/85 border border-slate-800/80 font-mono font-extrabold ${c.accent} text-[11px] shrink-0">${c.buffLabel}</span>
-                    ${c.isMaxCharge ? `<span class="px-1 py-0.2 rounded bg-white/15 text-[9px] font-extrabold text-cyan-200">MAX</span>` : `<span class="text-[10px] text-slate-400 font-mono">${c.days}/7</span>`}
+                    ${c.isMaxCharge ? `<span class="px-1 py-0.5 rounded bg-white/15 text-[9px] font-extrabold text-cyan-200">MAX</span>` : `<span class="text-[10px] text-slate-400 font-mono">${c.days}/7</span>`}
                   </div>
                 </div>
               </button>
@@ -2684,7 +2933,7 @@
     }
 
     // Samurai Attack Speed (APS): Starts slow (0.60/s) and scales up with upgrades, gear, skills, artifacts!
-    function getSamuraiAps() {
+    function getRawSamuraiAps() {
       const lv = state.game.samuraiLv || 1;
       const base = 0.60 + Math.min(0.80, (lv - 1) * 0.008);
       const eqAps = getEquipStatSum('aps');
@@ -2694,7 +2943,49 @@
       const mult = (1 + getArtSum('aps') + getSkillTreeSum('aps') + sb.apsMult + ms.apsMult + hb.apsBonus);
       const overclock = Date.now() < (state.game.activeSkills.overclock.activeUntil || 0)
         ? (2.0 + getSkillTreeSum('overclockPower')) : 1.0;
-      return Math.min(sb.apsCap + ms.apsCapBonus, (base + eqAps + sb.flatAps + ms.flatAps) * mult * overclock);
+      return (base + eqAps + sb.flatAps + ms.flatAps) * mult * overclock;
+    }
+
+    function getCombatOverflowSummary() {
+      const sb = getSetBonusSummary();
+      const ms = getMilestoneSummary();
+      const hb = getHealthStreakBuffs();
+      const rawAps = getRawSamuraiAps();
+      const apsCap = sb.apsCap + ms.apsCapBonus;
+      const apsOver = Math.max(0, rawAps - apsCap);
+      const rawDbl = getArtSum('doubleSlash') + getSkillTreeSum('doubleSlash') + (getEquipStatSum('doubleSlash') / 100) + sb.doubleSlash + ms.doubleSlash;
+      const dblOver = Math.max(0, rawDbl - 0.90);
+      const ocCrit = Date.now() < (state.game.activeSkills.overclock.activeUntil || 0) ? ms.overclockCrit : 0;
+      const rawCrit = (hasSetBonus('set_ssr_chrono', 4) && (Date.now() < (state.game.activeSkills.overclock.activeUntil || 0) || Date.now() < (state.game.activeSkills.hacker.activeUntil || 0)))
+        ? 1.0
+        : (0.08 + (getEquipStatSum('critChance') / 100) + sb.critChance + ms.critChance + ocCrit + getArtSum('critChance') + getSkillTreeSum('critChance') + hb.critBonus);
+      const critOver = Math.max(0, rawCrit - 0.95);
+      const rawCostDown = getArtSum('costDown') + getSkillTreeSum('costDown') + (getEquipStatSum('costDown') / 100) + sb.costDown + ms.costDown;
+      const costOver = Math.max(0, rawCostDown - 0.75);
+      const rawCdr = getArtSum('cdr') + getSkillTreeSum('cdr') + (getEquipStatSum('cdr') / 100) + sb.cdr + ms.cdr;
+      const cdrOver = Math.max(0, rawCdr - 0.75);
+      const rawMobHpDown = getArtSum('mobHpDown') + (getEquipStatSum('mobHpDown') / 100) + sb.mobHpDown + ms.mobHpDown;
+      const mobHpOver = Math.max(0, rawMobHpDown - 0.55);
+      return {
+        apsOver,
+        apsToSamuraiDmg: (apsOver / 0.1) * 0.02,      // +0.1/s -> +2% 武士斬擊傷
+        dblOver,
+        dblToCloneDmg: dblOver * 1.5,                 // +1% 殘影率 -> +1.5% 殘影傷害
+        critOver,
+        critToCritDmg: critOver * 2.0,                // +1% 暴擊率 -> +2% 暴擊傷害
+        costOver,
+        costToGold: costOver * 1.0,                   // +1% 折扣 -> +1% 金幣掉落
+        cdrOver,
+        cdrToSkillDmg: cdrOver * 1.0,                 // +1% 冷卻 -> +1% 主動技爆發
+        mobHpOver,
+        mobHpToBossDmg: mobHpOver * 1.0               // +1% 破甲 -> +1% 對 Boss 傷
+      };
+    }
+
+    function getSamuraiAps() {
+      const sb = getSetBonusSummary();
+      const ms = getMilestoneSummary();
+      return Math.min(sb.apsCap + ms.apsCapBonus, getRawSamuraiAps());
     }
 
     const HERO_MAX_LV = 1000;
@@ -2705,7 +2996,7 @@
     }
 
     function getAscensionTeamMult() {
-      return 1 + getTotalAscensionCount() * 0.15;
+      return 1 + getTotalAscensionCount() * (0.15 + getArtSum('ascendTeamBonus'));
     }
 
     function getSamuraiSlashDamage() {
@@ -2718,7 +3009,8 @@
       const lb = getLifeBuffSummary();
       const realRes = lb.overloadSec > 0 ? (1 + getSkillTreeSum('realityDmg')) : 1;
       const hb = getHealthStreakBuffs();
-      const mult = (1 + eqDmg + sb.samuraiDmg + ms.samuraiDmg) * (1 + getArtSum('samuraiDmg') + getSkillTreeSum('samuraiDmg')) * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult;
+      const ovfS = getCombatOverflowSummary();
+      const mult = (1 + eqDmg + sb.samuraiDmg + ms.samuraiDmg) * (1 + getArtSum('samuraiDmg') + getSkillTreeSum('samuraiDmg') + ovfS.apsToSamuraiDmg) * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg'));
       return Math.max(1, base * mult);
     }
 
@@ -2740,7 +3032,7 @@
       const rateMult = 1 + getArtSum('heroRate') + getSkillTreeSum('heroRate') + eqRate + sb.heroRate + ms.heroRate;
       const realRes = lb.overloadSec > 0 ? (1 + getSkillTreeSum('realityDmg')) : 1;
       const hb = getHealthStreakBuffs();
-      const dmgMult = (1 + eqHero + sb.heroDmg + ms.heroDmg) * (1 + getArtSum('heroDmg') + getSkillTreeSum('heroDmg')) * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult;
+      const dmgMult = (1 + eqHero + sb.heroDmg + ms.heroDmg) * (1 + getArtSum('heroDmg') + getSkillTreeSum('heroDmg')) * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg'));
       const overclock = Date.now() < (state.game.activeSkills.overclock.activeUntil || 0)
         ? (2.0 + getSkillTreeSum('overclockPower')) : 1.0;
       return sum * rateMult * dmgMult * overclock;
@@ -2763,17 +3055,17 @@
     function getCritMult() {
       const sb = getSetBonusSummary();
       const hb = getHealthStreakBuffs();
-      return 3.0 * (1 + getArtSum('critDmg') + getSkillTreeSum('critDmg') + (getEquipStatSum('critDmg') / 100) + sb.critDmg + getMilestoneSummary().critDmg + hb.critDmgBonus);
+      return 3.0 * (1 + getArtSum('critDmg') + getSkillTreeSum('critDmg') + (getEquipStatSum('critDmg') / 100) + sb.critDmg + getMilestoneSummary().critDmg + hb.critDmgBonus + getCombatOverflowSummary().critToCritDmg);
     }
 
     function getGoldMult() {
       const sb = getSetBonusSummary();
       const eqGold = getEquipStatSum('gold') / 100;
-      const hacker = Date.now() < (state.game.activeSkills.hacker.activeUntil || 0) ? 3.0 : 1.0;
+      const hacker = Date.now() < (state.game.activeSkills.hacker.activeUntil || 0) ? (3.0 + getArtSum('hackerGold')) : 1.0;
       const ms = getMilestoneSummary();
       const lb = getLifeBuffSummary();
       const hb = getHealthStreakBuffs();
-      return (1 + eqGold + sb.goldMult + ms.goldMult) * (1 + getArtSum('gold') + getSkillTreeSum('gold')) * hacker * lb.goldMult * (1 + hb.goldBonus) * getAchievementBonusSummary().goldMult;
+      return (1 + eqGold + sb.goldMult + ms.goldMult) * (1 + getArtSum('gold') + getSkillTreeSum('gold') + getCombatOverflowSummary().costToGold) * hacker * lb.goldMult * (1 + hb.goldBonus) * getAchievementBonusSummary().goldMult;
     }
 
     function getMaxMana() {
@@ -2819,7 +3111,8 @@
       } else {
         g *= Math.pow(1.148, 99) * Math.pow(1.058, 900) * Math.pow(1.0085, stage - 1000);
       }
-      return Math.max(1, Math.round((boss ? g * 4.5 : g) * getGoldMult()));
+      const mobGoldMult = boss ? 1 : (1 + getArtSum('mobGold'));
+      return Math.max(1, Math.round((boss ? g * 4.5 : g) * getGoldMult() * mobGoldMult));
     }
 
     function getSamuraiCost(lv, disc = null) {
@@ -3200,7 +3493,7 @@
           const bonusGold = calcMonsterGold(state.game.stage, true) * 5;
           state.game.gold += bonusGold;
           overflowGold += bonusGold;
-          if (state.game.prestiges >= 1) { state.game.relics += 10; overflowRelics += 10; }
+          if (state.game.prestiges >= 1) { const dynRel = Math.max(10, Math.round(calcPrestigeRelics() * 0.01)); state.game.relics += dynRel; overflowRelics += dynRel; }
           continue;
         }
 
@@ -3365,19 +3658,28 @@
     }
 
     // =========================================================================
-    // 6. ARTIFACTS (24 DIVERSE, NO RARITY TIERS — TT2 DISCOVERY + DIRECT UPGRADE)
+    // 6. ARTIFACTS (30 DIVERSE, 3 STAGE-GATED WAVES — TT2 DISCOVERY + DIRECT UPGRADE)
     // =========================================================================
     function getOwnedArtifactCount() {
-      return Object.keys(state.game.artifacts || {}).filter(k => state.game.artifacts[k] > 0).length;
+      return ARTIFACT_CATALOG.filter(a => (state.game.artifacts && state.game.artifacts[a.id] > 0)).length;
     }
 
     function getDiscoverArtifactCost() {
       const owned = getOwnedArtifactCount();
-      return Math.round(5 * Math.pow(1.52, owned));
+      return Math.round(6 * Math.pow(1.56, owned));
     }
 
     function getUpgradeArtifactCost(art, lv) {
       return Math.max(1, Math.round(art.baseCost * Math.pow(1.38, lv)));
+    }
+
+    function isArtifactUnlocked(art) {
+      if (!art || !art.unlockStage) return true;
+      return (state.game.maxStage || 1) >= art.unlockStage;
+    }
+
+    function getAvailableUnownedArtifacts() {
+      return ARTIFACT_CATALOG.filter(a => !(state.game.artifacts[a.id] > 0) && isArtifactUnlocked(a));
     }
 
     function discoverNewArtifact() {
@@ -3385,9 +3687,15 @@
         showToast('請先推至第 100 關並完成首次轉生，即可解鎖聖物系統！', 'info');
         return;
       }
-      const unowned = ARTIFACT_CATALOG.filter(a => !(state.game.artifacts[a.id] > 0));
+      const allUnowned = ARTIFACT_CATALOG.filter(a => !(state.game.artifacts[a.id] > 0));
+      if (allUnowned.length === 0) {
+        showToast(`你已收集全部 ${ARTIFACT_CATALOG.length} 件遠古聖物！可直接點下方升級強化。`, 'gold');
+        return;
+      }
+      const unowned = allUnowned.filter(isArtifactUnlocked);
       if (unowned.length === 0) {
-        showToast('你已收集全部 24 件遠古聖物！可直接點下方升級強化。', 'gold');
+        const nextStage = Math.min(...allUnowned.map(a => a.unlockStage || 2000));
+        showToast(`目前已開放聖物皆已收集！剩餘 ${allUnowned.length} 件將於第 ${nextStage.toLocaleString()} 關開放抽取。`, 'info');
         return;
       }
       const cost = getDiscoverArtifactCost();
@@ -3406,7 +3714,7 @@
       }
       openModal(`
         <div class="text-center py-2">
-          <p class="text-xs uppercase tracking-widest text-purple-400 font-bold">發現全新遠古聖物 (${getOwnedArtifactCount()}/24)</p>
+          <p class="text-xs uppercase tracking-widest text-purple-400 font-bold">發現全新遠古聖物 (${getOwnedArtifactCount()}/${ARTIFACT_CATALOG.length})</p>
           <div class="w-16 h-16 mx-auto mt-3 rounded-2xl border border-purple-400/50 bg-purple-500/15 flex items-center justify-center text-purple-300">
             <i data-lucide="${picked.icon}" class="w-8 h-8"></i>
           </div>
@@ -3479,7 +3787,7 @@
         return;
       }
       const lv = state.game.skillsTree[skId] || 0;
-      if (lv >= sk.maxLv) { showToast('此天賦已達滿級！', 'info'); return; }
+      if (sk.maxLv > 0 && lv >= sk.maxLv) { showToast('此天賦已達滿級！', 'info'); return; }
 
       const reqPts = SKILL_TIER_REQ[sk.tier] || 0;
       const brSpent = getBranchSpentPoints(sk.branch);
@@ -3542,7 +3850,7 @@
       if (state.settings.confettiEnabled && typeof confetti === 'function') {
         try { confetti({ particleCount: 90, spread: 80, origin: { y: 0.55 } }); } catch (_) {}
       }
-      showToast(isFirst ? `首次轉生成功！已解鎖【24件聖物系統】與【天賦樹】，獲得 +${gain} 聖物點、+${spGain} 天賦點 (SP)！` : `轉生成功！獲得 +${gain} 聖物點、+${spGain} 天賦點 (SP)`, 'gold');
+      showToast(isFirst ? `首次轉生成功！已解鎖【30件聖物系統】（100 / 1,000 / 3,000 關分波開放）與【天賦樹】，獲得 +${gain} 聖物點、+${spGain} 天賦點 (SP)！` : `轉生成功！獲得 +${gain} 聖物點、+${spGain} 天賦點 (SP)`, 'gold');
       battleDrawerTab = 'artifacts';
       renderCurrentView();
     }
@@ -3553,7 +3861,8 @@
     function performSamuraiSlash(isBonusSlash = false) {
       const sb = getSetBonusSummary();
       const ms = getMilestoneSummary();
-      let dmg = getSamuraiSlashDamage();
+      const ovfP = getCombatOverflowSummary();
+      let dmg = getSamuraiSlashDamage() * (isBonusSlash ? (1 + ovfP.dblToCloneDmg) : 1);
       let isCrit = Math.random() < getCritChance();
       if (isCrit) {
         dmg *= getCritMult();
@@ -3567,9 +3876,9 @@
           });
         }
       }
-      if (isBossWave()) {
-        dmg *= (1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sb.bossDmg + ms.bossDmg);
-        if (ms.bossOpeningDouble && (Date.now() - bossSpawnTs) <= 5000) dmg *= 2.0;
+      if (window._bossRushActive || isBossWave()) {
+        dmg *= (1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sb.bossDmg + ms.bossDmg + ovfP.mobHpToBossDmg);
+        if (!window._bossRushActive && ms.bossOpeningDouble && (Date.now() - bossSpawnTs) <= 5000) dmg *= 2.0;
       }
       const hpRatio = monsterMaxHp > 0 ? (monsterHp / monsterMaxHp) : 1;
       if (sb.executeThreshold > 0 && hpRatio <= sb.executeThreshold) dmg *= sb.executeMult;
@@ -3581,9 +3890,14 @@
         if (samuraiSlashCounter >= 10) { samuraiSlashCounter = 0; dmg *= 8; }
       }
 
-      monsterHp -= dmg;
+      if (window._bossRushActive) {
+        window._bossRushDamage = (window._bossRushDamage || 0) + dmg * (1 + getArtSum('bossRushDmg'));
+        if (typeof checkBossRushTierBreak === 'function') checkBossRushTierBreak();
+      } else {
+        monsterHp -= dmg;
+      }
       hitFlash = 1.0;
-      swordSwing = 1.0;
+      if (!isBonusSlash) swordSwing = 1.0;
       if (isCrit) screenShake = 5;
       playSfx(isCrit ? 'crit' : 'slash');
 
@@ -3596,66 +3910,162 @@
         const slashColor = wEq ? TIER_INFO[wEq.tier].color : '#38BDF8';
         monsterRecoil = isCrit ? 11 : 5;
 
-        // Spawn sleek Dash Afterimages behind samurai on every slash
-        const ghostCount = isBonusSlash ? 4 : Math.min(4, 2 + Math.floor(tierIdx / 2));
-        for (let g = 0; g < ghostCount; g++) {
+        if (isBonusSlash) {
+          // 雙影殘像分身突進動畫 (Magenta-Violet Clone + Cyan Ghost Trails, zero shadowBlur)
           afterimages.push({
-            x: Math.round(w * 0.24 + (ghostCount - g) * 14),
+            x: Math.round(w * 0.42),
+            y: Math.round(floorY - 72),
+            vx: 2.6,
+            vy: -0.18,
+            color: '#E879F9',
+            alpha: 0.96,
+            decay: 0.026,
+            swing: 1.0
+          });
+          afterimages.push({
+            x: Math.round(w * 0.34),
+            y: Math.round(floorY - 70),
+            vx: 1.8,
+            vy: -0.1,
+            color: '#22D3EE',
+            alpha: 0.68,
+            decay: 0.036,
+            swing: 0.85
+          });
+          afterimages.push({
+            x: Math.round(w * 0.27),
             y: Math.round(floorY - 68),
-            color: isCrit ? '#FDE047' : slashColor,
-            alpha: 0.52 - g * 0.1
+            vx: 1.1,
+            vy: 0,
+            color: '#A855F7',
+            alpha: 0.45,
+            decay: 0.044,
+            swing: 0.65
           });
-        }
 
-        // Spawn Multi-Layered Glowing Crescent Slash Wave
-        slashTrails.push({
-          x: w * 0.66, y: floorY - 46,
-          radius: 42 + tierIdx * 8 + (isCrit ? 12 : 0),
-          color: isCrit ? '#FDE047' : slashColor,
-          angleOffset: (Math.random() - 0.5) * 0.75,
-          life: 1.0,
-          width: 5 + tierIdx * 1.4 + (isCrit ? 3 : 0),
-          isCrit
-        });
-
-        // Cross-star impact glint & crit shockwave ring
-        impactFlares.push({
-          x: w * 0.68 + (Math.random() * 16 - 8),
-          y: floorY - 46 + (Math.random() * 16 - 8),
-          size: isCrit ? 32 : 16,
-          color: isCrit ? '#FDE047' : slashColor,
-          life: 1.0
-        });
-        if (isCrit) {
-          shockwaves.push({
-            x: w * 0.68, y: floorY - 46,
-            r: 8, maxR: 62 + tierIdx * 8,
-            color: '#FDE047', life: 1.0, lineWidth: 3.5
-          });
-        }
-
-        if (state.settings.showDamageNumbers !== false) {
-          floatTexts.push({
-            x: w * 0.65 + (Math.random() * 34 - 17),
-            y: h * 0.38 + (Math.random() * 20 - 10),
-            text: `${isBonusSlash ? '殘影! ' : ''}${fmtNum(dmg)}`,
-            color: isCrit ? '#FDE047' : slashColor,
-            size: isCrit ? 21 : 13,
-            life: isCrit ? 1.15 : 1.0,
-            source: 'samurai'
-          });
-        }
-
-        const pCount = isCrit ? 9 : 4 + tierIdx;
-        for (let i = 0; i < pCount; i++) {
-          particles.push({
+          // Twin X-Cross Neon Slash Arcs (Magenta-Violet × Electric Cyan)
+          const bRad = 46 + tierIdx * 8 + (isCrit ? 12 : 0);
+          slashTrails.push({
             x: w * 0.67, y: floorY - 46,
-            vx: (Math.random() - 0.5) * 5,
-            vy: -Math.random() * 4 - 0.8,
-            color: isCrit ? '#FBBF24' : slashColor,
-            size: isCrit ? 4 : 3,
+            radius: bRad,
+            color: '#E879F9',
+            angleOffset: -0.68,
+            life: 1.08,
+            width: 5.8 + tierIdx * 1.3 + (isCrit ? 2.5 : 0),
+            isCrit
+          });
+          slashTrails.push({
+            x: w * 0.66, y: floorY - 44,
+            radius: bRad - 4,
+            color: '#22D3EE',
+            angleOffset: 0.72,
+            life: 1.04,
+            width: 4.8 + tierIdx * 1.1 + (isCrit ? 2 : 0),
+            isCrit
+          });
+
+          impactFlares.push({
+            x: w * 0.67 + (Math.random() * 14 - 7),
+            y: floorY - 48 + (Math.random() * 14 - 7),
+            size: isCrit ? 36 : 24,
+            color: '#E879F9',
+            life: 1.05
+          });
+          shockwaves.push({
+            x: w * 0.67, y: floorY - 46,
+            r: 8, maxR: isCrit ? (68 + tierIdx * 8) : (48 + tierIdx * 6),
+            color: isCrit ? '#22D3EE' : '#E879F9',
+            life: 1.0, lineWidth: isCrit ? 3.5 : 2.5
+          });
+
+          if (state.settings.showDamageNumbers !== false) {
+            floatTexts.push({
+              x: w * 0.56 + (Math.random() * 18 - 9),
+              y: h * 0.28 + (Math.random() * 14 - 7),
+              vx: 0.08,
+              vy: 1.25,
+              text: `殘影 ${fmtNum(dmg)}`,
+              color: isCrit ? '#67E8F9' : '#F0ABFC',
+              strokeColor: isCrit ? '#581C87' : '#3B0764',
+              size: isCrit ? 21 : 15,
+              life: isCrit ? 1.25 : 1.12,
+              source: 'samurai'
+            });
+          }
+
+          const pCount = isCrit ? 10 : 7;
+          for (let i = 0; i < pCount; i++) {
+            particles.push({
+              x: w * 0.67, y: floorY - 46,
+              vx: (Math.random() - 0.5) * 6,
+              vy: -Math.random() * 4.5 - 0.8,
+              color: i % 2 === 0 ? '#E879F9' : '#22D3EE',
+              size: isCrit ? 4.2 : 3.2,
+              life: 1.05
+            });
+          }
+        } else {
+          // Spawn sleek Dash Afterimages behind samurai on every slash
+          const ghostCount = Math.min(4, 2 + Math.floor(tierIdx / 2));
+          for (let g = 0; g < ghostCount; g++) {
+            afterimages.push({
+              x: Math.round(w * 0.24 + (ghostCount - g) * 14),
+              y: Math.round(floorY - 68),
+              color: isCrit ? '#FDE047' : slashColor,
+              alpha: 0.52 - g * 0.1
+            });
+          }
+
+          // Spawn Multi-Layered Glowing Crescent Slash Wave
+          slashTrails.push({
+            x: w * 0.66, y: floorY - 46,
+            radius: 42 + tierIdx * 8 + (isCrit ? 12 : 0),
+            color: isCrit ? '#FDE047' : slashColor,
+            angleOffset: (Math.random() - 0.5) * 0.75,
+            life: 1.0,
+            width: 5 + tierIdx * 1.4 + (isCrit ? 3 : 0),
+            isCrit
+          });
+
+          // Cross-star impact glint & crit shockwave ring
+          impactFlares.push({
+            x: w * 0.68 + (Math.random() * 16 - 8),
+            y: floorY - 46 + (Math.random() * 16 - 8),
+            size: isCrit ? 32 : 16,
+            color: isCrit ? '#FDE047' : slashColor,
             life: 1.0
           });
+          if (isCrit) {
+            shockwaves.push({
+              x: w * 0.68, y: floorY - 46,
+              r: 8, maxR: 62 + tierIdx * 8,
+              color: '#FDE047', life: 1.0, lineWidth: 3.5
+            });
+          }
+
+          if (state.settings.showDamageNumbers !== false) {
+            floatTexts.push({
+              x: w * 0.65 + (Math.random() * 34 - 17),
+              y: h * 0.38 + (Math.random() * 20 - 10),
+              text: `${fmtNum(dmg)}`,
+              color: isCrit ? '#FDE047' : slashColor,
+              size: isCrit ? 21 : 13,
+              life: isCrit ? 1.15 : 1.0,
+              source: 'samurai'
+            });
+          }
+
+          const pCount = isCrit ? 9 : 4 + tierIdx;
+          for (let i = 0; i < pCount; i++) {
+            particles.push({
+              x: w * 0.67, y: floorY - 46,
+              vx: (Math.random() - 0.5) * 5,
+              vy: -Math.random() * 4 - 0.8,
+              color: isCrit ? '#FBBF24' : slashColor,
+              size: isCrit ? 4 : 3,
+              life: 1.0
+            });
+          }
         }
 
         // Keystone: 劍聖領域 (Samurai Crit Bonus Blade Wave!)
@@ -3663,7 +4073,12 @@
         if (isCrit && ssChance > 0 && Math.random() < ssChance) {
           const ssMult = Math.max(1.5, getSkillTreeSum('swordSaintMult'));
           const ssDmg = dmg * ssMult;
-          monsterHp -= ssDmg;
+          if (window._bossRushActive) {
+            window._bossRushDamage = (window._bossRushDamage || 0) + ssDmg * (1 + getArtSum('bossRushDmg'));
+            if (typeof checkBossRushTierBreak === 'function') checkBossRushTierBreak();
+          } else {
+            monsterHp -= ssDmg;
+          }
           slashTrails.push({ x: w * 0.67, y: floorY - 48, radius: 66, color: '#22D3EE', angleOffset: 0.4, life: 1.15, width: 8, isCrit: true });
           if (state.settings.showDamageNumbers !== false) {
             floatTexts.push({ x: w * 0.62, y: h * 0.28, text: `劍聖 ${fmtNum(ssDmg)}`, color: '#22D3EE', size: 17, life: 1.15, source: 'samurai' });
@@ -3673,19 +4088,24 @@
         // Named Set 4pc Chain Lightning!
         if (sb.chainLightningChance > 0 && Math.random() < sb.chainLightningChance) {
           const boltDmg = dmg * 1.4;
-          monsterHp -= boltDmg;
+          if (window._bossRushActive) {
+            window._bossRushDamage = (window._bossRushDamage || 0) + boltDmg * (1 + getArtSum('bossRushDmg'));
+            if (typeof checkBossRushTierBreak === 'function') checkBossRushTierBreak();
+          } else {
+            monsterHp -= boltDmg;
+          }
           lightningBolts.push({ x1: w * 0.35, y1: floorY - 45, x2: w * 0.68, y2: floorY - 48, color: sb.chainColor, life: 1.0 });
           floatTexts.push({ x: w * 0.68, y: h * 0.28, text: `⚡${fmtNum(boltDmg)}`, color: sb.chainColor, size: 14, life: 1.1 });
         }
       }
 
-      if (monsterHp <= 0) {
+      if (!window._bossRushActive && monsterHp <= 0) {
         onMonsterKilled();
       } else if (!isBonusSlash) {
         // Double Slash Afterimage Chance (Artifact + Skill Tree)
         const dblChance = Math.min(0.90, getArtSum('doubleSlash') + getSkillTreeSum('doubleSlash') + (getEquipStatSum('doubleSlash') / 100) + sb.doubleSlash + ms.doubleSlash);
         if (dblChance > 0 && Math.random() < dblChance) {
-          setTimeout(() => { if (monsterHp > 0) performSamuraiSlash(true); }, 95);
+          setTimeout(() => { if (monsterHp > 0 || window._bossRushActive) performSamuraiSlash(true); }, 95);
         }
       }
       updateBattleHudLive();
@@ -3693,7 +4113,17 @@
 
     function applyHeroDamage(dmg) {
       if (dmg <= 0) return;
-      const sbH = getSetBonusSummary(); const msH = getMilestoneSummary(); if (isBossWave()) { dmg *= (1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sbH.bossDmg + msH.bossDmg); if (msH.bossOpeningDouble && (Date.now() - bossSpawnTs) <= 5000) dmg *= 2.0; }
+      const sbH = getSetBonusSummary(); const msH = getMilestoneSummary();
+      if (window._bossRushActive || isBossWave()) {
+        dmg *= (1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sbH.bossDmg + msH.bossDmg + getCombatOverflowSummary().mobHpToBossDmg);
+        if (!window._bossRushActive && msH.bossOpeningDouble && (Date.now() - bossSpawnTs) <= 5000) dmg *= 2.0;
+      }
+      if (window._bossRushActive) {
+        dmg *= (1 + getArtSum('bossRushDmg'));
+        window._bossRushDamage = (window._bossRushDamage || 0) + dmg;
+        if (typeof checkBossRushTierBreak === 'function') checkBossRushTierBreak();
+        return;
+      }
       monsterHp -= dmg;
       if (monsterHp <= 0) onMonsterKilled();
     }
@@ -3840,19 +4270,23 @@
       if (key === 'iaido') {
         const ocActive = now < (state.game.activeSkills.overclock.activeUntil || 0);
         const hkActive = now < (state.game.activeSkills.hacker.activeUntil || 0);
-        const comboMult = ocActive ? 1.5 : 1.0;
-        const mult = 25 * (1 + getArtSum('iaido') + getSkillTreeSum('iaido') + sb.iaidoMult + ms.iaidoMult) * comboMult;
+        const comboArt = 1 + getArtSum('comboMult');
+        const comboMult = ocActive ? (1 + 0.5 * comboArt) : 1.0;
+        const ovfI = getCombatOverflowSummary();
+        const mult = 25 * (1 + getArtSum('iaido') + getSkillTreeSum('iaido') + sb.iaidoMult + ms.iaidoMult + ovfI.cdrToSkillDmg) * comboMult;
         const burst = getSamuraiSlashDamage() * mult;
         let bonusGold = 0;
         if (hkActive) {
-          bonusGold = calcMonsterGold(state.game.stage, false) * 20;
+          bonusGold = calcMonsterGold(state.game.stage, false) * Math.round(20 * comboArt);
           state.game.gold += bonusGold;
         }
-        if (window._bossRushActive) {
-          window._bossRushDamage = (window._bossRushDamage || 0) + burst;
-        }
         screenShake = ocActive ? 15 : 11;
-        monsterHp -= burst;
+        if (window._bossRushActive) {
+          window._bossRushDamage = (window._bossRushDamage || 0) + burst * (1 + getArtSum('bossRushDmg'));
+          if (typeof checkBossRushTierBreak === 'function') checkBossRushTierBreak();
+        } else {
+          monsterHp -= burst;
+        }
         hitFlash = 1.0;
         swordSwing = 1.0;
         playSfx('crit');
@@ -3871,7 +4305,7 @@
           impactFlares.push({ x: iw * 0.68, y: ih * 0.50, size: ocActive ? 64 : 52, color: slashColor, life: 1.2 });
           floatTexts.push({ x: iw * 0.50, y: ih * 0.30, text: `${comboTitle} ${fmtNum(burst)}!`, color: slashColor, size: ocActive ? 22 : 21, life: 1.4 });
           if (bonusGold > 0) {
-            floatTexts.push({ x: iw * 0.62, y: ih * 0.22, text: `+${fmtNum(bonusGold)} G`, color: '#FBBF24', size: 16, life: 1.2 });
+            floatTexts.push({ x: iw * 0.62, y: ih * 0.22, text: `+${fmtNum(bonusGold)} G`, color: '#FBBF24', size: 16, life: 1.2, source: 'system' });
           }
         }
         if (monsterHp <= 0) onMonsterKilled();
@@ -4136,7 +4570,12 @@
           if (timeToKillBoss <= bossTimeCap && remSec >= timeToClearStage) {
             remSec -= timeToClearStage;
             totalGold += Math.round(calcMonsterGold(state.game.stage, false) * 9 + calcMonsterGold(state.game.stage, true));
-            if (state.game.stage % 10 === 0) offlineChests += 1;
+            if (state.game.stage % 10 === 0) {
+              const sbOff = getSetBonusSummary();
+              const msOff = getMilestoneSummary();
+              const offExtra = Math.max(0, getArtSum('bonusChest') + getSkillTreeSum('bonusChest') + (getEquipStatSum('bonusChest') / 100) + sbOff.bonusChest + msOff.bonusChest);
+              offlineChests += 1 + Math.floor(offExtra) + (Math.random() < (offExtra % 1) ? 1 : 0);
+            }
             state.game.stage += 1;
             stagesCleared += 1;
             if (state.game.stage > state.game.maxStage) state.game.maxStage = state.game.stage;
@@ -4789,10 +5228,18 @@
       if (shockwaves.length > 12) shockwaves.splice(0, shockwaves.length - 12);
       if (impactFlares.length > 14) impactFlares.splice(0, impactFlares.length - 14);
       if (lightningBolts.length > 10) lightningBolts.splice(0, lightningBolts.length - 10);
-      if (screenFlashes.length > 3) screenFlashes.splice(0, screenFlashes.length - 3);
+      const screenFxOn = state.settings.screenEffectsEnabled !== false;
+      const lowPower = !!state.settings.lowPowerBattle;
+      if (!screenFxOn) { screenShake = 0; screenFlashes.length = 0; }
+      else if (screenFlashes.length > 3) screenFlashes.splice(0, screenFlashes.length - 3);
       if (projectiles.length > 20) projectiles.splice(0, projectiles.length - 20);
-      if (afterimages.length > 8) afterimages.splice(0, afterimages.length - 8);
-      if (particles.length > 100) particles.splice(0, particles.length - 100);
+      if (lowPower) {
+        if (afterimages.length > 2) afterimages.splice(0, afterimages.length - 2);
+        particles.length = 0;
+      } else {
+        if (afterimages.length > 14) afterimages.splice(0, afterimages.length - 14);
+        if (particles.length > 100) particles.splice(0, particles.length - 100);
+      }
       if (floatTexts.length > 24) floatTexts.splice(0, floatTexts.length - 24);
 
       const cw = Math.floor(canvas.clientWidth);
@@ -4805,7 +5252,9 @@
       const ctx = canvas.getContext('2d');
       const w = cw || 440, h = ch || 230;
       const now = Date.now() / 1000;
-      const boss = isBossWave();
+      const inRush = !!window._bossRushActive;
+      const boss = inRush || isBossWave();
+      const rushTierObj = inRush && typeof getCurrentBossRushSpriteObj === 'function' ? getCurrentBossRushSpriteObj() : null;
       const nowMs = Date.now();
       const ocActive = nowMs < (state.game.activeSkills.overclock.activeUntil || 0);
       const hkActive = nowMs < (state.game.activeSkills.hacker.activeUntil || 0);
@@ -4816,7 +5265,7 @@
       ctx.imageSmoothingEnabled = true;
       ctx.save();
 
-      if (screenShake > 0.2) {
+      if (screenFxOn && screenShake > 0.2) {
         ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
         screenShake *= 0.82;
       }
@@ -4858,17 +5307,23 @@
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
 
-      const accentMain = boss ? '#F43F5E' : (buffTheme === 'overload' ? '#FB7185' : (buffTheme === 'hacker' ? '#FBBF24' : (buffTheme === 'overclock' ? '#38BDF8' : zone.accent)));
-      const accentRgba = boss ? 'rgba(244,63,94,0.40)' : (buffTheme === 'overload' ? 'rgba(251,113,133,0.32)' : (buffTheme === 'hacker' ? 'rgba(251,191,36,0.30)' : (buffTheme === 'overclock' ? 'rgba(56,189,248,0.32)' : zone.rgba)));
+      const accentMain = rushTierObj ? rushTierObj.color : (boss ? '#F43F5E' : (buffTheme === 'overload' ? '#FB7185' : (buffTheme === 'hacker' ? '#FBBF24' : (buffTheme === 'overclock' ? '#38BDF8' : zone.accent))));
+      const accentRgba = rushTierObj ? rushTierObj.glow : (boss ? 'rgba(244,63,94,0.40)' : (buffTheme === 'overload' ? 'rgba(251,113,133,0.32)' : (buffTheme === 'hacker' ? 'rgba(251,191,36,0.30)' : (buffTheme === 'overclock' ? 'rgba(56,189,248,0.32)' : zone.rgba))));
 
       // Boss pulsing danger vignette & horizon alert scanline
       if (boss) {
-        const pulse = 0.14 + Math.sin(now * 5.2) * 0.08;
-        ctx.fillStyle = `rgba(244,63,94,${pulse.toFixed(3)})`;
-        ctx.fillRect(0, floorY - 3, w, 4);
-        ctx.fillStyle = `rgba(244,63,94,${(pulse * 0.45).toFixed(3)})`;
-        ctx.fillRect(0, 0, w, 12);
-        ctx.fillRect(0, h - 10, w, 10);
+        const urgent = inRush && (window._bossRushRemain || 60) <= 10;
+        const speed = urgent ? 13.5 : 5.2;
+        const pulse = (urgent ? 0.24 : 0.14) + Math.sin(now * speed) * (urgent ? 0.14 : 0.08);
+        ctx.fillStyle = rushTierObj ? rushTierObj.glow : `rgba(244,63,94,${pulse.toFixed(3)})`;
+        ctx.fillRect(0, floorY - 3, w, urgent ? 5 : 4);
+        ctx.fillStyle = `rgba(244,63,94,${(pulse * (urgent ? 0.85 : 0.45)).toFixed(3)})`;
+        ctx.fillRect(0, 0, w, urgent ? 16 : 12);
+        ctx.fillRect(0, h - (urgent ? 14 : 10), w, urgent ? 14 : 10);
+        if (urgent) {
+          ctx.fillRect(0, 0, 8, h);
+          ctx.fillRect(w - 8, 0, 8, h);
+        }
       }
 
       // Glowing Cyber Moon / Ring on horizon
@@ -5003,11 +5458,14 @@
         drawUniqueHeroGuard(ctx, hr, pos.x, pos.y, now, asc, idx === 0);
       });
 
-      // 6. Dash Afterimages (殘影!)
+      // 6. Dash Afterimages & Double Slash Clone (殘影分身!)
       for (let i = afterimages.length - 1; i >= 0; i--) {
         const af = afterimages[i];
-        drawCyberSamurai(ctx, af.x, af.y, now, 0.55, af.alpha, af.color);
-        af.alpha -= 0.055;
+        if (af.vx) af.x += af.vx;
+        if (af.vy) af.y += af.vy;
+        if (af.swing !== undefined && af.swing > 0) af.swing *= 0.86;
+        drawCyberSamurai(ctx, af.x, af.y, now, af.swing !== undefined ? af.swing : 0.55, af.alpha, af.color);
+        af.alpha -= (af.decay || 0.055);
         if (af.alpha <= 0) afterimages.splice(i, 1);
       }
 
@@ -5022,25 +5480,26 @@
 
       // 8. Monster / Boss with Glowing Aura, Recoil & Crystal Shading
       const mIdx = (state.game.stage - 1) % MONSTERS.length;
-      const monster = boss && state.game.stage % 10 === 0 ? MONSTERS[5] : MONSTERS[mIdx];
-      const pSize = boss ? Math.max(8, Math.min(12.5, Math.floor(w / 38))) : Math.max(5, Math.min(7.5, Math.floor(w / 60)));
-      const mw = 12 * pSize;
+      const monster = rushTierObj ? rushTierObj.sprite : (boss && state.game.stage % 10 === 0 ? MONSTERS[5] : MONSTERS[mIdx]);
+      const gridDim = monster.grid.length || 12;
+      const pSize = rushTierObj ? Math.max(8, Math.min(11.5, Math.floor(w / 42))) : (boss ? Math.max(8, Math.min(12.5, Math.floor(w / 38))) : Math.max(5, Math.min(7.5, Math.floor(w / 60))));
+      const mw = gridDim * pSize;
       const mx = Math.round(w * 0.68 - mw / 2 + monsterRecoil);
-      const my = Math.round(floorY - mw + 4 + Math.sin(now * (boss ? 2.6 : 4.2)) * 4.5);
+      const my = Math.round(floorY - mw + 6 + Math.sin(now * (boss ? 2.6 : 4.2)) * 4.5);
       if (monsterRecoil > 0.2) monsterRecoil *= 0.78; else monsterRecoil = 0;
 
       // Monster / Boss energy halo
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       const mCx = mx + mw / 2, mCy = my + mw / 2;
-      const auraGrad = ctx.createRadialGradient(mCx, mCy, mw * 0.1, mCx, mCy, mw * (boss ? 0.9 : 0.72));
-      auraGrad.addColorStop(0, boss ? 'rgba(244,63,94,0.34)' : 'rgba(99,102,241,0.22)');
+      const auraGrad = ctx.createRadialGradient(mCx, mCy, mw * 0.1, mCx, mCy, mw * (boss ? 0.92 : 0.72));
+      auraGrad.addColorStop(0, rushTierObj ? rushTierObj.glow : (boss ? 'rgba(244,63,94,0.34)' : 'rgba(99,102,241,0.22)'));
       auraGrad.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = auraGrad;
-      ctx.beginPath(); ctx.arc(mCx, mCy, mw * (boss ? 0.9 : 0.72), 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(mCx, mCy, mw * (boss ? 0.92 : 0.72), 0, Math.PI * 2); ctx.fill();
 
       if (boss) {
-        ctx.strokeStyle = 'rgba(244,63,94,0.82)';
+        ctx.strokeStyle = rushTierObj ? rushTierObj.color : 'rgba(244,63,94,0.82)';
         ctx.lineWidth = 2.5;
         ctx.setLineDash([12, 6]);
         ctx.lineDashOffset = now * 42;
@@ -5257,14 +5716,18 @@
       // 10. Crisp Floating Damage & Gold Numbers (respecting Protagonist & Hero toggles)
       const showMainDmg = state.settings.showDamageNumbers !== false;
       const showHeroDmg = state.settings.showHeroDamageNumbers !== false;
+      const compactDmg = !!state.settings.compactDamageNumbers;
       for (let i = floatTexts.length - 1; i >= 0; i--) {
         const ft = floatTexts[i];
         if (ft.source === 'hero' && !showHeroDmg) { floatTexts.splice(i, 1); continue; }
-        if (ft.source !== 'hero' && !showMainDmg) { floatTexts.splice(i, 1); continue; }
+        if (ft.source !== 'hero' && ft.source !== 'system' && !showMainDmg) { floatTexts.splice(i, 1); continue; }
+        if (compactDmg && ft.source !== 'system' && ft.size < 15 && !/殘影|雙影|暴擊|連攜|劍聖|齊射|居合|超新星|因果|風暴|軌道|電磁|BREAK|⚡|\+.*G/.test(String(ft.text || ''))) {
+          floatTexts.splice(i, 1); continue;
+        }
         if (ft.maxLife === undefined) {
           ft.maxLife = ft.life || 1.0;
-          ft.vy = 1.65;
-          ft.vx = (Math.random() - 0.5) * 0.55;
+          if (ft.vy === undefined) ft.vy = 1.65;
+          if (ft.vx === undefined) ft.vx = (Math.random() - 0.5) * 0.55;
         }
         ft.x += ft.vx;
         ft.y -= ft.vy;
@@ -5275,11 +5738,14 @@
         const alpha = ft.life > 0.35 ? 1.0 : Math.max(0, ft.life / 0.35);
         ctx.save();
         ctx.globalAlpha = alpha;
-        ctx.translate(Math.round(ft.x), Math.round(ft.y));
-        ctx.scale(popScale, popScale);
         ctx.font = `800 ${ft.size}px Inter, sans-serif`;
+        ctx.textAlign = 'center';
+        const halfW = (ctx.measureText(ft.text).width * popScale) / 2 + 8;
+        const clampedX = Math.max(halfW, Math.min(w - halfW, ft.x));
+        ctx.translate(Math.round(clampedX), Math.round(ft.y));
+        ctx.scale(popScale, popScale);
         ctx.lineWidth = 3.2;
-        ctx.strokeStyle = 'rgba(5,7,14,0.92)';
+        ctx.strokeStyle = ft.strokeColor || 'rgba(5,7,14,0.92)';
         ctx.strokeText(ft.text, 0, 0);
         ctx.fillStyle = ft.color;
         ctx.fillText(ft.text, 0, 0);
@@ -5333,8 +5799,17 @@
       document.getElementById('sidebar-stage-badge').textContent = g.stage;
       document.getElementById('mobile-stage-badge').textContent = g.stage;
       document.getElementById('sidebar-player-name').textContent = state.player.name;
-      document.getElementById('sidebar-title-text').textContent = `「${t.name}」`;
-      document.getElementById('mobile-title-text').textContent = t.name;
+      const tMeta = TITLE_TIERS[t.tier] || TITLE_TIERS.C;
+      const sTitleEl = document.getElementById('sidebar-title-text');
+      const mTitleEl = document.getElementById('mobile-title-text');
+      if (sTitleEl) {
+        sTitleEl.textContent = `${t.tier === 'SSR' ? '✦ ' : t.tier === 'S' ? '◈ ' : ''}「${t.name}」`;
+        sTitleEl.className = `text-xs truncate block max-w-full text-left transition ${tMeta.fx}`;
+      }
+      if (mTitleEl) {
+        mTitleEl.textContent = `${t.tier === 'SSR' ? '✦ ' : t.tier === 'S' ? '◈ ' : ''}${t.name}`;
+        mTitleEl.className = `md:hidden text-[11px] truncate max-w-[125px] ${tMeta.fx}`;
+      }
       document.getElementById('sidebar-gold-label').textContent = `${fmtNum(g.gold)} G`;
       document.getElementById('sidebar-relics-label').textContent = g.prestiges >= 1 ? `${fmtNum(g.relics)} 聖物點` : '100關解鎖';
       document.getElementById('header-gold').textContent = `${fmtNum(g.gold)} G`;
@@ -5388,15 +5863,37 @@
       const mpBar = document.getElementById('battle-mp-bar');
       const mpText = document.getElementById('battle-mp-text');
 
-      const pct = Math.max(0, Math.min(100, (monsterHp / (monsterMaxHp || 1)) * 100));
-      if (hpBar) { hpBar.style.width = `${pct}%`; hpBar.className = `h-full rounded-full ${isBossWave() ? 'boss-bar-fill' : 'hp-bar-fill'}`; }
-      if (hpText) hpText.textContent = `${fmtNum(Math.max(0, monsterHp))} / ${fmtNum(monsterMaxHp)} HP`;
-      if (stageEl) stageEl.textContent = `第 ${g.stage} 關 · 最高 ${g.maxStage} 關`;
-      if (waveEl) {
-        const boss = isBossWave();
-        const mIdx = (g.stage - 1) % MONSTERS.length;
-        const mName = boss && g.stage % 10 === 0 ? MONSTERS[5].name : MONSTERS[mIdx].name;
-        waveEl.textContent = boss ? `BOSS ${mName} (${Math.ceil(bossTimer)}s)` : `${mName} (${g.bossFailed ? '農怪中' : `${g.wave}/${getWavesPerStage()}`})`;
+      if (window._bossRushActive && typeof getCurrentBossRushSpriteObj === 'function') {
+        const curTier = getCurrentBossRushSpriteObj();
+        const dmg = window._bossRushDamage || 0;
+        const rem = Math.max(0, window._bossRushRemain || 0);
+        const curIdx = curTier.tier - 1;
+        const nextTier = BOSS_RUSH_TIERS[Math.min(BOSS_RUSH_TIERS.length - 1, curIdx + (dmg >= curTier.dmg ? 1 : 0))];
+        const prevFloor = dmg >= curTier.dmg ? curTier.dmg : (curIdx > 0 ? BOSS_RUSH_TIERS[curIdx - 1].dmg : 0);
+        const ratio = nextTier.dmg > prevFloor ? Math.min(100, Math.max(0, (Math.log10(Math.max(1, dmg)) - Math.log10(Math.max(1, prevFloor))) / (Math.log10(nextTier.dmg) - Math.log10(Math.max(1, prevFloor))) * 100)) : 100;
+        if (hpBar) { hpBar.style.width = `${(rem / 60) * 100}%`; hpBar.className = `h-full rounded-full ${rem <= 10 ? 'bg-gradient-to-r from-rose-600 to-red-400 animate-pulse' : 'bg-gradient-to-r from-rose-500 via-orange-400 to-amber-300'}`; }
+        if (hpText) hpText.textContent = `剩餘 ${rem.toFixed(1)}s · 總傷 ${fmtNum(dmg)}`;
+        if (stageEl) stageEl.textContent = `🔥 Boss Rush · ${curTier.label}`;
+        if (waveEl) waveEl.textContent = `目標：${nextTier.label} (${fmtNum(nextTier.dmg)})`;
+        const brBar = document.getElementById('br-arena-tier-fill');
+        if (brBar) brBar.style.width = `${Math.max(4, ratio)}%`;
+        const brSegs = document.getElementById('br-arena-segs');
+        if (brSegs) {
+          brSegs.innerHTML = BOSS_RUSH_TIERS.map(t => `<div class="h-1.5 rounded-full transition-all ${dmg >= t.dmg ? 'shadow-[0_0_8px_rgba(251,191,36,0.75)]' : 'bg-slate-800'}" style="${dmg >= t.dmg ? `background:${t.color}` : ''}"></div>`).join('');
+        }
+        const brLabel = document.getElementById('br-arena-dmg-label');
+        if (brLabel) brLabel.textContent = `總傷害 ${fmtNum(dmg)}`;
+      } else {
+        const pct = Math.max(0, Math.min(100, (monsterHp / (monsterMaxHp || 1)) * 100));
+        if (hpBar) { hpBar.style.width = `${pct}%`; hpBar.className = `h-full rounded-full ${isBossWave() ? 'boss-bar-fill' : 'hp-bar-fill'}`; }
+        if (hpText) hpText.textContent = `${fmtNum(Math.max(0, monsterHp))} / ${fmtNum(monsterMaxHp)} HP`;
+        if (stageEl) stageEl.textContent = `第 ${g.stage} 關 · 最高 ${g.maxStage} 關`;
+        if (waveEl) {
+          const boss = isBossWave();
+          const mIdx = (g.stage - 1) % MONSTERS.length;
+          const mName = boss && g.stage % 10 === 0 ? MONSTERS[5].name : MONSTERS[mIdx].name;
+          waveEl.textContent = boss ? `BOSS ${mName} (${Math.ceil(bossTimer)}s)` : `${mName} (${g.bossFailed ? '農怪中' : `${g.wave}/${getWavesPerStage()}`})`;
+        }
       }
       const maxMp = getMaxMana();
       const mpNow = Math.floor(g.mana || 0);
@@ -5559,13 +6056,39 @@
       codex: '系統指南與圖鑑'
     };
 
+    const TAB_THEMES = {
+      battle:    { c1: '#22D3EE', c2: '#A855F7', g: 'rgba(34,211,238,0.18)',  b: 'rgba(34,211,238,0.45)',  icon: 'swords' },
+      dashboard: { c1: '#818CF8', c2: '#38BDF8', g: 'rgba(129,140,248,0.18)', b: 'rgba(129,140,248,0.45)', icon: 'layout-dashboard' },
+      health:    { c1: '#34D399', c2: '#22D3EE', g: 'rgba(52,211,153,0.18)',  b: 'rgba(52,211,153,0.45)',  icon: 'heart-pulse' },
+      finance:   { c1: '#FBBF24', c2: '#FB923C', g: 'rgba(251,191,36,0.18)',  b: 'rgba(251,191,36,0.45)',  icon: 'wallet' },
+      review:    { c1: '#C084FC', c2: '#F472B6', g: 'rgba(192,132,252,0.18)', b: 'rgba(192,132,252,0.45)', icon: 'book-text' },
+      codex:     { c1: '#38BDF8', c2: '#818CF8', g: 'rgba(56,189,248,0.18)',  b: 'rgba(56,189,248,0.45)',  icon: 'book-open' }
+    };
+
+    function applyHeaderTheme(tab) {
+      const th = TAB_THEMES[tab] || TAB_THEMES.battle;
+      const hdr = document.getElementById('main-header');
+      if (hdr) {
+        hdr.style.setProperty('--hc1', th.c1);
+        hdr.style.setProperty('--hc2', th.c2);
+        hdr.style.setProperty('--hg', th.g);
+        hdr.style.setProperty('--hb', th.b);
+      }
+      const ic = document.getElementById('page-title-icon');
+      if (ic) ic.innerHTML = `<i data-lucide="${th.icon}" class="w-4 h-4"></i>`;
+      const tw = document.getElementById('page-title-wrap');
+      if (tw) { tw.classList.remove('title-pop-anim'); void tw.offsetWidth; tw.classList.add('title-pop-anim'); }
+      if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+    }
+
     function switchTab(tab) {
       currentTab = tab;
       document.getElementById('page-title').textContent = TAB_TITLES[tab] || 'LifeQuest OS';
+      applyHeaderTheme(tab);
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('nav-active-desktop', b.dataset.tab === tab));
       document.querySelectorAll('.mob-nav-btn').forEach(b => {
         const a = b.dataset.tab === tab;
-        b.classList.toggle('nav-active-mobile', a); b.classList.toggle('bg-indigo-500/10', a); b.classList.toggle('text-slate-400', !a);
+        b.classList.toggle('nav-active-mobile', a); b.classList.toggle('text-slate-400', !a);
       });
       updateIdleTopBar();
       renderCurrentView();
@@ -5670,6 +6193,150 @@
     function setCodexArtCatFilter(c) { codexArtCatFilter = c; renderCurrentView(); }
 
     const CHANGELOG_ENTRIES = [
+      {
+        ver: 'v5.68', date: '2026-12-17', title: '稱號系統大改版：五階稀有度、動態流光特效與 20 個稱號',
+        items: [
+          '<strong>五階稀有度分級</strong>：全面劃分為 C 見習、B 精銳、A 稀有、S 史詩（雙色紫流光）與 SSR 神話（虹彩流光＋星芒光暈＋專屬發光框線）',
+          '<strong>全站即時流光呈現</strong>：裝備後，側邊欄與手機版頂部列稱號直接顯示對應稀有度動態光效，裝備 S／SSR 稱號另附慶祝音效與煙火回饋',
+          '<strong>新增 6 個高榮譽稱號</strong>：擴編至 20 個稱號，補齊聖物蒐藏家／大宗師、星界喚靈師、自律行者與 Boss Rush 試煉稱號，並支援稀有度篩選與高階優先排序'
+        ]
+      },
+      {
+        ver: 'v5.67', date: '2026-12-17', title: '修正手機版頂部大標題遭資源列擠壓裁切',
+        items: [
+          '<strong>手機雙列頁首排版</strong>：於手機／摺疊螢幕窄版改為「上列：關卡徽章＋完整霓虹大標題＋指南／設定；下列：稱號＋金幣／寶箱／聖物點資源列」，徹底解決標題被擠壓縮排的問題，桌面與展開寬螢幕維持單列緊湊佈局'
+        ]
+      },
+      {
+        ver: 'v5.66', date: '2026-12-17', title: '頂部主標題聯動霓虹漸層與光效邊線',
+        items: [
+          '<strong>動態主題大標題</strong>：頂部頁面標題改為對應各主頁籤的雙色霓虹漸層字體與發光圖示徽章（賽博戰場青紫、總覽靛藍、健康翠綠、記帳琥珀橙、日記幻紫粉、指南天藍靛）',
+          '<strong>頂部光條與切換動態</strong>：頁首底部新增對應色 1.5px 漸層光線、日期膠囊自動跟隨主題色，切換分頁時附帶俐落的滑入淡現動畫'
+        ]
+      },
+      {
+        ver: 'v5.65', date: '2026-12-17', title: '六大主頁籤專屬霓虹配色與動態光效',
+        items: [
+          '<strong>專屬主題色</strong>：賽博戰場（電光青）、總覽（星雲靛）、習慣與健康（翠綠）、收支記帳（流金琥珀）、日記（幻紫）、指南與圖鑑（天藍）各自擁有獨立霓虹色系與圖示發光',
+          '<strong>電腦側邊欄動態特效</strong>：啟用分頁顯示發光左側色條、漸層底色、右側呼吸光點與輕量光掃特效，滑鼠移入亦帶微幅位移動畫',
+          '<strong>手機底部導覽列升級</strong>：Z Fold 7 與手機版底部列移除單一舊底色，改為頂部霓虹發光指示條與對應色徑向光暈'
+        ]
+      },
+      {
+        ver: 'v5.64', date: '2026-12-17', title: '設定選單大整併、完整特效開關與主畫面精簡',
+        items: [
+          '<strong>補齊 3 項特效與省電開關</strong>：新增「精簡跳字模式」、「畫面震動與全螢幕閃光」與「省電戰鬥模式（減少粒子與拖尾殘影）」，並修復先前遺漏定義的 launchConfetti() 慶祝函式',
+          '<strong>分離系統提示跳字</strong>：「+G」金幣掠奪與 Boss Rush「TIER BREAK!」不再因關閉武士跳字而被一併隱藏',
+          '<strong>補齊日常目標與系統捷徑</strong>：設定內新增「每日熱量目標」、「目標體重」、「本地備份 / 同步」與「指南與圖鑑」捷徑，保留測試員模式隱藏入口',
+          '<strong>精簡主畫面頂部列與側邊欄</strong>：將「本地備份 / 同步」收進設定內並移除頂部列重複的「炫耀戰績」按鈕，讓摺疊螢幕與手機版更清爽'
+        ]
+      },
+      {
+        ver: 'v5.63', date: '2026-12-17', title: '全面補齊系統指南與新增「溢出數值轉換」公式說明',
+        items: [
+          '<strong>新增「溢出數值轉換計算公式」指南卡片</strong>：完整列出 6 項戰鬥硬上限溢出比例與滿池寶箱動態聖物轉換規則',
+          '<strong>新增「每週 Boss Rush 極限試煉」指南卡片</strong>：補齊 60 秒接管戰場、5 階進化魔王與每週重置獎勵說明',
+          '<strong>全站功能比對補漏</strong>：同步補上主動技雙重連攜（超載極斬／掠奪居合／雙重連攜）、殘影跳字配色、一鍵最佳裝備、天賦樹 ∞ 超限核心、離線寶箱套用額外寶箱率、目標設定按鈕、15 項成就手動領獎，以及 JSON／CSV 匯出功能說明'
+        ]
+      },
+      {
+        ver: 'v5.62', date: '2026-12-17', title: '全系統溢出轉換、天賦 ∞ 超限核心與離線寶箱同步',
+        items: [
+          '<strong>戰鬥數值溢出轉換</strong>：超出硬上限的屬性不再浪費！殘影率溢位自動轉為殘影傷害、暴擊率轉暴傷、攻速轉武士斬傷、升級折扣轉金幣掉落、技能冷卻轉主動技爆發、破甲削血轉對 Boss 傷害',
+          '<strong>動態寶箱溢位獎勵</strong>：當前卡池裝備全數滿級時，多餘寶箱改為提供「Boss 金幣 ×5」＋依目前轉生進度動態計算的聖物點（保底 10 點）',
+          '<strong>天賦樹 ∞ 溢出核心</strong>：於深淵掠奪流新增「∞ 超限核心（SP）」與自律覺醒流新增「∞ 自律超限（AP）」，讓全滿後持續獲得的 SP／AP 仍有無限強化去處',
+          '<strong>離線掉箱與數值表同步</strong>：離線自動推關每 10 關寶箱現已套用「額外寶箱率」無上限多掉箱，並修正「總數值」面板技能冷卻上限顯示'
+        ]
+      },
+      {
+        ver: 'v5.61', date: '2026-12-17', title: '統一殘影跳字名稱（以顏色與字級區分暴擊）',
+        items: [
+          '<strong>統一前綴</strong>：二段殘影斬無論是否暴擊皆統一顯示「殘影 <傷害>」，暴擊時以較大字級（21px）與電光青色直覺區分，一般命中維持亮紫粉（15px）'
+        ]
+      },
+      {
+        ver: 'v5.60', date: '2026-12-17', title: '修正殘影傷害超出邊界、週王主角傷害計算與移除劇透提示',
+        items: [
+          '<strong>浮動傷害邊界保護</strong>：全部戰鬥跳字改為置中對齊並自動依畫布寬度夾限，並將「雙影／殘影」傷害起始位置拉回中央安全區，徹底解決長文字超出畫面右側的問題',
+          '<strong>修復週王試煉主角傷害</strong>：補齊武士斬擊、劍聖領域與連鎖閃電在 Boss Rush 期間寫入總傷害的邏輯，並防止試煉期間誤扣主線怪物血量',
+          '<strong>探索感優化</strong>：移除每週 Boss Rush 怪物名稱中的關卡暗示，並清理指南與更新日誌內不必要的數值曲線與培養提示，保留明確的系統解鎖條件'
+        ]
+      },
+      {
+        ver: 'v5.59', date: '2026-12-17', title: '雙影殘像分身突進動畫與專屬傷害配色',
+        items: [
+          '<strong>分身突進演出</strong>：觸發「雙影殘像」時本體短暫維持收刀姿勢，並於前方生成紫粉主分身（#E879F9）與青紫殘影軌跡向前突進斬擊（零 shadowBlur）',
+          '<strong>雙色交叉斬擊</strong>：殘像斬擊改為紫粉 × 電光青的 X 型雙弧斬波與專屬衝擊波環，一眼就能和普通斬擊區分',
+          '<strong>獨立傷害數字樣式</strong>：一般殘像傷害改用亮紫粉「殘影」+ 深紫描邊向右上方飄移；暴擊殘像改用電光青「雙影暴擊!」，避免與本體黃字暴擊重疊混淆',
+          '<strong>Boss 挑戰相容</strong>：確保週王挑戰模式期間也能正常觸發雙影殘像追擊'
+        ]
+      },
+      {
+        ver: 'v5.58', date: '2026-12-17', title: '修正聖物鎖定畫面「24 件」殘留與指南敘述同步',
+        items: [
+          '修正聖物殿堂鎖定畫面、圖鑑標題、首次轉生提示與新手說明中的舊數量「24 件」，全面動態對齊 30 件（100 / 1,000 / 3,000 關分波解鎖）。',
+          '修正「指南與圖鑑」內過時的四項共振說明（同步更新為 7 天翡翠條金幣掉落 +10%/週無上限、21 天紫羅蘭條暴傷 +15%/21天無上限與中斷補天機制）與「金幣掉落」詞條敘述。'
+        ]
+      },
+      {
+        ver: 'v5.57', date: '2026-12-17', title: '聖物系統擴編至 30 件＋前中後期 3 波解鎖（100 / 1,000 / 3,000 關）',
+        items: [
+          '新增 6 件全新聖物並正式接線至戰鬥與經濟公式：霓虹戰術目鏡（小怪金幣）、雙核連攜電容器（連攜倍率）、試煉破壞者核心（Boss Rush 傷害）、星界覺醒增幅器（覺醒共鳴）、黃金駭客超載器、終焉虛空核心（全隊終傷）。',
+          '將 30 件聖物分為 100 / 1,000 / 3,000 關三波開放，舊存檔已持有聖物全部完整保留。',
+          '探索花費曲線微調為 6 × 1.56^n，並將聖物按鈕改為動態顯示下一波解鎖關卡（1,000 關／3,000 關）。'
+        ]
+      },
+      {
+        ver: 'v5.56', date: '2026-12-17', title: '聖物「寶箱幸運骰」設為第 2,000 關解鎖（對齊 SSR 裝備卡池）',
+        items: [
+          '調整部分聖物的卡池開放門檻。',
+          '新增聖物卡池防呆機制：若在 2,000 關前已抽完其餘 23 件聖物，抽取按鈕會安全鎖定並顯示「2,000關解鎖剩餘」提示（不誤扣聖物點）；舊存檔若已持有則完整保留。'
+        ]
+      },
+      {
+        ver: 'v5.55', date: '2026-12-17', title: '超頻神經晶片曲線平滑化（Lv.40 滿級、總加成不變）',
+        items: [
+          '將聖物「超頻神經晶片」（art_01）調整為上限 Lv.40、每級 +10%（滿級維持 +400% 武士攻速不變），總升級花費由 7,786 萬大幅降至 310.8 萬聖物點，與魔力反應爐／量子核心畢業曲線一致。',
+          '資料版本升至 schemaVersion 5：舊存檔若 art_01 曾超過 Lv.40，自動調回 Lv.40 並全額退還多花的聖物點。'
+        ]
+      },
+      {
+        ver: 'v5.54', date: '2026-12-17', title: '每週 Boss Rush 門檻與獎勵精準校準（對標 100～7,000 關轉生曲線）',
+        items: [
+          '重新調整每週 Boss Rush T1～T5 五階段挑戰門檻與獎勵梯度。',
+          '大幅提升每週挑戰各階段的裝備寶箱與聖物點獎勵。'
+        ]
+      },
+      {
+        ver: 'v5.53', date: '2026-12-17', title: '每週 Boss Rush 方案 B 全面重製：接管主戰場＋5 隻專屬巨型魔王進化',
+        items: [
+          '開始 60 秒試煉後直接接管賽博戰場畫布，武士、英雄、居合必殺與主動技連攜 Combo 的真實傷害全部計入試煉（完全不影響主線關卡血量與進度）。',
+          '全新設計 T1～T5 共 5 隻 14×14 像素專屬魔王（新星處刑者、深淵影刃・夜叉、修羅炎核・阿修羅、星界審判・熾天使、終焉吞星者・歐米茄），突破門檻時即時震動閃光進化。',
+          '上調 5 階獎勵門檻（T1 5e7 ～ T5 1e68）並微調獎勵（最高 6 寶箱＋3,000 聖物點），最後 10 秒觸發紅光脈衝警戒倒數，結算卡新增歷史新高皇冠標記與炫耀卡直達鍵。'
+        ]
+      },
+      {
+        ver: 'v5.52', date: '2026-12-17', title: '全域巡檢與細節拋光：修復無效樣式與統一寶箱掉率文本',
+        items: [
+          '修復全檔 8 處無效 Tailwind 樣式（py-0.2 → py-0.5），套裝標籤、MAX 徽章、冷卻數量與週期收支標籤現在具備正確上下內距。',
+          '統一裝備詞條、套裝說明、里程碑、聖物「寶箱幸運骰」、天賦「深淵收割者」與「寶箱獵手」文本為「額外寶箱率／額外掉箱」，與 v5.49 多段溢出掉箱機制一致。',
+          '完成全檔 119 組按鈕事件綁定檢查（零失效按鈕）。'
+        ]
+      },
+      {
+        ver: 'v5.51', date: '2026-12-17', title: '習慣與健康頂部導覽統一升級：獨立框線卡片分頁＋精簡工具列',
+        items: [
+          '套用與收支記帳頁一致的單排等寬框線卡片分頁：「習慣／飲食／運動／分析」（各自搭配專屬圖示與發光啟用外框）。',
+          '將「習慣／目標」與「課表／動作／類別」管理操作精簡為低調細框工具列，視覺層次與手機體驗全面統一。'
+        ]
+      },
+      {
+        ver: 'v5.50', date: '2026-12-17', title: '收支記帳頂部導覽重設計：獨立框線卡片分頁＋精簡工具列',
+        items: [
+          '將記帳頁 4 大分頁精簡為「記帳／冷卻／預算／分析」單排等寬卡片，每格補上獨立邊框與專屬圖示，啟用時呈現對應色系發光外框，手機與摺疊機一眼好辨識。',
+          '將「模板／分類／CSV」管理鈕改為低調細框工具列並精簡文字，降低視覺干擾，主副層次更分明。'
+        ]
+      },
       {
         ver: 'v5.49', date: '2026-12-17', title: '裝備寶箱機率溢出改為多段保底掉落（每滿 100% 多掉 1 箱）',
         items: [
@@ -5870,7 +6537,7 @@
         items: [
           '設定英雄星界覺醒上限為 5 次（HERO_MAX_ASC = 5，對應 ★1～★5 五階同色進化），滿星後顯示「巔峰 ★5」。',
           '每次覺醒提供自身 DPS ×1,000 倍爆發，同時該英雄升級金幣花費提升 ×100,000 倍（避免覺醒後瞬間點滿），並保留全隊共鳴每星 +15% 總傷。',
-          '校準第 1,000 關後的怪物血量斜率（1.0115）與金幣掉落斜率（1.0085），確保全英雄 ★5 滿覺醒搭配後期聖物、裝備與天賦加成時，有足夠金幣升滿並正好攻破第 7,000 關 Boss。'
+          '重新校準高關卡區域的怪物強度與金幣掉落節奏。'
         ]
       },
       {
@@ -6348,7 +7015,7 @@
       {
         ver: 'v3.1', date: '2026-12-16', title: '3 天百關數值重校與獨立遊戲重置',
         items: [
-          '重校 1～100 關血量、金幣與英雄費用曲線（每關 10 波），達成約 3 天突破第 100 關轉生牆的養成節奏。',
+          '調整初期關卡的戰鬥與養成節奏。',
           '本地備份視窗新增「僅重置遊戲進度至第 1 關（完整保留生活紀錄）」。'
         ]
       },
@@ -6383,14 +7050,16 @@
             secIcon: 'swords',
             secColor: 'text-cyan-400',
             cards: [
-              { icon: 'crosshair', color: 'text-cyan-300', title: '自動戰鬥、魔王戰與主動技', desc: '武士會依攻速自動揮刀斬擊，無需手動連點。每關擊敗小怪後進入限時魔王戰，超時會自動切回農怪存錢（可隨時按「重戰 Boss」）。卡關時可消耗 MP 施放「居合必殺」、「超頻疾風」或「黃金駭客」爆發突破。' },
-              { icon: 'bar-chart-3', color: 'text-sky-300', title: '戰場數值列與「總數值」面板', desc: '畫布下方即時顯示武士 DPS、英雄 DPS、暴擊率／暴擊傷害與金幣／離線倍率；點擊戰場右上角「總數值」可展開完整戰鬥屬性總表。跳字顏色區分：武士暴擊為亮黃色、英雄普攻為淺藍色、英雄暴擊為紫色。' },
+              { icon: 'crosshair', color: 'text-cyan-300', title: '自動戰鬥、主動技與雙重連攜', desc: '武士會依攻速自動揮刀斬擊，無需手動連點。每關擊敗小怪後進入限時魔王戰，超時會自動切回農怪存錢（可隨時按「重戰 Boss」）。主動技消耗 MP 施放「居合必殺」、「超頻疾風」或「黃金駭客」；若於「超頻疾風」期間施放居合會觸發【超載極斬】，「黃金駭客」期間會觸發【掠奪居合】（額外掠奪 20 倍普通怪金幣），兩者同時啟動則觸發【雙重連攜・黃金極斬】！' },
+              { icon: 'bar-chart-3', color: 'text-sky-300', title: '戰場數值列、跳字顏色與「總數值」面板', desc: '畫布下方即時顯示武士 DPS、英雄 DPS、暴擊率／暴擊傷害與金幣／離線倍率；點擊戰場右上角「總數值」可展開完整戰鬥屬性與溢出加成總表。跳字配色區分：武士暴擊為亮黃色、二段殘影斬統一顯示「殘影」（一般亮紫粉 15px／暴擊電光青 21px）、英雄普攻為淺藍色、英雄暴擊為紫色。' },
               { icon: 'users', color: 'text-emerald-300', title: '武士、12 位英雄與精銳 4 席護衛', desc: '使用金幣升級武士與招募 12 位賽博英雄（支援 x1 / x10 / MAX 批量升級）。戰場會自動派出 DPS 最高的 4 位精銳英雄以專屬機體與武器特效現身護衛（覺醒後進化金色光環），其餘英雄亦全額在線提供 DPS 並顯示於右下角小隊在線標記。點擊「里程碑」可檢視 Lv.10～1000 共 8 階能力。' },
               { icon: 'star', color: 'text-amber-300', title: '英雄「滿等星界覺醒（Lv.1000 · ×1,000）」', desc: '英雄升至 Lv.1000 滿等後，升級按鈕將鎖定並解鎖「覺醒 ×1,000」（最高 ★5 巔峰）。每次覺醒重置回 Lv.1、升級花費 ×100,000 倍並進化同色外觀特效，獲得自身 DPS ×1,000 倍爆發與永久「全隊總傷害 +15%」共鳴加成（執行輪迴轉生時星等會一併重置）。' },
-              { icon: 'shield', color: 'text-orange-400', title: '裝備寶箱與 2+2 套裝混搭', desc: '擊敗每 10 關魔王、達成連勝月大獎、習慣連擊里程碑、≥15 天短期目標達標與跨月守預算大獎皆可獲得寶箱（單抽／全開切換大按鈕＋蓄力開箱動畫）。穿戴同套裝 2 件／4 件會啟動專屬特效，自由支援 2+2 混搭；重複裝備自動升等，滿級 Lv.10 後移出抽池。' },
-              { icon: 'sparkles', color: 'text-fuchsia-300', title: '輪迴轉生與遠古聖物', desc: '推進至第 100 關後可執行「輪迴轉生」回到第 1 關重新出發，並換取「聖物點」與「天賦點 (SP)」（所有裝備、聖物、天賦、稱號與生活紀錄皆完整保留）。聖物可抽取 24 件不重複遠古遺物，並支援 x1 / x10 / x100 / MAX 批量無限強化。' },
-              { icon: 'git-branch', color: 'text-indigo-300', title: '四流派電路板天賦樹（SP／AP 雙軌）', desc: '共 4 大霓虹電路板流派（武士疾風／軍團統帥／深淵掠奪使用推關與轉生獲得的天賦點 (SP)；翠綠「自律覺醒流」使用每日全清「未領取獎勵」（+1 AP）、連勝週／月里程碑、48H 冷卻區決策、短期目標達標與跨月守預算大獎獲得的自律專屬點 (AP)，第 1 天即可開點）。每流派分 T1～T4 階層，隨時免費重置。' },
-              { icon: 'moon', color: 'text-blue-300', title: '離線自動推關巡航', desc: '關閉網頁後隊伍仍會持續掛機賺取金幣；只要離線有效火力足以擊敗當前魔王，系統就會自動向前推關並收取沿途每 10 關魔王寶箱（單次最多 24 小時／200 關），重新開啟時彈出完整離線戰報。' }
+              { icon: 'shield', color: 'text-orange-400', title: '裝備寶箱、一鍵換裝與 2+2 套裝混搭', desc: '擊敗每 10 關魔王、達成連勝月大獎、習慣連擊里程碑、≥15 天短期目標達標、每週 Boss Rush 與跨月守預算大獎皆可獲得寶箱（單抽／全開切換大按鈕＋蓄力開箱動畫）。支援「一鍵最佳裝備」自動配裝與稀有度篩選；穿戴同套裝 2 件／4 件會啟動專屬特效，自由支援 2+2 混搭；重複裝備自動升等，滿級 Lv.10 後移出抽池。' },
+              { icon: 'sparkles', color: 'text-fuchsia-300', title: '輪迴轉生與遠古聖物', desc: '推進至第 100 關後可執行「輪迴轉生」回到第 1 關重新出發，並換取「聖物點」與「天賦點 (SP)」（所有裝備、聖物、天賦、稱號與生活紀錄皆完整保留）。聖物可抽取 30 件不重複遠古遺物（100 / 1,000 / 3,000 關分波開放），並支援 x1 / x10 / x100 / MAX 批量強化。' },
+              { icon: 'git-branch', color: 'text-indigo-300', title: '四流派電路板天賦樹（SP／AP 雙軌＋∞ 核心）', desc: '共 4 大霓虹電路板流派（武士疾風／軍團統帥／深淵掠奪使用推關與轉生獲得的天賦點 (SP)；翠綠「自律覺醒流」使用每日全清「未領取獎勵」（+1 AP）、連勝週／月里程碑、48H 冷卻區決策、短期目標達標與跨月守預算大獎獲得的自律專屬點 (AP)，第 1 天即可開點）。每流派分 T1～T4 階層，隨時免費重置；深淵掠奪流與自律覺醒流底部各設有「∞ 超限核心（SP）」與「∞ 自律超限（AP）」，可無上限消化多餘點數。' },
+              { icon: 'flame', color: 'text-rose-400', title: '每週 Boss Rush 極限試煉', desc: '點擊戰場內的 Boss Rush 按鈕即可接管主戰場展開 60 秒決戰（不影響主線關卡進度），挑戰 5 階進化的專屬巨型魔王。系統記錄本週與歷史最高總傷害，突破各階段可獲得裝備寶箱與聖物點，獎勵進度於每週自動重置。' },
+              { icon: 'infinity', color: 'text-violet-300', title: '溢出數值轉換計算公式', desc: '超過硬上限的戰鬥數值不會浪費，系統會自動依比例轉化為增傷與收益：二段殘影斬 >90% 每 +1% → 殘影傷害 +1.5%；暴擊率 >95% 每 +1% → 暴擊傷害 +2%；武士攻速超過上限每 +0.1/s → 武士斬擊傷 +2%；升級折扣 >75% 每 +1% → 金幣掉落 +1%；技能冷卻 >75% 每 +1% → 居合必殺爆發 +1%；普通怪破甲削血 >55% 每 +1% → 對 Boss 傷害 +1%。另外，當目前裝備卡池全數 Lv.10 滿級時，多餘寶箱會轉為「Boss 金幣 ×5」＋「目前轉生可得聖物點 ×1%（保底 10 點）」。' },
+              { icon: 'moon', color: 'text-blue-300', title: '離線自動推關巡航', desc: '關閉網頁後隊伍仍會持續掛機賺取金幣；只要離線有效火力足以擊敗當前魔王，系統就會自動向前推關並收取沿途每 10 關魔王寶箱（套用額外寶箱率無上限多掉箱，單次最多 24 小時／200 關），重新開啟時彈出完整離線戰報。' }
             ]
           },
           {
@@ -6399,7 +7068,7 @@
             secColor: 'text-amber-400',
             cards: [
               { icon: 'gift', color: 'text-amber-300', title: '「未領取獎勵」引導中樞與全自動發獎', desc: '總覽頂部提供高亮「未領取獎勵」按鈕，點開即可一覽今日尚未完成且可拿獎的所有項目（含習慣、飲水、飲食、體重、運動、短期目標、記帳與日記；48H 冷卻區僅保留於收支記帳內不另提醒），點擊任一項直達對應分頁。全站獎勵皆採達標自動直接發放，完成後自動從清單移除；每日將清單全數完成歸零時，會額外自動發放 +1 自律專屬點（AP）（每日上限 1 次），每日 00:00 自動刷新。' },
-              { icon: 'award', color: 'text-cyan-300', title: '四大自律連勝充能（無上限 BUFF＋週／月獎）', desc: '總覽以 7 天滿格充能橫條直觀追蹤「飲水（攻速）」、「飲食（金幣倍率）」、「運動（全隊傷害）」與「日記（暴擊傷害）」，實際連勝天數與 BUFF 皆為無上限成長，點擊橫條可展開細項與快打卡。四項同步連勝再啟動暴擊率與額外暴傷共振；每滿 7 天自動發週小獎（20 分金幣＋1 AP），每滿 30 天自動發月大獎（90 分金幣＋3 AP＋2 寶箱）。' },
+              { icon: 'award', color: 'text-cyan-300', title: '四大自律連勝充能（無上限 BUFF＋週／月獎）', desc: '總覽以 7 天滿格充能橫條直觀追蹤「飲水（攻速）」、「飲食（金幣倍率）」、「運動（全隊傷害）」與「日記（暴擊傷害）」，實際連勝天數與 BUFF 皆為無上限成長，點擊橫條可展開細項與快打卡。四項同步充能（中斷幾天只需補幾天，已解鎖層數不歸零）啟動「7 天翡翠條：金幣掉落 +10%/週（無上限）」與「21 天紫羅蘭條：暴擊傷害 +15%/21天（無上限）」共振；每滿 7 天自動發週小獎（20 分金幣＋1 AP），每滿 30 天自動發月大獎（90 分金幣＋3 AP＋2 寶箱）。' },
               { icon: 'activity', color: 'text-emerald-300', title: '即時自律 Buff 與技能減冷卻', desc: '每次完成生活紀錄都會即時自動回魔、縮短主動技能冷卻，並觸發 10 分鐘「自律超載」（全隊傷害 ×1.5；連勝週／月里程碑另贈 30／60 分鐘），讓日常自律立即轉化為戰場戰力。' },
               { icon: 'target', color: 'text-rose-300', title: '戰場「BUFF 來源」總覽面板', desc: '賽博戰場右側新增「BUFF 來源」分頁，集中即時顯示所有戰力加成來源：即時限時「自律超載」倒數、四大自律連勝常駐 BUFF 與共振，以及裝備套裝、天賦與聖物進度。' }
             ]
@@ -6410,9 +7079,9 @@
             secColor: 'text-emerald-400',
             cards: [
               { icon: 'check-circle-2', color: 'text-teal-300', title: '習慣打卡與短期小目標', desc: '建立日常習慣並追蹤 7 日熱力圖與連擊天數（達 7／14／30 天自動發放專屬寶箱）；亦可設定 3～60 天量化短期小目標每日推進（每日首推自動給獎防刷），100% 達標時依天數自動發放掛機金幣、自律點（AP）與 ≥15 天專屬寶箱。' },
-              { icon: 'droplets', color: 'text-sky-300', title: '飲水、飲食與體重追蹤', desc: '一鍵記錄喝水量（回魔並附 7 日達標點）、使用可新增／編輯／刪除的常用餐點快選記錄熱量與蛋白質，並追蹤每日體重變化與目標體重差距，搭配 14 日熱量與體重趨勢圖表。' },
-              { icon: 'dumbbell', color: 'text-emerald-300', title: '運動課表、動態欄位與訓練日曆', desc: '可自訂運動類別並為每個類別自由勾選獨立欄位（重量／次數／組數／時長／距離／坡度／速度／熱量）；常用動作與課表收納至上方按鈕管理，紀錄上方提供一鍵課表快選（展開逐項獨立紀錄並公平累計每項獎勵），支援互動月曆查閱過往紀錄與 14 日圖表分析。' },
-              { icon: 'wallet', color: 'text-amber-300', title: '收支記帳、預算按鈕與自動週期固定收支', desc: '支援常用快選、自訂分類、付款方式、月份切換、明細搜尋編輯與 3 張趨勢圖。每月總預算與各分類上限皆透過按鈕彈窗集中管理；固定收支可設定「每日／每週星期幾／每月幾號」到期自動填入帳本。每日最多前 5 筆發放基礎記帳金幣防刷，支援「今日零消費打卡」延續記帳連勝與跨月自動發放守預算大獎。' },
+              { icon: 'droplets', color: 'text-sky-300', title: '飲水、飲食與體重追蹤', desc: '一鍵記錄喝水量（回魔並附 7 日達標點）、使用可新增／編輯／刪除的常用餐點快選記錄熱量與蛋白質，並追蹤每日體重變化；可透過右上目標按鈕自訂「每日喝水目標」、「熱量目標」與「目標體重」，搭配 14 日熱量與體重趨勢圖表。' },
+              { icon: 'dumbbell', color: 'text-emerald-300', title: '運動課表、動態欄位與訓練日曆', desc: '可自訂運動類別並為每個類別自由勾選獨立欄位（重量／次數／組數／時長／距離／坡度／速度／熱量）；常用動作與課表收納至上方按鈕管理，紀錄上方提供一鍵課表快選（展開逐項獨立紀錄並公平累計每項獎勵），支援互動月曆、14 日圖表分析與 CSV 匯出。' },
+              { icon: 'wallet', color: 'text-amber-300', title: '收支記帳、預算按鈕與自動週期固定收支', desc: '支援常用模板快選、模板／分類管理、CSV 匯出、付款方式、月份切換、明細搜尋編輯與 3 張趨勢圖。每月總預算與各分類上限皆透過按鈕彈窗集中管理；固定收支可設定「每日／每週星期幾／每月幾號」到期自動填入帳本。每日最多前 5 筆發放基礎記帳金幣防刷，支援「今日零消費打卡」延續記帳連勝與跨月自動發放守預算大獎。' },
               { icon: 'snowflake', color: 'text-cyan-300', title: '48H 衝動消費冷卻區', desc: '可於「分類與冷卻設定」自訂哪些支出類別顯示「加入 48H 冷卻區」按鈕。加入即自動領自律小獎（每日上限 2 次）並鎖定倒數 48 小時；倒數結束後無論選擇「忍住不買」（25 分金幣＋1 AP＋累計省錢統計）或「確認購買記帳」（15 分金幣＋1 AP）皆自動發放決策獎勵。' },
               { icon: 'book-text', color: 'text-violet-300', title: '每日日記與互動月曆詳情', desc: '專注於每日書寫，包含選填的「五年內的願景」（可一鍵帶入上次願景）、「三個感恩的事情」與必填的「日記內容」。點擊互動月曆上有紀錄的日期即可彈出結構化「日記詳情視窗」回顧或編輯；持續撰寫可累積無上限「暴擊傷害」連勝 BUFF 與週／月里程碑獎勵。' }
             ]
@@ -6423,8 +7092,8 @@
             secColor: 'text-slate-300',
             cards: [
               { icon: 'info', color: 'text-cyan-300', title: '全站 ⓘ 輕量微提示設計', desc: '各板塊標題旁皆提供低調的圓形「i」微提示按鈕，平常不佔版面、點擊即彈出該區塊精簡規則並可一鍵跳轉本指南，兼顧介面清爽與隨時查閱。' },
-              { icon: 'sliders', color: 'text-cyan-300', title: '設定與個人化偏好', desc: '左下角「設定」整合武士／英雄跳字開關、8-bit 戰鬥音效、煙火慶祝、角色暱稱與日常目標，可依裝置與習慣自由調整。' },
-              { icon: 'hard-drive-download', color: 'text-sky-300', title: '稱號炫耀卡、成就系統與本地備份同步', desc: '達成關卡與生活里程碑可解鎖稱號並下載 PNG 炫耀圖卡；所有資料完全儲存在本地裝置，透過左下角「本地備份 / 同步」匯出或匯入 JSON 檔，即可在手機與電腦間無損同步。' }
+              { icon: 'sliders', color: 'text-cyan-300', title: '設定與個人化偏好', desc: '「設定」集中管理武士／英雄跳字、精簡跳字、畫面震動與閃光、省電戰鬥模式、8-bit 音效、煙火慶祝、角色暱稱與全部日常目標（飲水／熱量／目標體重／預算），並整合「本地備份 / 同步」與「指南與圖鑑」入口。' },
+              { icon: 'hard-drive-download', color: 'text-sky-300', title: '稱號炫耀卡、15 項成就與本地備份同步', desc: '達成關卡與生活里程碑可解鎖榮譽稱號並下載 PNG 炫耀圖卡；「成就」分頁提供 15 項多階挑戰，達標後可手動一鍵領取（含慶祝視窗）並累積永久加成。所有資料完全儲存在本地裝置，透過左下角「本地備份 / 同步」支援完整存檔 JSON 或純生活設定 JSON 匯出／匯入，並可將帳本與運動紀錄匯出 CSV。' }
             ]
           }
         ];
@@ -6491,7 +7160,7 @@
           {
             title: '經濟與金幣系（純金黃）', icon: 'coins', color: 'text-amber-300', fam: 'economy',
             items: [
-              { name: '金幣掉落', desc: '打怪金幣 × 倍率（飲食連勝）' },
+              { name: '金幣掉落', desc: '打怪金幣 × 倍率（飲食連勝與四項共振每 7 天 +10% 無上限提升）' },
               { name: '暴富金幣', desc: '擊殺機率掉落超高倍金幣' },
               { name: '升級折扣', desc: '武士與英雄升級花費 -%' },
               { name: '離線收益', desc: '關閉頁面掛機收益 × 倍率' }
@@ -6663,8 +7332,8 @@
           <div class="glass-card rounded-2xl p-4 space-y-3">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <div>
-                <h3 class="text-sm font-extrabold text-white">遠古聖物圖鑑（共 24 件 · 不分稀有度）</h3>
-                <p class="text-xs text-slate-400 mt-0.5">已發現 <strong class="text-purple-300">${ownedArtCount} / 24</strong> 件聖物</p>
+                <h3 class="text-sm font-extrabold text-white">遠古聖物圖鑑（共 ${ARTIFACT_CATALOG.length} 件 · 分三波解鎖）</h3>
+                <p class="text-xs text-slate-400 mt-0.5">已發現 <strong class="text-purple-300">${ownedArtCount} / ${ARTIFACT_CATALOG.length}</strong> 件聖物</p>
               </div>
               <div class="flex gap-1 flex-wrap">
                 ${cats.map(c => `
@@ -6728,7 +7397,7 @@
             <button onclick="setCodexSubtab('guide')" class="py-2 rounded-xl text-xs sm:text-sm font-bold transition ${codexSubtab === 'guide' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}">系統指南</button>
             <button onclick="setCodexSubtab('stats')" class="py-2 rounded-xl text-xs sm:text-sm font-bold transition ${codexSubtab === 'stats' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-white'}">數值說明</button>
             <button onclick="setCodexSubtab('equip')" class="py-2 rounded-xl text-xs sm:text-sm font-bold transition ${codexSubtab === 'equip' ? 'bg-cyan-600 text-white' : 'text-slate-400 hover:text-white'}">裝備圖鑑 (${ownedEquipCount}/100)</button>
-            <button onclick="setCodexSubtab('artifacts')" class="py-2 rounded-xl text-xs sm:text-sm font-bold transition ${codexSubtab === 'artifacts' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'}">聖物圖鑑 (${ownedArtCount}/24)</button>
+            <button onclick="setCodexSubtab('artifacts')" class="py-2 rounded-xl text-xs sm:text-sm font-bold transition ${codexSubtab === 'artifacts' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'}">聖物圖鑑 (${ownedArtCount}/${ARTIFACT_CATALOG.length})</button>
             <button onclick="setCodexSubtab('changelog')" class="col-span-2 sm:col-span-1 py-2 rounded-xl text-xs sm:text-sm font-bold transition ${codexSubtab === 'changelog' ? 'bg-amber-500 text-obsidian-950' : 'text-slate-400 hover:text-white'}">更新日誌</button>
           </div>
           ${contentHtml}
@@ -6757,7 +7426,8 @@
       const critMult = getCritMult();
       const ms = getMilestoneSummary(); const lb = getLifeBuffSummary();
       const dblSlash = Math.min(90, (getArtSum('doubleSlash') + getSkillTreeSum('doubleSlash') + getEquipStatSum('doubleSlash') / 100 + sb.doubleSlash + ms.doubleSlash) * 100);
-      const bossDmg = (getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + getEquipStatSum('bossDmg') / 100 + sb.bossDmg + ms.bossDmg) * 100;
+      const ovfUI = getCombatOverflowSummary();
+      const bossDmg = (getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + getEquipStatSum('bossDmg') / 100 + sb.bossDmg + ms.bossDmg + ovfUI.mobHpToBossDmg) * 100;
       const bossSec = 30 + getArtSum('bossTime') + getEquipStatSum('bossTime') + sb.bossTime + ms.bossTime;
       const mobHpDown = Math.min(55, (getArtSum('mobHpDown') + getEquipStatSum('mobHpDown') / 100 + sb.mobHpDown + ms.mobHpDown) * 100);
       const stageSkip = Math.max((getArtSum('stageSkip') + getEquipStatSum('stageSkip') / 100 + ms.stageSkip) * 100, sb.bossSkipChance * 100);
@@ -6770,7 +7440,7 @@
       const bonusChest = (getArtSum('bonusChest') + getSkillTreeSum('bonusChest') + getEquipStatSum('bonusChest') / 100 + sb.bonusChest + getMilestoneSummary().bonusChest) * 100;
       const maxMp = getMaxMana();
       const mpRegen = 0.55 * (1 + getArtSum('mana') + getEquipStatSum('mana') / 100 + sb.mana);
-      const cdrPct = Math.min(65, (getArtSum('cdr') + getEquipStatSum('cdr') / 100 + sb.cdr) * 100);
+      const cdrPct = Math.min(75, (getArtSum('cdr') + getSkillTreeSum('cdr') + getEquipStatSum('cdr') / 100 + sb.cdr + ms.cdr) * 100);
 
       const lifeMult = (1 + getEquipStatSum('lifeReward') / 100) * sb.lifeRewardMult * 100;
       const totalStreak = getTotalStreakDays();
@@ -6801,7 +7471,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
               ${row('武士斬擊傷害', fmtNum(slashDmg), 'text-cyan-300')}
               ${row('武士攻擊速度', `${aps.toFixed(2)} 刀/秒 (上限 ${(sb.apsCap + ms.apsCapBonus).toFixed(1)})`, 'text-cyan-300')}
-              ${row('二段殘影斬', `${dblSlash.toFixed(1)}%`, 'text-cyan-300')}
+              ${row('二段殘影斬', `${dblSlash.toFixed(1)}%${ovfUI.dblToCloneDmg > 0 ? ` (殘影傷 +${Math.round(ovfUI.dblToCloneDmg * 100)}%)` : ''}`, 'text-cyan-300')}
               ${row('英雄總 DPS', `${fmtNum(heroDps)} / 秒`, 'text-sky-300')}
               ${row('全隊覺醒共鳴', `+${getTotalAscensionCount() * 15}%（${getTotalAscensionCount()} ★）`, 'text-amber-300')}
               ${row('綜合推估總 DPS', `${fmtNum(getTotalCombinedDps())} / 秒`, 'text-white')}
@@ -6888,6 +7558,17 @@
                 <div class="w-full h-3 rounded-full bg-slate-800 overflow-hidden">
                   <div id="battle-hp-bar" class="h-full ${boss ? 'boss-bar-fill' : 'hp-bar-fill'} rounded-full" style="width:100%"></div>
                 </div>
+                ${window._bossRushActive ? `
+                  <div class="mt-2 pt-2 border-t border-rose-500/30 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2 text-[10px]">
+                      <span id="br-arena-dmg-label" class="font-mono font-extrabold text-amber-300">總傷害 ${fmtNum(window._bossRushDamage || 0)}</span>
+                      <button onclick="finishBossRush()" class="px-2 py-0.5 rounded-md bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/50 text-rose-200 font-bold transition">提前結算</button>
+                    </div>
+                    <div id="br-arena-segs" class="grid grid-cols-5 gap-1">
+                      ${BOSS_RUSH_TIERS.map(t => `<div class="h-1.5 rounded-full ${(window._bossRushDamage || 0) >= t.dmg ? 'shadow-[0_0_8px_rgba(251,191,36,0.75)]' : 'bg-slate-800'}" style="${(window._bossRushDamage || 0) >= t.dmg ? `background:${t.color}` : ''}"></div>`).join('')}
+                    </div>
+                  </div>
+                ` : ''}
               </div>
 
               <!-- Pure Auto-Battle Pixel Canvas (No manual tapping!) -->
@@ -7234,10 +7915,10 @@
                             </div>
                             <div class="mt-1.5 space-y-1 text-[11px] leading-snug">
                               <div class="${eqCount >= 2 ? 'text-cyan-300 font-semibold' : 'text-slate-400'}">
-                                <span class="inline-block px-1 py-0.2 rounded bg-slate-800/90 text-slate-300 text-[10px] mr-1">2件</span><span class="text-slate-200">${colorizeStatText(set.desc2)}</span>
+                                <span class="inline-block px-1 py-0.5 rounded bg-slate-800/90 text-slate-300 text-[10px] mr-1">2件</span><span class="text-slate-200">${colorizeStatText(set.desc2)}</span>
                               </div>
                               <div class="${eqCount >= 4 ? 'text-amber-300 font-semibold' : 'text-slate-400'}">
-                                <span class="inline-block px-1 py-0.2 rounded bg-slate-800/90 text-[10px] mr-1">4件</span>${esc(set.desc4)}
+                                <span class="inline-block px-1 py-0.5 rounded bg-slate-800/90 text-[10px] mr-1">4件</span>${esc(set.desc4)}
                               </div>
                             </div>
                           </div>
@@ -7294,7 +7975,7 @@
           box.innerHTML = `
             <div class="glass-card rounded-2xl p-6 text-center space-y-3 border-purple-500/30">
               <i data-lucide="lock" class="w-10 h-10 text-purple-400 mx-auto"></i>
-              <h4 class="text-base font-bold text-white">遠古聖物殿堂（24 件獨特強化）</h4>
+              <h4 class="text-base font-bold text-white">遠古聖物殿堂（${ARTIFACT_CATALOG.length} 件獨特強化）</h4>
               <p class="text-xs text-slate-400 leading-relaxed">推進至 <strong class="text-amber-300">第 100 關</strong> 並完成你的第一次【輪迴轉生】後正式解鎖！聖物不分稀有度，保證只抽未擁有的新聖物，抽到後直接自由點升級。</p>
               <div class="max-w-xs mx-auto">
                 <div class="flex justify-between text-xs text-slate-400 mb-1"><span>解鎖進度</span><span>${g.maxStage} / 100 關</span></div>
@@ -7305,15 +7986,21 @@
           `;
         } else {
           const ownedCnt = getOwnedArtifactCount();
+          const totalArtCnt = ARTIFACT_CATALOG.length;
+          const allUnowned = ARTIFACT_CATALOG.filter(a => !(g.artifacts[a.id] > 0));
+          const availUnowned = getAvailableUnownedArtifacts();
+          const poolWaiting = allUnowned.length > 0 && availUnowned.length === 0;
+          const nextArtStage = poolWaiting ? Math.min(...allUnowned.map(a => a.unlockStage || 3000)) : 0;
           const discCost = getDiscoverArtifactCost();
           box.innerHTML = `
             <div class="glass-card rounded-2xl p-4 border-purple-500/40 space-y-3">
-              <div class="flex items-center justify-between">
-                <h4 class="font-bold text-white text-sm">探索新聖物 (${ownedCnt} / 24)</h4>
-                <button onclick="discoverNewArtifact()" class="px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 ${ownedCnt < 24 && g.relics >= discCost ? 'bg-violet-600 hover:bg-violet-500 text-white' : 'bg-slate-800 text-slate-500'}">
-                  ${ownedCnt >= 24 ? '已全收集' : `抽取新聖物 (${fmtNum(discCost)})`}
+              <div class="flex items-center justify-between gap-2">
+                <h4 class="font-bold text-white text-sm">探索新聖物 (${ownedCnt} / ${totalArtCnt})</h4>
+                <button onclick="discoverNewArtifact()" class="px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 ${!poolWaiting && ownedCnt < totalArtCnt && g.relics >= discCost ? 'bg-violet-600 hover:bg-violet-500 text-white' : 'bg-slate-800 text-slate-500'}">
+                  ${ownedCnt >= totalArtCnt ? '已全收集' : (poolWaiting ? `${nextArtStage.toLocaleString()}關解鎖下一波` : `抽取新聖物 (${fmtNum(discCost)})`)}
                 </button>
               </div>
+              ${poolWaiting ? `<div class="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5">已收齊當前階段全部聖物！剩餘 ${allUnowned.length} 件將於突破第 ${nextArtStage.toLocaleString()} 關後開放抽取。</div>` : ''}
               <div class="flex items-center justify-between pt-2 border-t border-slate-800 text-xs">
                 <span class="text-slate-400">已轉生 ${g.prestiges} 次 · 目前可轉生聖物點：+${fmtNum(calcPrestigeRelics())}</span>
                 <button onclick="openPrestigeConfirm()" class="px-3 py-1.5 rounded-lg font-bold ${calcPrestigeRelics() > 0 ? 'bg-amber-500 text-obsidian-950' : 'bg-slate-800 text-slate-500'}">執行轉生</button>
@@ -7376,7 +8063,7 @@
 
         const renderChip = (sk, wide = false) => {
           const lv = g.skillsTree[sk.id] || 0;
-          const isMax = lv >= sk.maxLv;
+          const isMax = sk.maxLv > 0 && lv >= sk.maxLv;
           const reqPts = SKILL_TIER_REQ[sk.tier] || 0;
           const tierUnlocked = !isCombatLocked && brSpent >= reqPts;
           const cost = getSkillUpgradeCost(sk, lv);
@@ -7395,10 +8082,10 @@
               <div class="flex items-start justify-between gap-1.5">
                 <div class="min-w-0">
                   <div class="flex items-center gap-1 flex-wrap">
-                    ${sk.isKeystone ? `<span class="text-[9px] px-1.5 py-0.5 rounded font-extrabold text-obsidian-950" style="background:${meta.color}">終極</span>` : `<span class="text-[9px] px-1 py-0.5 rounded bg-slate-800 text-slate-300 font-mono">T${sk.tier}</span>`}
+                    ${sk.isOverflow ? `<span class="text-[9px] px-1.5 py-0.5 rounded font-extrabold bg-fuchsia-500/30 text-fuchsia-200 border border-fuchsia-400/50">∞ 溢出</span>` : sk.isKeystone ? `<span class="text-[9px] px-1.5 py-0.5 rounded font-extrabold text-obsidian-950" style="background:${meta.color}">終極</span>` : `<span class="text-[9px] px-1 py-0.5 rounded bg-slate-800 text-slate-300 font-mono">T${sk.tier}</span>`}
                     <span class="text-xs font-extrabold text-white truncate">${esc(sk.name)}</span>
                   </div>
-                  <div class="text-[10px] font-mono mt-0.5" style="color:${lv > 0 ? meta.color : '#94A3B8'}">Lv.${lv} / ${sk.maxLv}</div>
+                  <div class="text-[10px] font-mono mt-0.5" style="color:${lv > 0 ? meta.color : '#94A3B8'}">Lv.${lv} / ${sk.maxLv > 0 ? sk.maxLv : '∞'}</div>
                 </div>
                 <button onclick="upgradeSkillNode('${sk.id}')" ${!tierUnlocked || isMax ? 'disabled' : ''} class="px-2 py-1 rounded-lg text-[10px] font-extrabold shrink-0 transition ${isMax ? 'bg-emerald-500/20 text-emerald-300' : canBuy ? 'text-obsidian-950 hover:brightness-110' : 'bg-slate-800 text-slate-500'}" style="${canBuy ? `background:${meta.color}` : ''}">
                   ${isMax ? 'MAX' : !tierUnlocked ? `需${reqPts}點` : `${cost} ${unit}`}
@@ -7597,7 +8284,7 @@
               </button>
               <button onclick="setBattleDrawer('artifacts')" class="p-2 rounded-xl bg-obsidian-950/80 hover:bg-slate-800/80 border border-slate-800 text-left">
                 <div class="text-[10px] text-slate-400">遠古聖物收藏</div>
-                <div class="text-xs font-bold font-mono text-purple-300 mt-0.5">${artCount} / 24 件</div>
+                <div class="text-xs font-bold font-mono text-purple-300 mt-0.5">${artCount} / ${ARTIFACT_CATALOG.length} 件</div>
               </button>
             </div>
             ${activeSets.length > 0 ? `
@@ -8081,7 +8768,7 @@
                     <div class="min-w-0">
                       <div class="flex items-center gap-1.5 flex-wrap">
                         <span class="text-xs font-extrabold text-white group-hover:text-amber-200 transition">${esc(it.title)}</span>
-                        <span class="px-1.5 py-0.2 rounded text-[10px] border ${it.badgeCls}">${it.badge}</span>
+                        <span class="px-1.5 py-0.5 rounded text-[10px] border ${it.badgeCls}">${it.badge}</span>
                       </div>
                       <div class="text-[11px] text-slate-400 mt-0.5">${esc(it.sub)}</div>
                       <div class="text-[10px] text-amber-300/90 mt-1 font-medium">${esc(it.reward)}</div>
@@ -8107,7 +8794,7 @@
               : 'bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 hover:bg-emerald-500/25'
           }">
             <span>${unclaimedCount > 0 ? '🎁 未領取獎勵' : '✅ 今日全清 (+1 AP)'}</span>
-            ${unclaimedCount > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-obsidian-950/90 text-amber-300 font-mono text-[10px]">${unclaimedCount}</span>` : ''}
+            ${unclaimedCount > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-obsidian-950/90 text-amber-300 font-mono text-[10px]">${unclaimedCount}</span>` : ''}
           </button>
         </div>
       `;
@@ -8484,25 +9171,55 @@
 
       root.innerHTML = `
         <div class="space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="grid grid-cols-2 sm:inline-flex w-full sm:w-auto p-1 rounded-xl bg-obsidian-900 border border-slate-800 gap-1">
-              <button onclick="setHealthSubtab('habits')" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium ${currentHealthSubtab === 'habits' ? 'bg-indigo-600 text-white' : 'text-slate-400'}">習慣與目標</button>
-              <button onclick="setHealthSubtab('water_diet')" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium ${currentHealthSubtab === 'water_diet' ? 'bg-sky-600 text-white' : 'text-slate-400'}">飲水・飲食・體重</button>
-              <button onclick="setHealthSubtab('workout')" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium ${currentHealthSubtab === 'workout' ? 'bg-emerald-600 text-white' : 'text-slate-400'}">運動與課表</button>
-              <button onclick="setHealthSubtab('analytics')" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium ${currentHealthSubtab === 'analytics' ? 'bg-violet-600 text-white' : 'text-slate-400'}">健康數據分析</button>
+          <!-- Top Bar: Crisp Framed 4-Tab Bar + Low-Key Utility Strip -->
+          <div class="space-y-2">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div class="grid grid-cols-4 gap-1.5 sm:gap-2 w-full sm:w-auto sm:min-w-[360px]">
+                <button onclick="setHealthSubtab('habits')" class="relative px-2 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${currentHealthSubtab === 'habits' ? 'bg-indigo-600/25 border-indigo-400/80 text-indigo-100 shadow-[0_0_14px_rgba(99,102,241,0.3)]' : 'bg-obsidian-950/85 border-slate-700/80 text-slate-400 hover:border-indigo-400/45 hover:text-slate-200'}">
+                  <i data-lucide="check-circle-2" class="w-3.5 h-3.5 shrink-0 ${currentHealthSubtab === 'habits' ? 'text-indigo-300' : 'text-slate-500'}"></i>
+                  <span>習慣</span>
+                </button>
+                <button onclick="setHealthSubtab('water_diet')" class="relative px-2 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${currentHealthSubtab === 'water_diet' ? 'bg-sky-600/25 border-sky-400/80 text-sky-100 shadow-[0_0_14px_rgba(56,189,248,0.28)]' : 'bg-obsidian-950/85 border-slate-700/80 text-slate-400 hover:border-sky-400/45 hover:text-slate-200'}">
+                  <i data-lucide="droplets" class="w-3.5 h-3.5 shrink-0 ${currentHealthSubtab === 'water_diet' ? 'text-sky-300' : 'text-slate-500'}"></i>
+                  <span>飲食</span>
+                </button>
+                <button onclick="setHealthSubtab('workout')" class="relative px-2 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${currentHealthSubtab === 'workout' ? 'bg-emerald-600/25 border-emerald-400/80 text-emerald-100 shadow-[0_0_14px_rgba(52,211,153,0.25)]' : 'bg-obsidian-950/85 border-slate-700/80 text-slate-400 hover:border-emerald-400/45 hover:text-slate-200'}">
+                  <i data-lucide="dumbbell" class="w-3.5 h-3.5 shrink-0 ${currentHealthSubtab === 'workout' ? 'text-emerald-300' : 'text-slate-500'}"></i>
+                  <span>運動</span>
+                </button>
+                <button onclick="setHealthSubtab('analytics')" class="relative px-2 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${currentHealthSubtab === 'analytics' ? 'bg-violet-600/25 border-violet-400/80 text-violet-100 shadow-[0_0_14px_rgba(167,139,250,0.28)]' : 'bg-obsidian-950/85 border-slate-700/80 text-slate-400 hover:border-violet-400/45 hover:text-slate-200'}">
+                  <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 shrink-0 ${currentHealthSubtab === 'analytics' ? 'text-violet-300' : 'text-slate-500'}"></i>
+                  <span>分析</span>
+                </button>
+              </div>
+              ${currentHealthSubtab === 'habits' ? `
+                <div class="flex items-center justify-end gap-1.5">
+                  <button onclick="openNewHabitModal()" title="新增習慣" class="px-2.5 py-1.5 rounded-lg bg-obsidian-900/90 hover:bg-slate-800 border border-slate-700/75 text-slate-300 hover:text-indigo-200 text-[11px] font-semibold flex items-center gap-1 transition">
+                    <i data-lucide="plus" class="w-3 h-3 text-indigo-300"></i>
+                    <span>習慣</span>
+                  </button>
+                  <button onclick="openShortGoalModal()" title="新增短期目標" class="px-2.5 py-1.5 rounded-lg bg-obsidian-900/90 hover:bg-slate-800 border border-slate-700/75 text-slate-300 hover:text-cyan-200 text-[11px] font-semibold flex items-center gap-1 transition">
+                    <i data-lucide="target" class="w-3 h-3 text-cyan-300"></i>
+                    <span>目標</span>
+                  </button>
+                </div>
+              ` : currentHealthSubtab === 'workout' ? `
+                <div class="flex items-center justify-end gap-1.5">
+                  <button onclick="openManageWorkoutGroupsModal()" title="自訂課表管理" class="px-2.5 py-1.5 rounded-lg bg-obsidian-900/90 hover:bg-slate-800 border border-slate-700/75 text-slate-300 hover:text-emerald-200 text-[11px] font-semibold flex items-center gap-1 transition">
+                    <i data-lucide="list-checks" class="w-3 h-3 text-emerald-300"></i>
+                    <span>課表</span>
+                  </button>
+                  <button onclick="openManageWorkoutPresetsModal()" title="常用動作管理" class="px-2.5 py-1.5 rounded-lg bg-obsidian-900/90 hover:bg-slate-800 border border-slate-700/75 text-slate-300 hover:text-cyan-200 text-[11px] font-semibold flex items-center gap-1 transition">
+                    <i data-lucide="bookmark" class="w-3 h-3 text-cyan-300"></i>
+                    <span>動作</span>
+                  </button>
+                  <button onclick="openWorkoutCategoryModal()" title="類別與欄位管理" class="px-2.5 py-1.5 rounded-lg bg-obsidian-900/90 hover:bg-slate-800 border border-slate-700/75 text-slate-300 hover:text-slate-100 text-[11px] font-semibold flex items-center gap-1 transition">
+                    <i data-lucide="sliders-horizontal" class="w-3 h-3 text-slate-400"></i>
+                    <span>類別</span>
+                  </button>
+                </div>
+              ` : ''}
             </div>
-            ${currentHealthSubtab === 'habits' ? `
-              <div class="flex gap-2">
-                <button onclick="openNewHabitModal()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">+ 新增習慣</button>
-                <button onclick="openShortGoalModal()" class="px-3 py-2 rounded-xl bg-cyan-600 text-white text-xs font-semibold">+ 短期目標</button>
-              </div>
-            ` : currentHealthSubtab === 'workout' ? `
-              <div class="flex flex-wrap gap-2">
-                <button onclick="openManageWorkoutGroupsModal()" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">自訂課表管理</button>
-                <button onclick="openManageWorkoutPresetsModal()" class="px-3 py-2 rounded-xl bg-cyan-600 text-white text-xs font-semibold">常用動作管理</button>
-                <button onclick="openWorkoutCategoryModal()" class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold">類別與欄位管理</button>
-              </div>
-            ` : ''}
           </div>
 
           ${currentHealthSubtab === 'habits' ? `
@@ -9795,21 +10512,42 @@
 
       root.innerHTML = `
         <div class="space-y-4">
-          <!-- Top Bar: Sub-tabs + Management Buttons -->
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="grid grid-cols-2 sm:inline-flex w-full sm:w-auto p-1 rounded-xl bg-obsidian-900 border border-slate-800 gap-1">
-              <button onclick="setFinanceSubtab('record')" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium ${currentFinanceSubtab === 'record' ? 'bg-indigo-600 text-white' : 'text-slate-400'}">記帳與明細</button>
-              <button onclick="setFinanceSubtab('cooling')" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 ${currentFinanceSubtab === 'cooling' ? 'bg-cyan-600 text-white' : 'text-slate-400'}">
-                <span>🧊 48H 冷卻區</span>
-                ${activeCooling.length > 0 ? `<span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold ${readyCooling.length > 0 ? 'bg-amber-400 text-obsidian-950' : 'bg-cyan-500/30 text-cyan-100'}">${activeCooling.length}</span>` : ''}
-              </button>
-              <button onclick="setFinanceSubtab('budget')" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium ${currentFinanceSubtab === 'budget' ? 'bg-amber-600 text-white' : 'text-slate-400'}">預算與固定收支</button>
-              <button onclick="setFinanceSubtab('analytics')" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium ${currentFinanceSubtab === 'analytics' ? 'bg-violet-600 text-white' : 'text-slate-400'}">財務分析圖表</button>
-            </div>
-            <div class="flex flex-wrap gap-1.5">
-              <button onclick="openManageTxPresetsModal()" class="px-3 py-2 rounded-xl bg-indigo-600/85 text-white text-xs font-semibold">常用模板管理</button>
-              <button onclick="openManageFinanceCatsModal()" class="px-3 py-2 rounded-xl bg-cyan-600/85 text-white text-xs font-semibold">分類與冷卻設定</button>
-              <button onclick="exportFinanceCSV()" class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 text-xs">匯出 CSV</button>
+          <!-- Top Bar: Crisp Framed 4-Tab Bar + Low-Key Utility Strip -->
+          <div class="space-y-2">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div class="grid grid-cols-4 gap-1.5 sm:gap-2 w-full sm:w-auto sm:min-w-[360px]">
+                <button onclick="setFinanceSubtab('record')" class="relative px-2 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${currentFinanceSubtab === 'record' ? 'bg-indigo-600/25 border-indigo-400/80 text-indigo-100 shadow-[0_0_14px_rgba(99,102,241,0.3)]' : 'bg-obsidian-950/85 border-slate-700/80 text-slate-400 hover:border-indigo-400/45 hover:text-slate-200'}">
+                  <i data-lucide="receipt" class="w-3.5 h-3.5 shrink-0 ${currentFinanceSubtab === 'record' ? 'text-indigo-300' : 'text-slate-500'}"></i>
+                  <span>記帳</span>
+                </button>
+                <button onclick="setFinanceSubtab('cooling')" class="relative px-2 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${currentFinanceSubtab === 'cooling' ? 'bg-cyan-600/25 border-cyan-400/80 text-cyan-100 shadow-[0_0_14px_rgba(34,211,238,0.28)]' : 'bg-obsidian-950/85 border-slate-700/80 text-slate-400 hover:border-cyan-400/45 hover:text-slate-200'}">
+                  <i data-lucide="snowflake" class="w-3.5 h-3.5 shrink-0 ${currentFinanceSubtab === 'cooling' ? 'text-cyan-300' : 'text-slate-500'}"></i>
+                  <span>冷卻</span>
+                  ${activeCooling.length > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold leading-tight ${readyCooling.length > 0 ? 'bg-amber-400 text-obsidian-950' : 'bg-cyan-500/30 text-cyan-100 border border-cyan-400/40'}">${activeCooling.length}</span>` : ''}
+                </button>
+                <button onclick="setFinanceSubtab('budget')" class="relative px-2 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${currentFinanceSubtab === 'budget' ? 'bg-amber-600/25 border-amber-400/80 text-amber-100 shadow-[0_0_14px_rgba(251,191,36,0.25)]' : 'bg-obsidian-950/85 border-slate-700/80 text-slate-400 hover:border-amber-400/45 hover:text-slate-200'}">
+                  <i data-lucide="wallet" class="w-3.5 h-3.5 shrink-0 ${currentFinanceSubtab === 'budget' ? 'text-amber-300' : 'text-slate-500'}"></i>
+                  <span>預算</span>
+                </button>
+                <button onclick="setFinanceSubtab('analytics')" class="relative px-2 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${currentFinanceSubtab === 'analytics' ? 'bg-violet-600/25 border-violet-400/80 text-violet-100 shadow-[0_0_14px_rgba(167,139,250,0.28)]' : 'bg-obsidian-950/85 border-slate-700/80 text-slate-400 hover:border-violet-400/45 hover:text-slate-200'}">
+                  <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 shrink-0 ${currentFinanceSubtab === 'analytics' ? 'text-violet-300' : 'text-slate-500'}"></i>
+                  <span>分析</span>
+                </button>
+              </div>
+              <div class="flex items-center justify-end gap-1.5">
+                <button onclick="openManageTxPresetsModal()" title="常用模板管理" class="px-2.5 py-1.5 rounded-lg bg-obsidian-900/90 hover:bg-slate-800 border border-slate-700/75 text-slate-300 hover:text-indigo-200 text-[11px] font-semibold flex items-center gap-1 transition">
+                  <i data-lucide="bookmark" class="w-3 h-3 text-indigo-300"></i>
+                  <span>模板</span>
+                </button>
+                <button onclick="openManageFinanceCatsModal()" title="分類與冷卻設定" class="px-2.5 py-1.5 rounded-lg bg-obsidian-900/90 hover:bg-slate-800 border border-slate-700/75 text-slate-300 hover:text-cyan-200 text-[11px] font-semibold flex items-center gap-1 transition">
+                  <i data-lucide="tags" class="w-3 h-3 text-cyan-300"></i>
+                  <span>分類</span>
+                </button>
+                <button onclick="exportFinanceCSV()" title="匯出 CSV" class="px-2.5 py-1.5 rounded-lg bg-obsidian-900/90 hover:bg-slate-800 border border-slate-700/75 text-slate-300 hover:text-emerald-200 text-[11px] font-semibold flex items-center gap-1 transition">
+                  <i data-lucide="download" class="w-3 h-3 text-emerald-300"></i>
+                  <span>CSV</span>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -10119,8 +10857,8 @@
                           <span class="text-slate-100 font-semibold truncate">${esc(r.note || r.category)}</span>
                         </div>
                         <div class="flex items-center gap-1.5 mt-1">
-                          <span class="px-1.5 py-0.2 rounded bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-[10px] font-mono">${formatRecurringCycleLabel(r)}</span>
-                          <button onclick="toggleRecurringAutoFill('${r.id}')" class="px-1.5 py-0.2 rounded text-[10px] font-bold border transition ${r.autoFill !== false ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : 'bg-slate-800 border-slate-700 text-slate-500'}">${r.autoFill !== false ? '自動 ON' : '已暫停'}</button>
+                          <span class="px-1.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-[10px] font-mono">${formatRecurringCycleLabel(r)}</span>
+                          <button onclick="toggleRecurringAutoFill('${r.id}')" class="px-1.5 py-0.5 rounded text-[10px] font-bold border transition ${r.autoFill !== false ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : 'bg-slate-800 border-slate-700 text-slate-500'}">${r.autoFill !== false ? '自動 ON' : '已暫停'}</button>
                         </div>
                       </div>
                       <div class="flex items-center gap-2 shrink-0">
@@ -11085,18 +11823,40 @@
             <div class="grid grid-cols-3 gap-2 text-center text-[11px] mb-3">
               <div class="p-1.5 rounded bg-black/30"><div class="text-slate-400">武士攻速</div><div class="font-bold text-cyan-300">${getSamuraiAps().toFixed(2)}/s</div></div>
               <div class="p-1.5 rounded bg-black/30"><div class="text-slate-400">總 DPS</div><div class="font-bold text-emerald-300">${fmtNum(getTotalCombinedDps())}/s</div></div>
-              <div class="p-1.5 rounded bg-black/30"><div class="text-slate-400">聖物收藏</div><div class="font-bold text-purple-300">${getOwnedArtifactCount()}/24</div></div>
+              <div class="p-1.5 rounded bg-black/30"><div class="text-slate-400">聖物收藏</div><div class="font-bold text-purple-300">${getOwnedArtifactCount()}/${ARTIFACT_CATALOG.length}</div></div>
             </div>
             <div class="grid grid-cols-2 gap-2">
               <button onclick="downloadFlexCardPNG()" class="py-2 rounded-xl bg-amber-500 text-obsidian-950 font-bold text-xs">下載炫耀圖卡 PNG</button>
               <button onclick="copyFlexText()" class="py-2 rounded-xl bg-indigo-600 text-white font-semibold text-xs">複製戰績文案</button>
             </div>
           </div>
+          <div class="flex items-center justify-between gap-2 text-[11px] mb-2">
+            <div class="flex flex-wrap gap-1">
+              ${['ALL', 'SSR', 'S', 'A', 'B', 'C'].map(tr => `<button onclick="setTitleTierFilter('${tr}')" class="px-2 py-0.5 rounded-lg font-bold transition ${titleTierFilter === tr ? 'bg-cyan-500 text-obsidian-950' : 'bg-slate-800/80 text-slate-400 hover:text-white'}">${tr === 'ALL' ? '全部' : tr}</button>`).join('')}
+            </div>
+            <span class="font-mono text-slate-400 shrink-0">${p.unlockedTitles.length}/${TITLES_CATALOG.length}</span>
+          </div>
           <div class="space-y-2 max-h-72 overflow-y-auto pr-1">
-            ${TITLES_CATALOG.map(tl => {
-              const unl = p.unlockedTitles.includes(tl.id), eq = p.equippedTitle === tl.id;
-              return `<div class="p-2.5 rounded-xl border flex justify-between items-center gap-2 ${eq ? 'bg-amber-500/10 border-amber-400/60' : unl ? 'bg-obsidian-950/80 border-slate-800' : 'bg-obsidian-950/30 border-slate-800/40 opacity-50'}"><div><div class="text-sm font-bold text-white"><span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 mr-1.5">${tl.group}</span>${esc(tl.name)}</div><div class="text-[11px] text-slate-400 mt-0.5">${esc(tl.desc)}</div></div>${unl ? `<button onclick="equipTitle('${tl.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold ${eq ? 'bg-amber-500 text-obsidian-950' : 'bg-slate-800 text-slate-200'}">${eq ? '已裝備' : '裝備'}</button>` : `<span class="text-[11px] text-slate-500">未解鎖</span>`}</div>`;
-            }).join('')}
+            ${TITLES_CATALOG
+              .filter(tl => titleTierFilter === 'ALL' || tl.tier === titleTierFilter)
+              .slice()
+              .sort((a, b) => ((TITLE_TIERS[b.tier]?.rank || 0) - (TITLE_TIERS[a.tier]?.rank || 0)))
+              .map(tl => {
+                const unl = p.unlockedTitles.includes(tl.id), eq = p.equippedTitle === tl.id;
+                const tm = TITLE_TIERS[tl.tier] || TITLE_TIERS.C;
+                const cardCls = unl ? (tm.card || 'bg-obsidian-950/80 border-slate-800') : 'bg-obsidian-950/30 border-slate-800/40 opacity-50';
+                return `<div class="p-2.5 rounded-xl border flex justify-between items-center gap-2 transition ${cardCls} ${eq ? 'ring-1 ring-amber-300/80' : ''}">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-[10px] px-1.5 py-0.5 rounded font-extrabold ${tm.badge}">${tm.label}</span>
+                      <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800/90 text-slate-300">${tl.group}</span>
+                      <span class="text-sm ${unl ? tm.fx : 'text-slate-400 font-bold'}">${tl.tier === 'SSR' && unl ? '✦ ' : tl.tier === 'S' && unl ? '◈ ' : ''}${esc(tl.name)}</span>
+                    </div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">${esc(tl.desc)}</div>
+                  </div>
+                  ${unl ? `<button onclick="equipTitle('${tl.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 transition ${eq ? 'bg-amber-400 text-obsidian-950 shadow' : 'bg-slate-800 hover:bg-slate-700 text-slate-200'}">${eq ? '已裝備' : '裝備'}</button>` : `<span class="text-[11px] text-slate-500 shrink-0">未解鎖</span>`}
+                </div>`;
+              }).join('')}
           </div>
         `;
       } else {
@@ -11202,13 +11962,161 @@
       return br;
     }
     const BOSS_RUSH_TIERS = [
-      { tier: 1, dmg: 1e6,  chests: 1, relics: 50,  label: 'T1 新星試煉' },
-      { tier: 2, dmg: 1e12, chests: 1, relics: 150, label: 'T2 深淵獵手' },
-      { tier: 3, dmg: 1e24, chests: 2, relics: 400, label: 'T3 修羅霸主' },
-      { tier: 4, dmg: 1e40, chests: 3, relics: 1000, label: 'T4 星界武神' },
-      { tier: 5, dmg: 1e58, chests: 5, relics: 2500, label: 'T5 終焉神話' }
+      {
+        tier: 1, dmg: 7e9, chests: 3, relics: 100, label: 'T1 新星處刑者',
+        color: '#22D3EE', glow: 'rgba(34,211,238,0.34)',
+        sprite: {
+          name: '新星處刑者・零式',
+          palette: { '1': '#0F172A', '2': '#334155', '3': '#22D3EE', '4': '#67E8F9', '5': '#E2E8F0', '6': '#3B82F6' },
+          grid: [
+            '....111111....',
+            '...12333321...',
+            '..1234444321..',
+            '.112231132211.',
+            '15612222221651',
+            '15611233211651',
+            '15122544522151',
+            '.112223322211.',
+            '..1221221221..',
+            '..1212222121..',
+            '..151.11.151..',
+            '..11..11..11..',
+            '.131......131.',
+            '.111......111.'
+          ]
+        }
+      },
+      {
+        tier: 2, dmg: 1e22, chests: 6, relics: 3000, label: 'T2 深淵影刃・夜叉',
+        color: '#F43F5E', glow: 'rgba(244,63,94,0.38)',
+        sprite: {
+          name: '深淵影刃・夜叉',
+          palette: { '1': '#18050A', '2': '#4C0519', '3': '#9F1239', '4': '#FB7185', '5': '#FFFFFF', '6': '#FACC15' },
+          grid: [
+            '11..........11',
+            '141..1111..141',
+            '.131122221131.',
+            '.122333333221.',
+            '12234622643221',
+            '12234522543221',
+            '.122233332221.',
+            '14122211222141',
+            '14212344321241',
+            '.111224422111.',
+            '...12122121...',
+            '..121.11.121..',
+            '..131....131..',
+            '..11......11..'
+          ]
+        }
+      },
+      {
+        tier: 3, dmg: 1e37, chests: 10, relics: 10000, label: 'T3 修羅炎核・阿修羅',
+        color: '#F97316', glow: 'rgba(249,115,22,0.40)',
+        sprite: {
+          name: '修羅炎核・阿修羅',
+          palette: { '1': '#1C0D05', '2': '#7C2D12', '3': '#EA580C', '4': '#FBBF24', '5': '#FEF08A', '6': '#DC2626' },
+          grid: [
+            '..41.1441.14..',
+            '.143114411341.',
+            '14322233222341',
+            '13226522562231',
+            '12226622662221',
+            '.122233332221.',
+            '14321244212341',
+            '15422455422451',
+            '14322244222341',
+            '.122222222221.',
+            '..1231221321..',
+            '..121.11.121..',
+            '.1431....1341.',
+            '.1111....1111.'
+          ]
+        }
+      },
+      {
+        tier: 4, dmg: 1e42, chests: 15, relics: 28000, label: 'T4 星界審判・熾天使',
+        color: '#C084FC', glow: 'rgba(192,132,252,0.40)',
+        sprite: {
+          name: '星界審判・熾天使',
+          palette: { '1': '#140826', '2': '#581C87', '3': '#9333EA', '4': '#D8B4FE', '5': '#FFFFFF', '6': '#22D3EE' },
+          grid: [
+            '11..145541..11',
+            '1411.1441.1141',
+            '15431233213451',
+            '15432266223451',
+            '14332655623341',
+            '.143226622341.',
+            '..1322332231..',
+            '.143215512341.',
+            '15422544522451',
+            '14212244221241',
+            '.11.123321.11.',
+            '....12..21....',
+            '...141..141...',
+            '...11....11...'
+          ]
+        }
+      },
+      {
+        tier: 5, dmg: 5e66, chests: 25, relics: 180000, label: 'T5 終焉吞星者・歐米茄',
+        color: '#FBBF24', glow: 'rgba(251,191,36,0.45)',
+        sprite: {
+          name: '終焉吞星者・歐米茄',
+          palette: { '1': '#0B0614', '2': '#4A044E', '3': '#DB2777', '4': '#FBBF24', '5': '#FFFFFF', '6': '#38BDF8' },
+          grid: [
+            '451..4554..154',
+            '14311455411341',
+            '14322344322341',
+            '.123265562321.',
+            '14232255223241',
+            '15322233222351',
+            '14321644612341',
+            '14226544562241',
+            '.122234432221.',
+            '14312233221341',
+            '15412122121451',
+            '.11.12..21.11.',
+            '...145..541...',
+            '...111..111...'
+          ]
+        }
+      }
     ];
     let _brTimerId = null;
+
+    function getCurrentBossRushSpriteObj() {
+      const dmg = window._bossRushDamage || 0;
+      let cur = BOSS_RUSH_TIERS[0];
+      for (let i = 0; i < BOSS_RUSH_TIERS.length; i++) {
+        if (dmg >= BOSS_RUSH_TIERS[i].dmg) cur = BOSS_RUSH_TIERS[Math.min(BOSS_RUSH_TIERS.length - 1, i + 1)];
+      }
+      return cur;
+    }
+
+    function checkBossRushTierBreak() {
+      const dmg = window._bossRushDamage || 0;
+      let highest = 0;
+      for (let i = 0; i < BOSS_RUSH_TIERS.length; i++) {
+        if (dmg >= BOSS_RUSH_TIERS[i].dmg) highest = BOSS_RUSH_TIERS[i].tier;
+      }
+      if (highest > (window._bossRushReachedTier || 0)) {
+        window._bossRushReachedTier = highest;
+        const tObj = BOSS_RUSH_TIERS[highest - 1];
+        screenShake = 16;
+        hitFlash = 1.0;
+        if (typeof playSfx === 'function') playSfx('levelup');
+        if (typeof launchConfetti === 'function') launchConfetti();
+        const canvas = document.getElementById('battle-canvas');
+        if (canvas && currentTab === 'battle') {
+          const { w: bw, h: bh } = getBattleBox(canvas);
+          shockwaves.push({ x: bw * 0.68, y: bh * 0.45, r: 16, maxR: 160, color: tObj.color, life: 1.0, lineWidth: 6 });
+          floatTexts.push({ x: bw * 0.5, y: bh * 0.25, vy: -1.1, text: `⚡ TIER ${highest} BREAK!`, color: tObj.color, size: 22, life: 1.6, bold: true, source: 'system' });
+        }
+        showToast(`突破 ${tObj.label}！魔王已進化！`, 'gold');
+      }
+    }
+
     function openBossRushModal() {
       const br = ensureBossRushState();
       openModal(`
@@ -11222,65 +12130,57 @@
             <div class="flex justify-between"><span class="text-slate-400">本週最高輸出</span><span class="font-mono text-amber-300 font-bold">${fmtNum(br.bestDamage || 0)}</span></div>
             <div class="flex justify-between"><span class="text-slate-400">歷史巔峰輸出</span><span class="font-mono text-cyan-300 font-bold">${fmtNum(br.allTimeBestDamage || 0)}</span></div>
           </div>
-          <div class="space-y-1.5">
+          <div class="space-y-1.5 max-h-[45vh] overflow-y-auto pr-0.5">
             ${BOSS_RUSH_TIERS.map(t => {
               const hit = (br.bestTier || 0) >= t.tier;
               const claimed = (br.claimedTier || 0) >= t.tier;
-              return `<div class="p-2.5 rounded-xl border flex items-center justify-between text-xs ${claimed ? 'bg-emerald-500/10 border-emerald-400/40' : hit ? 'bg-amber-500/10 border-amber-400/50' : 'bg-obsidian-950/60 border-slate-800'}">
-                <div><div class="font-bold text-white">${t.label}</div><div class="text-[10px] text-slate-400">門檻 ${fmtNum(t.dmg)} 總傷害</div></div>
-                <div class="text-right text-[10px] font-bold">${claimed ? '<span class="text-emerald-300">本週已領</span>' : `<span class="text-orange-400">${t.chests} 寶箱</span> · <span class="text-violet-300">${t.relics} 聖物點</span>`}</div>
+              return `<div class="p-2.5 rounded-xl border flex items-center justify-between gap-2 text-xs ${claimed ? 'bg-emerald-500/10 border-emerald-400/40' : hit ? 'bg-amber-500/10 border-amber-400/50' : 'bg-obsidian-950/60 border-slate-800'}">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-2.5 h-8 rounded-full shrink-0" style="background:${t.color};box-shadow:0 0 8px ${t.glow}"></span>
+                  <div class="min-w-0">
+                    <div class="font-bold text-white truncate">${t.label}</div>
+                    <div class="text-[10px] text-slate-400 font-mono">門檻 ${fmtNum(t.dmg)} 總傷</div>
+                  </div>
+                </div>
+                <div class="text-right text-[10px] font-bold shrink-0">${claimed ? '<span class="text-emerald-300">本週已領</span>' : `<span class="text-orange-400">${t.chests} 寶箱</span> · <span class="text-violet-300">${fmtNum(t.relics)} 聖物點</span>`}</div>
               </div>`;
             }).join('')}
           </div>
-          <p class="text-[11px] text-slate-400 leading-relaxed">限時 60 秒內不中斷主線推關，期間可自由開啟主動技與連攜爆發，結算紀錄會同步顯示於炫耀卡。</p>
-          <button onclick="startBossRush()" class="w-full py-3 rounded-xl bg-gradient-to-r from-rose-600 via-orange-500 to-amber-400 hover:from-rose-500 hover:to-amber-300 text-white font-extrabold text-sm shadow-lg transition">開始 60 秒極限挑戰</button>
+          <p class="text-[11px] text-slate-400 leading-relaxed">點擊開始後直接接管主戰場進行 60 秒決戰！突破階段會進化成下一隻專屬巨型魔王（不影響主線推關進度），支援主動技與連攜爆發。</p>
+          <button onclick="startBossRush()" class="w-full py-3 rounded-xl bg-gradient-to-r from-rose-600 via-orange-500 to-amber-400 hover:from-rose-500 hover:to-amber-300 text-white font-extrabold text-sm shadow-lg transition">🔥 接管戰場・開始 60 秒挑戰</button>
         </div>
       `);
     }
+
     function startBossRush() {
       if (_brTimerId) { clearInterval(_brTimerId); _brTimerId = null; }
+      closeModal();
       window._bossRushActive = true;
       window._bossRushDamage = 0;
-      let remain = 60;
-      const tick = () => {
+      window._bossRushRemain = 60.0;
+      window._bossRushReachedTier = 0;
+      if (currentTab !== 'battle') switchTab('battle');
+      else renderCurrentView();
+      screenShake = 10;
+      if (typeof playSfx === 'function') playSfx('crit');
+      showToast('🔥 Boss Rush 開始！60 秒全力輸出！', 'gold');
+      _brTimerId = setInterval(() => {
         if (!window._bossRushActive) return;
-        const dps = getTotalCombinedDps();
-        window._bossRushDamage += dps * 0.25;
-        remain = Math.max(0, remain - 0.25);
-        const dmgEl = document.getElementById('br-live-dmg');
-        const timeEl = document.getElementById('br-live-time');
-        const barEl = document.getElementById('br-live-bar');
-        const dpsEl = document.getElementById('br-live-dps');
-        if (dmgEl) dmgEl.textContent = fmtNum(window._bossRushDamage);
-        if (timeEl) timeEl.textContent = `${remain.toFixed(1)}s`;
-        if (barEl) barEl.style.width = `${(remain / 60) * 100}%`;
-        if (dpsEl) dpsEl.textContent = `${fmtNum(dps)}/s`;
-        if (remain <= 0) finishBossRush();
-      };
-      openModal(`
-        <div class="text-center space-y-4 py-2">
-          <div class="text-xs font-extrabold tracking-widest uppercase text-rose-400">Boss Rush Live</div>
-          <div class="text-4xl font-black font-mono text-white" id="br-live-time">60.0s</div>
-          <div class="w-full h-3 rounded-full bg-slate-800 overflow-hidden">
-            <div id="br-live-bar" class="h-full bg-gradient-to-r from-rose-500 to-amber-400 transition-all" style="width:100%"></div>
-          </div>
-          <div class="p-4 rounded-2xl bg-obsidian-950/90 border border-rose-500/45">
-            <div class="text-[11px] text-slate-400">累計試煉總傷害</div>
-            <div id="br-live-dmg" class="text-3xl font-black font-mono text-amber-300 mt-1">0</div>
-            <div class="text-[11px] text-cyan-300 mt-1.5">即時 DPS：<span id="br-live-dps">${fmtNum(getTotalCombinedDps())}/s</span></div>
-          </div>
-          <button onclick="finishBossRush()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">提前結算本次挑戰</button>
-        </div>
-      `);
-      _brTimerId = setInterval(tick, 250);
+        window._bossRushRemain = Math.max(0, (window._bossRushRemain || 0) - 0.1);
+        if (window._bossRushRemain <= 0) finishBossRush();
+      }, 100);
     }
+
     function finishBossRush() {
       if (_brTimerId) { clearInterval(_brTimerId); _brTimerId = null; }
+      const wasActive = !!window._bossRushActive;
       window._bossRushActive = false;
       const total = Math.max(0, window._bossRushDamage || 0);
       const br = ensureBossRushState();
+      const prevAllTime = br.allTimeBestDamage || 0;
+      const isNewRecord = total > prevAllTime && total > 0;
       if (total > (br.bestDamage || 0)) br.bestDamage = total;
-      if (total > (br.allTimeBestDamage || 0)) br.allTimeBestDamage = total;
+      if (total > prevAllTime) br.allTimeBestDamage = total;
       let reachedTier = 0, addChests = 0, addRelics = 0;
       BOSS_RUSH_TIERS.forEach(t => {
         if (total >= t.dmg) {
@@ -11295,29 +12195,50 @@
       if (reachedTier > (br.bestTier || 0)) br.bestTier = reachedTier;
       if (addChests > 0) state.game.chests = (state.game.chests || 0) + addChests;
       if (addRelics > 0) state.game.relics = (state.game.relics || 0) + addRelics;
-      saveState(); updateHUD();
+      saveState();
+      if (wasActive && currentTab === 'battle') renderCurrentView();
+      updateHUD();
       if (reachedTier > 0 && typeof playSfx === 'function') playSfx('levelup');
       if (reachedTier > 0 && typeof launchConfetti === 'function') launchConfetti();
+      const reachedObj = reachedTier > 0 ? BOSS_RUSH_TIERS[reachedTier - 1] : null;
       openModal(`
         <div class="text-center space-y-3.5 py-2">
-          <div class="text-4xl">🔥</div>
-          <h3 class="text-xl font-extrabold text-white">Boss Rush 結算！</h3>
-          <div class="p-3.5 rounded-2xl bg-obsidian-950/90 border border-amber-400/50">
-            <div class="text-[11px] text-slate-400">本次 60 秒總傷害</div>
-            <div class="text-3xl font-black font-mono text-amber-300 mt-1">${fmtNum(total)}</div>
-            <div class="text-xs text-cyan-300 mt-1">${reachedTier > 0 ? `突破 ${BOSS_RUSH_TIERS[reachedTier - 1].label}！` : '再強化武士與英雄即可突破 T1！'}</div>
+          <div class="text-4xl">${isNewRecord ? '👑' : '🔥'}</div>
+          <div>
+            <h3 class="text-xl font-extrabold text-white">Boss Rush 結算！</h3>
+            ${isNewRecord ? `<span class="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/60 text-amber-300 text-[10px] font-extrabold tracking-wide">NEW RECORD 歷史新高！</span>` : ''}
           </div>
-          ${(addChests > 0 || addRelics > 0) ? `<div class="flex justify-center gap-2 text-xs font-bold"><span class="px-3 py-1 rounded-full bg-orange-500/20 border border-orange-500/50 text-orange-200">+${addChests} 裝備寶箱</span><span class="px-3 py-1 rounded-full bg-violet-500/20 border border-violet-400/50 text-violet-300">+${addRelics} 聖物點</span></div>` : ''}
-          <button onclick="openBossRushModal()" class="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-obsidian-950 font-extrabold text-sm">確認戰績</button>
+          <div class="p-3.5 rounded-2xl bg-obsidian-950/90 border border-amber-400/50 space-y-1">
+            <div class="text-[11px] text-slate-400">本次 60 秒總傷害</div>
+            <div class="text-3xl font-black font-mono text-amber-300">${fmtNum(total)}</div>
+            <div class="text-xs font-bold mt-1" style="color:${reachedObj ? reachedObj.color : '#94A3B8'}">${reachedObj ? `突破 ${reachedObj.label}！` : '再強化武士與英雄即可突破 T1！'}</div>
+            <div class="text-[10px] text-slate-500 pt-1">本週最高 ${fmtNum(br.bestDamage || 0)} · 歷史巔峰 ${fmtNum(br.allTimeBestDamage || 0)}</div>
+          </div>
+          ${(addChests > 0 || addRelics > 0) ? `<div class="flex justify-center gap-2 text-xs font-bold"><span class="px-3 py-1 rounded-full bg-orange-500/20 border border-orange-500/50 text-orange-200">+${addChests} 裝備寶箱</span><span class="px-3 py-1 rounded-full bg-violet-500/20 border border-violet-400/50 text-violet-300">+${fmtNum(addRelics)} 聖物點</span></div>` : ''}
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="openTitlesAndFlexModal()" class="py-2.5 rounded-xl bg-cyan-600/25 hover:bg-cyan-600/40 border border-cyan-400/50 text-cyan-200 font-bold text-xs">炫耀卡</button>
+            <button onclick="openBossRushModal()" class="py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-obsidian-950 font-extrabold text-xs">返回試煉</button>
+          </div>
         </div>
       `);
     }
 
     function updatePlayerName(v) { state.player.name = v.trim() || '賽博浪人'; saveState(); updateHUD(); }
-    function equipTitle(id) { state.player.equippedTitle = id; saveState(); updateHUD(); openTitlesAndFlexModal(); }
+    function equipTitle(id) {
+      state.player.equippedTitle = id;
+      const tObj = TITLES_CATALOG.find(x => x.id === id);
+      if (tObj && (tObj.tier === 'SSR' || tObj.tier === 'S')) {
+        if (typeof playSfx === 'function') playSfx('levelup');
+        if (tObj.tier === 'SSR' && typeof launchConfetti === 'function') launchConfetti({ particleCount: 55, spread: 60 });
+        showToast(`已裝備 ${TITLE_TIERS[tObj.tier].label} 稱號：「${tObj.name}」！`, 'gold');
+      }
+      saveState();
+      updateHUD();
+      openTitlesAndFlexModal();
+    }
     function copyFlexText() {
       const g = state.game, t = getEquippedTitleObj();
-      const txt = `⚔️【LifeQuest OS 賽博武士戰績】\n冒險者：${state.player.name}｜稱號：《${t.name}》\n🏰 最高推關：第 ${g.maxStage} 關（已轉生 ${g.prestiges} 次）\n⚡ 總輸出：${fmtNum(getTotalCombinedDps())}/s｜武士攻速：${getSamuraiAps().toFixed(2)} 刀/秒\n💎 遠古聖物：${getOwnedArtifactCount()}/24｜解鎖稱號：${state.player.unlockedTitles.length}/${TITLES_CATALOG.length}\n自律每一天，現實與賽博深淵同步進化！`;
+      const txt = `⚔️【LifeQuest OS 賽博武士戰績】\n冒險者：${state.player.name}｜稱號：《${t.name}》\n🏰 最高推關：第 ${g.maxStage} 關（已轉生 ${g.prestiges} 次）\n⚡ 總輸出：${fmtNum(getTotalCombinedDps())}/s｜武士攻速：${getSamuraiAps().toFixed(2)} 刀/秒\n💎 遠古聖物：${getOwnedArtifactCount()}/${ARTIFACT_CATALOG.length}｜解鎖稱號：${state.player.unlockedTitles.length}/${TITLES_CATALOG.length}\n自律每一天，現實與賽博深淵同步進化！`;
       try { if (navigator.clipboard) navigator.clipboard.writeText(txt); else { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); } } catch (_) {}
       showToast('已複製社群炫耀文案！', 'success');
     }
@@ -11335,7 +12256,7 @@
         { k: '最高推關', v: `STAGE ${g.maxStage}`, c: '#FBBF24' },
         { k: '武士攻速', v: `${getSamuraiAps().toFixed(2)}/s`, c: '#22D3EE' },
         { k: '總輸出 DPS', v: `${fmtNum(getTotalCombinedDps())}`, c: '#34D399' },
-        { k: '遠古聖物', v: `${getOwnedArtifactCount()}/24`, c: '#C084FC' }
+        { k: '遠古聖物', v: `${getOwnedArtifactCount()}/${ARTIFACT_CATALOG.length}`, c: '#C084FC' }
       ];
       boxes.forEach((b, i) => {
         const bx = 52 + i * 202; ctx.fillStyle = 'rgba(10,15,29,0.88)'; ctx.fillRect(bx, 240, 186, 110);
@@ -11374,10 +12295,13 @@
           <form onsubmit="saveAllSettings(event)" class="space-y-3">
             <div class="space-y-2">
               <div class="text-[11px] font-bold text-cyan-300 uppercase tracking-wider">戰鬥與視覺特效</div>
-              ${toggleRow('set-dmg-num', '武士傷害跳字特效', '顯示武士斬擊與黃色放大暴擊數字（關閉可隱藏）', s.showDamageNumbers !== false)}
-              ${toggleRow('set-hero-dmg-num', '英雄傷害跳字特效（淺藍／紫暴擊）', '顯示英雄淺藍普攻與紫色放大暴擊跳字（關閉可隱藏）', s.showHeroDamageNumbers !== false)}
+              ${toggleRow('set-dmg-num', '武士傷害跳字特效', '顯示武士斬擊、殘影與暴擊數字（不影響 +G 與試煉突破提示）', s.showDamageNumbers !== false)}
+              ${toggleRow('set-hero-dmg-num', '英雄傷害跳字特效（淺藍／紫暴擊）', '顯示英雄淺藍普攻與紫色放大暴擊跳字', s.showHeroDamageNumbers !== false)}
+              ${toggleRow('set-compact-dmg', '精簡跳字模式', '僅保留暴擊、殘影與技能大招跳字，隱藏一般小字', !!s.compactDamageNumbers)}
+              ${toggleRow('set-screen-fx', '畫面震動與全螢幕閃光', '關閉後停用所有暴擊／大招震動與閃白效果', s.screenEffectsEnabled !== false)}
+              ${toggleRow('set-low-power', '省電戰鬥模式', '關閉粒子碎片並大幅減少拖尾殘影，適合長時間掛機', !!s.lowPowerBattle)}
               ${toggleRow('set-sound', '賽博 8-bit 戰鬥音效', '斬擊、暴擊、擊殺與開箱音效', !!s.soundEnabled)}
-              ${toggleRow('set-confetti', '里程碑與開箱煙火慶祝', '連勝里程碑、冷卻區忍住不買與高階抽裝煙火', s.confettiEnabled !== false)}
+              ${toggleRow('set-confetti', '里程碑與開箱煙火慶祝', '連勝里程碑、冷卻區忍住不買、成就領獎與高階抽裝煙火', s.confettiEnabled !== false)}
             </div>
 
             <div class="space-y-2 pt-1">
@@ -11391,10 +12315,26 @@
                   <label class="block text-[11px] text-slate-400 mb-1">每日飲水目標 (ml)</label>
                   <input id="set-water" type="number" min="500" max="6000" step="100" required value="${s.waterGoal || 2000}" class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white" />
                 </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">每日熱量目標 (kcal)</label>
+                  <input id="set-cal" type="number" min="1000" max="5000" step="50" required value="${s.calorieTarget || 2000}" class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">目標體重 (kg)</label>
+                  <input id="set-weight" type="number" min="30" max="200" step="0.1" value="${s.targetWeight || ''}" placeholder="未設定" class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white" />
+                </div>
                 <div class="sm:col-span-2">
                   <label class="block text-[11px] text-slate-400 mb-1">每月支出預算上限 (NT$)</label>
                   <input id="set-budget" type="number" min="1000" step="500" required value="${s.monthlyBudget || 25000}" class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white" />
                 </div>
+              </div>
+            </div>
+
+            <div class="space-y-2 pt-1">
+              <div class="text-[11px] font-bold text-sky-300 uppercase tracking-wider">資料與系統</div>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="openBackupModal()" class="py-2.5 px-3 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-sky-200 text-xs font-bold flex items-center justify-center gap-1.5 transition"><i data-lucide="hard-drive-download" class="w-3.5 h-3.5"></i>本地備份 / 同步</button>
+                <button type="button" onclick="closeModal(); switchTab('codex');" class="py-2.5 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center justify-center gap-1.5 transition"><i data-lucide="book-open" class="w-3.5 h-3.5"></i>指南與圖鑑</button>
               </div>
             </div>
 
@@ -11438,11 +12378,19 @@
       e.preventDefault();
       state.settings.showDamageNumbers = document.getElementById('set-dmg-num').checked;
       state.settings.showHeroDamageNumbers = document.getElementById('set-hero-dmg-num').checked;
+      state.settings.compactDamageNumbers = document.getElementById('set-compact-dmg').checked;
+      state.settings.screenEffectsEnabled = document.getElementById('set-screen-fx').checked;
+      state.settings.lowPowerBattle = document.getElementById('set-low-power').checked;
       state.settings.soundEnabled = document.getElementById('set-sound').checked;
       state.settings.confettiEnabled = document.getElementById('set-confetti').checked;
+      if (!state.settings.screenEffectsEnabled) { screenShake = 0; screenFlashes.length = 0; }
+      if (state.settings.lowPowerBattle) { particles.length = 0; }
       const newName = document.getElementById('set-name').value.trim();
       if (newName) state.player.name = newName;
       state.settings.waterGoal = Math.max(500, Number(document.getElementById('set-water').value) || 2000);
+      state.settings.calorieTarget = Math.max(1000, Number(document.getElementById('set-cal').value) || 2000);
+      const twRaw = document.getElementById('set-weight').value.trim();
+      if (twRaw !== '') state.settings.targetWeight = Math.max(30, Math.min(200, Number(twRaw) || 70));
       state.settings.monthlyBudget = Math.max(1000, Number(document.getElementById('set-budget').value) || 25000);
       if (!state.settings.showDamageNumbers && !state.settings.showHeroDamageNumbers) floatTexts.length = 0;
       saveState();
