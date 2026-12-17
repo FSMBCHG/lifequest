@@ -4,6 +4,34 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>LifeQuest OS — 賽博武士放置 RPG × 人生管理系統</title>
+  <meta name="theme-color" content="#060812" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="LifeQuest OS" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%23060812'/%3E%3Crect x='6' y='6' width='116' height='116' rx='24' fill='none' stroke='%2322d3ee' stroke-width='4' stroke-opacity='0.55'/%3E%3Cpath d='M32 96 L96 32 M80 28 L100 48 M26 84 L44 102' stroke='%2322d3ee' stroke-width='9' stroke-linecap='round'/%3E%3Cpath d='M48 96 L96 48' stroke='%23c084fc' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%23060812'/%3E%3Cpath d='M32 96 L96 32 M80 28 L100 48 M26 84 L44 102' stroke='%2322d3ee' stroke-width='9' stroke-linecap='round'/%3E%3Cpath d='M48 96 L96 48' stroke='%23c084fc' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <script>
+    (function() {
+      try {
+        var iconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%23060812'/%3E%3Crect x='8' y='8' width='176' height='176' rx='36' fill='none' stroke='%2322d3ee' stroke-width='6' stroke-opacity='0.6'/%3E%3Cpath d='M48 144 L144 48 M120 42 L150 72 M39 126 L66 153' stroke='%2322d3ee' stroke-width='13' stroke-linecap='round'/%3E%3Cpath d='M72 144 L144 72' stroke='%23c084fc' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E";
+        var manifest = {
+          name: 'LifeQuest OS — 賽博武士 × 人生管理',
+          short_name: 'LifeQuest OS',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#060812',
+          theme_color: '#060812',
+          icons: [{ src: iconSvg, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' }]
+        };
+        var blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        var link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = URL.createObjectURL(blob);
+        document.head.appendChild(link);
+      } catch (_) {}
+    })();
+  </script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -254,6 +282,16 @@
     .slam-ripple { animation: slamRipple 1.6s cubic-bezier(0, 0, 0.2, 1) infinite; }
     .slam-wiggle { display: inline-block; animation: slamWiggle 1.8s ease-in-out infinite; }
     .slam-float  { animation: slamFloat 1.2s ease-in-out infinite; }
+    @keyframes chestShakeGlow {
+      0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+      15% { transform: translate(-5px, -2px) rotate(-6deg) scale(1.06); }
+      30% { transform: translate(5px, -3px) rotate(6deg) scale(1.08); }
+      45% { transform: translate(-6px, 2px) rotate(-8deg) scale(1.1); }
+      60% { transform: translate(6px, -1px) rotate(8deg) scale(1.12); }
+      75% { transform: translate(-3px, -4px) rotate(-4deg) scale(1.16); }
+      90% { transform: translate(2px, 0) rotate(2deg) scale(1.22); }
+    }
+    .chest-shake-anim { animation: chestShakeGlow 0.72s cubic-bezier(.36,.07,.19,.97) both; }
   </style>
 </head>
 <body class="font-sans antialiased selection:bg-cyan-500/30 selection:text-cyan-100">
@@ -313,13 +351,14 @@
       </nav>
 
       <div class="p-2 lg:p-3 border-t border-slate-800/80 space-y-1">
-        <button onclick="openSettingsModal()" class="w-full flex items-center justify-center lg:justify-start gap-3 px-3 py-2 rounded-xl text-sm font-medium text-cyan-300 hover:bg-cyan-500/10 transition" title="系統設定">
+        <button onclick="openSettingsModal()" class="w-full flex items-center justify-center lg:justify-start gap-3 px-3 py-2 rounded-xl text-sm font-medium text-cyan-300 hover:bg-cyan-500/10 transition" title="設定">
           <i data-lucide="settings" class="w-5 h-5 shrink-0"></i>
           <span class="hidden lg:inline">設定</span>
         </button>
-        <button onclick="openTitlesAndFlexModal()" class="w-full flex items-center justify-center lg:justify-start gap-3 px-3 py-2 rounded-xl text-sm font-medium text-amber-300 hover:bg-amber-500/10 transition" title="稱號與社群炫耀卡">
+        <button onclick="openTitlesAndFlexModal()" class="relative w-full flex items-center justify-center lg:justify-start gap-3 px-3 py-2 rounded-xl text-sm font-medium text-amber-300 hover:bg-amber-500/10 transition" title="稱號與社群炫耀卡">
           <i data-lucide="award" class="w-5 h-5 shrink-0"></i>
-          <span class="hidden lg:inline">稱號與炫耀卡</span>
+          <span class="hidden lg:inline flex-1 text-left">稱號與炫耀卡</span>
+          <span id="sidebar-ach-badge" class="hidden px-1.5 py-0.5 rounded-full bg-amber-400 text-obsidian-950 text-[10px] font-extrabold leading-none"></span>
         </button>
         <button onclick="openBackupModal()" class="w-full flex items-center justify-center lg:justify-start gap-3 px-3 py-2 rounded-xl text-sm font-medium text-slate-400 hover:text-sky-300 hover:bg-slate-800/60 transition" title="本地備份與同步">
           <i data-lucide="hard-drive-download" class="w-5 h-5 shrink-0"></i>
@@ -353,13 +392,18 @@
               <i data-lucide="coins" class="w-3.5 h-3.5"></i>
               <span id="header-gold">0</span>
             </button>
-            <button onclick="switchTab('battle'); setBattleDrawer('equip')" id="header-chest-btn" class="hidden items-center gap-1 px-2 py-1.5 rounded-lg bg-purple-500/20 border border-purple-400/40 text-purple-200 text-xs font-bold animate-pulse">
+            <button onclick="switchTab('battle'); setBattleDrawer('equip')" id="header-chest-btn" class="hidden items-center gap-1 px-2 py-1.5 rounded-lg bg-orange-500/20 border border-orange-500/55 text-orange-200 text-xs font-bold animate-pulse">
               <i data-lucide="box" class="w-3.5 h-3.5"></i>
               <span id="header-chests">0</span>
             </button>
-            <button onclick="openTitlesAndFlexModal()" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-500/10 border border-indigo-500/25 text-indigo-300 hover:bg-indigo-500/20 transition text-xs font-semibold">
+            <button onclick="switchTab('battle'); setBattleDrawer('artifacts')" id="header-relics-btn" class="hidden items-center gap-1 px-2 py-1.5 rounded-lg bg-violet-500/15 border border-violet-400/40 text-violet-300 text-xs font-bold">
+              <i data-lucide="gem" class="w-3.5 h-3.5"></i>
+              <span id="header-relics">0</span>
+            </button>
+            <button onclick="openTitlesAndFlexModal()" class="relative hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-500/10 border border-indigo-500/25 text-indigo-300 hover:bg-indigo-500/20 transition text-xs font-semibold">
               <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
               <span>炫耀戰績</span>
+              <span id="header-ach-badge" class="hidden px-1.5 py-0.5 rounded-full bg-amber-400 text-obsidian-950 text-[9px] font-extrabold leading-none"></span>
             </button>
             <button onclick="switchTab('codex')" class="md:hidden p-2 rounded-lg bg-slate-800/80 text-slate-300 hover:text-cyan-300" title="指南與圖鑑">
               <i data-lucide="book-open" class="w-4 h-4"></i>
@@ -448,8 +492,8 @@
 
     // 6-Family High-Contrast Stat Color Language (Dark-backed pills prevent blending with card surfaces)
     const STAT_FAMILY_STYLE = {
-      samurai: { name: '主角武士系', text: 'text-cyan-300',    pill: 'bg-obsidian-950/90 border border-cyan-400/45 text-cyan-300' },
-      hero:    { name: '英雄夥伴系', text: 'text-sky-300',     pill: 'bg-obsidian-950/90 border border-sky-400/45 text-sky-300' },
+      samurai: { name: '賽博武士系', text: 'text-cyan-300',    pill: 'bg-obsidian-950/90 border border-cyan-400/45 text-cyan-300' },
+      hero:    { name: '英雄系統', text: 'text-sky-300',     pill: 'bg-obsidian-950/90 border border-sky-400/45 text-sky-300' },
       allDmg:  { name: '全隊＆王戰', text: 'text-rose-300',    pill: 'bg-obsidian-950/90 border border-rose-400/45 text-rose-300' },
       crit:    { name: '暴擊爆發系', text: 'text-orange-300',  pill: 'bg-obsidian-950/90 border border-orange-400/45 text-orange-300' },
       economy: { name: '經濟金幣系', text: 'text-amber-300',   pill: 'bg-obsidian-950/90 border border-amber-400/45 text-amber-300' },
@@ -486,7 +530,7 @@
       // Longest terms first so compound names always match cleanly
       ['武士斬擊傷害', 'samurai'], ['武士攻擊速度', 'samurai'], ['主角斬擊傷害', 'samurai'],
       ['武士傷害', 'samurai'], ['武士攻速', 'samurai'], ['攻擊速度', 'samurai'],
-      ['攻速上限', 'samurai'], ['二段殘影斬', 'samurai'], ['主角 DPS', 'samurai'], ['攻速', 'samurai'],
+      ['攻速上限', 'samurai'], ['二段殘影斬', 'samurai'], ['武士 DPS', 'samurai'], ['攻速', 'samurai'],
       ['英雄火力頻率', 'hero'], ['英雄總 DPS', 'hero'], ['全英雄DPS', 'hero'], ['全英雄 DPS', 'hero'],
       ['英雄 DPS', 'hero'], ['英雄傷害', 'hero'], ['英雄攻速', 'hero'], ['星界覺醒', 'hero'],
       ['對 Boss 傷害', 'allDmg'], ['對Boss傷害', 'allDmg'], ['Boss 跳關率', 'allDmg'], ['Boss跳關率', 'allDmg'],
@@ -787,7 +831,7 @@
       { id: 'art_06', cat: '軍團放置', name: '遠古英雄號角', desc: '全英雄自動 DPS +35% / 級', effect: 'heroDmg', perLv: 0.35, maxLv: 0, baseCost: 3, icon: 'megaphone' },
       { id: 'art_07', cat: '軍團放置', name: '量子同步核心', desc: '英雄火力頻率 +12% / 級', effect: 'heroRate', perLv: 0.12, maxLv: 40, baseCost: 4, icon: 'cpu' },
       { id: 'art_08', cat: '軍團放置', name: '星界時光沙漏', desc: '離線放置收益 +45% / 級', effect: 'offline', perLv: 0.45, maxLv: 0, baseCost: 3, icon: 'hourglass' },
-      { id: 'art_09', cat: '軍團放置', name: '招募折價憑證', desc: '主角與英雄升級費用 -3% / 級', effect: 'costDown', perLv: 0.03, maxLv: 18, baseCost: 5, icon: 'tag' },
+      { id: 'art_09', cat: '軍團放置', name: '招募折價憑證', desc: '武士與英雄升級費用 -3% / 級', effect: 'costDown', perLv: 0.03, maxLv: 18, baseCost: 5, icon: 'tag' },
       // Active Skills & Mana (4)
       { id: 'art_10', cat: '技能魔力', name: '秘銀魔力反應爐', desc: '魔力上限與回魔速度 +25% / 級', effect: 'mana', perLv: 0.25, maxLv: 40, baseCost: 3, icon: 'battery-charging' },
       { id: 'art_11', cat: '技能魔力', name: '居合過載電容', desc: '【居合必殺斬】倍率 +40% / 級', effect: 'iaido', perLv: 0.40, maxLv: 0, baseCost: 3, icon: 'flame' },
@@ -870,6 +914,172 @@
       { id: 't_sage',    name: '復盤賢者',     desc: '累計撰寫 3 篇日記或復盤', group: '自律稱號', check: (s) => s.journals.length >= 3 }
     ];
 
+
+    const ACH_TIER_STYLES = [
+      { label: '銅階', cls: 'bg-amber-900/40 border-amber-700/60 text-amber-300' },
+      { label: '銀階', cls: 'bg-slate-600/35 border-slate-400/60 text-slate-200' },
+      { label: '金階', cls: 'bg-amber-500/20 border-amber-400/70 text-amber-200' },
+      { label: '賽博', cls: 'bg-cyan-500/20 border-cyan-400/75 text-cyan-200' }
+    ];
+    const ACHIEVEMENTS_CATALOG = [
+      // 賽博戰場 (dmg)
+      { id: 'ach_stage', cat: '賽博戰場', bonusType: 'dmg', name: '深淵突破', unit: '關',
+        desc: '推進最高關卡紀錄',
+        progress: (s) => s.game.maxStage || 1,
+        tiers: [
+          { target: 100, chests: 1, relics: 20 },
+          { target: 500, chests: 2, relics: 80 },
+          { target: 2000, chests: 3, relics: 250 },
+          { target: 7000, chests: 5, relics: 1000 }
+        ]
+      },
+      { id: 'ach_kills', cat: '賽博戰場', bonusType: 'dmg', name: '連斬狂徒', unit: '殺',
+        desc: '累計擊敗賽博怪物',
+        progress: (s) => s.game.totalKills || 0,
+        tiers: [
+          { target: 500, chests: 1, relics: 10 },
+          { target: 5000, chests: 2, relics: 50 },
+          { target: 50000, chests: 3, relics: 200 },
+          { target: 200000, chests: 5, relics: 600 }
+        ]
+      },
+      { id: 'ach_prestige', cat: '賽博戰場', bonusType: 'dmg', name: '輪迴老將', unit: '次',
+        desc: '累計完成轉生次數',
+        progress: (s) => s.game.prestiges || 0,
+        tiers: [
+          { target: 1, chests: 1, sp: 1 },
+          { target: 5, chests: 2, sp: 2 },
+          { target: 15, chests: 3, sp: 4 },
+          { target: 30, chests: 4, sp: 6 }
+        ]
+      },
+      { id: 'ach_ascend', cat: '賽博戰場', bonusType: 'dmg', name: '軍團覺醒', unit: '★',
+        desc: '所有英雄累計星界覺醒總星數',
+        progress: (s) => Object.values(s.game.heroAscension || {}).reduce((a, b) => a + (Number(b) || 0), 0),
+        tiers: [
+          { target: 1, chests: 1, relics: 100 },
+          { target: 10, chests: 2, relics: 400 },
+          { target: 30, chests: 3, relics: 1200 },
+          { target: 60, chests: 5, relics: 3000 }
+        ]
+      },
+      // 收藏與養成 (gold)
+      { id: 'ach_equip', cat: '收藏與養成', bonusType: 'gold', name: '軍火庫收藏家', unit: '件',
+        desc: '累計解鎖裝備件數',
+        progress: (s) => Object.values(s.game.ownedEquip || {}).filter(v => v > 0).length,
+        tiers: [
+          { target: 10, chests: 1, relics: 20 },
+          { target: 30, chests: 2, relics: 60 },
+          { target: 60, chests: 3, relics: 180 },
+          { target: 100, chests: 5, relics: 500 }
+        ]
+      },
+      { id: 'ach_artifacts', cat: '收藏與養成', bonusType: 'gold', name: '遠古考古', unit: '個',
+        desc: '累計解鎖聖物數量',
+        progress: (s) => Object.values(s.game.artifacts || {}).filter(v => v > 0).length,
+        tiers: [
+          { target: 4, chests: 1, relics: 30 },
+          { target: 12, chests: 2, relics: 100 },
+          { target: 18, chests: 3, relics: 300 },
+          { target: 24, chests: 5, relics: 800 }
+        ]
+      },
+      { id: 'ach_samurai_lv', cat: '收藏與養成', bonusType: 'gold', name: '武士修煉', unit: '級',
+        desc: '提升武士等級',
+        progress: (s) => s.game.samuraiLv || 1,
+        tiers: [
+          { target: 100, chests: 1, relics: 30 },
+          { target: 500, chests: 2, relics: 120 },
+          { target: 1000, chests: 4, relics: 400 }
+        ]
+      },
+      { id: 'ach_sp', cat: '收藏與養成', bonusType: 'gold', name: '天賦大師', unit: 'SP',
+        desc: '累計獲得天賦點 (SP)',
+        progress: (s) => s.game.skillPointsEarned || 0,
+        tiers: [
+          { target: 10, chests: 1, relics: 20 },
+          { target: 50, chests: 2, relics: 80 },
+          { target: 150, chests: 3, relics: 250 },
+          { target: 300, chests: 5, relics: 600 }
+        ]
+      },
+      // 習慣與健康 (dmg)
+      { id: 'ach_habit_streak', cat: '習慣與健康', bonusType: 'dmg', name: '鐵打習慣', unit: '天',
+        desc: '任一習慣達成最高連續打卡天數',
+        progress: (s) => (s.habits || []).reduce((m, h) => Math.max(m, calcHabitStreak(h)), 0),
+        tiers: [
+          { target: 7, ap: 1, chests: 1 },
+          { target: 21, ap: 2, chests: 1 },
+          { target: 60, ap: 3, chests: 2 },
+          { target: 100, ap: 5, chests: 3 }
+        ]
+      },
+      { id: 'ach_water', cat: '習慣與健康', bonusType: 'dmg', name: '飲水達人', unit: '天',
+        desc: '累計達成每日飲水目標天數',
+        progress: (s) => {
+          const goal = (s.settings && s.settings.waterGoal) || 2000;
+          return Object.values(s.waterLogs || {}).filter(v => Number(v) >= goal).length;
+        },
+        tiers: [
+          { target: 7, ap: 1, chests: 1 },
+          { target: 30, ap: 2, chests: 2 },
+          { target: 100, ap: 3, chests: 3 },
+          { target: 365, ap: 5, chests: 5 }
+        ]
+      },
+      { id: 'ach_workout', cat: '習慣與健康', bonusType: 'dmg', name: '訓練狂人', unit: '次',
+        desc: '累計完成運動紀錄次數',
+        progress: (s) => (s.workouts || []).length,
+        tiers: [
+          { target: 10, ap: 1, chests: 1 },
+          { target: 50, ap: 2, chests: 2 },
+          { target: 150, ap: 3, chests: 3 },
+          { target: 365, ap: 5, chests: 5 }
+        ]
+      },
+      { id: 'ach_journal', cat: '習慣與健康', bonusType: 'dmg', name: '自我復盤', unit: '篇',
+        desc: '累計撰寫每日日記篇數',
+        progress: (s) => (s.journals || []).length,
+        tiers: [
+          { target: 7, ap: 1, chests: 1 },
+          { target: 30, ap: 2, chests: 2 },
+          { target: 100, ap: 3, chests: 3 },
+          { target: 365, ap: 5, chests: 5 }
+        ]
+      },
+      // 理財與自律 (gold) — 已依需求移除「零消費忍者」
+      { id: 'ach_tx', cat: '理財與自律', bonusType: 'gold', name: '帳本守門人', unit: '筆',
+        desc: '累計完成收支記帳筆數',
+        progress: (s) => (s.transactions || []).length,
+        tiers: [
+          { target: 20, ap: 1, chests: 1 },
+          { target: 100, ap: 2, chests: 2 },
+          { target: 300, ap: 3, chests: 3 },
+          { target: 1000, ap: 5, chests: 5 }
+        ]
+      },
+      { id: 'ach_cooling', cat: '理財與自律', bonusType: 'gold', name: '冷卻戰神', unit: '件',
+        desc: '48H 冷卻區成功忍住不買件數',
+        progress: (s) => (s.coolingItems || []).filter(x => x && x.status === 'abandoned').length,
+        tiers: [
+          { target: 3, ap: 1, chests: 1 },
+          { target: 10, ap: 2, chests: 2 },
+          { target: 30, ap: 3, chests: 3 },
+          { target: 60, ap: 5, chests: 4 }
+        ]
+      },
+      { id: 'ach_allclear', cat: '理財與自律', bonusType: 'gold', name: '全能自律', unit: '天',
+        desc: '總覽「每日全清」累計達標天數',
+        progress: (s) => Object.keys(s.dailyAllClearedApClaimed || {}).length,
+        tiers: [
+          { target: 3, ap: 1, chests: 1 },
+          { target: 14, ap: 2, chests: 2 },
+          { target: 30, ap: 3, chests: 3 },
+          { target: 100, ap: 5, chests: 5 }
+        ]
+      }
+    ];
+
     const MONSTERS = [
       {
         name: '霓虹暗影史萊姆', palette: { '1': '#1E1B4B', '2': '#4F46E5', '3': '#818CF8', '4': '#F43F5E', '5': '#FFFFFF' },
@@ -920,7 +1130,10 @@
 
     // Tap Titans 2 Letter Notation supporting up to 1e90+ cleanly
     function fmtNum(n) {
+      if (n === Infinity) return 'MAX';
+      if (n === -Infinity) return '-MAX';
       if (!isFinite(n) || isNaN(n)) return '0';
+      if (Math.abs(n) >= 1e305) return n < 0 ? '-MAX' : 'MAX';
       if (n < 1000) return Math.floor(n).toString();
       const shortUnits = ['', 'K', 'M', 'B', 'T'];
       const exp = Math.floor(Math.log10(Math.abs(n)) / 3);
@@ -942,6 +1155,10 @@
       const today = getTodayStr();
       const base = {
         version: 3,
+        schemaVersion: 1,
+        achievements: {
+          unlocked: {} // { ach_id: highestTierIndex (0..n-1) }
+        },
         player: {
           name: '賽博浪人',
           equippedTitle: 't_stg1',
@@ -1197,8 +1414,6 @@
     let selectedJournalDate = null;
     let journalCalYear = null;
     let journalCalMonth = null;
-    let currentNoteFilter = '全部';
-    let currentNoteQuery = '';
     let financeTypeInput = 'expense';
     let currentFinanceSubtab = 'record'; // record | cooling | budget | analytics
     let selectedFinanceMonth = null; // YYYY-MM
@@ -1386,23 +1601,111 @@
       return st;
     }
 
+    const DATA_SCHEMA_VERSION = 2;
+    const STATE_MIGRATIONS = [
+      // v0 -> v1: Legacy equipment + baseline schemaVersion stamp
+      (st) => migrateLegacyEquip(st),
+      // v1 -> v2: Achievement System storage
+      (st) => {
+        if (!st.achievements || typeof st.achievements !== 'object') {
+          st.achievements = { unlocked: {} };
+        }
+        if (!st.achievements.unlocked || typeof st.achievements.unlocked !== 'object') {
+          st.achievements.unlocked = {};
+        }
+        return st;
+      }
+    ];
+    function runStateMigrations(st) {
+      let cur = st;
+      const curVer = Number(cur.schemaVersion || 0);
+      for (let i = curVer; i < STATE_MIGRATIONS.length; i++) {
+        cur = STATE_MIGRATIONS[i](cur) || cur;
+      }
+      cur.schemaVersion = DATA_SCHEMA_VERSION;
+      return cur;
+    }
+
+    function isPlainObject(v) {
+      return v !== null && typeof v === 'object' && !Array.isArray(v);
+    }
+    function deepMergeState(defaults, source) {
+      if (!isPlainObject(defaults) || !isPlainObject(source)) return source !== undefined ? source : defaults;
+      const out = { ...defaults };
+      Object.keys(source).forEach(k => {
+        const sv = source[k];
+        if (sv === undefined) return;
+        if (isPlainObject(defaults[k]) && isPlainObject(sv)) {
+          out[k] = deepMergeState(defaults[k], sv);
+        } else {
+          out[k] = sv;
+        }
+      });
+      return out;
+    }
+
+    let _cachedIdb = null;
+    let _idbOpenPromise = null;
+    let _quotaWarned = false;
+    function getCachedIDB() {
+      if (!('indexedDB' in window)) return Promise.resolve(null);
+      if (_cachedIdb) return Promise.resolve(_cachedIdb);
+      if (_idbOpenPromise) return _idbOpenPromise;
+      _idbOpenPromise = new Promise((resolve) => {
+        try {
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = (ev) => {
+            const db = ev.target.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+          };
+          req.onsuccess = (ev) => {
+            _cachedIdb = ev.target.result;
+            _cachedIdb.onclose = () => { _cachedIdb = null; _idbOpenPromise = null; };
+            resolve(_cachedIdb);
+          };
+          req.onerror = () => { _idbOpenPromise = null; resolve(null); };
+        } catch (_) {
+          _idbOpenPromise = null;
+          resolve(null);
+        }
+      });
+      return _idbOpenPromise;
+    }
+
+    let _loadedFromLocalStorage = false;
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && parsed.player && parsed.game) {
-            const def = createDefaultState(true);
-            return migrateLegacyEquip({
-              ...def, ...parsed,
-              player: { ...def.player, ...parsed.player },
-              settings: { ...def.settings, ...parsed.settings },
-              game: { ...def.game, ...parsed.game }
-            });
+            _loadedFromLocalStorage = true;
+            return runStateMigrations(deepMergeState(createDefaultState(true), parsed));
           }
         }
       } catch (e) { console.warn('loadState fallback:', e); }
       return createDefaultState(false);
+    }
+
+    function tryRestoreFromIDB() {
+      if (_loadedFromLocalStorage) return;
+      getCachedIDB().then(db => {
+        if (!db) return;
+        try {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get('snapshot');
+          req.onsuccess = () => {
+            const snap = req.result;
+            if (snap && snap.player && snap.game && !_loadedFromLocalStorage) {
+              _loadedFromLocalStorage = true;
+              state = runStateMigrations(deepMergeState(createDefaultState(true), snap));
+              spawnMonster(); updateHUD(); renderCurrentView();
+              if (typeof renderHeroThumbnails === 'function') renderHeroThumbnails();
+              showToast('已從備援資料庫（IndexedDB）自動還原進度', 'info');
+            }
+          };
+        } catch (_) {}
+      });
     }
 
     let _lastThrottledSaveTs = 0;
@@ -1417,22 +1720,23 @@
 
     function saveState() {
       state.game.lastActiveTs = Date.now();
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
       try {
-        if ('indexedDB' in window) {
-          const req = indexedDB.open(IDB_NAME, 1);
-          req.onupgradeneeded = (ev) => {
-            const db = ev.target.result;
-            if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
-          };
-          req.onsuccess = (ev) => {
-            try {
-              const db = ev.target.result;
-              db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).put(state, 'snapshot');
-            } catch (_) {}
-          };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        if (!_quotaWarned) {
+          _quotaWarned = true;
+          console.warn('localStorage save error (fallback to IndexedDB):', err);
+          if (typeof showToast === 'function') {
+            showToast('本地儲存空間接近上限，已改由備援資料庫保護進度，建議匯出 JSON 備份。', 'warning');
+          }
         }
-      } catch (_) {}
+      }
+      getCachedIDB().then(db => {
+        if (!db) return;
+        try {
+          db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).put(state, 'snapshot');
+        } catch (_) {}
+      });
     }
 
     // =========================================================================
@@ -2031,7 +2335,7 @@
             `).join('')}
           </div>
 
-          <div class="text-[10px] text-slate-500 text-center">每滿 7 天週小獎（20分金幣＋1 AP＋屬性）｜每滿 30 天月大獎（90分金幣＋3 AP＋2 寶箱）</div>
+          <div class="text-[10px] text-slate-500 text-center">每滿 7 天週小獎（20分金幣＋1 AP）｜每滿 30 天月大獎（90分金幣＋3 AP＋2 寶箱）</div>
         </div>
       `);
     }
@@ -2225,7 +2529,7 @@
       const lb = getLifeBuffSummary();
       const realRes = lb.overloadSec > 0 ? (1 + getSkillTreeSum('realityDmg')) : 1;
       const hb = getHealthStreakBuffs();
-      const mult = (1 + eqDmg + sb.samuraiDmg + ms.samuraiDmg) * (1 + getArtSum('samuraiDmg') + getSkillTreeSum('samuraiDmg')) * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult();
+      const mult = (1 + eqDmg + sb.samuraiDmg + ms.samuraiDmg) * (1 + getArtSum('samuraiDmg') + getSkillTreeSum('samuraiDmg')) * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult;
       return Math.max(1, base * mult);
     }
 
@@ -2247,7 +2551,7 @@
       const rateMult = 1 + getArtSum('heroRate') + getSkillTreeSum('heroRate') + eqRate + sb.heroRate + ms.heroRate;
       const realRes = lb.overloadSec > 0 ? (1 + getSkillTreeSum('realityDmg')) : 1;
       const hb = getHealthStreakBuffs();
-      const dmgMult = (1 + eqHero + sb.heroDmg + ms.heroDmg) * (1 + getArtSum('heroDmg') + getSkillTreeSum('heroDmg')) * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult();
+      const dmgMult = (1 + eqHero + sb.heroDmg + ms.heroDmg) * (1 + getArtSum('heroDmg') + getSkillTreeSum('heroDmg')) * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult;
       const overclock = Date.now() < (state.game.activeSkills.overclock.activeUntil || 0)
         ? (2.0 + getSkillTreeSum('overclockPower')) : 1.0;
       return sum * rateMult * dmgMult * overclock;
@@ -2280,7 +2584,7 @@
       const ms = getMilestoneSummary();
       const lb = getLifeBuffSummary();
       const hb = getHealthStreakBuffs();
-      return (1 + eqGold + sb.goldMult + ms.goldMult) * (1 + getArtSum('gold') + getSkillTreeSum('gold')) * hacker * lb.goldMult * (1 + hb.goldBonus);
+      return (1 + eqGold + sb.goldMult + ms.goldMult) * (1 + getArtSum('gold') + getSkillTreeSum('gold')) * hacker * lb.goldMult * (1 + hb.goldBonus) * getAchievementBonusSummary().goldMult;
     }
 
     function getMaxMana() {
@@ -2456,6 +2760,188 @@
       if (parts.length) showToast(`${reason ? reason + ' · ' : ''}${parts.join(' ')}`, chests > 0 ? 'gold' : 'reward');
     }
 
+    function ensureAchievementsState() {
+      if (!state.achievements || typeof state.achievements !== 'object') state.achievements = { unlocked: {} };
+      if (!state.achievements.unlocked || typeof state.achievements.unlocked !== 'object') state.achievements.unlocked = {};
+      return state.achievements;
+    }
+    function getAchievementBonusSummary() {
+      const ach = ensureAchievementsState();
+      let dmgTiers = 0, goldTiers = 0, totalTiers = 0;
+      ACHIEVEMENTS_CATALOG.forEach(a => {
+        totalTiers += a.tiers.length;
+        const done = Number(ach.unlocked[a.id] || 0);
+        if (a.bonusType === 'dmg') dmgTiers += done;
+        else goldTiers += done;
+      });
+      return {
+        dmgTiers,
+        goldTiers,
+        unlockedTiers: dmgTiers + goldTiers,
+        totalTiers,
+        dmgMult: 1 + dmgTiers * 0.02,
+        goldMult: 1 + goldTiers * 0.02
+      };
+    }
+    function formatAchRewardText(r) {
+      const parts = [];
+      if (r.chests) parts.push(`${r.chests} 寶箱`);
+      if (r.relics) parts.push(`${r.relics} 聖物點`);
+      if (r.sp) parts.push(`${r.sp} SP`);
+      if (r.ap) parts.push(`${r.ap} AP`);
+      return parts.join(' ＋ ');
+    }
+    let _lastAchCheckTs = 0;
+    const _notifiedAchLevels = {};
+    function getClaimableAchievements() {
+      const ach = ensureAchievementsState();
+      let totalClaimable = 0;
+      const byId = {};
+      ACHIEVEMENTS_CATALOG.forEach(a => {
+        const curProg = a.progress(state);
+        const claimed = Number(ach.unlocked[a.id] || 0);
+        let readyCount = 0;
+        while (claimed + readyCount < a.tiers.length && curProg >= a.tiers[claimed + readyCount].target) {
+          readyCount++;
+        }
+        if (readyCount > 0) {
+          byId[a.id] = { readyCount, curProg, claimed };
+          totalClaimable += readyCount;
+        }
+      });
+      return { totalClaimable, byId };
+    }
+    function updateAchBadges() {
+      const { totalClaimable } = getClaimableAchievements();
+      ['sidebar-ach-badge', 'header-ach-badge'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (totalClaimable > 0) {
+          el.textContent = totalClaimable > 99 ? '99+' : String(totalClaimable);
+          el.classList.remove('hidden');
+        } else {
+          el.classList.add('hidden');
+        }
+      });
+    }
+    function checkAchievements(force = false) {
+      const now = Date.now();
+      if (!force && now - _lastAchCheckTs < 1200) return 0;
+      _lastAchCheckTs = now;
+      const { totalClaimable, byId } = getClaimableAchievements();
+      if (!force) {
+        ACHIEVEMENTS_CATALOG.forEach(a => {
+          const info = byId[a.id];
+          if (!info) return;
+          const highestReady = info.claimed + info.readyCount;
+          if ((_notifiedAchLevels[a.id] || info.claimed) < highestReady) {
+            _notifiedAchLevels[a.id] = highestReady;
+            const style = ACH_TIER_STYLES[Math.min(highestReady - 1, ACH_TIER_STYLES.length - 1)];
+            showToast(`成就已達成！【${a.name} · ${style.label}】可前往「稱號 → 成就系統」領取獎勵！`, 'gold');
+          }
+        });
+      }
+      updateAchBadges();
+      return totalClaimable;
+    }
+    function openAchRewardModal(claimedEntries, totals) {
+      const bonusParts = [];
+      if (totals.dmgTiers > 0) bonusParts.push(`<span class="px-2.5 py-1 rounded-full bg-rose-500/20 border border-rose-400/50 text-rose-200 font-bold text-xs">全隊傷害 +${totals.dmgTiers * 2}%</span>`);
+      if (totals.goldTiers > 0) bonusParts.push(`<span class="px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 font-bold text-xs">金幣掉落 +${totals.goldTiers * 2}%</span>`);
+      const rewardTiles = [];
+      if (totals.chests > 0) rewardTiles.push(`<div class="p-3 rounded-xl bg-orange-500/20 border border-orange-500/55 text-center"><div class="text-[11px] text-orange-200">裝備寶箱</div><div class="text-xl font-extrabold font-mono text-white mt-0.5">+${totals.chests}</div></div>`);
+      if (totals.relics > 0) rewardTiles.push(`<div class="p-3 rounded-xl bg-violet-500/15 border border-violet-400/45 text-center"><div class="text-[11px] text-violet-300">聖物點</div><div class="text-xl font-extrabold font-mono text-white mt-0.5">+${fmtNum(totals.relics)}</div></div>`);
+      if (totals.sp > 0) rewardTiles.push(`<div class="p-3 rounded-xl bg-indigo-500/15 border border-indigo-400/45 text-center"><div class="text-[11px] text-indigo-300">天賦點 (SP)</div><div class="text-xl font-extrabold font-mono text-white mt-0.5">+${totals.sp}</div></div>`);
+      if (totals.ap > 0) rewardTiles.push(`<div class="p-3 rounded-xl bg-emerald-500/15 border border-emerald-400/45 text-center"><div class="text-[11px] text-emerald-200">自律點 (AP)</div><div class="text-xl font-extrabold font-mono text-white mt-0.5">+${totals.ap}</div></div>`);
+
+      openModal(`
+        <div class="text-center space-y-3.5 py-1">
+          <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 via-yellow-300 to-cyan-400 shadow-lg shadow-amber-500/30 text-obsidian-950 text-2xl font-black mx-auto">🏆</div>
+          <div>
+            <div class="text-[11px] font-bold tracking-widest uppercase text-amber-300">Achievement Unlocked</div>
+            <h3 class="text-xl font-extrabold text-white mt-0.5">成就獎勵入帳！</h3>
+            <p class="text-xs text-slate-400 mt-1">本次共領取 <span class="text-amber-300 font-bold">${totals.totalCount} 階</span> 成就里程碑</p>
+          </div>
+          ${rewardTiles.length > 0 ? `<div class="grid ${rewardTiles.length >= 3 ? 'grid-cols-2 sm:grid-cols-4' : rewardTiles.length === 2 ? 'grid-cols-2' : 'grid-cols-1'} gap-2">${rewardTiles.join('')}</div>` : ''}
+          ${bonusParts.length > 0 ? `<div class="flex flex-wrap items-center justify-center gap-2 pt-0.5">${bonusParts.join('')}</div>` : ''}
+          <div class="text-left space-y-1.5 max-h-52 overflow-y-auto pr-1 pt-2 border-t border-slate-800">
+            ${claimedEntries.map(e => `
+              <div class="p-2.5 rounded-xl bg-obsidian-950/90 border border-amber-400/35 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-1.5 py-0.5 rounded border text-[9px] font-bold shrink-0 ${e.style.cls}">${e.style.label}</span>
+                    <span class="font-bold text-xs text-white truncate">${esc(e.name)}</span>
+                  </div>
+                  <div class="text-[10px] text-slate-400 mt-0.5">${esc(e.desc)}（達 ${fmtNum(e.curProg)} ${esc(e.unit)}）</div>
+                </div>
+                <span class="text-[10px] font-bold text-amber-300 shrink-0">${esc(e.rewardText)}</span>
+              </div>
+            `).join('')}
+          </div>
+          <button onclick="setTitlesModalTab('achievements')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 hover:from-amber-300 hover:to-yellow-200 text-obsidian-950 font-extrabold text-sm shadow-lg transition">收下獎勵・返回成就</button>
+        </div>
+      `);
+    }
+    function claimAchievement(achId) {
+      const a = ACHIEVEMENTS_CATALOG.find(x => x.id === achId);
+      if (!a) return;
+      const ach = ensureAchievementsState();
+      const curProg = a.progress(state);
+      const startLv = Number(ach.unlocked[a.id] || 0);
+      let nextLv = startLv;
+      const totals = { chests: 0, relics: 0, sp: 0, ap: 0, dmgTiers: 0, goldTiers: 0, totalCount: 0 };
+      const claimedEntries = [];
+      while (nextLv < a.tiers.length && curProg >= a.tiers[nextLv].target) {
+        const t = a.tiers[nextLv];
+        if (t.chests) { state.game.chests = (state.game.chests || 0) + t.chests; totals.chests += t.chests; }
+        if (t.relics) { state.game.relics = (state.game.relics || 0) + t.relics; totals.relics += t.relics; }
+        if (t.sp) { state.game.skillPointsEarned = (state.game.skillPointsEarned || 0) + t.sp; totals.sp += t.sp; }
+        if (t.ap) { state.game.apEarned = (state.game.apEarned || 0) + t.ap; totals.ap += t.ap; }
+        if (a.bonusType === 'dmg') totals.dmgTiers++; else totals.goldTiers++;
+        const style = ACH_TIER_STYLES[Math.min(nextLv, ACH_TIER_STYLES.length - 1)];
+        claimedEntries.push({ name: a.name, desc: a.desc, unit: a.unit, curProg, style, rewardText: formatAchRewardText(t) });
+        nextLv++; totals.totalCount++;
+      }
+      if (totals.totalCount === 0) return;
+      ach.unlocked[a.id] = nextLv;
+      _notifiedAchLevels[a.id] = nextLv;
+      if (typeof playSfx === 'function') playSfx('levelup');
+      if (typeof launchConfetti === 'function') launchConfetti();
+      saveState();
+      updateHUD();
+      openAchRewardModal(claimedEntries, totals);
+    }
+    function claimAllAchievements() {
+      const ach = ensureAchievementsState();
+      const totals = { chests: 0, relics: 0, sp: 0, ap: 0, dmgTiers: 0, goldTiers: 0, totalCount: 0 };
+      const claimedEntries = [];
+      ACHIEVEMENTS_CATALOG.forEach(a => {
+        const curProg = a.progress(state);
+        const startLv = Number(ach.unlocked[a.id] || 0);
+        let nextLv = startLv;
+        while (nextLv < a.tiers.length && curProg >= a.tiers[nextLv].target) {
+          const t = a.tiers[nextLv];
+          if (t.chests) { state.game.chests = (state.game.chests || 0) + t.chests; totals.chests += t.chests; }
+          if (t.relics) { state.game.relics = (state.game.relics || 0) + t.relics; totals.relics += t.relics; }
+          if (t.sp) { state.game.skillPointsEarned = (state.game.skillPointsEarned || 0) + t.sp; totals.sp += t.sp; }
+          if (t.ap) { state.game.apEarned = (state.game.apEarned || 0) + t.ap; totals.ap += t.ap; }
+          if (a.bonusType === 'dmg') totals.dmgTiers++; else totals.goldTiers++;
+          const style = ACH_TIER_STYLES[Math.min(nextLv, ACH_TIER_STYLES.length - 1)];
+          claimedEntries.push({ name: a.name, desc: a.desc, unit: a.unit, curProg, style, rewardText: formatAchRewardText(t) });
+          nextLv++; totals.totalCount++;
+        }
+        if (nextLv > startLv) {
+          ach.unlocked[a.id] = nextLv;
+          _notifiedAchLevels[a.id] = nextLv;
+        }
+      });
+      if (totals.totalCount === 0) return;
+      if (typeof playSfx === 'function') playSfx('levelup');
+      if (typeof launchConfetti === 'function') launchConfetti();
+      saveState();
+      updateHUD();
+      openAchRewardModal(claimedEntries, totals);
+    }
     function checkTitleUnlocks() {
       TITLES_CATALOG.forEach(t => {
         if (!state.player.unlockedTitles.includes(t.id) && t.check(state)) {
@@ -2463,6 +2949,7 @@
           showToast(`解鎖榮譽稱號：「${t.name}」！`, 'gold');
         }
       });
+      checkAchievements(false);
     }
     function getEquippedTitleObj() { return TITLES_CATALOG.find(t => t.id === state.player.equippedTitle) || TITLES_CATALOG[0]; }
     function calcHabitStreak(habit) {
@@ -2486,6 +2973,15 @@
       return [{ t: 'B', w: 68 }, { t: 'A', w: 32 }];
     }
 
+    let chestDrawMode = 'one'; // 'one' | 'all'
+    function toggleChestDrawMode() {
+      chestDrawMode = chestDrawMode === 'one' ? 'all' : 'one';
+      renderBattleDrawer();
+      refreshIcons(document.getElementById('battle-drawer-content'));
+    }
+    function triggerChestDraw() {
+      openChests(chestDrawMode === 'all' ? 'all' : 1);
+    }
     function openChest() { openChests(1); }
 
     function openChests(countOrAll = 1) {
@@ -2549,13 +3045,8 @@
         }
       }
 
-      playSfx('gacha');
       saveState();
       updateHUD();
-
-      if (hasHighTier && state.settings.confettiEnabled && typeof confetti === 'function') {
-        try { confetti({ particleCount: totalToOpen > 1 ? 100 : 70, spread: 75, origin: { y: 0.55 } }); } catch (_) {}
-      }
 
       const merged = Object.values(resultsMap).sort((a, b) => {
         const td = TIER_ORDER.indexOf(b.item.tier) - TIER_ORDER.indexOf(a.item.tier);
@@ -2563,10 +3054,32 @@
       });
 
       if (merged.length === 0) {
+        playSfx('gacha');
         renderCurrentView();
         showToast(`當前已解鎖裝備全數滿級！${totalToOpen} 個寶箱轉化為 +${fmtNum(overflowGold)} G${overflowRelics > 0 ? ` 與 +${overflowRelics} 聖物點` : ''}`, 'gold');
         return;
       }
+
+      const bestTierObj = TIER_INFO[merged[0].item.tier] || TIER_INFO.B;
+      const chargeColor = hasHighTier ? bestTierObj.color : '#FB923C';
+      openModal(`
+        <div class="text-center py-6 space-y-4">
+          <div class="text-[11px] font-bold tracking-widest uppercase text-orange-300">Unboxing Cyber Crate</div>
+          <div class="w-24 h-24 mx-auto rounded-3xl border-2 flex items-center justify-center bg-obsidian-950 chest-shake-anim" style="border-color:${chargeColor}; box-shadow:0 0 36px ${chargeColor}66;">
+            <span class="text-5xl select-none">🎁</span>
+          </div>
+          <div class="text-sm font-extrabold text-white">${totalToOpen > 1 ? `正在一次開啟 ${totalToOpen} 個裝備寶箱…` : '正在蓄力開啟裝備寶箱…'}</div>
+          <div class="w-40 h-1.5 mx-auto rounded-full bg-slate-800 overflow-hidden">
+            <div class="h-full animate-pulse" style="width:100%; background:${chargeColor};"></div>
+          </div>
+        </div>
+      `);
+
+      setTimeout(() => {
+        playSfx('gacha');
+        if (hasHighTier && state.settings.confettiEnabled && typeof confetti === 'function') {
+          try { confetti({ particleCount: totalToOpen > 1 ? 110 : 80, spread: 80, origin: { y: 0.55 } }); } catch (_) {}
+        }
 
       if (totalToOpen === 1 && merged.length === 1) {
         const r = merged[0];
@@ -2632,10 +3145,11 @@
             }).join('')}
           </div>
           <div class="flex gap-2 mt-4">
-            <button onclick="closeModal(); renderCurrentView()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold">收下戰利品</button>
+            <button onclick="closeModal(); renderCurrentView()" class="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-white text-sm font-extrabold">收下戰利品</button>
           </div>
         </div>
       `);
+      }, 720);
     }
 
     function equipOwnedItem(id) {
@@ -3448,7 +3962,7 @@
                     <div class="text-sm font-extrabold text-amber-300 mt-0.5">+${fmtNum(totalGold)} G</div>
                   </div>
                 </div>
-                ${offlineChests > 0 ? `<div class="p-2.5 rounded-xl bg-purple-500/15 border border-purple-500/40 text-xs font-bold text-purple-200">沿途擊敗里程碑魔王：額外掉落 +${offlineChests} 個裝備寶箱！</div>` : ''}
+                ${offlineChests > 0 ? `<div class="p-2.5 rounded-xl bg-orange-500/20 border border-orange-500/55 text-xs font-bold text-orange-200">沿途擊敗里程碑魔王：額外掉落 +${offlineChests} 個裝備寶箱！</div>` : ''}
                 <button onclick="closeModal(); updateHUD(); renderCurrentView()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold">領取離線收穫</button>
               </div>
             `);
@@ -4595,10 +5109,21 @@
         document.getElementById('header-chests').textContent = `${g.chests} 寶箱`;
       } else { cb.classList.add('hidden'); cb.classList.remove('flex'); }
 
+      const rb = document.getElementById('header-relics-btn');
+      if (rb) {
+        if (g.prestiges >= 1 || (g.relics || 0) > 0) {
+          rb.classList.remove('hidden'); rb.classList.add('flex');
+          document.getElementById('header-relics').textContent = `${fmtNum(g.relics)} 聖物點`;
+        } else {
+          rb.classList.add('hidden'); rb.classList.remove('flex');
+        }
+      }
+
       const now = new Date();
       const wd = ['日', '一', '二', '三', '四', '五', '六'];
       document.getElementById('header-date-pill').textContent = `${now.getMonth() + 1}/${now.getDate()} (週${wd[now.getDay()]})`;
       updateIdleTopBar();
+      updateAchBadges();
     }
 
     function updateIdleTopBar() {
@@ -4818,7 +5343,6 @@
       else if (currentTab === 'health') renderHealth(root);
       else if (currentTab === 'finance') renderFinance(root);
       else if (currentTab === 'review') renderReview(root);
-      else if (currentTab === 'notes') renderNotes(root);
       else if (currentTab === 'codex') renderCodex(root);
       if (window.lucide) lucide.createIcons();
     }
@@ -4833,12 +5357,47 @@
         const a = b.dataset.sub === sub;
         b.className = `bd-tab flex-1 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition ${a ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'}`;
       });
-      if (window.lucide) lucide.createIcons();
+      refreshIcons(document.getElementById('battle-drawer-content'));
     }
-    function setBuyMult(m) { buyMult = m; renderBattleDrawer(); if (window.lucide) lucide.createIcons(); }
-    function setArtBuyMult(m) { artBuyMult = m; renderBattleDrawer(); if (window.lucide) lucide.createIcons(); }
-    function toggleMilestonePanel(id) { expandedMilestoneIds[id] = !expandedMilestoneIds[id]; renderBattleDrawer(); if (window.lucide) lucide.createIcons(); }
-    function setEquipTierFilter(t) { equipTierFilter = t; renderBattleDrawer(); if (window.lucide) lucide.createIcons(); }
+    function refreshIcons(scope) {
+      if (!window.lucide) return;
+      try {
+        if (scope && typeof scope.querySelectorAll === 'function') {
+          const nodes = scope.querySelectorAll('[data-lucide]');
+          if (nodes.length > 0) lucide.createIcons({ nodes: Array.from(nodes) });
+          return;
+        }
+        lucide.createIcons();
+      } catch (_) {
+        try { lucide.createIcons(); } catch (__) {}
+      }
+    }
+    function setBuyMult(m) { buyMult = m; renderBattleDrawer(); refreshIcons(document.getElementById('battle-drawer-content')); }
+    function setArtBuyMult(m) { artBuyMult = m; renderBattleDrawer(); refreshIcons(document.getElementById('battle-drawer-content')); }
+    function toggleMilestonePanel(id) { expandedMilestoneIds[id] = !expandedMilestoneIds[id]; renderBattleDrawer(); refreshIcons(document.getElementById('battle-drawer-content')); }
+    function setEquipTierFilter(t) { equipTierFilter = t; renderBattleDrawer(); refreshIcons(document.getElementById('battle-drawer-content')); }
+    function equipBestSet() {
+      const g = state.game;
+      let changed = 0;
+      Object.keys(EQUIP_SLOTS).forEach(slot => {
+        const candidates = EQUIPMENT_CATALOG.filter(e => e.slot === slot && (g.ownedEquip[e.id] || 0) > 0);
+        if (candidates.length === 0) return;
+        let best = candidates[0];
+        let bestScore = -1;
+        candidates.forEach(item => {
+          const lv = g.ownedEquip[item.id] || 1;
+          const tierIdx = TIER_ORDER.indexOf(item.tier);
+          const score = (TIER_INFO[item.tier]?.mult || 1) * (1 + 0.12 * (lv - 1)) * (1 + tierIdx * 0.01);
+          if (score > bestScore) { bestScore = score; best = item; }
+        });
+        if (g.equipped[slot] !== best.id) { g.equipped[slot] = best.id; changed++; }
+      });
+      saveState();
+      renderBattleDrawer();
+      updateHUD();
+      refreshIcons(document.getElementById('battle-drawer-content'));
+      showToast(changed > 0 ? `已一鍵裝備目前最強套裝（更新 ${changed} 個部位）！` : '目前已裝備各部位最強裝備！', changed > 0 ? 'gold' : 'info');
+    }
     function getTierUnlockText(tier) {
       const stg = TIER_INFO[tier].unlockStage;
       if (stg <= 1) return '解鎖條件：第 1 關起透過裝備寶箱抽取解鎖';
@@ -4873,6 +5432,78 @@
     function setCodexArtCatFilter(c) { codexArtCatFilter = c; renderCurrentView(); }
 
     const CHANGELOG_ENTRIES = [
+      {
+        ver: 'v5.42', date: '2026-12-17', title: '聖物介面精簡：聖物點移至頂部資源列並移除抽取說明文字',
+        items: [
+          '頂部資源列（金幣與寶箱旁）新增「聖物點」即時數量顯示（紫羅蘭色 violet-300，點擊可直接切至聖物分頁）。',
+          '移除聖物面板中「必出未擁有 · 抽取成本隨已持有數遞增 · 剩餘：X」說明列，畫面更俐落清爽。'
+        ]
+      },
+      {
+        ver: 'v5.41', date: '2026-12-17', title: '裝備寶箱升級「大抽獎鈕＋單抽/全開切換＋蓄力開箱動畫」',
+        items: [
+          '移除十抽與三顆小按鈕，改為單一寬版大抽獎按鈕，右上角可即時切換「單抽 ⇄ 全開」。',
+          '雙模式採高對比色區隔：單抽為深暖橘漸層，全開為熾熱金橘紅漸層並帶脈衝發光。',
+          '開箱時新增 0.72 秒「賽博寶箱震動蓄力＋最高品階光芒」過場動畫，並依抽到 SR／SSR 灑出慶祝彩帶。'
+        ]
+      },
+      {
+        ver: 'v5.40', date: '2026-12-17', title: '全站資源色系大統一：裝備寶箱（橘）、聖物點（紫羅蘭）、天賦點 SP（靛藍）',
+        items: [
+          '裝備寶箱全站統一綁定深暖橘色系（orange-500/400/200），涵蓋成就結算彈窗、頂部提示按鈕、裝備頁抽獎區、離線獎勵與測試員模式。',
+          '聖物點全站統一綁定紫羅蘭色（violet-300），天賦點 (SP) 全站（含天賦頁面）統一綁定靛藍色（indigo-300），與武士系（cyan-300）清楚區隔。'
+        ]
+      },
+      {
+        ver: 'v5.39', date: '2026-12-17', title: '成就領獎升級「專屬慶祝結算彈窗」（手動確認關閉）',
+        items: [
+          '點擊單項領取或「一鍵領取全部成就獎勵」時，不再只閃過一行提示，改為開啟專屬「成就獎勵入帳」慶祝彈窗。',
+          '大字卡完整呈現獲得的寶箱、聖物點、天賦點 (SP)、自律點 (AP)、永久加成總計與逐項達成的階級明細，確認完畢再自行點擊返回成就列表。'
+        ]
+      },
+      {
+        ver: 'v5.38', date: '2026-12-17', title: '成就系統改為「手動領獎」（顯示達成內容＋一鍵全領＋待領徽章）',
+        items: [
+          '成就達成後不再靜默自動發獎，改由玩家親自點擊「領取獎勵」，清楚檢視自己完成的條件與獲得的獎勵內容。',
+          '成就列表會將「可領取」項目自動置頂並以金框高亮，支援單項領取與「一鍵領取全部成就獎勵」。',
+          '側邊欄「稱號與炫耀卡」、頂部「炫耀戰績」按鈕與「成就系統」分頁同步顯示即時待領階數徽章；領獎時附帶音效與慶祝特效。'
+        ]
+      },
+      {
+        ver: 'v5.37', date: '2026-12-17', title: '新增「成就系統」獨立分頁（15 項多階成就＋自動發獎＋微幅永久加成）',
+        items: [
+          '於「稱號與炫耀卡」視窗內新增「成就系統」獨立分頁，保持左側選單精簡俐落。',
+          '收錄 4 大分類共 15 項多階成就（賽博戰場、收藏與養成、習慣與健康、理財與自律；依需求不包含「零消費忍者」），採銅／銀／金／賽博階級進度條追蹤。',
+          '達成成就階級即自動發放寶箱、聖物點、天賦點 (SP) 或自律專屬點 (AP)，並永久提供每階 +2% 全隊傷害或 +2% 金幣掉落加成。',
+          '資料結構版本升至 schemaVersion 2，舊存檔自動遷移並相容。'
+        ]
+      },
+      {
+        ver: 'v5.36', date: '2026-12-17', title: '徹底移除殘留的「五維屬性」介面字樣與習慣屬性選單',
+        items: [
+          '移除「習慣與目標」打卡卡片上的「屬性」欄位，以及「新增每日習慣」彈窗中的五維屬性下拉選單（自律 DIS／體能 VIT 等）。',
+          '清除連勝獎勵視窗底部「＋屬性」文字與舊版專案程式碼中殘留的「五維／全屬性」提示字樣。'
+        ]
+      },
+      {
+        ver: 'v5.35', date: '2026-12-17', title: '存檔備援強化、深層合併匯入、局部圖示重繪與大數防溢位保護',
+        items: [
+          'IndexedDB 改為單例連線快取，新增 localStorage 異常／空白時自動從 IndexedDB 備援還原與儲存空間上限提醒。',
+          '載入存檔與匯入 JSON 改用深層合併（deepMergeState），舊備份檔缺少新版巢狀欄位時可自動補齊預設值並重繪英雄縮圖。',
+          '新增局部圖示重繪函式（refreshIcons），切換戰場分頁、批量倍率、里程碑與裝備篩選時僅掃描抽屜區域。',
+          '強化 fmtNum() 浮點數溢位保護，極端數值超出上限時改顯示 MAX 而非歸零。'
+        ]
+      },
+      {
+        ver: 'v5.34', date: '2026-12-17', title: '全站名詞統一、PWA 手機桌面捷徑、生活設定分離備份與一鍵最強套裝',
+        items: [
+          '統一全站專有名詞：全面採用「武士」、「英雄」、「設定」，更新過時重置提示並清除已下架之筆記死碼。',
+          '加入 PWA 全螢幕網頁應用標籤（manifest 與專屬賽博武士 SVG 圖示），手機加到主畫面可像原生 App 般全螢幕啟動。',
+          '本地備份／同步新增「僅匯出／匯入生活與習慣設定（不動到遊戲進度）」，方便開新局或切換設定時保留生活資料。',
+          '裝備面板新增「一鍵最強」按鈕，自動為四個裝備部位換上目前戰力最高的裝備。',
+          '建立資料結構版本號（schemaVersion）與統一遷移管線，提升後續功能擴充穩定度。'
+        ]
+      },
       {
         ver: 'v5.33',
         date: '2026-12-17',
@@ -5461,10 +6092,10 @@
             secColor: 'text-cyan-400',
             cards: [
               { icon: 'crosshair', color: 'text-cyan-300', title: '自動戰鬥、魔王戰與主動技', desc: '武士會依攻速自動揮刀斬擊，無需手動連點。每關擊敗小怪後進入限時魔王戰，超時會自動切回農怪存錢（可隨時按「重戰 Boss」）。卡關時可消耗 MP 施放「居合必殺」、「超頻疾風」或「黃金駭客」爆發突破。' },
-              { icon: 'bar-chart-3', color: 'text-sky-300', title: '戰場數值列與「總數值」面板', desc: '畫布下方即時顯示主角 DPS、英雄 DPS、暴擊率／暴擊傷害與金幣／離線倍率；點擊戰場右上角「總數值」可展開完整戰鬥屬性總表。跳字顏色區分：主角暴擊為亮黃色、英雄普攻為淺藍色、英雄暴擊為紫色。' },
-              { icon: 'users', color: 'text-emerald-300', title: '武士、12 位夥伴與精銳 4 席護衛', desc: '使用金幣升級主角與招募 12 位賽博夥伴（支援 x1 / x10 / MAX 批量升級）。戰場會自動派出 DPS 最高的 4 位精銳夥伴以專屬機體與武器特效現身護衛（覺醒後進化金色光環），其餘夥伴亦全額在線提供 DPS 並顯示於右下角小隊在線標記。點擊「里程碑」可檢視 Lv.10～1000 共 8 階能力。' },
+              { icon: 'bar-chart-3', color: 'text-sky-300', title: '戰場數值列與「總數值」面板', desc: '畫布下方即時顯示武士 DPS、英雄 DPS、暴擊率／暴擊傷害與金幣／離線倍率；點擊戰場右上角「總數值」可展開完整戰鬥屬性總表。跳字顏色區分：武士暴擊為亮黃色、英雄普攻為淺藍色、英雄暴擊為紫色。' },
+              { icon: 'users', color: 'text-emerald-300', title: '武士、12 位英雄與精銳 4 席護衛', desc: '使用金幣升級武士與招募 12 位賽博英雄（支援 x1 / x10 / MAX 批量升級）。戰場會自動派出 DPS 最高的 4 位精銳英雄以專屬機體與武器特效現身護衛（覺醒後進化金色光環），其餘英雄亦全額在線提供 DPS 並顯示於右下角小隊在線標記。點擊「里程碑」可檢視 Lv.10～1000 共 8 階能力。' },
               { icon: 'star', color: 'text-amber-300', title: '英雄「滿等星界覺醒（Lv.1000 · ×1,000）」', desc: '英雄升至 Lv.1000 滿等後，升級按鈕將鎖定並解鎖「覺醒 ×1,000」（最高 ★5 巔峰）。每次覺醒重置回 Lv.1、升級花費 ×100,000 倍並進化同色外觀特效，獲得自身 DPS ×1,000 倍爆發與永久「全隊總傷害 +15%」共鳴加成（執行輪迴轉生時星等會一併重置）。' },
-              { icon: 'shield', color: 'text-purple-300', title: '裝備寶箱與 2+2 套裝混搭', desc: '擊敗每 10 關魔王、達成連勝月大獎、習慣連擊里程碑、≥15 天短期目標達標與跨月守預算大獎皆可獲得寶箱（支援單抽、十連、一鍵全開）。穿戴同套裝 2 件／4 件會啟動專屬特效，自由支援 2+2 混搭；重複裝備自動升等，滿級 Lv.10 後移出抽池。' },
+              { icon: 'shield', color: 'text-orange-400', title: '裝備寶箱與 2+2 套裝混搭', desc: '擊敗每 10 關魔王、達成連勝月大獎、習慣連擊里程碑、≥15 天短期目標達標與跨月守預算大獎皆可獲得寶箱（單抽／全開切換大按鈕＋蓄力開箱動畫）。穿戴同套裝 2 件／4 件會啟動專屬特效，自由支援 2+2 混搭；重複裝備自動升等，滿級 Lv.10 後移出抽池。' },
               { icon: 'sparkles', color: 'text-fuchsia-300', title: '輪迴轉生與遠古聖物', desc: '推進至第 100 關後可執行「輪迴轉生」回到第 1 關重新出發，並換取「聖物點」與「天賦點 (SP)」（所有裝備、聖物、天賦、稱號與生活紀錄皆完整保留）。聖物可抽取 24 件不重複遠古遺物，並支援 x1 / x10 / x100 / MAX 批量無限強化。' },
               { icon: 'git-branch', color: 'text-indigo-300', title: '四流派電路板天賦樹（SP／AP 雙軌）', desc: '共 4 大霓虹電路板流派（武士疾風／軍團統帥／深淵掠奪使用推關與轉生獲得的天賦點 (SP)；翠綠「自律覺醒流」使用每日全清「未領取獎勵」（+1 AP）、連勝週／月里程碑、48H 冷卻區決策、短期目標達標與跨月守預算大獎獲得的自律專屬點 (AP)，第 1 天即可開點）。每流派分 T1～T4 階層，隨時免費重置。' },
               { icon: 'moon', color: 'text-blue-300', title: '離線自動推關巡航', desc: '關閉網頁後隊伍仍會持續掛機賺取金幣；只要離線有效火力足以擊敗當前魔王，系統就會自動向前推關並收取沿途每 10 關魔王寶箱（單次最多 24 小時／200 關），重新開啟時彈出完整離線戰報。' }
@@ -5500,8 +6131,8 @@
             secColor: 'text-slate-300',
             cards: [
               { icon: 'info', color: 'text-cyan-300', title: '全站 ⓘ 輕量微提示設計', desc: '各板塊標題旁皆提供低調的圓形「i」微提示按鈕，平常不佔版面、點擊即彈出該區塊精簡規則並可一鍵跳轉本指南，兼顧介面清爽與隨時查閱。' },
-              { icon: 'sliders', color: 'text-cyan-300', title: '系統設定與個人化偏好', desc: '左下角「設定」整合主角／英雄跳字開關、8-bit 戰鬥音效、煙火慶祝、角色暱稱與日常目標，可依裝置與習慣自由調整。' },
-              { icon: 'hard-drive-download', color: 'text-sky-300', title: '稱號炫耀卡與本地備份同步', desc: '達成關卡與生活里程碑可解鎖稱號並下載 PNG 炫耀圖卡；所有資料完全儲存在本地裝置，透過左下角「本地備份 / 同步」匯出或匯入 JSON 檔，即可在手機與電腦間無損同步。' }
+              { icon: 'sliders', color: 'text-cyan-300', title: '設定與個人化偏好', desc: '左下角「設定」整合武士／英雄跳字開關、8-bit 戰鬥音效、煙火慶祝、角色暱稱與日常目標，可依裝置與習慣自由調整。' },
+              { icon: 'hard-drive-download', color: 'text-sky-300', title: '稱號炫耀卡、成就系統與本地備份同步', desc: '達成關卡與生活里程碑可解鎖稱號並下載 PNG 炫耀圖卡；所有資料完全儲存在本地裝置，透過左下角「本地備份 / 同步」匯出或匯入 JSON 檔，即可在手機與電腦間無損同步。' }
             ]
           }
         ];
@@ -5533,7 +6164,7 @@
       } else if (codexSubtab === 'stats') {
         const statGroups = [
           {
-            title: '主角武士系（青色）', icon: 'sword', color: 'text-cyan-300', fam: 'samurai',
+            title: '賽博武士系（青色）', icon: 'sword', color: 'text-cyan-300', fam: 'samurai',
             items: [
               { name: '武士斬擊傷害', desc: '每次揮刀基礎傷害' },
               { name: '武士攻擊速度', desc: '每秒自動揮刀次數（飲水連勝可持續提升）' },
@@ -5541,17 +6172,17 @@
             ]
           },
           {
-            title: '英雄夥伴系（天藍色）', icon: 'users', color: 'text-sky-300', fam: 'hero',
+            title: '英雄系統（天藍色）', icon: 'users', color: 'text-sky-300', fam: 'hero',
             items: [
-              { name: '英雄總 DPS', desc: '夥伴每秒自動總傷害' },
-              { name: '英雄攻速', desc: '夥伴攻擊頻率加成' },
+              { name: '英雄總 DPS', desc: '英雄每秒自動總傷害' },
+              { name: '英雄攻速', desc: '英雄攻擊頻率加成' },
               { name: '星界覺醒', desc: '英雄 Lv.1000 滿等覺醒（最高 ★5）獲得自身 ×1,000 倍與全隊 +15% 增傷' }
             ]
           },
           {
             title: '全隊傷害＆王戰（烈焰紅）', icon: 'flame', color: 'text-rose-300', fam: 'allDmg',
             items: [
-              { name: '全隊傷害', desc: '同時增幅主角與所有英雄（運動連勝／自律超載）' },
+              { name: '全隊傷害', desc: '同時增幅武士與所有英雄（運動連勝／自律超載）' },
               { name: '對 Boss 傷害', desc: '攻擊魔王時傷害 × 加成' },
               { name: 'Boss 時間', desc: '挑戰魔王的額外倒數秒數' },
               { name: '破甲削血', desc: '普通怪物血量 -%' },
@@ -5981,7 +6612,7 @@
                     <div class="relative overflow-hidden rounded-xl px-3 py-2 bg-gradient-to-br from-cyan-500/12 via-obsidian-950/95 to-obsidian-950 border border-cyan-500/35 flex items-center justify-between gap-2">
                       <div class="flex items-center gap-1.5 min-w-0">
                         <span class="w-1 h-6 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.8)] shrink-0"></span>
-                        <span class="text-[11px] font-bold text-cyan-200/90 truncate">主角 DPS</span>
+                        <span class="text-[11px] font-bold text-cyan-200/90 truncate">武士 DPS</span>
                       </div>
                       <div id="battle-stat-samurai-dps" class="text-sm sm:text-base font-extrabold text-cyan-300 font-mono tracking-tight">${fmtNum(getSamuraiSlashDamage() * getSamuraiAps())}</div>
                     </div>
@@ -6115,7 +6746,7 @@
                 </div>
                 <div class="min-w-0">
                   <div class="flex items-center gap-2 flex-wrap">
-                    <span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 text-[10px] font-bold">主角 Lv.${g.samuraiLv}</span>
+                    <span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 text-[10px] font-bold">武士 Lv.${g.samuraiLv}</span>
                     <span class="font-bold text-sm text-white truncate">賽博龐克武士</span>
                     <button onclick="toggleMilestonePanel('samurai')" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-cyan-300 font-semibold">${sOpen ? '收合里程碑' : '里程碑'}</button>
                   </div>
@@ -6201,23 +6832,33 @@
         });
 
         box.innerHTML = `
-          <!-- Multi-Pull Chest Panel -->
-          <div class="glass-card rounded-2xl p-3.5 border-purple-500/40 space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <div>
+          <!-- Big Dopamine Toggleable Chest Panel -->
+          <div class="glass-card rounded-2xl p-3.5 border-orange-500/45 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
                 <div class="font-bold text-white text-sm flex items-center gap-2">
-                  <i data-lucide="box" class="w-4 h-4 text-purple-400"></i>
-                  <span>裝備寶箱：${g.chests || 0} 個</span>
+                  <i data-lucide="box" class="w-4 h-4 text-orange-400 shrink-0"></i>
+                  <span>裝備寶箱：<span class="text-orange-300 font-mono">${g.chests || 0}</span> 個</span>
                 </div>
-                <p class="text-[11px] text-slate-400 mt-0.5">${unlockedDesc} · 重複升至 Lv.10 移出卡池</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">${unlockedDesc} · 收集 ${totalOwnedCount}/100 件</p>
               </div>
-              <span class="text-[11px] font-bold text-indigo-300 shrink-0">${totalOwnedCount} / 100 件</span>
+              <button onclick="toggleChestDrawMode()" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold border shrink-0 transition active:scale-95 ${chestDrawMode === 'all' ? 'bg-amber-400/20 border-amber-400 text-amber-200 hover:bg-amber-400/30' : 'bg-orange-500/20 border-orange-400 text-orange-200 hover:bg-orange-500/30'}">
+                ${chestDrawMode === 'all' ? '全開 ⇄ 單抽' : '單抽 ⇄ 全開'}
+              </button>
             </div>
-            <div class="grid grid-cols-3 gap-2">
-              <button onclick="openChests(1)" class="py-2 rounded-xl text-xs font-bold transition ${g.chests > 0 ? 'bg-purple-600 hover:bg-purple-500 text-white' : 'bg-slate-800 text-slate-500'}">單抽 ×1</button>
-              <button onclick="openChests(10)" class="py-2 rounded-xl text-xs font-bold transition ${g.chests > 0 ? 'bg-indigo-600 hover:bg-indigo-500 text-white' : 'bg-slate-800 text-slate-500'}">十連 ×10</button>
-              <button onclick="openChests('all')" class="py-2 rounded-xl text-xs font-bold transition ${g.chests > 0 ? 'bg-amber-500 hover:bg-amber-400 text-obsidian-950' : 'bg-slate-800 text-slate-500'}">全部抽完 (${g.chests || 0})</button>
-            </div>
+            <button onclick="triggerChestDraw()" class="w-full py-3.5 px-4 rounded-2xl font-extrabold text-sm tracking-wide transition active:scale-[0.98] ${
+              (g.chests || 0) <= 0
+                ? 'bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed'
+                : chestDrawMode === 'all'
+                  ? 'bg-gradient-to-r from-orange-500 via-amber-400 to-yellow-300 hover:from-orange-400 hover:to-yellow-200 text-obsidian-950 shadow-lg shadow-amber-500/30 border border-amber-200/70 animate-pulse'
+                  : 'bg-gradient-to-r from-orange-600 via-orange-500 to-orange-400 hover:from-orange-500 hover:to-orange-300 text-white shadow-lg shadow-orange-600/30 border border-orange-300/60'
+            }">
+              ${(g.chests || 0) <= 0
+                ? '目前沒有可開啟的裝備寶箱'
+                : chestDrawMode === 'all'
+                  ? `🔥 一鍵全開裝備寶箱（${g.chests} 個）`
+                  : '🎁 開啟 1 個裝備寶箱'}
+            </button>
           </div>
 
           <!-- Active Named Set Bonuses -->
@@ -6269,7 +6910,10 @@
                   <button onclick="setEquipTierFilter('${t}')" class="px-2 py-1 rounded-lg text-[11px] font-bold ${equipTierFilter === t ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-400 hover:text-white'}">${t === 'ALL' ? '全部已取得' : t + '級'}</button>
                 `).join('')}
               </div>
-              <button onclick="switchTab('codex'); setCodexSubtab('equip')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25">圖鑑 (${totalOwnedCount}/100)</button>
+              <div class="flex items-center gap-1.5">
+                <button onclick="equipBestSet()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/20 border border-amber-400/45 text-amber-200 hover:bg-amber-500/30 transition">一鍵最強</button>
+                <button onclick="switchTab('codex'); setCodexSubtab('equip')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25">圖鑑 (${totalOwnedCount}/100)</button>
+              </div>
             </div>
 
             <div class="space-y-2.5 max-h-[460px] overflow-y-auto pr-1">
@@ -6369,11 +7013,8 @@
           box.innerHTML = `
             <div class="glass-card rounded-2xl p-4 border-purple-500/40 space-y-3">
               <div class="flex items-center justify-between">
-                <div>
-                  <h4 class="font-bold text-white text-sm">探索新聖物 (${ownedCnt} / 24)</h4>
-                  <p class="text-[11px] text-slate-400">必出未擁有 · 抽取成本隨已持有數遞增 · 剩餘：<strong class="text-purple-300">${fmtNum(g.relics)}</strong></p>
-                </div>
-                <button onclick="discoverNewArtifact()" class="px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 ${ownedCnt < 24 && g.relics >= discCost ? 'bg-purple-600 hover:bg-purple-500 text-white' : 'bg-slate-800 text-slate-500'}">
+                <h4 class="font-bold text-white text-sm">探索新聖物 (${ownedCnt} / 24)</h4>
+                <button onclick="discoverNewArtifact()" class="px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 ${ownedCnt < 24 && g.relics >= discCost ? 'bg-violet-600 hover:bg-violet-500 text-white' : 'bg-slate-800 text-slate-500'}">
                   ${ownedCnt >= 24 ? '已全收集' : `抽取新聖物 (${fmtNum(discCost)})`}
                 </button>
               </div>
@@ -6516,7 +7157,7 @@
           <div class="grid grid-cols-2 gap-2">
             <div class="glass-card rounded-xl p-2.5 border-cyan-500/30 space-y-1">
               <div class="flex items-center justify-between gap-1">
-                <span class="text-[11px] font-bold text-cyan-300">天賦點 (SP)</span>
+                <span class="text-[11px] font-bold text-indigo-300">天賦點 (SP)</span>
                 <button onclick="resetSkillTree('sp')" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300">重置</button>
               </div>
               <div class="text-base font-extrabold text-white font-mono">${sp.free} <span class="text-[11px] text-slate-400 font-normal">/ ${sp.total}</span></div>
@@ -6654,7 +7295,7 @@
             <div class="grid grid-cols-2 gap-1.5">
               <button onclick="setBattleDrawer('skills')" class="p-2 rounded-xl bg-obsidian-950/80 hover:bg-slate-800/80 border border-slate-800 text-left">
                 <div class="text-[10px] text-slate-400">電路板天賦樹</div>
-                <div class="text-xs font-bold font-mono text-cyan-300 mt-0.5">SP ${sp.spent}/${sp.total} · AP ${sp.apSpent}/${sp.apTotal}</div>
+                <div class="text-xs font-bold font-mono text-indigo-300 mt-0.5">SP ${sp.spent}/${sp.total} · AP ${sp.apSpent}/${sp.apTotal}</div>
               </button>
               <button onclick="setBattleDrawer('artifacts')" class="p-2 rounded-xl bg-obsidian-950/80 hover:bg-slate-800/80 border border-slate-800 text-left">
                 <div class="text-[10px] text-slate-400">遠古聖物收藏</div>
@@ -6771,7 +7412,7 @@
       openModal(`
         <h3 class="text-lg font-bold text-white mb-2">確認執行輪迴轉生？</h3>
         <p class="text-xs text-slate-300 leading-relaxed mb-4">
-          將從第 1 關重新出發，並立即獲得 <strong class="text-purple-300">+${fmtNum(gain)} 聖物點</strong> 與 <strong class="text-cyan-300">+${spGain} 天賦點 (SP)</strong>！<br>
+          將從第 1 關重新出發，並立即獲得 <strong class="text-violet-300">+${fmtNum(gain)} 聖物點</strong> 與 <strong class="text-indigo-300">+${spGain} 天賦點 (SP)</strong>！<br>
           你的所有<strong>裝備造型、聖物、天賦樹、稱號與生活管理資料</strong>都會完整保留。
         </p>
         <div class="flex gap-2">
@@ -6947,7 +7588,7 @@
           <div class="text-center py-2 space-y-3">
             <p class="text-xs uppercase tracking-widest text-amber-400 font-bold">TODAY'S GRAND SLAM · 100%</p>
             <h3 class="text-xl font-extrabold text-white">今日自律大滿貫！獎勵已自動發放</h3>
-            <p class="text-sm text-slate-300">已獲得 <strong class="text-amber-300">1 個裝備寶箱</strong>、<strong class="text-amber-300">+${fmtNum(gBag)} G</strong>、<strong class="text-emerald-300">+1 自律點(AP)</strong>${rGain > 0 ? `、<strong class="text-purple-300">+${rGain} 聖物點</strong>` : ''}，以及 <strong>60 分鐘雙倍傷害＋雙倍金幣祝福</strong>！</p>
+            <p class="text-sm text-slate-300">已獲得 <strong class="text-orange-400">1 個裝備寶箱</strong>、<strong class="text-amber-300">+${fmtNum(gBag)} G</strong>、<strong class="text-emerald-300">+1 自律點(AP)</strong>${rGain > 0 ? `、<strong class="text-violet-300">+${rGain} 聖物點</strong>` : ''}，以及 <strong>60 分鐘雙倍傷害＋雙倍金幣祝福</strong>！</p>
             <button onclick="closeModal()" class="mt-2 px-6 py-2 rounded-xl bg-amber-500 text-obsidian-950 font-bold text-sm">太棒了！</button>
           </div>
         `);
@@ -7186,9 +7827,9 @@
         <form onsubmit="createProject(event)" class="space-y-3">
           <input id="np-title" type="text" required placeholder="專案名稱（例：30 天減脂計畫 / 準備面試）" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white" />
           <select id="np-size" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white">
-            <option value="small">小型專案 (A) — 結案贈 1 寶箱 ＋ 4小時傷害×2 ＋ 全五維+2</option>
-            <option value="medium">中型專案 (S) — 結案贈 3 寶箱 ＋ 12小時傷害×2.5 ＋ 全五維+4</option>
-            <option value="large">史詩專案 (SSR) — 結案贈 6 寶箱 ＋ 24小時傷害×3＆金幣×2 ＋ 全五維+8</option>
+            <option value="small">小型專案 (A) — 結案贈 1 寶箱 ＋ 4小時傷害×2</option>
+            <option value="medium">中型專案 (S) — 結案贈 3 寶箱 ＋ 12小時傷害×2.5</option>
+            <option value="large">史詩專案 (SSR) — 結案贈 6 寶箱 ＋ 24小時傷害×3＆金幣×2</option>
           </select>
           <textarea id="np-steps" rows="4" required placeholder="每行輸入一個子步驟，例如：&#10;完成履歷初稿&#10;整理 5 個代表作品案例&#10;模擬面試 2 次" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white"></textarea>
           <div class="flex gap-2 pt-1">
@@ -7225,7 +7866,7 @@
       addLifeBuff({ overloadMins: 30 });
       ['vit', 'dis', 'wea', 'spi', 'wis'].forEach(k => { state.player.stats[k] = (state.player.stats[k] || 10) + 1; });
       saveState(); updateHUD(); renderCurrentView();
-      showToast(`完成專案步驟「${st.text}」：+${fmtNum(bagGold)} G · 五維+1 · 30分超載 Buff！`, 'gold');
+      showToast(`完成專案步驟「${st.text}」：+${fmtNum(bagGold)} G · 30分超載 Buff！`, 'gold');
     }
 
     function completeProject(projId) {
@@ -7249,11 +7890,10 @@
           <p class="text-xs uppercase tracking-widest text-amber-400 font-bold">PROJECT MISSION CLEARED!</p>
           <h3 class="text-xl font-extrabold text-white">專案結案慶典：${esc(p.title)}</h3>
           <div class="p-3.5 rounded-xl bg-obsidian-950/90 border border-amber-500/40 space-y-1.5 text-xs text-left">
-            <div class="text-purple-300 font-bold">🎁 +${info.chests} 個裝備寶箱</div>
+            <div class="text-orange-400 font-bold">🎁 +${info.chests} 個裝備寶箱</div>
             <div class="text-rose-300 font-bold">🔥 ${info.hours} 小時全隊傷害 ×${info.fury}${info.goldRush ? ' ＆ 金幣 ×2' : ''} 祝福</div>
             <div class="text-emerald-300 font-bold">🌿 +${projAp} 點自律專屬天賦點 (AP)</div>
-            <div class="text-emerald-300 font-bold">⚡ 永久五維全屬性 +${info.stat}</div>
-            ${rGain > 0 ? `<div class="text-cyan-300 font-bold">💎 +${rGain} 聖物點</div>` : ''}
+            ${rGain > 0 ? `<div class="text-violet-300 font-bold">💎 +${rGain} 聖物點</div>` : ''}
           </div>
           <button onclick="closeModal(); renderCurrentView()" class="w-full py-2.5 rounded-xl bg-amber-500 text-obsidian-950 font-extrabold text-sm">載入專案榮譽殿堂</button>
         </div>
@@ -7279,7 +7919,7 @@
                   <span class="text-xs font-extrabold ${p.completed ? 'text-emerald-300' : 'text-white'}">${esc(p.title)}</span>
                   ${p.completed ? `<span class="text-[10px] text-emerald-400 font-bold">🏆 ${p.completedAt} 結案</span>` : `<span class="text-[10px] text-cyan-300 font-bold">${doneCnt}/${p.steps.length} (${pct}%)</span>`}
                 </div>
-                <div class="text-[10px] text-amber-300/90 mt-0.5">結案獎勵：${info.chests} 寶箱 · ${info.hours}h 傷×${info.fury} · 五維+${info.stat}</div>
+                <div class="text-[10px] text-amber-300/90 mt-0.5">結案獎勵：${info.chests} 寶箱 · ${info.hours}h 傷×${info.fury}</div>
               </div>
               <div class="flex items-center gap-1 shrink-0">
                 ${readyToClaim ? `<button onclick="completeProject('${p.id}')" class="px-2.5 py-1 rounded-lg bg-amber-500 text-obsidian-950 text-[11px] font-extrabold animate-pulse">結案領大獎!</button>` : ''}
@@ -7591,7 +8231,7 @@
                   <div class="flex justify-between items-start gap-2">
                     <div>
                       <h3 class="font-bold text-slate-100">${esc(h.name)}</h3>
-                      <div class="text-xs text-slate-400 mt-1">連續 <strong class="text-orange-400">${calcHabitStreak(h)}</strong> 天 · 屬性 <span class="text-cyan-300 uppercase">${esc(h.stat || 'dis')}</span></div>
+                      <div class="text-xs text-slate-400 mt-1">連續 <strong class="text-orange-400">${calcHabitStreak(h)}</strong> 天</div>
                     </div>
                     <div class="flex gap-1.5">
                       <button onclick="toggleHabitToday('${h.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold ${h.logs[today] ? 'bg-emerald-500 text-obsidian-950' : 'bg-indigo-600 text-white'}">${h.logs[today] ? '已打卡 ✓' : '打卡'}</button>
@@ -8111,9 +8751,9 @@
 
     // ---- Habits & Short-Term Goals Handlers ----
     function openNewHabitModal() {
-      openModal(`<h3 class="text-lg font-bold text-white mb-3">新增每日習慣</h3><form onsubmit="createHabit(event)" class="space-y-3"><input id="nh-name" type="text" required placeholder="習慣名稱" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white" /><select id="nh-stat" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white"><option value="dis">自律 DIS</option><option value="vit">體能 VIT</option><option value="wis">智慧 WIS</option><option value="spi">心靈 SPI</option><option value="wea">財富 WEA</option></select><div class="flex gap-2"><button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-sm">取消</button><button type="submit" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold">新增</button></div></form>`);
+      openModal(`<h3 class="text-lg font-bold text-white mb-3">新增每日習慣</h3><form onsubmit="createHabit(event)" class="space-y-3"><input id="nh-name" type="text" required placeholder="習慣名稱" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white" /><div class="flex gap-2"><button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-sm">取消</button><button type="submit" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold">新增</button></div></form>`);
     }
-    function createHabit(e) { e.preventDefault(); const name = document.getElementById('nh-name').value.trim(); if (!name) return; state.habits.push({ id: uid('h'), name, stat: document.getElementById('nh-stat').value, gold: 40, logs: {} }); saveState(); closeModal(); renderCurrentView(); }
+    function createHabit(e) { e.preventDefault(); const name = document.getElementById('nh-name').value.trim(); if (!name) return; state.habits.push({ id: uid('h'), name, gold: 40, logs: {} }); saveState(); closeModal(); renderCurrentView(); }
     function toggleHabitToday(id) { toggleHabitDate(id, getTodayStr()); }
     function toggleHabitDate(id, d) {
       const h = state.habits.find(x => x.id === id); if (!h) return;
@@ -9473,6 +10113,7 @@
         state.activityLog.unshift({ id: uid('act'), date: today, time: new Date().toTimeString().slice(0, 5), reason: `🛍️ 48H 冷卻後理性購入「${it.name}」（+1 AP）`, gold, chests: 0, relics: 0 });
         showToast(`🛍️ 經過 48 小時深思後確認購入並已記帳！獲得理性決策獎 +${fmtNum(gold)} 金幣、+1 AP`);
       }
+      checkAchievements(true);
       saveState();
       renderCurrentView();
     }
@@ -10107,56 +10748,134 @@
     }
     function deleteJournal(id) { state.journals = state.journals.filter(j => j.id !== id); saveState(); renderCurrentView(); }
 
-    function renderNotes(root) {
-      const cats = ['全部', '靈感', '讀書筆記', '學習心得', '系統秘笈', '備忘'];
-      const list = state.notes.filter(n => currentNoteFilter === '全部' || n.category === currentNoteFilter).filter(n => !currentNoteQuery || (n.title + n.content).toLowerCase().includes(currentNoteQuery.toLowerCase())).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
-      root.innerHTML = `
-        <div class="space-y-4">
-          <div class="flex flex-col sm:flex-row justify-between gap-2.5"><input id="note-search-input" type="text" value="${esc(currentNoteQuery)}" oninput="onNoteSearch(this.value)" placeholder="搜尋筆記..." class="flex-1 max-w-md px-3.5 py-2 rounded-xl bg-obsidian-900 border border-slate-800 text-sm text-white" /><button onclick="openNoteModal()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold">+ 新增筆記</button></div>
-          <div class="flex flex-wrap gap-1.5">${cats.map(c => `<button onclick="setNoteFilter('${c}')" class="px-3 py-1 rounded-lg text-xs ${currentNoteFilter === c ? 'bg-indigo-600 text-white' : 'bg-obsidian-900 border border-slate-800 text-slate-400'}">${c}</button>`).join('')}</div>
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">${list.map(n => `<div class="glass-card rounded-2xl p-4 flex flex-col justify-between"><div><div class="flex justify-between mb-2"><span class="text-[11px] px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300">${esc(n.category)}</span><div class="flex gap-1"><button onclick="togglePinNote('${n.id}')" class="p-1 ${n.pinned ? 'text-amber-400' : 'text-slate-600'}"><i data-lucide="pin" class="w-3.5 h-3.5"></i></button><button onclick="openNoteModal('${n.id}')" class="p-1 text-slate-500 hover:text-sky-400"><i data-lucide="edit-3" class="w-3.5 h-3.5"></i></button><button onclick="deleteNote('${n.id}')" class="p-1 text-slate-500 hover:text-rose-400"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></div></div><h4 class="font-bold text-slate-100 text-sm">${esc(n.title)}</h4><p class="text-xs text-slate-400 mt-1.5 whitespace-pre-line">${esc(n.content)}</p></div><div class="text-[10px] text-slate-500 mt-3 pt-2 border-t border-slate-800">${esc(n.updatedAt)}</div></div>`).join('')}</div>
-        </div>
-      `;
-    }
-    function setNoteFilter(c) { currentNoteFilter = c; renderCurrentView(); }
-    function onNoteSearch(v) { currentNoteQuery = v; renderCurrentView(); const el = document.getElementById('note-search-input'); if (el) { el.focus(); el.setSelectionRange(v.length, v.length); } }
-    function openNoteModal(editId = null) {
-      const ex = editId ? state.notes.find(n => n.id === editId) : null;
-      openModal(`<h3 class="text-lg font-bold text-white mb-3">${ex ? '編輯筆記' : '新增筆記'}</h3><form onsubmit="saveNote(event,'${editId || ''}')" class="space-y-3"><input id="nt-title" type="text" required value="${ex ? esc(ex.title) : ''}" placeholder="標題" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white" /><select id="nt-cat" class="w-full px-3 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white">${['靈感', '讀書筆記', '學習心得', '系統秘笈', '備忘'].map(c => `<option ${ex && ex.category === c ? 'selected' : ''}>${c}</option>`).join('')}</select><textarea id="nt-content" rows="5" required placeholder="內容..." class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white">${ex ? esc(ex.content) : ''}</textarea><div class="flex gap-2"><button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-sm">取消</button><button type="submit" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold">儲存</button></div></form>`);
-    }
-    function saveNote(e, editId) { e.preventDefault(); const t = document.getElementById('nt-title').value.trim(), c = document.getElementById('nt-content').value.trim(); if (!t || !c) return; if (editId) { const n = state.notes.find(x => x.id === editId); if (n) { n.title = t; n.category = document.getElementById('nt-cat').value; n.content = c; n.updatedAt = getTodayStr(); } saveState(); } else { state.notes.unshift({ id: uid('n'), title: t, category: document.getElementById('nt-cat').value, content: c, pinned: false, updatedAt: getTodayStr() }); grantLifeReward({ gold: 30, mana: 8, stat: 'wis', statGain: 1, reason: `新增筆記：${t}` }); } closeModal(); renderCurrentView(); }
-    function togglePinNote(id) { const n = state.notes.find(x => x.id === id); if (n) { n.pinned = !n.pinned; saveState(); renderCurrentView(); } }
-    function deleteNote(id) { state.notes = state.notes.filter(n => n.id !== id); saveState(); renderCurrentView(); }
-
     // =========================================================================
     // 12. TITLES, SOCIAL FLEX CARD PNG & LOCAL BACKUP
     // =========================================================================
+    let titlesModalTab = 'titles';
+    let achCatFilter = '全部';
+    function setTitlesModalTab(tab) { titlesModalTab = tab; openTitlesAndFlexModal(); }
+    function setAchCatFilter(cat) { achCatFilter = cat; openTitlesAndFlexModal(); }
     function openTitlesAndFlexModal() {
       checkTitleUnlocks();
       const p = state.player, g = state.game, t = getEquippedTitleObj();
+      const achSum = getAchievementBonusSummary();
+      const { totalClaimable, byId } = getClaimableAchievements();
+      const achPct = achSum.totalTiers > 0 ? Math.round((achSum.unlockedTiers / achSum.totalTiers) * 100) : 0;
+      const achCats = ['全部', '賽博戰場', '收藏與養成', '習慣與健康', '理財與自律'];
+      const filteredAch = (achCatFilter === '全部' ? ACHIEVEMENTS_CATALOG : ACHIEVEMENTS_CATALOG.filter(a => a.cat === achCatFilter))
+        .slice()
+        .sort((a, b) => ((byId[b.id] ? 1 : 0) - (byId[a.id] ? 1 : 0)));
+
+      const tabsHtml = `
+        <div class="flex gap-1.5 p-1 rounded-xl bg-obsidian-950/90 border border-slate-800 mb-3">
+          <button onclick="setTitlesModalTab('titles')" class="flex-1 py-2 rounded-lg text-xs font-bold transition ${titlesModalTab === 'titles' ? 'bg-amber-500 text-obsidian-950' : 'text-slate-400 hover:text-white'}">稱號與炫耀卡</button>
+          <button onclick="setTitlesModalTab('achievements')" class="flex-1 py-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 ${titlesModalTab === 'achievements' ? 'bg-cyan-500 text-obsidian-950' : 'text-slate-400 hover:text-white'}">
+            <span>成就系統 (${achSum.unlockedTiers}/${achSum.totalTiers})</span>
+            ${totalClaimable > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-amber-400 text-obsidian-950 text-[9px] font-extrabold leading-none">待領 ${totalClaimable}</span>` : ''}
+          </button>
+        </div>
+      `;
+
+      let bodyHtml = '';
+      if (titlesModalTab === 'titles') {
+        bodyHtml = `
+          <div class="p-3.5 rounded-xl bg-gradient-to-br from-obsidian-950 via-indigo-950/70 to-purple-950/60 border border-amber-500/35 mb-4">
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <div class="flex items-center gap-2"><input type="text" value="${esc(p.name)}" onchange="updatePlayerName(this.value)" class="w-28 px-2 py-1 rounded-lg bg-black/40 border border-slate-700 text-sm font-bold text-white" /><span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold">${esc(t.name)}</span></div>
+              <span class="text-xs font-mono text-cyan-300">最高第 ${g.maxStage} 關</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center text-[11px] mb-3">
+              <div class="p-1.5 rounded bg-black/30"><div class="text-slate-400">武士攻速</div><div class="font-bold text-cyan-300">${getSamuraiAps().toFixed(2)}/s</div></div>
+              <div class="p-1.5 rounded bg-black/30"><div class="text-slate-400">總 DPS</div><div class="font-bold text-emerald-300">${fmtNum(getTotalCombinedDps())}/s</div></div>
+              <div class="p-1.5 rounded bg-black/30"><div class="text-slate-400">聖物收藏</div><div class="font-bold text-purple-300">${getOwnedArtifactCount()}/24</div></div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="downloadFlexCardPNG()" class="py-2 rounded-xl bg-amber-500 text-obsidian-950 font-bold text-xs">下載炫耀圖卡 PNG</button>
+              <button onclick="copyFlexText()" class="py-2 rounded-xl bg-indigo-600 text-white font-semibold text-xs">複製戰績文案</button>
+            </div>
+          </div>
+          <div class="space-y-2 max-h-72 overflow-y-auto pr-1">
+            ${TITLES_CATALOG.map(tl => {
+              const unl = p.unlockedTitles.includes(tl.id), eq = p.equippedTitle === tl.id;
+              return `<div class="p-2.5 rounded-xl border flex justify-between items-center gap-2 ${eq ? 'bg-amber-500/10 border-amber-400/60' : unl ? 'bg-obsidian-950/80 border-slate-800' : 'bg-obsidian-950/30 border-slate-800/40 opacity-50'}"><div><div class="text-sm font-bold text-white"><span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 mr-1.5">${tl.group}</span>${esc(tl.name)}</div><div class="text-[11px] text-slate-400 mt-0.5">${esc(tl.desc)}</div></div>${unl ? `<button onclick="equipTitle('${tl.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold ${eq ? 'bg-amber-500 text-obsidian-950' : 'bg-slate-800 text-slate-200'}">${eq ? '已裝備' : '裝備'}</button>` : `<span class="text-[11px] text-slate-500">未解鎖</span>`}</div>`;
+            }).join('')}
+          </div>
+        `;
+      } else {
+        const achMap = ensureAchievementsState().unlocked;
+        bodyHtml = `
+          <div class="p-3.5 rounded-xl bg-obsidian-950/90 border border-cyan-500/35 mb-3">
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <span class="font-bold text-cyan-200">成就已領進度</span>
+              <span class="font-mono text-white font-bold">${achSum.unlockedTiers} / ${achSum.totalTiers} 階 (${achPct}%)</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden mb-2.5">
+              <div class="h-full bg-gradient-to-r from-cyan-400 to-indigo-400 transition-all" style="width:${achPct}%"></div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-[11px]">
+              <div class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 border border-rose-400/30 flex justify-between"><span class="text-rose-200">全隊傷害</span><span class="font-mono font-bold text-rose-300">+${achSum.dmgTiers * 2}%</span></div>
+              <div class="px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-400/30 flex justify-between"><span class="text-amber-200">金幣掉落</span><span class="font-mono font-bold text-amber-300">+${achSum.goldTiers * 2}%</span></div>
+            </div>
+            ${totalClaimable > 0 ? `<button onclick="claimAllAchievements()" class="w-full mt-2.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-obsidian-950 font-extrabold text-xs transition shadow-lg">✨ 一鍵領取全部成就獎勵 (${totalClaimable} 階)</button>` : ''}
+          </div>
+          <div class="flex flex-wrap gap-1.5 mb-2.5">
+            ${achCats.map(c => `<button onclick="setAchCatFilter('${c}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ${achCatFilter === c ? 'bg-cyan-500 text-obsidian-950' : 'bg-slate-800/80 text-slate-400 hover:text-white'}">${c}</button>`).join('')}
+          </div>
+          <div class="space-y-2 max-h-72 overflow-y-auto pr-1">
+            ${filteredAch.map(a => {
+              const curVal = a.progress(state);
+              const done = Number(achMap[a.id] || 0);
+              const claimInfo = byId[a.id];
+              const readyCount = claimInfo ? claimInfo.readyCount : 0;
+              const isMax = done >= a.tiers.length;
+              const displayIdx = readyCount > 0 ? done : (isMax ? a.tiers.length - 1 : done);
+              const targetTier = a.tiers[displayIdx];
+              const pct = (isMax || readyCount > 0) ? 100 : Math.min(100, Math.round((curVal / Math.max(1, targetTier.target)) * 100));
+              const badgeIdx = readyCount > 0 ? (done + readyCount - 1) : (isMax ? a.tiers.length - 1 : Math.max(0, done - 1));
+              const badgeStyle = (done > 0 || readyCount > 0) ? ACH_TIER_STYLES[Math.min(badgeIdx, ACH_TIER_STYLES.length - 1)] : { label: '未達成', cls: 'bg-slate-800 border-slate-700 text-slate-400' };
+              const bonusLabel = a.bonusType === 'dmg' ? '傷+2%/階' : '金+2%/階';
+
+              let pendingChests = 0, pendingRelics = 0, pendingSp = 0, pendingAp = 0;
+              for (let k = done; k < done + readyCount; k++) {
+                const rt = a.tiers[k];
+                if (rt.chests) pendingChests += rt.chests;
+                if (rt.relics) pendingRelics += rt.relics;
+                if (rt.sp) pendingSp += rt.sp;
+                if (rt.ap) pendingAp += rt.ap;
+              }
+              const pendingRewardStr = formatAchRewardText({ chests: pendingChests, relics: pendingRelics, sp: pendingSp, ap: pendingAp });
+
+              return `
+                <div class="p-2.5 rounded-xl border ${readyCount > 0 ? 'bg-amber-500/10 border-amber-400/70' : isMax ? 'bg-cyan-500/10 border-cyan-400/50' : done > 0 ? 'bg-obsidian-950/80 border-slate-700' : 'bg-obsidian-950/50 border-slate-800/70'}">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      <span class="px-1.5 py-0.5 rounded border text-[9px] font-bold shrink-0 ${badgeStyle.cls}">${badgeStyle.label}</span>
+                      <span class="font-bold text-xs text-white truncate">${esc(a.name)}</span>
+                      <span class="text-[10px] text-slate-500 shrink-0">${done}/${a.tiers.length}</span>
+                    </div>
+                    <span class="text-[10px] font-semibold ${a.bonusType === 'dmg' ? 'text-rose-300' : 'text-amber-300'} shrink-0">${bonusLabel}</span>
+                  </div>
+                  <div class="text-[10px] ${readyCount > 0 ? 'text-amber-200 font-semibold' : 'text-slate-400'} mt-0.5">${readyCount > 0 ? `已達成：${esc(a.desc)}（達 ${fmtNum(curVal)} ${esc(a.unit)}）` : esc(a.desc)}</div>
+                  <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden mt-1.5">
+                    <div class="h-full ${readyCount > 0 ? 'bg-amber-400' : isMax ? 'bg-cyan-400' : 'bg-indigo-400'}" style="width:${pct}%"></div>
+                  </div>
+                  <div class="flex justify-between items-center gap-2 text-[10px] mt-1.5">
+                    <span class="font-mono text-slate-300">${fmtNum(curVal)} / ${fmtNum(targetTier.target)} ${esc(a.unit)}</span>
+                    ${readyCount > 0
+                      ? `<button onclick="claimAchievement('${a.id}')" class="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-obsidian-950 font-extrabold text-[10px] shrink-0">領取 ${pendingRewardStr}${readyCount > 1 ? ` (${readyCount}階)` : ''}</button>`
+                      : `<span class="${isMax ? 'text-cyan-300 font-bold' : 'text-amber-300/90'}">${isMax ? '已完成全部階級' : `下一階：${formatAchRewardText(targetTier)}`}</span>`}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
       openModal(`
-        <div class="flex justify-between items-center mb-3"><h3 class="text-lg font-bold text-white">稱號殿堂與社群炫耀卡</h3><button onclick="closeModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button></div>
-        <div class="p-3.5 rounded-xl bg-gradient-to-br from-obsidian-950 via-indigo-950/70 to-purple-950/60 border border-amber-500/35 mb-4">
-          <div class="flex items-center justify-between gap-2 mb-2.5">
-            <div class="flex items-center gap-2"><input type="text" value="${esc(p.name)}" onchange="updatePlayerName(this.value)" class="w-28 px-2 py-1 rounded-lg bg-black/40 border border-slate-700 text-sm font-bold text-white" /><span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold">${esc(t.name)}</span></div>
-            <span class="text-xs font-mono text-cyan-300">最高第 ${g.maxStage} 關</span>
-          </div>
-          <div class="grid grid-cols-3 gap-2 text-center text-[11px] mb-3">
-            <div class="p-1.5 rounded bg-black/30"><div class="text-slate-400">武士攻速</div><div class="font-bold text-cyan-300">${getSamuraiAps().toFixed(2)}/s</div></div>
-            <div class="p-1.5 rounded bg-black/30"><div class="text-slate-400">總 DPS</div><div class="font-bold text-emerald-300">${fmtNum(getTotalCombinedDps())}/s</div></div>
-            <div class="p-1.5 rounded bg-black/30"><div class="text-slate-400">聖物收藏</div><div class="font-bold text-purple-300">${getOwnedArtifactCount()}/24</div></div>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <button onclick="downloadFlexCardPNG()" class="py-2 rounded-xl bg-amber-500 text-obsidian-950 font-bold text-xs">下載炫耀圖卡 PNG</button>
-            <button onclick="copyFlexText()" class="py-2 rounded-xl bg-indigo-600 text-white font-semibold text-xs">複製戰績文案</button>
-          </div>
-        </div>
-        <div class="space-y-2 max-h-72 overflow-y-auto pr-1">
-          ${TITLES_CATALOG.map(tl => {
-            const unl = p.unlockedTitles.includes(tl.id), eq = p.equippedTitle === tl.id;
-            return `<div class="p-2.5 rounded-xl border flex justify-between items-center gap-2 ${eq ? 'bg-amber-500/10 border-amber-400/60' : unl ? 'bg-obsidian-950/80 border-slate-800' : 'bg-obsidian-950/30 border-slate-800/40 opacity-50'}"><div><div class="text-sm font-bold text-white"><span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 mr-1.5">${tl.group}</span>${esc(tl.name)}</div><div class="text-[11px] text-slate-400 mt-0.5">${esc(tl.desc)}</div></div>${unl ? `<button onclick="equipTitle('${tl.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold ${eq ? 'bg-amber-500 text-obsidian-950' : 'bg-slate-800 text-slate-200'}">${eq ? '已裝備' : '裝備'}</button>` : `<span class="text-[11px] text-slate-500">未解鎖</span>`}</div>`;
-          }).join('')}
-        </div>
+        <div class="flex justify-between items-center mb-3"><h3 class="text-lg font-bold text-white">稱號、炫耀卡與成就系統</h3><button onclick="closeModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+        ${tabsHtml}
+        ${bodyHtml}
       `);
     }
     function updatePlayerName(v) { state.player.name = v.trim() || '賽博浪人'; saveState(); updateHUD(); }
@@ -10213,14 +10932,14 @@
       openModal(`
         <div class="space-y-4">
           <div class="flex items-center justify-between">
-            <h3 onclick="secretTesterTap()" class="text-lg font-extrabold text-white flex items-center gap-2 select-none"><i data-lucide="settings" class="w-5 h-5 text-cyan-400"></i>系統設定</h3>
+            <h3 onclick="secretTesterTap()" class="text-lg font-extrabold text-white flex items-center gap-2 select-none"><i data-lucide="settings" class="w-5 h-5 text-cyan-400"></i>設定</h3>
             <button onclick="closeModal()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
           </div>
           <form onsubmit="saveAllSettings(event)" class="space-y-3">
             <div class="space-y-2">
               <div class="text-[11px] font-bold text-cyan-300 uppercase tracking-wider">戰鬥與視覺特效</div>
-              ${toggleRow('set-dmg-num', '主角傷害跳字特效', '顯示主角斬擊與黃色放大暴擊數字（關閉可隱藏）', s.showDamageNumbers !== false)}
-              ${toggleRow('set-hero-dmg-num', '英雄傷害跳字特效（淺藍／紫暴擊）', '顯示夥伴淺藍普攻與紫色放大暴擊跳字（關閉可隱藏）', s.showHeroDamageNumbers !== false)}
+              ${toggleRow('set-dmg-num', '武士傷害跳字特效', '顯示武士斬擊與黃色放大暴擊數字（關閉可隱藏）', s.showDamageNumbers !== false)}
+              ${toggleRow('set-hero-dmg-num', '英雄傷害跳字特效（淺藍／紫暴擊）', '顯示英雄淺藍普攻與紫色放大暴擊跳字（關閉可隱藏）', s.showHeroDamageNumbers !== false)}
               ${toggleRow('set-sound', '賽博 8-bit 戰鬥音效', '斬擊、暴擊、擊殺與開箱音效', !!s.soundEnabled)}
               ${toggleRow('set-confetti', '里程碑與開箱煙火慶祝', '連勝里程碑、冷卻區忍住不買與高階抽裝煙火', s.confettiEnabled !== false)}
             </div>
@@ -10294,7 +11013,7 @@
       updateHUD();
       closeModal();
       renderCurrentView();
-      showToast('已更新並儲存所有系統設定！', 'success');
+      showToast('已更新並儲存所有設定！', 'success');
     }
 
     const TESTER_SNAPSHOT_KEY = 'lifequest_tester_snapshot_v1';
@@ -10342,17 +11061,17 @@
               <button onclick="testerAction('gold', 1e12)" class="py-2 px-2 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-200 hover:bg-amber-500/25 text-xs font-semibold">+1T 金幣</button>
               <button onclick="testerAction('gold', 1e24)" class="py-2 px-2 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-200 hover:bg-amber-500/25 text-xs font-semibold">+1e24 金幣</button>
               <button onclick="testerAction('gold', 1e60)" class="py-2 px-2 rounded-lg bg-amber-500/25 border border-amber-400/50 text-amber-100 hover:bg-amber-500/35 text-xs font-extrabold">+1e60 金幣</button>
-              <button onclick="testerAction('relics', 5000)" class="py-2 px-2 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-200 hover:bg-indigo-500/25 text-xs font-semibold">+5,000 聖物點</button>
-              <button onclick="testerAction('chests', 50)" class="py-2 px-2 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-200 hover:bg-purple-500/25 text-xs font-semibold">+50 裝備寶箱</button>
-              <button onclick="testerAction('sp', 20)" class="py-2 px-2 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-200 hover:bg-cyan-500/25 text-xs font-semibold">+20 天賦點 (SP)</button>
+              <button onclick="testerAction('relics', 5000)" class="py-2 px-2 rounded-lg bg-violet-500/15 border border-violet-400/45 text-violet-300 hover:bg-violet-500/25 text-xs font-semibold">+5,000 聖物點</button>
+              <button onclick="testerAction('chests', 50)" class="py-2 px-2 rounded-lg bg-orange-500/20 border border-orange-500/50 text-orange-200 hover:bg-orange-500/30 text-xs font-semibold">+50 裝備寶箱</button>
+              <button onclick="testerAction('sp', 20)" class="py-2 px-2 rounded-lg bg-indigo-500/15 border border-indigo-400/45 text-indigo-300 hover:bg-indigo-500/25 text-xs font-semibold">+20 天賦點 (SP)</button>
               <button onclick="testerAction('ap', 20)" class="py-2 px-2 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-200 hover:bg-emerald-500/25 text-xs font-semibold">+20 自律點 (AP)</button>
             </div>
           </div>
 
           <div class="space-y-2">
-            <div class="text-[11px] font-bold text-sky-300 uppercase tracking-wider">主角、英雄與系統模擬</div>
+            <div class="text-[11px] font-bold text-sky-300 uppercase tracking-wider">武士、英雄與系統模擬</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <button onclick="testerAction('samurai_lv', 100)" class="py-2 px-2.5 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-200 hover:bg-sky-500/25 text-xs font-semibold">主角等級 +100</button>
+              <button onclick="testerAction('samurai_lv', 100)" class="py-2 px-2.5 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-200 hover:bg-sky-500/25 text-xs font-semibold">武士等級 +100</button>
               <button onclick="testerAction('unlock_all_heroes')" class="py-2 px-2.5 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-200 hover:bg-sky-500/25 text-xs font-semibold">解鎖全部 12 英雄（+50 級）</button>
               <button onclick="testerAction('all_heroes_lv', 100)" class="py-2 px-2.5 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-200 hover:bg-sky-500/25 text-xs font-semibold">已擁有英雄全體 +100 級</button>
               <button onclick="testerAction('buffs_full')" class="py-2 px-2.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-200 hover:bg-emerald-500/25 text-xs font-semibold">補滿 MP ＋ 觸發全部自律 Buff</button>
@@ -10428,10 +11147,10 @@
         showToast(`已補給 +${val} 自律專屬點 (AP)！`, 'success');
       } else if (type === 'samurai_lv') {
         g.samuraiLv = (g.samuraiLv || 1) + val;
-        showToast(`主角等級 +${val}（目前 Lv.${g.samuraiLv}）！`, 'success');
+        showToast(`武士等級 +${val}（目前 Lv.${g.samuraiLv}）！`, 'success');
       } else if (type === 'unlock_all_heroes') {
         HERO_CATALOG.forEach(h => { g.heroes[h.id] = (g.heroes[h.id] || 0) + 50; });
-        showToast('已解鎖全部 12 位夥伴並各提升 50 級！', 'reward');
+        showToast('已解鎖全部 12 位英雄並各提升 50 級！', 'reward');
       } else if (type === 'all_heroes_lv') {
         let cnt = 0;
         HERO_CATALOG.forEach(h => { if ((g.heroes[h.id] || 0) > 0) { g.heroes[h.id] += val; cnt++; } });
@@ -10457,13 +11176,30 @@
       openTesterModal();
     }
 
+    const LIFE_SETTINGS_KEYS = [
+      'settings', 'habits', 'shortGoals', 'waterLogs', 'waterGoalRewarded',
+      'weights', 'weightRewarded', 'healthStreakClaimed', 'journalRewarded',
+      'mealPresets', 'meals', 'workoutCategories', 'workoutCategoryFields',
+      'workoutPresets', 'workoutGroups', 'workouts', 'financeCategories',
+      'coolingEnabledCats', 'txPresets', 'recurringTx', 'recurringImported',
+      'categoryBudgets', 'coolingItems', 'txRewardTracker', 'coolingAddTracker',
+      'noSpendDates', 'financeStreakClaimed', 'budgetRewardClaimed',
+      'transactions', 'journals', 'activityLog'
+    ];
     function openBackupModal() {
       openModal(`
         <div class="flex justify-between items-center mb-4"><h3 class="text-lg font-bold text-white">本地資料庫與跨裝置同步</h3><button onclick="closeModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button></div>
         <p class="text-xs text-slate-400 mb-4">所有賽博裝備、聖物、天賦與生活紀錄皆存在本地端，透過 JSON 即可在 Z Fold 7 與電腦間無損同步。</p>
         <div class="space-y-3">
           <button onclick="exportJSONBackup()" class="w-full flex justify-between p-3.5 rounded-xl bg-sky-500/15 border border-sky-500/35 text-sky-200 text-sm font-bold"><span>匯出完整 JSON 備份檔</span><i data-lucide="download" class="w-4 h-4"></i></button>
-          <label class="w-full flex justify-between p-3.5 rounded-xl bg-indigo-500/15 border border-indigo-500/35 text-indigo-200 text-sm font-bold cursor-pointer"><span>匯入 JSON 備份檔（同步／還原）</span><input type="file" accept=".json,application/json" onchange="importJSONBackup(event)" class="hidden" /><i data-lucide="upload" class="w-4 h-4"></i></label>
+          <label class="w-full flex justify-between p-3.5 rounded-xl bg-indigo-500/15 border border-indigo-500/35 text-indigo-200 text-sm font-bold cursor-pointer"><span>匯入完整 JSON 備份檔（同步／還原）</span><input type="file" accept=".json,application/json" onchange="importJSONBackup(event)" class="hidden" /><i data-lucide="upload" class="w-4 h-4"></i></label>
+          <div class="pt-3 border-t border-slate-800 space-y-2">
+            <div class="text-[11px] font-bold text-emerald-300">生活習慣與設定專用備份（不動到遊戲進度）</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button onclick="exportLifeSettingsJSON()" class="flex items-center justify-between px-3 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-200 text-xs font-bold"><span>僅匯出生活與習慣</span><i data-lucide="download" class="w-3.5 h-3.5"></i></button>
+              <label class="flex items-center justify-between px-3 py-2.5 rounded-xl bg-teal-500/15 border border-teal-500/35 text-teal-200 text-xs font-bold cursor-pointer"><span>僅匯入生活與習慣</span><input type="file" accept=".json,application/json" onchange="importLifeSettingsJSON(event)" class="hidden" /><i data-lucide="upload" class="w-3.5 h-3.5"></i></label>
+            </div>
+          </div>
           <div class="space-y-2 pt-3 border-t border-slate-800">
             <button onclick="resetGameProgressOnly()" class="w-full py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-200 text-xs font-bold">僅重置遊戲進度至第 1 關（完整保留所有生活紀錄）</button>
             <div class="grid grid-cols-2 gap-2">
@@ -10475,6 +11211,31 @@
       `);
     }
     function exportJSONBackup() { downloadBlob(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }), `LifeQuest_CyberRPG_${getTodayStr()}.json`); showToast('已匯出本地 JSON 備份檔', 'success'); }
+    function exportLifeSettingsJSON() {
+      const payload = { lifeSettingsOnly: true, schemaVersion: DATA_SCHEMA_VERSION, exportedAt: new Date().toISOString() };
+      LIFE_SETTINGS_KEYS.forEach(k => { if (state[k] !== undefined) payload[k] = state[k]; });
+      downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), `LifeQuest_LifeSettings_${getTodayStr()}.json`);
+      showToast('已匯出生活習慣與設定檔（不含遊戲進度）', 'success');
+    }
+    function importLifeSettingsJSON(ev) {
+      const f = ev.target.files && ev.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = (e) => {
+        try {
+          const p = JSON.parse(e.target.result);
+          if (!p || (!p.lifeSettingsOnly && !p.habits && !p.settings)) { showToast('非有效生活設定檔格式', 'danger'); return; }
+          const def = createDefaultState(true);
+          LIFE_SETTINGS_KEYS.forEach(k => {
+            if (p[k] !== undefined) {
+              state[k] = (k === 'settings') ? { ...def.settings, ...p.settings, testerMode: state.settings.testerMode } : p[k];
+            }
+          });
+          saveState(); updateHUD(); closeModal(); renderCurrentView();
+          showToast('已匯入生活與習慣設定（目前遊戲進度完整保留）！', 'success');
+        } catch (_) { showToast('JSON 解析失敗', 'danger'); }
+      };
+      r.readAsText(f);
+    }
     function importJSONBackup(ev) {
       const f = ev.target.files && ev.target.files[0]; if (!f) return;
       const r = new FileReader();
@@ -10482,8 +11243,9 @@
         try {
           const p = JSON.parse(e.target.result);
           if (!p || !p.game || !p.player) { showToast('檔案格式不符', 'danger'); return; }
-          state = migrateLegacyEquip(Object.assign(createDefaultState(true), p));
+          state = runStateMigrations(deepMergeState(createDefaultState(true), p));
           spawnMonster(); saveState(); updateHUD(); closeModal(); renderCurrentView();
+          if (typeof renderHeroThumbnails === 'function') renderHeroThumbnails();
           showToast('同步匯入成功！', 'success');
         } catch (_) { showToast('JSON 解析失敗', 'danger'); }
       };
@@ -10498,7 +11260,7 @@
       state.player.unlockedTitles = ['t_stg1'];
       checkTitleUnlocks();
       spawnMonster(); saveState(); updateHUD(); closeModal(); renderCurrentView();
-      showToast('已套用 3 天百關新平衡並從第 1 關出發（生活紀錄已完整保留）！', 'gold');
+      showToast('已重置遊戲進度至第 1 關（生活紀錄已完整保留）！', 'gold');
     }
     function downloadBlob(blob, fn) { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = fn; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(u); a.remove(); }, 200); }
     function exportFinanceCSV() { const h = '\uFEFF日期,類型,分類,金額,備註\n'; const rows = state.transactions.map(t => `${t.date},${t.type === 'income' ? '收入' : '支出'},"${(t.category || '').replace(/"/g, '""')}",${t.amount},"${(t.note || '').replace(/"/g, '""')}"`).join('\n'); downloadBlob(new Blob([h + rows], { type: 'text/csv;charset=utf-8;' }), `LifeQuest_Finance_${getTodayStr()}.csv`); }
@@ -10513,6 +11275,7 @@
       updateHUD();
       startIdleEngine();
       switchTab('battle');
+      tryRestoreFromIDB();
     });
   </script>
 </body>
