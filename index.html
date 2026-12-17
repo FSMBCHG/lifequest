@@ -668,6 +668,12 @@
     // 1. CATALOGS: 5-TIER GEAR (B/A/S/SR/SSR), 12 HEROES, 30 ARTIFACTS, SKILL TREE
     // =========================================================================
     const STORAGE_KEY = 'lifequest_os_v3_cyber_samurai';
+    const BACKUP_PREV_KEY = 'lifequest_os_v3_backup_prev';
+    const CORRUPT_RAW_KEY = 'lifequest_os_v3_corrupt_raw';
+    var _loadedFromLocalStorage = false;
+    var _idbRestoreDone = false;
+    var _allowResetOverwrite = false;
+    var _lastBackupPrevTs = 0;
     const IDB_NAME = 'LifeQuestCyberDB';
     const IDB_STORE = 'state';
 
@@ -1555,7 +1561,7 @@
       return base;
     }
 
-    let state = loadState();
+    let state = null; // initialized after DATA_SCHEMA_VERSION, STATE_MIGRATIONS & save/load helpers (prevents TDZ wipe!)
     let currentTab = 'battle';
     let battleDrawerTab = 'heroes'; // heroes | equip | artifacts | skills | bounty
     let buyMult = 1;
@@ -1938,40 +1944,119 @@
       return _idbOpenPromise;
     }
 
-    let _loadedFromLocalStorage = false;
+
+    function hasMeaningfulProgress(st) {
+      if (!st || !st.game) return false;
+      return (st.game.maxStage || 1) >= 2 || (st.game.prestiges || 0) >= 1 || (st.game.totalKills || 0) >= 5
+        || (Array.isArray(st.transactions) && st.transactions.length > 0)
+        || (Array.isArray(st.workouts) && st.workouts.length > 0)
+        || (Array.isArray(st.journals) && st.journals.length > 0)
+        || (Array.isArray(st.habits) && st.habits.some(h => h.history && Object.keys(h.history).length > 0));
+    }
+
     function loadState() {
+      // 1. Primary localStorage load
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && parsed.player && parsed.game) {
             _loadedFromLocalStorage = true;
+            _idbRestoreDone = true;
             return runStateMigrations(deepMergeState(createDefaultState(true), parsed));
+          } else {
+            // Preserve unexpected payload without overwriting it
+            try { localStorage.setItem(CORRUPT_RAW_KEY, raw); } catch (_) {}
           }
         }
-      } catch (e) { console.warn('loadState fallback:', e); }
+      } catch (e) {
+        console.error('loadState primary failed (preserving raw & attempting backup recovery):', e);
+        try {
+          const rawBad = localStorage.getItem(STORAGE_KEY);
+          if (rawBad) localStorage.setItem(CORRUPT_RAW_KEY, rawBad);
+        } catch (_) {}
+      }
+      // 2. Fallback: Rolling localStorage backup slot
+      try {
+        const prevRaw = localStorage.getItem(BACKUP_PREV_KEY);
+        if (prevRaw) {
+          const prevParsed = JSON.parse(prevRaw);
+          if (prevParsed && prevParsed.player && prevParsed.game && hasMeaningfulProgress(prevParsed)) {
+            _loadedFromLocalStorage = true;
+            _idbRestoreDone = true;
+            setTimeout(() => { if (typeof showToast === 'function') showToast('主存檔異常，已自動從「滾動備援存檔」還原進度！', 'warning'); }, 400);
+            return runStateMigrations(deepMergeState(createDefaultState(true), prevParsed));
+          }
+        }
+      } catch (e2) {
+        console.warn('loadState rolling backup fallback failed:', e2);
+      }
       return createDefaultState(false);
     }
 
     function tryRestoreFromIDB() {
-      if (_loadedFromLocalStorage) return;
+      if (_loadedFromLocalStorage) { _idbRestoreDone = true; return; }
       getCachedIDB().then(db => {
-        if (!db) return;
+        if (!db) { _idbRestoreDone = true; return; }
         try {
           const tx = db.transaction(IDB_STORE, 'readonly');
-          const req = tx.objectStore(IDB_STORE).get('snapshot');
+          const store = tx.objectStore(IDB_STORE);
+          const req = store.get('snapshot');
           req.onsuccess = () => {
             const snap = req.result;
-            if (snap && snap.player && snap.game && !_loadedFromLocalStorage) {
+            if (snap && snap.player && snap.game && !_loadedFromLocalStorage && hasMeaningfulProgress(snap)) {
               _loadedFromLocalStorage = true;
               state = runStateMigrations(deepMergeState(createDefaultState(true), snap));
               spawnMonster(); updateHUD(); renderCurrentView();
               if (typeof renderHeroThumbnails === 'function') renderHeroThumbnails();
               showToast('已從備援資料庫（IndexedDB）自動還原進度', 'info');
+              _idbRestoreDone = true;
+              return;
             }
+            const reqPrev = store.get('backup_prev');
+            reqPrev.onsuccess = () => {
+              const pSnap = reqPrev.result;
+              if (pSnap && pSnap.player && pSnap.game && !_loadedFromLocalStorage && hasMeaningfulProgress(pSnap)) {
+                _loadedFromLocalStorage = true;
+                state = runStateMigrations(deepMergeState(createDefaultState(true), pSnap));
+                spawnMonster(); updateHUD(); renderCurrentView();
+                if (typeof renderHeroThumbnails === 'function') renderHeroThumbnails();
+                showToast('已從備援資料庫「滾動備份」自動還原進度', 'warning');
+              }
+              _idbRestoreDone = true;
+            };
+            reqPrev.onerror = () => { _idbRestoreDone = true; };
           };
-        } catch (_) {}
+          req.onerror = () => { _idbRestoreDone = true; };
+        } catch (_) { _idbRestoreDone = true; }
       });
+    }
+
+    function getRollingBackupInfo() {
+      try {
+        const raw = localStorage.getItem(BACKUP_PREV_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.game) return null;
+        return { stage: parsed.game.maxStage || parsed.game.stage || 1, ts: parsed.game.lastActiveTs || 0 };
+      } catch (_) { return null; }
+    }
+
+    function restoreRollingBackup() {
+      try {
+        const raw = localStorage.getItem(BACKUP_PREV_KEY);
+        if (!raw) { showToast('目前尚無自動滾動備援存檔', 'info'); return; }
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.player || !parsed.game) { showToast('備援存檔格式異常', 'danger'); return; }
+        _allowResetOverwrite = true;
+        state = runStateMigrations(deepMergeState(createDefaultState(true), parsed));
+        _loadedFromLocalStorage = true;
+        _idbRestoreDone = true;
+        saveState();
+        _allowResetOverwrite = false;
+        spawnMonster(); updateHUD(); closeModal(); renderCurrentView();
+        showToast(`已成功還原自動備援存檔（最高第 ${state.game.maxStage || 1} 關）`, 'success');
+      } catch (_) { showToast('還原自動備援失敗', 'danger'); }
     }
 
     let _lastThrottledSaveTs = 0;
@@ -1985,9 +2070,36 @@
     window.addEventListener('beforeunload', () => { try { saveState(); } catch (_) {} });
 
     function saveState() {
+      if (!state || !state.player || !state.game) return;
+      if (!_idbRestoreDone && !_allowResetOverwrite) return;
       state.game.lastActiveTs = Date.now();
+      const serialized = JSON.stringify(state);
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const existingRaw = localStorage.getItem(STORAGE_KEY);
+        if (existingRaw && !_allowResetOverwrite) {
+          try {
+            const ex = JSON.parse(existingRaw);
+            // Anti-wipe sanity shield: NEVER overwrite a progressed save with a blank or demo Stage 1 state automatically!
+            const exGameProgressed = !!(ex.game && ((ex.game.maxStage || 1) >= 2 || (ex.game.prestiges || 0) >= 1 || (ex.game.totalKills || 0) >= 5));
+            const stGameBlank = !state.game || ((state.game.maxStage || 1) < 2 && (state.game.prestiges || 0) === 0 && (state.game.totalKills || 0) < 5);
+            if ((hasMeaningfulProgress(ex) && !hasMeaningfulProgress(state)) || (exGameProgressed && stGameBlank)) {
+              console.warn('saveState blocked accidental overwrite of meaningful save with blank/default state');
+              return;
+            }
+            // Update rolling backup every 5 minutes when current primary is healthy
+            if (hasMeaningfulProgress(ex) && (Date.now() - _lastBackupPrevTs >= 300000)) {
+              _lastBackupPrevTs = Date.now();
+              localStorage.setItem(BACKUP_PREV_KEY, existingRaw);
+              getCachedIDB().then(db => {
+                if (!db) return;
+                try { db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).put(ex, 'backup_prev'); } catch (_) {}
+              });
+            }
+          } catch (_) {
+            try { localStorage.setItem(CORRUPT_RAW_KEY, existingRaw); } catch (__) {}
+          }
+        }
+        localStorage.setItem(STORAGE_KEY, serialized);
       } catch (err) {
         if (!_quotaWarned) {
           _quotaWarned = true;
@@ -1997,13 +2109,18 @@
           }
         }
       }
-      getCachedIDB().then(db => {
-        if (!db) return;
-        try {
-          db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).put(state, 'snapshot');
-        } catch (_) {}
-      });
+      if (_idbRestoreDone || _allowResetOverwrite) {
+        getCachedIDB().then(db => {
+          if (!db) return;
+          try {
+            db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).put(state, 'snapshot');
+          } catch (_) {}
+        });
+      }
     }
+
+    // Safe initialization AFTER every constant, catalog, migration & helper is declared (zero TDZ!)
+    state = loadState();
 
     // =========================================================================
     // 3. WEB AUDIO 8-BIT SFX (Default Muted)
@@ -6193,6 +6310,22 @@
     function setCodexArtCatFilter(c) { codexArtCatFilter = c; renderCurrentView(); }
 
     const CHANGELOG_ENTRIES = [
+      {
+        ver: 'v5.70', date: '2026-12-18', title: '徹底根治存檔歸零風險與三層自動滾動備援',
+        items: [
+          '<strong>根治全部 TDZ 初始化順序錯誤</strong>：將 state = loadState() 移至 DATA_SCHEMA_VERSION、STATE_MIGRATIONS 與所有讀寫函式完整初始化之後，徹底消除重新整理時誤判為空白存檔的可能',
+          '<strong>新增防覆寫保護閘門</strong>：saveState() 自動阻擋空白初始進度覆寫已有進度的主存檔（僅手動「重置」可放行），異常原始字串會另存於獨立保留鍵供除錯',
+          '<strong>新增雙層滾動備援槽與一鍵還原</strong>：每 5 分鐘自動於 localStorage 與 IndexedDB 保存上一份健康快照，並於「設定 → 本地備份 / 同步」顯示最近備份時間與最高關卡，支援一鍵還原',
+          '<strong>修正測試快照還原漏跑遷移</strong>：restoreTesterSnapshot() 改為套用完整 deepMergeState + runStateMigrations，避免遺失新版設定欄位'
+        ]
+      },
+      {
+        ver: 'v5.69', date: '2026-12-18', title: '緊急修復：重新整理進度歸零的重大存檔錯誤',
+        items: [
+          '<strong>修復 TDZ 初始化錯誤</strong>：修正 _loadedFromLocalStorage 宣告晚於 loadState() 呼叫，導致已有存檔的玩家在重新整理時觸發 ReferenceError 並回退為初始空白存檔的重大 bug',
+          '<strong>新增 IndexedDB 還原競態保護</strong>：新增 _idbRestoreDone 保護旗標，在備援資料庫完成檢查前禁止 saveState() 覆寫 localStorage 與 IndexedDB，確保任何情況都不會用空白存檔蓋掉真實進度'
+        ]
+      },
       {
         ver: 'v5.68', date: '2026-12-17', title: '稱號系統大改版：五階稀有度、動態流光特效與 20 個稱號',
         items: [
@@ -12483,7 +12616,7 @@
       try {
         const raw = localStorage.getItem(TESTER_SNAPSHOT_KEY);
         if (!raw) return showToast('尚未建立測試前快照', 'info');
-        state = migrateLegacyEquip(JSON.parse(raw));
+        state = runStateMigrations(deepMergeState(createDefaultState(true), JSON.parse(raw)));
         state.settings.testerMode = true;
         spawnMonster();
         saveState();
@@ -12571,11 +12704,20 @@
       'transactions', 'journals', 'activityLog'
     ];
     function openBackupModal() {
+      const rbInfo = getRollingBackupInfo();
+      const rbTime = rbInfo && rbInfo.ts ? new Date(rbInfo.ts).toLocaleString('zh-TW', { hour12: false }) : '尚未產生';
       openModal(`
         <div class="flex justify-between items-center mb-4"><h3 class="text-lg font-bold text-white">本地資料庫與跨裝置同步</h3><button onclick="closeModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button></div>
         <p class="text-xs text-slate-400 mb-4">所有賽博裝備、聖物、天賦與生活紀錄皆存在本地端，透過 JSON 即可在 Z Fold 7 與電腦間無損同步。</p>
         <div class="space-y-3">
-          <button onclick="exportJSONBackup()" class="w-full flex justify-between p-3.5 rounded-xl bg-sky-500/15 border border-sky-500/35 text-sky-200 text-sm font-bold"><span>匯出完整 JSON 備份檔</span><i data-lucide="download" class="w-4 h-4"></i></button>
+          <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-400/35 flex items-center justify-between gap-2 text-xs">
+          <div class="min-w-0">
+            <div class="font-bold text-emerald-300">自動滾動備援存檔（每 5 分鐘雙層保護）</div>
+            <div class="text-[10px] text-slate-400 mt-0.5 truncate">${rbInfo ? `最高第 ${rbInfo.stage} 關 · ${rbTime}` : '有進度後自動產生備份槽'}</div>
+          </div>
+          <button onclick="restoreRollingBackup()" ${rbInfo ? '' : 'disabled'} class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold shrink-0 ${rbInfo ? 'bg-emerald-500 hover:bg-emerald-400 text-obsidian-950' : 'bg-slate-800 text-slate-500'}">一鍵還原</button>
+        </div>
+        <button onclick="exportJSONBackup()" class="w-full flex justify-between p-3.5 rounded-xl bg-sky-500/15 border border-sky-500/35 text-sky-200 text-sm font-bold"><span>匯出完整 JSON 備份檔</span><i data-lucide="download" class="w-4 h-4"></i></button>
           <label class="w-full flex justify-between p-3.5 rounded-xl bg-indigo-500/15 border border-indigo-500/35 text-indigo-200 text-sm font-bold cursor-pointer"><span>匯入完整 JSON 備份檔（同步／還原）</span><input type="file" accept=".json,application/json" onchange="importJSONBackup(event)" class="hidden" /><i data-lucide="upload" class="w-4 h-4"></i></label>
           <div class="pt-3 border-t border-slate-800 space-y-2">
             <div class="text-[11px] font-bold text-emerald-300">生活習慣與設定專用備份（不動到遊戲進度）</div>
@@ -12636,7 +12778,7 @@
       r.readAsText(f);
     }
     function confirmReset(clean) { openModal(`<h3 class="text-lg font-bold text-white mb-2">${clean ? '確定清空範例、從零開始？' : '確定重置回預設範本？'}</h3><p class="text-xs text-slate-400 mb-4">此操作會覆蓋目前本地資料。</p><div class="flex gap-2"><button onclick="openBackupModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-sm">返回</button><button onclick="executeReset(${clean})" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-semibold">確認執行</button></div>`); }
-    function executeReset(clean) { state = createDefaultState(clean); spawnMonster(); saveState(); updateHUD(); closeModal(); renderCurrentView(); showToast('已完成重置', 'success'); }
+    function executeReset(clean) { _allowResetOverwrite = true; _idbRestoreDone = true; state = createDefaultState(clean); spawnMonster(); saveState(); _allowResetOverwrite = false; updateHUD(); closeModal(); renderCurrentView(); showToast('已完成重置', 'success'); }
     function resetGameProgressOnly() {
       const fresh = createDefaultState(false);
       state.game = fresh.game;
