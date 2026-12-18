@@ -308,19 +308,7 @@
       transform: scale(1.06);
       filter: drop-shadow(0 0 7px var(--tc));
     }
-    .nav-active-desktop::before {
-      content: '';
-      position: absolute;
-      right: 10px;
-      top: 50%;
-      width: 6px;
-      height: 6px;
-      border-radius: 9999px;
-      background: var(--tc);
-      box-shadow: 0 0 8px var(--tc);
-      transform: translateY(-50%);
-      animation: tabDotPulse 1.9s ease-in-out infinite;
-    }
+    .nav-active-desktop::before { display: none; }
     .nav-active-desktop::after {
       content: '';
       position: absolute;
@@ -384,6 +372,105 @@
       background: linear-gradient(90deg, transparent 0%, var(--hc1) 20%, var(--hc2) 60%, transparent 100%);
       opacity: 0.72;
       pointer-events: none;
+    }
+    @keyframes lqBadgePulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(251, 146, 60, 0.55), 0 0 8px rgba(249, 115, 22, 0.45); }
+      50% { box-shadow: 0 0 0 4px rgba(251, 146, 60, 0), 0 0 12px rgba(249, 115, 22, 0.7); }
+    }
+    @keyframes lqCyanPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.6); }
+      50% { box-shadow: 0 0 0 4px rgba(34, 211, 238, 0); }
+    }
+    .nav-btn, .mob-nav-btn, .bd-tab { position: relative; }
+    .lq-nav-badge {
+      position: absolute;
+      pointer-events: none;
+      z-index: 10;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      line-height: 1;
+    }
+    @keyframes lqRedNeonPulse {
+      0%, 100% {
+        transform: scale(0.92);
+        box-shadow: 0 0 4px rgba(255, 59, 92, 0.85), 0 0 10px rgba(244, 63, 94, 0.65), 0 0 0 0 rgba(244, 63, 94, 0.55);
+      }
+      50% {
+        transform: scale(1.12);
+        box-shadow: 0 0 6px rgba(255, 120, 145, 0.95), 0 0 14px rgba(244, 63, 94, 0.85), 0 0 0 5px rgba(244, 63, 94, 0);
+      }
+    }
+    @keyframes lqRedNeonPulseCenter {
+      0%, 100% {
+        transform: translateY(-50%) scale(0.92);
+        box-shadow: 0 0 4px rgba(255, 59, 92, 0.85), 0 0 10px rgba(244, 63, 94, 0.65), 0 0 0 0 rgba(244, 63, 94, 0.55);
+      }
+      50% {
+        transform: translateY(-50%) scale(1.12);
+        box-shadow: 0 0 6px rgba(255, 120, 145, 0.95), 0 0 14px rgba(244, 63, 94, 0.85), 0 0 0 5px rgba(244, 63, 94, 0);
+      }
+    }
+    .lq-dot-life {
+      width: 8px; height: 8px; border-radius: 9999px;
+      background: radial-gradient(circle at 35% 35%, #ffe4e6 0%, #fb7185 38%, #f43f5e 72%, #be123c 100%);
+      top: 5px; right: 6px;
+      animation: lqRedNeonPulse 1.9s ease-in-out infinite;
+    }
+    .nav-btn .lq-dot-life {
+      top: 50%; right: 12px;
+      animation: lqRedNeonPulseCenter 1.9s ease-in-out infinite;
+    }
+    .nav-btn .lq-dot-cool,
+    .nav-btn .lq-dot-relic,
+    .nav-btn .lq-dot-sp,
+    .nav-btn .lq-dot-ap {
+      top: 50%; right: 12px; transform: translateY(-50%);
+    }
+    .mob-nav-btn .lq-dot-life { top: 4px; right: calc(50% - 16px); }
+    .lq-badge-chest {
+      min-width: 16px; height: 16px; padding: 0 4px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #fb923c, #ea580c);
+      color: #fff; font-size: 9px;
+      border: 1px solid rgba(254, 215, 170, 0.82);
+      top: 2px; right: 3px;
+      animation: lqBadgePulse 1.8s ease-in-out infinite;
+    }
+    .nav-btn .lq-badge-chest { top: 50%; right: 8px; transform: translateY(-50%); }
+    .mob-nav-btn .lq-badge-chest {
+      top: 2px;
+      right: calc(50% - 22px);
+      min-width: 15px; height: 15px; font-size: 8.5px;
+    }
+    .bd-tab .lq-badge-chest {
+      top: 1px; right: 2px;
+      min-width: 15px; height: 15px; padding: 0 3px; font-size: 8.5px;
+    }
+    .lq-dot-relic {
+      width: 8px; height: 8px; border-radius: 9999px;
+      background: #c084fc;
+      box-shadow: 0 0 7px rgba(192, 132, 252, 0.85);
+      top: 2px; right: 3px;
+    }
+    .lq-dot-sp {
+      width: 8px; height: 8px; border-radius: 9999px;
+      background: #818cf8;
+      box-shadow: 0 0 7px rgba(129, 140, 248, 0.85);
+      top: 2px; right: 3px;
+    }
+    .lq-dot-ap {
+      width: 8px; height: 8px; border-radius: 9999px;
+      background: #34d399;
+      box-shadow: 0 0 7px rgba(52, 211, 153, 0.85);
+      top: 2px; right: 3px;
+    }
+    .lq-dot-cool {
+      width: 8px; height: 8px; border-radius: 9999px;
+      background: #22d3ee;
+      top: 4px; right: 5px;
+      animation: lqCyanPulse 1.8s ease-in-out infinite;
     }
     #page-title-wrap {
       display: inline-flex;
@@ -1758,6 +1845,7 @@
           calorieTarget: 2000,
           soundEnabled: false,
           confettiEnabled: true,
+          showNavBadges: true,
           showDamageNumbers: true,
           showHeroDamageNumbers: true,
           compactDamageNumbers: false,
@@ -1829,21 +1917,24 @@
         ],
         meals: [],
         workoutCategories: ['胸部推力', '背部拉力', '腿部肌力', '肩臂核心', '跑步有氧', '球類運動', '伸展瑜珈'],
+        workoutPartGroupList: ['胸部', '背部', '腿部', '肩部', '手臂', '核心', '有氧', '伸展'],
+        workoutBodyPartGroups: {},
+        workoutBodyParts: ['上胸', '中胸', '下胸', '背闊肌', '上背 / 斜方', '下背', '前三角', '中三角', '後三角', '二頭肌', '三頭肌', '股四頭肌', '腿後側', '臀肌', '小腿', '核心', '心肺有氧', '全身 / 伸展'],
         workoutCategoryFields: {
-          '胸部推力': ['weight', 'reps', 'sets', 'duration', 'calories'],
-          '背部拉力': ['weight', 'reps', 'sets', 'duration', 'calories'],
-          '腿部肌力': ['weight', 'reps', 'sets', 'duration', 'calories'],
-          '肩臂核心': ['weight', 'reps', 'sets', 'duration', 'calories'],
-          '跑步有氧': ['duration', 'distance', 'incline', 'speed', 'calories'],
-          '球類運動': ['duration', 'calories'],
-          '伸展瑜珈': ['duration', 'calories']
+          '胸部推力': ['weight', 'reps', 'sets'],
+          '背部拉力': ['weight', 'reps', 'sets'],
+          '腿部肌力': ['weight', 'reps', 'sets'],
+          '肩臂核心': ['weight', 'reps', 'sets'],
+          '跑步有氧': ['distance', 'incline', 'speed'],
+          '球類運動': [],
+          '伸展瑜珈': []
         },
         workoutPresets: [
-          { id: 'wp_1', name: '機械胸推', category: '胸部推力', weight: 39, reps: 12, sets: 3, duration: 10, calories: 75 },
-          { id: 'wp_2', name: '滑輪下拉', category: '背部拉力', weight: 35, reps: 12, sets: 3, duration: 10, calories: 70 },
-          { id: 'wp_3', name: '機械肩推', category: '肩臂核心', weight: 20, reps: 12, sets: 3, duration: 10, calories: 65 },
-          { id: 'wp_4', name: '腿推機', category: '腿部肌力', weight: 60, reps: 12, sets: 3, duration: 12, calories: 95 },
-          { id: 'wp_5', name: '跑步機爬坡有氧', category: '跑步有氧', duration: 30, distance: 2.3, incline: 12, speed: 4.5, calories: 260 }
+          { id: 'wp_1', name: '機械胸推', category: '胸部推力', weight: 39, reps: 12, sets: 3, parts: ['中胸'], note: '' },
+          { id: 'wp_2', name: '滑輪下拉', category: '背部拉力', weight: 35, reps: 12, sets: 3, parts: ['背闊肌'], note: '' },
+          { id: 'wp_3', name: '機械肩推', category: '肩臂核心', weight: 20, reps: 12, sets: 3, parts: ['前三角', '中三角'], note: '' },
+          { id: 'wp_4', name: '腿推機', category: '腿部肌力', weight: 60, reps: 12, sets: 3, parts: ['股四頭肌', '臀肌'], note: '' },
+          { id: 'wp_5', name: '跑步機爬坡有氧', category: '跑步有氧', distance: 2.3, incline: 12, speed: 4.5, parts: ['心肺有氧', '腿後側'], note: '' }
         ],
         workoutGroups: [
           { id: 'wg_1', name: '推日基礎課表', category: '胸部推力', presetIds: ['wp_1', 'wp_3'], note: '胸肩推力核心組合' }
@@ -1899,7 +1990,7 @@
       ];
       base.waterLogs[today] = 750;
       base.meals = [{ id: 'm_1', date: today, type: '早餐', content: '無糖豆漿 + 雞胸肉全麥吐司', calories: 420, protein: 32, healthy: true }];
-      base.workouts = [{ id: 'w_1', date: today, type: '跑步有氧', duration: 30, distance: 2.3, incline: 12, speed: 4.5, calories: 280, note: '狀態穩定' }];
+      base.workouts = [{ id: 'w_1', date: today, type: '跑步有氧', title: '跑步機爬坡有氧', distance: 2.3, incline: 12, speed: 4.5, parts: ['心肺有氧'], note: '狀態穩定' }];
       base.transactions = [
         { id: 'tx_1', date: today, type: 'expense', category: '餐飲', amount: 115, note: '健康早餐與咖啡' },
         { id: 'tx_2', date: today, type: 'expense', category: '交通', amount: 60, note: '通勤捷運' }
@@ -1936,26 +2027,332 @@
       const a = new Date(fromStr + 'T00:00:00'), b = new Date(toStr + 'T00:00:00');
       return Math.round((b - a) / 86400000);
     }
+    const DEFAULT_WORKOUT_BODY_PARTS = ['上胸', '中胸', '下胸', '背闊肌', '上背 / 斜方', '下背', '前三角', '中三角', '後三角', '二頭肌', '三頭肌', '股四頭肌', '腿後側', '臀肌', '小腿', '核心', '心肺有氧', '全身 / 伸展'];
+    const WORKOUT_PART_GROUP_PALETTE = [
+      { color: '#f472b6', bg: 'rgba(244,114,182,0.14)', border: 'border-pink-400/40',    text: 'text-pink-300',    bar: 'bg-pink-400' },
+      { color: '#38bdf8', bg: 'rgba(56,189,248,0.14)',  border: 'border-sky-400/40',     text: 'text-sky-300',     bar: 'bg-sky-400' },
+      { color: '#34d399', bg: 'rgba(52,211,153,0.14)',  border: 'border-emerald-400/40', text: 'text-emerald-300', bar: 'bg-emerald-400' },
+      { color: '#a78bfa', bg: 'rgba(167,139,250,0.14)', border: 'border-violet-400/40',  text: 'text-violet-300',  bar: 'bg-violet-400' },
+      { color: '#fbbf24', bg: 'rgba(251,191,36,0.14)',  border: 'border-amber-400/40',   text: 'text-amber-300',   bar: 'bg-amber-400' },
+      { color: '#22d3ee', bg: 'rgba(34,211,238,0.14)',  border: 'border-cyan-400/40',    text: 'text-cyan-300',    bar: 'bg-cyan-400' },
+      { color: '#fb7185', bg: 'rgba(251,113,133,0.14)', border: 'border-rose-400/40',    text: 'text-rose-300',    bar: 'bg-rose-400' },
+      { color: '#818cf8', bg: 'rgba(129,140,248,0.14)', border: 'border-indigo-400/40',  text: 'text-indigo-300',  bar: 'bg-indigo-400' }
+    ];
+    const DEFAULT_WORKOUT_PART_GROUPS = [
+      { key: '胸部', kw: ['胸'] },
+      { key: '背部', kw: ['背', '斜方', '豎脊'] },
+      { key: '腿部', kw: ['腿', '股', '臀', '小腿', '內收', '外展'] },
+      { key: '肩部', kw: ['肩', '三角', '旋轉肌'] },
+      { key: '手臂', kw: ['臂', '二頭', '三頭', '手'] },
+      { key: '核心', kw: ['核心', '腹', '腰'] },
+      { key: '有氧', kw: ['有氧', '心肺', '跑', '走', '車', '泳'] },
+      { key: '伸展', kw: ['伸展', '瑜珈', '皮拉提斯', '全身'] }
+    ];
+    let workoutPartsChartDays = 7;
+    let selectedWorkoutPartGroup = null;
+    function ensureWorkoutPartGroupList() {
+      if (!Array.isArray(state.workoutPartGroupList) || state.workoutPartGroupList.length === 0) {
+        state.workoutPartGroupList = DEFAULT_WORKOUT_PART_GROUPS.map(g => g.key);
+      }
+      state.workoutPartGroupList = state.workoutPartGroupList.filter(k => k && k !== '其他');
+      if (state.workoutPartGroupList.length === 0) {
+        state.workoutPartGroupList = DEFAULT_WORKOUT_PART_GROUPS.map(g => g.key);
+      }
+      return state.workoutPartGroupList;
+    }
+    function getWorkoutPartGroups() {
+      const keys = (Array.isArray(state.workoutPartGroupList) && state.workoutPartGroupList.filter(k => k && k !== '其他').length > 0)
+        ? state.workoutPartGroupList.filter(k => k && k !== '其他')
+        : DEFAULT_WORKOUT_PART_GROUPS.map(g => g.key);
+      return keys.map((key, idx) => {
+        const pal = WORKOUT_PART_GROUP_PALETTE[idx % WORKOUT_PART_GROUP_PALETTE.length];
+        const def = DEFAULT_WORKOUT_PART_GROUPS.find(d => d.key === key);
+        return { key, kw: def ? def.kw : [key], ...pal };
+      });
+    }
+    function getWorkoutPartGroup(part) {
+      const groups = getWorkoutPartGroups();
+      const map = state.workoutBodyPartGroups || {};
+      if (map[part] && groups.some(g => g.key === map[part])) return map[part];
+      const s = String(part || '');
+      for (const g of groups) {
+        if (g.kw.some(k => s.includes(k))) return g.key;
+      }
+      return groups[0].key;
+    }
+    function getWorkoutPartGroupMeta(key) {
+      const groups = getWorkoutPartGroups();
+      return groups.find(g => g.key === key) || groups[0];
+    }
+    function addWorkoutPartGroup(e) {
+      e.preventDefault();
+      const inp = document.getElementById('wpg-new');
+      const val = (inp ? inp.value : '').trim();
+      if (!val) return;
+      if (val === '其他') { showToast('請輸入具體分類名稱（例如：皮拉提斯、球類）', 'warn'); return; }
+      const list = ensureWorkoutPartGroupList();
+      if (list.includes(val)) { showToast(`大分類「${val}」已存在`, 'warn'); return; }
+      list.push(val);
+      saveState();
+      showToast(`已新增大分類「${val}」`);
+      openWorkoutBodyPartsModal();
+      renderCurrentView();
+    }
+    let _editingPartGroupKey = null;
+    let _deletingPartGroupKey = null;
+    function startRenameWorkoutPartGroup(oldKey) {
+      _deletingPartGroupKey = null;
+      _editingPartGroupKey = oldKey;
+      openWorkoutBodyPartsModal();
+      setTimeout(() => {
+        const inp = document.getElementById('wpg-rename-input');
+        if (inp) { inp.focus(); inp.select(); }
+      }, 30);
+    }
+    function cancelEditWorkoutPartGroup() {
+      _editingPartGroupKey = null;
+      _deletingPartGroupKey = null;
+      openWorkoutBodyPartsModal();
+    }
+    function saveRenameWorkoutPartGroup(e, oldKey) {
+      if (e) e.preventDefault();
+      const inp = document.getElementById('wpg-rename-input');
+      const newKey = (inp ? inp.value : '').trim();
+      if (!newKey) { showToast('請輸入新的分類名稱', 'warn'); return; }
+      if (newKey === oldKey) { cancelEditWorkoutPartGroup(); return; }
+      if (newKey === '其他') { showToast('請輸入具體分類名稱', 'warn'); return; }
+      const list = ensureWorkoutPartGroupList();
+      if (list.includes(newKey)) { showToast(`大分類「${newKey}」已存在`, 'warn'); return; }
+      const idx = list.indexOf(oldKey);
+      if (idx < 0) { cancelEditWorkoutPartGroup(); return; }
+      list[idx] = newKey;
+      if (!state.workoutBodyPartGroups || typeof state.workoutBodyPartGroups !== 'object') state.workoutBodyPartGroups = {};
+      getWorkoutBodyParts().forEach(pt => {
+        if (state.workoutBodyPartGroups[pt] === oldKey) state.workoutBodyPartGroups[pt] = newKey;
+      });
+      if (selectedWorkoutPartGroup === oldKey) selectedWorkoutPartGroup = newKey;
+      _editingPartGroupKey = null;
+      saveState();
+      showToast(`已將「${oldKey}」改名為「${newKey}」`);
+      openWorkoutBodyPartsModal();
+      renderCurrentView();
+    }
+    function askDeleteWorkoutPartGroup(key) {
+      const list = ensureWorkoutPartGroupList();
+      if (list.length <= 1) { showToast('至少需保留 1 個大分類', 'warn'); return; }
+      _editingPartGroupKey = null;
+      _deletingPartGroupKey = key;
+      openWorkoutBodyPartsModal();
+    }
+    function cleanupDeletedWorkoutPartRefs(removedSet) {
+      if (!removedSet || removedSet.size === 0) return;
+      if (Array.isArray(state.workoutBodyParts)) {
+        state.workoutBodyParts = state.workoutBodyParts.filter(p => !removedSet.has(p));
+      }
+      if (state.workoutBodyPartGroups && typeof state.workoutBodyPartGroups === 'object') {
+        removedSet.forEach(pt => { delete state.workoutBodyPartGroups[pt]; });
+      }
+      if (Array.isArray(state.workoutPresets)) {
+        state.workoutPresets.forEach(p => {
+          if (Array.isArray(p.parts)) p.parts = p.parts.filter(pt => !removedSet.has(pt));
+        });
+      }
+      if (Array.isArray(state.workouts)) {
+        state.workouts.forEach(w => {
+          if (Array.isArray(w.parts)) w.parts = w.parts.filter(pt => !removedSet.has(pt));
+        });
+      }
+    }
+    function confirmDeleteWorkoutPartGroup(key) {
+      const list = ensureWorkoutPartGroupList();
+      if (list.length <= 1) { showToast('至少需保留 1 個大分類', 'warn'); return; }
+      const allParts = getWorkoutBodyParts();
+      const removedParts = allParts.filter(pt => getWorkoutPartGroup(pt) === key);
+      const removedSet = new Set(removedParts);
+      if (!Array.isArray(state.workoutBodyParts)) {
+        state.workoutBodyParts = [...DEFAULT_WORKOUT_BODY_PARTS];
+      }
+      state.workoutPartGroupList = list.filter(k => k !== key);
+      cleanupDeletedWorkoutPartRefs(removedSet);
+      if (selectedWorkoutPartGroup === key) selectedWorkoutPartGroup = null;
+      _deletingPartGroupKey = null;
+      saveState();
+      showToast(`已刪除「${key}」及其底下 ${removedParts.length} 個細項（已同步清除關聯標籤）`);
+      openWorkoutBodyPartsModal();
+      renderCurrentView();
+    }
+    function setWorkoutPartGroup(grpKey) {
+      selectedWorkoutPartGroup = grpKey || null;
+      renderCurrentView();
+    }
+    function getWorkoutBodyParts() {
+      if (!Array.isArray(state.workoutBodyParts)) {
+        return [...DEFAULT_WORKOUT_BODY_PARTS];
+      }
+      return state.workoutBodyParts;
+    }
+    function renderWorkoutPartBadges(parts) {
+      if (!Array.isArray(parts) || parts.length === 0) return '';
+      return parts.map(pt => `<span class="px-1.5 py-0.5 rounded-md border text-[10px] font-semibold text-fuchsia-200 bg-fuchsia-500/15 border-fuchsia-400/35">${esc(pt)}</span>`).join('');
+    }
+    function renderWorkoutPartChipsHtml(prefix, selectedParts = []) {
+      const allParts = getWorkoutBodyParts();
+      const selSet = new Set(Array.isArray(selectedParts) ? selectedParts : []);
+      return `
+        <div class="flex flex-wrap gap-1.5" id="${prefix}-parts-box">
+          ${allParts.map(pt => {
+            const active = selSet.has(pt);
+            return `<button type="button" data-part="${esc(pt)}" data-selected="${active ? '1' : '0'}" onclick="toggleWorkoutPartChip(this)" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${active ? 'bg-fuchsia-500/25 border-fuchsia-400 text-fuchsia-100 shadow-[0_0_8px_rgba(232,121,249,0.28)]' : 'bg-obsidian-950 border-slate-700 text-slate-400 hover:border-fuchsia-400/50 hover:text-slate-200'}">${esc(pt)}</button>`;
+          }).join('')}
+        </div>
+      `;
+    }
+    function toggleWorkoutPartChip(btn) {
+      if (!btn) return;
+      const next = btn.getAttribute('data-selected') !== '1';
+      btn.setAttribute('data-selected', next ? '1' : '0');
+      btn.className = `px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${next ? 'bg-fuchsia-500/25 border-fuchsia-400 text-fuchsia-100 shadow-[0_0_8px_rgba(232,121,249,0.28)]' : 'bg-obsidian-950 border-slate-700 text-slate-400 hover:border-fuchsia-400/50 hover:text-slate-200'}`;
+    }
+    function getSelectedWorkoutParts(prefix) {
+      const box = document.getElementById(`${prefix}-parts-box`);
+      if (!box) return [];
+      return Array.from(box.querySelectorAll('button[data-selected="1"]')).map(b => b.getAttribute('data-part')).filter(Boolean);
+    }
+    function setWorkoutPartsChartRange(days) {
+      workoutPartsChartDays = days === 30 ? 30 : 7;
+      renderCurrentView();
+    }
+    function openWorkoutBodyPartsModal() {
+      const parts = getWorkoutBodyParts();
+      const groups = getWorkoutPartGroups();
+      openModal(`
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <h3 class="text-lg font-bold text-white">管理訓練分類與部位</h3>
+          <span class="text-[11px] text-slate-400">${groups.length} 分類 · ${parts.length} 細項</span>
+        </div>
+        <p class="text-xs text-slate-400 mb-3">可自由新增、改名或刪除大分類（例如「皮拉提斯」、「球類運動」），再將細項歸入對應分類。</p>
+
+        <div class="p-2.5 rounded-xl bg-obsidian-950/90 border border-slate-800 space-y-2 mb-3">
+          <div class="text-[11px] font-bold text-cyan-300">大分類管理</div>
+          <form onsubmit="addWorkoutPartGroup(event)" class="flex gap-2">
+            <input id="wpg-new" type="text" required placeholder="新增大分類（例：皮拉提斯 / 球類）" class="flex-1 px-3 py-1.5 rounded-xl bg-obsidian-900 border border-slate-700 text-xs text-white" />
+            <button type="submit" class="px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold shrink-0">+ 新增分類</button>
+          </form>
+          ${_editingPartGroupKey ? `
+            <form onsubmit="saveRenameWorkoutPartGroup(event, '${esc(_editingPartGroupKey).replace(/'/g, "\\'")}')" class="flex flex-wrap items-center gap-2 p-2 rounded-xl bg-cyan-500/10 border border-cyan-400/40">
+              <span class="text-[11px] text-cyan-200 shrink-0">改名「${esc(_editingPartGroupKey)}」→</span>
+              <input id="wpg-rename-input" type="text" required value="${esc(_editingPartGroupKey)}" class="flex-1 min-w-[110px] px-2.5 py-1 rounded-lg bg-obsidian-950 border border-cyan-400/50 text-xs text-white" />
+              <button type="submit" class="px-2.5 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-[11px] font-semibold">儲存</button>
+              <button type="button" onclick="cancelEditWorkoutPartGroup()" class="px-2 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px]">取消</button>
+            </form>
+          ` : ''}
+          ${_deletingPartGroupKey ? `
+            <div class="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl bg-rose-500/10 border border-rose-400/40">
+              <span class="text-[11px] text-rose-200">確定刪除「${esc(_deletingPartGroupKey)}」及其底下 ${parts.filter(pt => getWorkoutPartGroup(pt) === _deletingPartGroupKey).length} 個細項？（會一併清除常用動作與紀錄中的該部位標籤）</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="confirmDeleteWorkoutPartGroup('${esc(_deletingPartGroupKey).replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-semibold">確定刪除</button>
+                <button type="button" onclick="cancelEditWorkoutPartGroup()" class="px-2 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px]">取消</button>
+              </div>
+            </div>
+          ` : ''}
+          <div class="flex flex-wrap gap-1.5">
+            ${groups.map(g => {
+              const safeKey = esc(g.key).replace(/'/g, "\\'");
+              return `
+                <span class="inline-flex items-center gap-1 pl-2.5 pr-1 py-0.5 rounded-lg border text-[11px] font-semibold ${g.border} ${g.text}" style="background:${g.bg}">
+                  <span>${esc(g.key)}</span>
+                  <button type="button" onclick="startRenameWorkoutPartGroup('${safeKey}')" class="p-1 opacity-80 hover:text-white leading-none" title="改名">✎</button>
+                  <button type="button" onclick="askDeleteWorkoutPartGroup('${safeKey}')" class="p-1 opacity-75 hover:text-rose-400 font-bold leading-none" title="刪除">✕</button>
+                </span>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <form onsubmit="addWorkoutBodyPart(event)" class="flex flex-wrap gap-2 mb-2.5">
+          <select id="wbp-group" class="px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white shrink-0">
+            ${groups.map(g => `<option value="${esc(g.key)}">${esc(g.key)}</option>`).join('')}
+          </select>
+          <input id="wbp-new" type="text" required placeholder="新增細項部位（例：前臂 / 核心穩定）" class="flex-1 min-w-[140px] px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs sm:text-sm text-white" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-xs font-semibold shrink-0">+ 新增細項</button>
+        </form>
+        <div class="space-y-2 max-h-[38vh] overflow-y-auto p-2.5 rounded-xl bg-obsidian-950/80 border border-slate-800 mb-3">
+          ${groups.map(g => {
+            const gParts = parts.filter(pt => getWorkoutPartGroup(pt) === g.key);
+            if (gParts.length === 0) return `<div class="text-[10px] ${g.text} opacity-60">${esc(g.key)}（尚無細項）</div>`;
+            return `
+              <div>
+                <div class="text-[10px] font-bold ${g.text} mb-1">${esc(g.key)}</div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${gParts.map(pt => `
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs ${g.border} ${g.text}" style="background:${g.bg}">
+                      <span>${esc(pt)}</span>
+                      <button type="button" onclick="deleteWorkoutBodyPart('${esc(pt).replace(/'/g, "\\'")}')" class="opacity-70 hover:text-rose-400 font-bold leading-none" title="刪除">✕</button>
+                    </span>
+                  `).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        <button onclick="closeModal()" class="w-full py-2.5 rounded-xl bg-slate-800 text-slate-200 text-sm font-semibold">完成</button>
+      `);
+    }
+    function addWorkoutBodyPart(e) {
+      e.preventDefault();
+      const inp = document.getElementById('wbp-new');
+      const val = (inp ? inp.value : '').trim();
+      if (!val) return;
+      if (!Array.isArray(state.workoutBodyParts) || state.workoutBodyParts.length === 0) {
+        state.workoutBodyParts = [...DEFAULT_WORKOUT_BODY_PARTS];
+      }
+      if (state.workoutBodyParts.includes(val)) {
+        showToast(`部位「${val}」已存在`, 'warn');
+        return;
+      }
+      const grp = (document.getElementById('wbp-group')?.value || '').trim();
+      state.workoutBodyParts.push(val);
+      if (grp) {
+        if (!state.workoutBodyPartGroups || typeof state.workoutBodyPartGroups !== 'object') state.workoutBodyPartGroups = {};
+        state.workoutBodyPartGroups[val] = grp;
+      }
+      saveState();
+      showToast(`已新增訓練部位「${val}」${grp ? `（${grp}）` : ''}`);
+      openWorkoutBodyPartsModal();
+      renderCurrentView();
+    }
+    function deleteWorkoutBodyPart(part) {
+      if (!Array.isArray(state.workoutBodyParts)) {
+        state.workoutBodyParts = [...DEFAULT_WORKOUT_BODY_PARTS];
+      }
+      cleanupDeletedWorkoutPartRefs(new Set([part]));
+      saveState();
+      showToast(`已刪除細項「${part}」並清除關聯標籤`);
+      openWorkoutBodyPartsModal();
+      renderCurrentView();
+    }
     const WORKOUT_FIELD_DEFS = [
       { key: 'weight',   label: '重量', unit: 'kg',   step: '0.5', placeholder: '例：39',  color: 'text-cyan-300 bg-cyan-500/10 border-cyan-500/30' },
       { key: 'reps',     label: '次數', unit: '下',   step: '1',   placeholder: '例：12',  color: 'text-sky-300 bg-sky-500/10 border-sky-500/30' },
       { key: 'sets',     label: '組數', unit: '組',   step: '1',   placeholder: '例：3',   color: 'text-indigo-300 bg-indigo-500/10 border-indigo-500/30' },
-      { key: 'duration', label: '時長', unit: '分',   step: '1',   placeholder: '例：30',  color: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30' },
       { key: 'distance', label: '距離', unit: 'km',   step: '0.1', placeholder: '例：5.0', color: 'text-teal-300 bg-teal-500/10 border-teal-500/30' },
       { key: 'incline',  label: '坡度', unit: '%',    step: '0.5', placeholder: '例：12',  color: 'text-violet-300 bg-violet-500/10 border-violet-500/30' },
-      { key: 'speed',    label: '速度', unit: 'km/h', step: '0.1', placeholder: '例：4.5', color: 'text-fuchsia-300 bg-fuchsia-500/10 border-fuchsia-500/30' },
-      { key: 'calories', label: '熱量', unit: 'kcal', step: '1',   placeholder: '例：200', color: 'text-amber-300 bg-amber-500/10 border-amber-500/30' }
+      { key: 'speed',    label: '速度', unit: 'km/h', step: '0.1', placeholder: '例：4.5', color: 'text-fuchsia-300 bg-fuchsia-500/10 border-fuchsia-500/30' }
     ];
     function getCategoryFields(cat) {
+      const validKeys = new Set(WORKOUT_FIELD_DEFS.map(d => d.key));
       const map = state.workoutCategoryFields || {};
-      if (Array.isArray(map[cat]) && map[cat].length > 0) return map[cat];
+      if (Array.isArray(map[cat])) {
+        const cleaned = map[cat].filter(k => validKeys.has(k));
+        if (cleaned.length > 0 || map[cat].length === 0) return cleaned;
+      }
       if (cat && (cat.includes('有氧') || cat.includes('跑') || cat.includes('走') || cat.includes('車'))) {
-        return ['duration', 'distance', 'incline', 'speed', 'calories'];
+        return ['distance', 'incline', 'speed'];
       }
       if (cat && (cat.includes('球') || cat.includes('伸展') || cat.includes('瑜珈') || cat.includes('游泳'))) {
-        return ['duration', 'calories'];
+        return [];
       }
-      return ['weight', 'reps', 'sets', 'duration', 'calories'];
+      return ['weight', 'reps', 'sets'];
     }
     function formatWorkoutMetricText(obj, cat) {
       const fields = getCategoryFields(cat || (obj && obj.category) || (obj && obj.type));
@@ -1992,11 +2389,10 @@
         const def = WORKOUT_FIELD_DEFS.find(d => d.key === k);
         if (!def) return '';
         const val = (initialObj && initialObj[k] !== undefined && initialObj[k] !== null && initialObj[k] !== '') ? initialObj[k] : '';
-        const req = k === 'duration' && prefix === 'wo' ? 'required' : '';
         return `
           <div>
             <label class="text-[11px] text-slate-400">${def.label} (${def.unit})</label>
-            <input id="${prefix}-f-${k}" type="number" min="0" step="${def.step}" value="${val}" ${req} placeholder="${def.placeholder}" class="w-full mt-1 px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs sm:text-sm text-white" />
+            <input id="${prefix}-f-${k}" type="number" min="0" step="${def.step}" value="${val}" placeholder="${def.placeholder}" class="w-full mt-1 px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs sm:text-sm text-white" />
           </div>
         `;
       }).join('');
@@ -3360,7 +3756,7 @@
       battle_ap: {
         title: '自律點 (AP) 取得來源',
         items: [
-          '每日將總覽「未領取獎勵」清單全數完成歸零，自動發放 +1 AP（每日上限 1 次）。',
+          '每日將總覽「強化路徑」清單全數完成歸零，自動發放 +1 AP（每日上限 1 次）。',
           '自律連勝每 7 天週獎（+1 AP）與每 30 天月大獎（+3 AP）。',
           '48H 冷卻區滿期決策（+1 AP）、短期小目標 100% 達標（+1～2 AP）、跨月守預算大獎（+2 AP）。'
         ]
@@ -6648,8 +7044,154 @@
       if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
     }
 
+    function getSeenTodayMap() {
+      const today = getTodayStr();
+      if (!state.seenTabsToday || typeof state.seenTabsToday !== 'object') state.seenTabsToday = {};
+      Object.keys(state.seenTabsToday).forEach(k => { if (k !== today) delete state.seenTabsToday[k]; });
+      if (!state.seenTabsToday[today] || typeof state.seenTabsToday[today] !== 'object') state.seenTabsToday[today] = {};
+      return state.seenTabsToday[today];
+    }
+    function markTabSeenToday(key) {
+      try {
+        const m = getSeenTodayMap();
+        if (!m[key]) {
+          m[key] = true;
+          saveState();
+        }
+      } catch (_) {}
+    }
+    function setElBadge(el, cls, text = '') {
+      if (!el) return;
+      const old = el.querySelector('.lq-nav-badge');
+      if (!cls) { if (old) old.remove(); return; }
+      if (old && old.className === `lq-nav-badge ${cls}` && old.textContent === text) return;
+      if (old) old.remove();
+      const sp = document.createElement('span');
+      sp.className = `lq-nav-badge ${cls}`;
+      sp.textContent = text;
+      el.appendChild(sp);
+    }
+    function hasAnyAffordableSkillNode() {
+      try {
+        if (!state || !state.game || typeof SKILL_TREE_CATALOG === 'undefined' || typeof getAvailableSkillPoints !== 'function') return false;
+        const availSp = getAvailableSkillPoints();
+        const availAp = typeof getAvailableAP === 'function' ? getAvailableAP() : 0;
+        if (availSp <= 0 && availAp <= 0) return false;
+        const lvMap = state.game.skillTree || {};
+        for (const sk of SKILL_TREE_CATALOG) {
+          const cur = Number(lvMap[sk.id] || 0);
+          if (sk.maxLv > 0 && cur >= sk.maxLv) continue;
+          const isAp = sk.branch === '自律覺醒流';
+          const avail = isAp ? availAp : availSp;
+          const cost = Number(sk.cost || 1);
+          if (avail >= cost) return isAp ? 'ap' : 'sp';
+        }
+      } catch (_) {}
+      return null;
+    }
+    function canDrawNewArtifact() {
+      try {
+        if (!state || !state.game || (state.game.prestiges || 0) < 1) return false;
+        if (typeof ARTIFACT_CATALOG === 'undefined' || typeof getNextArtifactCost !== 'function') return false;
+        const unlocked = typeof getUnlockedArtifactPool === 'function'
+          ? getUnlockedArtifactPool()
+          : ARTIFACT_CATALOG.filter(a => !a.unlockStage || (state.game.maxStage || 1) >= a.unlockStage);
+        const owned = state.game.artifacts || {};
+        const hasUnowned = unlocked.some(a => !owned[a.id]);
+        return hasUnowned && (state.game.relics || 0) >= getNextArtifactCost();
+      } catch (_) {}
+      return false;
+    }
+    function updateNavBadges() {
+      try {
+        const enabled = state && state.settings && state.settings.showNavBadges !== false;
+        const allNavBtns = document.querySelectorAll('.nav-btn, .mob-nav-btn, .bd-tab, [data-hsub]');
+        if (!enabled) {
+          allNavBtns.forEach(el => setElBadge(el, null));
+          return;
+        }
+        const today = getTodayStr();
+        const seen = getSeenTodayMap();
+        const g = state.game || {};
+
+        // Tier 1: Life tabs (red dot, cleared immediately once visited today)
+        const habitsPending = (state.habits || []).some(h => !(h.logs && h.logs[today])) ||
+          (state.shortGoals || []).some(sg => !sg.completed && (!sg.dailyRewardDates || !sg.dailyRewardDates.includes(today)));
+        const dotHabits = habitsPending && !seen['health_habits'];
+
+        const waterNow = (state.waterLogs && state.waterLogs[today]) || 0;
+        const waterGoal = (state.settings && state.settings.waterGoal) || 2000;
+        const hasMealToday = (state.meals || []).some(m => m.date === today);
+        const hasWeightToday = (state.weights || []).some(w => w.date === today);
+        const dotWaterDiet = (waterNow < waterGoal || !hasMealToday || !hasWeightToday) && !seen['health_water_diet'];
+
+        const hasWorkoutToday = (state.workouts || []).some(w => w.date === today);
+        const dotWorkout = !hasWorkoutToday && !seen['health_workout'];
+
+        const dotHealth = dotHabits || dotWaterDiet || dotWorkout;
+
+        const hasTxToday = (state.transactions || []).some(t => t.date === today);
+        const hasReadyCooling = (state.coolingItems || []).some(it => Number(it.unlockAt || 0) <= Date.now());
+        const dotFinance = !hasTxToday && !seen['finance'];
+
+        const hasJournalToday = (state.journals || []).some(j => j.date === today);
+        const dotReview = !hasJournalToday && !seen['review'];
+
+        // Tier 2: Reward badges (stay visible until claimed/used)
+        const chestCnt = Math.floor(Number(g.chests || 0));
+        const chestText = chestCnt > 99 ? '99+' : String(chestCnt);
+        const relicReady = canDrawNewArtifact();
+        const skillReady = hasAnyAffordableSkillNode(); // 'ap' | 'sp' | null
+
+        document.querySelectorAll('.nav-btn, .mob-nav-btn').forEach(btn => {
+          const tab = btn.dataset.tab;
+          if (tab === 'battle') {
+            if (chestCnt > 0) setElBadge(btn, 'lq-badge-chest', chestText);
+            else if (relicReady) setElBadge(btn, 'lq-dot-relic');
+            else if (skillReady === 'ap') setElBadge(btn, 'lq-dot-ap');
+            else if (skillReady === 'sp') setElBadge(btn, 'lq-dot-sp');
+            else setElBadge(btn, null);
+          } else if (tab === 'health') {
+            setElBadge(btn, dotHealth ? 'lq-dot-life' : null);
+          } else if (tab === 'finance') {
+            if (hasReadyCooling) setElBadge(btn, 'lq-dot-cool');
+            else if (dotFinance) setElBadge(btn, 'lq-dot-life');
+            else setElBadge(btn, null);
+          } else if (tab === 'review') {
+            setElBadge(btn, dotReview ? 'lq-dot-life' : null);
+          } else {
+            setElBadge(btn, null);
+          }
+        });
+
+        document.querySelectorAll('.bd-tab').forEach(btn => {
+          const sub = btn.dataset.sub;
+          if (sub === 'equip') {
+            setElBadge(btn, chestCnt > 0 ? 'lq-badge-chest' : null, chestCnt > 0 ? chestText : '');
+          } else if (sub === 'artifacts') {
+            setElBadge(btn, relicReady ? 'lq-dot-relic' : null);
+          } else if (sub === 'skills') {
+            setElBadge(btn, skillReady === 'ap' ? 'lq-dot-ap' : (skillReady === 'sp' ? 'lq-dot-sp' : null));
+          } else {
+            setElBadge(btn, null);
+          }
+        });
+
+        document.querySelectorAll('[data-hsub]').forEach(btn => {
+          const sub = btn.getAttribute('data-hsub');
+          if (sub === 'habits') setElBadge(btn, dotHabits ? 'lq-dot-life' : null);
+          else if (sub === 'water_diet') setElBadge(btn, dotWaterDiet ? 'lq-dot-life' : null);
+          else if (sub === 'workout') setElBadge(btn, dotWorkout ? 'lq-dot-life' : null);
+          else setElBadge(btn, null);
+        });
+      } catch (_) {}
+    }
+
     function switchTab(tab) {
       currentTab = tab;
+      if (tab === 'health') markTabSeenToday(`health_${currentHealthSubtab || 'habits'}`);
+      else if (tab === 'finance') markTabSeenToday('finance');
+      else if (tab === 'review') markTabSeenToday('review');
       document.getElementById('page-title').textContent = TAB_TITLES[tab] || 'LifeQuest OS';
       applyHeaderTheme(tab);
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('nav-active-desktop', b.dataset.tab === tab));
@@ -6673,6 +7215,7 @@
       else if (currentTab === 'review') renderReview(root);
       else if (currentTab === 'codex') renderCodex(root);
       if (window.lucide) lucide.createIcons();
+      if (typeof updateNavBadges === 'function') updateNavBadges();
     }
 
     // =========================================================================
@@ -6686,6 +7229,7 @@
         b.className = `bd-tab flex-1 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition ${a ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'}`;
       });
       refreshIcons(document.getElementById('battle-drawer-content'));
+      if (typeof updateNavBadges === 'function') updateNavBadges();
     }
     function refreshIcons(scope) {
       if (!window.lucide) return;
@@ -6760,6 +7304,70 @@
     function setCodexArtCatFilter(c) { codexArtCatFilter = c; renderCurrentView(); }
 
     const CHANGELOG_ENTRIES = [
+      {
+        ver: 'v5.98', date: '2026-12-18', title: '「未領取獎勵」更名為「強化路徑」',
+        items: [
+          '<strong>統一更新提示文案</strong>：將總覽頂部按鈕、彈窗標題、全清通知、微提示說明與系統指南中的「未領取獎勵」全面更名為「強化路徑」（完成時顯示「✅ 路徑全清 (+1 AP)」）'
+        ]
+      },
+      {
+        ver: 'v5.97', date: '2026-12-18', title: '移除電腦側欄多餘裝飾小點並垂直置中提示燈',
+        items: [
+          '<strong>移除重複呼吸小點</strong>：取消電腦左側導覽列目前頁籤右側與字卡同色的裝飾呼吸點，僅保留左側亮條與發光圖示作為選取標記，不再與提醒紅點打架',
+          '<strong>統一垂直置中對齊</strong>：將側欄的紅色霓虹呼吸燈與各類獎勵指示點統一置中對齊於右側（<code>top: 50%</code>），與寶箱數字角標在同一條垂直線上'
+        ]
+      },
+      {
+        ver: 'v5.96', date: '2026-12-18', title: '升級紅色霓虹呼吸燈紅點與修正手機寶箱角標裁切',
+        items: [
+          '<strong>紅色霓虹呼吸燈</strong>：將日常檢視紅點升級為漸層亮心 8px 紅色霓虹呼吸燈（附柔和外圈擴散光暈），辨識度更高且維持簡潔質感',
+          '<strong>修正手機版寶箱角標裁切</strong>：調整底部導覽列與戰場「裝備」分頁的橘色數字角標位置至安全邊界內，避免右上角在手機窄螢幕被切掉'
+        ]
+      },
+      {
+        ver: 'v5.95', date: '2026-12-18', title: '新增分級提示系統（生活紅點看過即消＋獎勵彩色角標）',
+        items: [
+          '<strong>日常檢視小紅點</strong>：習慣與健康（含子分頁）、收支記帳、日記當天尚有未完成項目且尚未檢視時顯示小紅點，點開看過即刻消失，每日 00:00 自動重置',
+          '<strong>獎勵彩色角標（用完才消）</strong>：有裝備寶箱時顯示橘色數字角標與微呼吸光暈；聖物可抽顯示紫羅蘭點、天賦可點顯示靛藍／翠綠點、48H 冷卻區到期顯示青色微閃點',
+          '<strong>新增設定開關</strong>：於「設定 → 戰鬥與視覺特效」內加入「分頁提示紅點與獎勵角標」開關，可隨時一鍵開啟或隱藏全部提示'
+        ]
+      },
+      {
+        ver: 'v5.94', date: '2026-12-18', title: '連動清理訓練分類與部位刪除，並補齊備份匯出欄位',
+        items: [
+          '<strong>大分類刪除連動清理細項</strong>：刪除任一訓練大分類時，將一併刪除底下所屬細項，並於確認列顯示實際會移除的細項數量',
+          '<strong>清除孤兒關聯標籤</strong>：刪除大分類或單一細項後，自動同步清除常用動作與運動紀錄內的已刪部位標籤，確保圖表、徽章與 CSV 匯出不會殘留無效資料',
+          '<strong>補齊生活備份欄位與類別防呆</strong>：將 <code>workoutPartGroupList</code>、<code>workoutBodyParts</code>、<code>workoutBodyPartGroups</code> 納入「僅匯出／匯入生活設定」清單；刪除運動類別時同步將關聯常用動作與課表切回預設類別'
+        ]
+      },
+      {
+        ver: 'v5.93', date: '2026-12-18', title: '修正訓練大分類改名與刪除按鈕無反應問題',
+        items: [
+          '<strong>改為視窗內即時編輯／確認</strong>：移除容易被內嵌視窗與部分手機瀏覽器阻擋的原生 <code>prompt()</code> 與 <code>confirm()</code>，改為在管理視窗內直接顯示「改名輸入框」與「確定刪除」確認列，並放大按鈕觸控範圍'
+        ]
+      },
+      {
+        ver: 'v5.92', date: '2026-12-18', title: '移除「其他」並開放自訂／改名／刪除訓練大分類',
+        items: [
+          '<strong>移除「其他」分類</strong>：預設拆分為胸部、背部、腿部、肩部、手臂、核心、有氧、伸展 8 個明確大分類，不再有混雜的「其他」欄位',
+          '<strong>大分類完整自由編輯</strong>：在「訓練部位 ⚙」新增大分類管理區，支援隨時新增、改名（✎）與刪除（例如建立「皮拉提斯」或「球類運動」分類並歸入細項），改名後既有細項歸屬會自動同步'
+        ]
+      },
+      {
+        ver: 'v5.91', date: '2026-12-18', title: '訓練部位均衡圖表改為「大分類 → 細項」兩層式檢視',
+        items: [
+          '<strong>簡潔大分類總覽</strong>：健康分析先以胸部、背部、腿部、肩部、手臂、核心、其他大分類卡片與橫條圖呈現總次數與細項涵蓋率，畫面更清爽',
+          '<strong>點擊下鑽查看細項</strong>：點擊任一大分類卡片或圖表長條，即可切換檢視該部位底下的所有細項分布（例如上胸／中胸／下胸）並提示尚未訓練的細項，支援隨時返回大分類'
+        ]
+      },
+      {
+        ver: 'v5.90', date: '2026-12-18', title: '運動單項精簡改為備註，新增可自訂複選「訓練部位」與部位均衡圖表',
+        items: [
+          '<strong>移除時長與消耗熱量，強化備註欄位</strong>：單個動作不再強制填寫時長與消耗熱量（舊紀錄資料完整保留不影響讀取），常用動作與自由新增皆改以「備註」搭配結構化訓練欄位記錄',
+          '<strong>新增「訓練部位」自訂管理與複選標籤</strong>：預設內建 18 個細分肌群（含上胸／中胸／下胸、背闊肌、前中後三角等），可隨時新增／刪除自訂部位，並支援於單次紀錄與常用動作內複選',
+          '<strong>全面同步圖表、統計與 CSV 匯出</strong>：總覽、訓練日曆與 14 日長條圖改以「動作數（項）」與「涵蓋部位」呈現；健康分析新增「訓練部位均衡分布」橫條圖（可切近 7／30 天）並自動列出尚未訓練的部位提醒'
+        ]
+      },
       {
         ver: 'v5.89', date: '2026-12-18', title: '修正切到背景時 Chrome 持續顯示音效／媒體通知',
         items: [
@@ -7773,7 +8381,7 @@
               { icon: 'star', color: 'text-amber-300', title: '英雄「滿等星界覺醒（Lv.1000 · ×1,000）」', desc: '英雄升至 Lv.1000 滿等後，升級按鈕將鎖定並解鎖「覺醒 ×1,000」（最高 ★5 巔峰）。每次覺醒重置回 Lv.1、升級花費 ×100,000 倍並進化同色外觀特效，獲得自身 DPS ×1,000 倍爆發與永久「全隊總傷害 +15%」共鳴加成（執行輪迴轉生時星等會一併重置）。' },
               { icon: 'shield', color: 'text-orange-400', title: '裝備寶箱、一鍵換裝與 2+2 套裝混搭', desc: '擊敗每 10 關魔王、達成連勝月大獎、習慣連擊里程碑、≥15 天短期目標達標、每週 Boss Rush 與跨月守預算大獎皆可獲得寶箱（單抽／全開切換大按鈕＋蓄力開箱動畫）。支援「一鍵最佳裝備」自動配裝與稀有度篩選；穿戴同套裝 2 件／4 件會啟動專屬特效，自由支援 2+2 混搭；重複裝備自動升等，滿級 Lv.10 後移出抽池。' },
               { icon: 'sparkles', color: 'text-fuchsia-300', title: '輪迴轉生與遠古聖物', desc: '推進至第 100 關後可執行「輪迴轉生」回到第 1 關重新出發，並換取「聖物點」與「天賦點 (SP)」（所有裝備、聖物、天賦、稱號與生活紀錄皆完整保留）。聖物可抽取 30 件不重複遠古遺物（100 / 1,000 / 3,000 關分波開放），並支援 x1 / x10 / x100 / MAX 批量強化。' },
-              { icon: 'git-branch', color: 'text-indigo-300', title: '四流派電路板天賦樹（SP／AP 雙軌＋∞ 核心）', desc: '共 4 大霓虹電路板流派（武士疾風／軍團統帥／深淵掠奪使用推關與轉生獲得的天賦點 (SP)；翠綠「自律覺醒流」使用每日全清「未領取獎勵」（+1 AP）、連勝週／月里程碑、48H 冷卻區決策、短期目標達標與跨月守預算大獎獲得的自律專屬點 (AP)，第 1 天即可開點）。每流派分 T1～T4 階層，隨時免費重置；深淵掠奪流與自律覺醒流底部各設有「∞ 超限核心（SP）」與「∞ 自律超限（AP）」，可無上限消化多餘點數。' },
+              { icon: 'git-branch', color: 'text-indigo-300', title: '四流派電路板天賦樹（SP／AP 雙軌＋∞ 核心）', desc: '共 4 大霓虹電路板流派（武士疾風／軍團統帥／深淵掠奪使用推關與轉生獲得的天賦點 (SP)；翠綠「自律覺醒流」使用每日全清「強化路徑」（+1 AP）、連勝週／月里程碑、48H 冷卻區決策、短期目標達標與跨月守預算大獎獲得的自律專屬點 (AP)，第 1 天即可開點）。每流派分 T1～T4 階層，隨時免費重置；深淵掠奪流與自律覺醒流底部各設有「∞ 超限核心（SP）」與「∞ 自律超限（AP）」，可無上限消化多餘點數。' },
               { icon: 'flame', color: 'text-rose-400', title: '每週 Boss Rush 極限試煉', desc: '點擊戰場內的 Boss Rush 按鈕即可接管主戰場展開 60 秒決戰（不影響主線關卡進度），挑戰 5 階進化的專屬巨型魔王。系統記錄本週與歷史最高總傷害，突破各階段可獲得裝備寶箱與聖物點，獎勵進度於每週自動重置。' },
               { icon: 'infinity', color: 'text-violet-300', title: '溢出數值轉換計算公式', desc: '超過硬上限的戰鬥數值不會浪費，系統會自動依比例轉化為增傷與收益：二段殘影斬 >90% 每 +1% → 殘影傷害 +1.5%；暴擊率 >95% 每 +1% → 暴擊傷害 +2%；武士攻速超過上限每 +0.1/s → 武士斬擊傷 +2%；升級折扣 >75% 每 +1% → 金幣掉落 +1%；技能冷卻 >75% 每 +1% → 居合必殺爆發 +1%；普通怪破甲削血 >55% 每 +1% → 對 Boss 傷害 +1%。另外，當目前裝備卡池全數 Lv.10 滿級時，多餘寶箱會轉為「Boss 金幣 ×5」＋「目前轉生可得聖物點 ×1%（保底 10 點）」。' },
               { icon: 'moon', color: 'text-blue-300', title: '離線自動推關巡航', desc: '關閉網頁後隊伍仍會持續掛機賺取金幣；只要離線有效火力足以擊敗當前魔王，系統就會自動向前推關並收取沿途每 10 關魔王寶箱（套用額外寶箱率無上限多掉箱，單次最多 24 小時／200 關），重新開啟時彈出完整離線戰報。' }
@@ -7784,7 +8392,7 @@
             secIcon: 'zap',
             secColor: 'text-amber-400',
             cards: [
-              { icon: 'gift', color: 'text-amber-300', title: '「未領取獎勵」引導中樞與全自動發獎', desc: '總覽頂部提供高亮「未領取獎勵」按鈕，點開即可一覽今日尚未完成且可拿獎的所有項目（含習慣、飲水、飲食、體重、運動、短期目標、記帳與日記；48H 冷卻區僅保留於收支記帳內不另提醒），點擊任一項直達對應分頁。全站獎勵皆採達標自動直接發放，完成後自動從清單移除；每日將清單全數完成歸零時，會額外自動發放 +1 自律專屬點（AP）（每日上限 1 次），每日 00:00 自動刷新。' },
+              { icon: 'gift', color: 'text-amber-300', title: '「強化路徑」引導中樞與全自動發獎', desc: '總覽頂部提供高亮「強化路徑」按鈕，點開即可一覽今日尚未完成且可拿獎的所有項目（含習慣、飲水、飲食、體重、運動、短期目標、記帳與日記；48H 冷卻區僅保留於收支記帳內不另提醒），點擊任一項直達對應分頁。全站獎勵皆採達標自動直接發放，完成後自動從清單移除；每日將清單全數完成歸零時，會額外自動發放 +1 自律專屬點（AP）（每日上限 1 次），每日 00:00 自動刷新。' },
               { icon: 'award', color: 'text-cyan-300', title: '四大自律連勝充能（無上限 BUFF＋週／月獎）', desc: '總覽以 7 天滿格充能橫條直觀追蹤「飲水（攻速）」、「飲食（金幣倍率）」、「運動（全隊傷害）」與「日記（暴擊傷害）」，實際連勝天數與 BUFF 皆為無上限成長，點擊橫條可展開細項與快打卡。四項同步充能（中斷幾天只需補幾天，已解鎖層數不歸零）啟動「7 天翡翠條：金幣掉落 +10%/週（無上限）」與「21 天紫羅蘭條：暴擊傷害 +15%/21天（無上限）」共振；每滿 7 天自動發週小獎（20 分金幣＋1 AP），每滿 30 天自動發月大獎（90 分金幣＋3 AP＋2 寶箱）。' },
               { icon: 'activity', color: 'text-emerald-300', title: '即時自律 Buff 與技能減冷卻', desc: '每次完成生活紀錄皆可即時領取掛機分鐘金幣：飲食統一 5 分鐘（每日上限 15 筆，不分健康／一般）、運動每 1 個動作 3 分鐘、日記 10 分鐘＋1 AP（每日限 1 次）、飲水／體重／記帳 4 分鐘、習慣／短期目標 6 分鐘；同時回魔、縮減主動技能剩餘冷卻 25%（至少 -45 秒）並疊加 10 分鐘「自律超載」（全隊傷害 ×1.5；連勝週／月里程碑另贈 30／60 分鐘）。' },
               { icon: 'target', color: 'text-rose-300', title: '戰場「BUFF 來源」總覽面板', desc: '賽博戰場右側新增「BUFF 來源」分頁，集中即時顯示所有戰力加成來源：即時限時「自律超載」倒數、四大自律連勝常駐 BUFF 與共振，以及裝備套裝、天賦與聖物進度。' }
@@ -7797,7 +8405,7 @@
             cards: [
               { icon: 'check-circle-2', color: 'text-teal-300', title: '習慣打卡與短期小目標', desc: '建立日常習慣並追蹤 7 日熱力圖與連擊天數（達 7／14／30 天自動發放專屬寶箱）；亦可設定 3～60 天量化短期小目標每日推進（每日首推自動給獎防刷），100% 達標時依天數自動發放掛機金幣、自律點（AP）與 ≥15 天專屬寶箱。為避免誤觸，習慣、短期小目標與個人專案的刪除功能皆已收納至「編輯（鉛筆）」視窗內並附二次確認。' },
               { icon: 'droplets', color: 'text-sky-300', title: '飲水、飲食與體重追蹤', desc: '一鍵記錄喝水量（回魔並附 7 日達標點）、使用可新增／編輯／刪除的常用餐點快選記錄熱量與蛋白質，並追蹤每日體重變化；可透過右上目標按鈕自訂「每日喝水目標」、「熱量目標」與「目標體重」，搭配 14 日熱量與體重趨勢圖表。' },
-              { icon: 'dumbbell', color: 'text-emerald-300', title: '運動課表、動態欄位與訓練日曆', desc: '可自訂運動類別並為每個類別自由勾選獨立欄位（重量／次數／組數／時長／距離／坡度／速度／熱量）；常用動作與課表收納至上方按鈕管理，紀錄上方提供一鍵課表快選（展開逐項獨立紀錄並公平累計每項獎勵），支援互動月曆、14 日圖表分析與 CSV 匯出。' },
+              { icon: 'dumbbell', color: 'text-emerald-300', title: '運動課表、動態欄位與訓練日曆', desc: '可自訂運動類別與細分「訓練部位」（如上胸／中胸／下胸，支援複選）；單個動作已精簡移除時長與消耗熱量，改為重量／次數／組數／距離／坡度／速度搭配備註與訓練部位標籤。健康分析採「大分類總覽 → 細項下鑽」兩層設計：先顯示自訂大分類總覽（預設胸部／背部／腿部／肩部／手臂／核心／有氧／伸展，無「其他」；可於「訓練部位 ⚙」隨時新增、改名或刪除分類，例如皮拉提斯或球類）與涵蓋率，點擊任一分類或長條即可展開細項分布並提示尚未訓練的細項。' },
               { icon: 'wallet', color: 'text-amber-300', title: '收支記帳、預算按鈕與自動週期固定收支', desc: '支援常用模板快選、模板／分類管理、CSV 匯出、付款方式、月份切換、明細搜尋編輯與 3 張趨勢圖。每月總預算與各分類上限皆透過按鈕彈窗集中管理；固定收支可設定「每日／每週星期幾／每月幾號」到期自動填入帳本。每日最多前 5 筆發放基礎記帳金幣防刷，並支援跨月自動發放守預算大獎。' },
               { icon: 'snowflake', color: 'text-cyan-300', title: '48H 衝動消費冷卻區', desc: '可於「分類與冷卻設定」自訂哪些支出類別顯示「加入 48H 冷卻區」按鈕。加入即自動領自律小獎（每日上限 2 次）並鎖定倒數 48 小時；倒數結束後無論選擇「忍住不買」（25 分金幣＋1 AP＋累計省錢統計）或「確認購買記帳」（15 分金幣＋1 AP）皆自動發放決策獎勵。' },
               { icon: 'book-text', color: 'text-violet-300', title: '每日日記與互動月曆詳情', desc: '專注於每日書寫，包含選填的「五年內的願景」（可一鍵帶入上次願景）、「三個感恩的事情」與必填的「日記內容」。點擊互動月曆上有紀錄的日期即可彈出結構化「日記詳情視窗」回顧或編輯；持續撰寫可累積無上限「暴擊傷害」連勝 BUFF 與週／月里程碑獎勵。' }
@@ -8378,9 +8986,9 @@
 
           <!-- Right: 5-Tab Progression Drawer -->
           <div class="md:col-span-6 lg:col-span-6 space-y-3">
-            <div class="grid grid-cols-5 gap-1 p-1 rounded-xl bg-obsidian-900 border border-slate-800">
+            <div class="grid grid-cols-5 gap-1 p-1 rounded-xl bg-obsidian-900 border border-slate-800 overflow-visible">
               <button data-sub="heroes" onclick="setBattleDrawer('heroes')" class="bd-tab flex-1 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition ${battleDrawerTab === 'heroes' ? 'bg-indigo-600 text-white' : 'text-slate-400'}">武士英雄</button>
-              <button data-sub="equip" onclick="setBattleDrawer('equip')" class="bd-tab flex-1 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition ${battleDrawerTab === 'equip' ? 'bg-indigo-600 text-white' : 'text-slate-400'}">裝備${g.chests > 0 ? `(${g.chests})` : ''}</button>
+              <button data-sub="equip" onclick="setBattleDrawer('equip')" class="bd-tab flex-1 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition ${battleDrawerTab === 'equip' ? 'bg-indigo-600 text-white' : 'text-slate-400'}">裝備</button>
               <button data-sub="artifacts" onclick="setBattleDrawer('artifacts')" class="bd-tab flex-1 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition ${battleDrawerTab === 'artifacts' ? 'bg-indigo-600 text-white' : 'text-slate-400'}">${g.prestiges >= 1 ? '聖物' : '🔒聖物'}</button>
               <button data-sub="skills" onclick="setBattleDrawer('skills')" class="bd-tab flex-1 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition ${battleDrawerTab === 'skills' ? 'bg-indigo-600 text-white' : 'text-slate-400'}">天賦</button>
               <button data-sub="bounty" onclick="setBattleDrawer('bounty')" class="bd-tab flex-1 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition ${battleDrawerTab === 'bounty' ? 'bg-indigo-600 text-white' : 'text-slate-400'}">BUFF 來源</button>
@@ -9281,7 +9889,7 @@
             id: uid('act'),
             date: today,
             time: new Date().toTimeString().slice(0, 5),
-            reason: '🎉 今日未領取獎勵全數達成（+1 AP）',
+            reason: '🧭 今日強化路徑全數達成（+1 AP）',
             gold: 0,
             chests: 0,
             relics: 0
@@ -9292,7 +9900,7 @@
           if (state.settings.confettiEnabled && typeof confetti === 'function') {
             try { confetti({ particleCount: 70, spread: 70, origin: { y: 0.45 } }); } catch (_) {}
           }
-          showToast('🎉 今日未領取獎勵全數完成！自動發放 +1 自律專屬點 (AP)！', 'gold');
+          showToast('🧭 今日強化路徑全數完成！自動發放 +1 自律專屬點 (AP)！', 'gold');
         }
       } finally {
         _isAutoClaiming = false;
@@ -9515,7 +10123,7 @@
           <div class="flex items-start justify-between gap-2">
             <div>
               <h3 class="text-base font-extrabold text-white flex items-center gap-2">
-                <span>🎁 未領取獎勵</span>
+                <span>🧭 今日強化路徑</span>
                 <span class="px-2 py-0.5 rounded-full text-[11px] font-mono ${items.length > 0 ? 'bg-amber-500/20 text-amber-300 border border-amber-400/40' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'}">${items.length > 0 ? `今日剩 ${items.length} 項` : '全數達成'}</span>
               </h3>
               <p class="text-[11px] text-slate-400 mt-0.5">點擊直達 · 完成自動發獎 · 每日刷新</p>
@@ -9572,7 +10180,7 @@
               ? 'bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-obsidian-950 shadow-[0_0_14px_rgba(251,191,36,0.6)] hover:brightness-110 active:scale-95 slam-float'
               : 'bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 hover:bg-emerald-500/25'
           }">
-            <span>${unclaimedCount > 0 ? '🎁 未領取獎勵' : '✅ 今日全清 (+1 AP)'}</span>
+            <span>${unclaimedCount > 0 ? '🧭 強化路徑' : '✅ 路徑全清 (+1 AP)'}</span>
             ${unclaimedCount > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-obsidian-950/90 text-amber-300 font-mono text-[10px]">${unclaimedCount}</span>` : ''}
           </button>
         </div>
@@ -9773,7 +10381,7 @@
       const todayMeals = (state.meals || []).filter(m => m.date === today);
       const todayCal = todayMeals.reduce((a, b) => a + Number(b.calories || 0), 0);
       const todayProtein = todayMeals.reduce((a, b) => a + Number(b.protein || 0), 0);
-      const todayWorkoutMins = (state.workouts || []).filter(w => w.date === today).reduce((a, b) => a + Number(b.duration || 0), 0);
+      const todayWorkoutCount = (state.workouts || []).filter(w => w.date === today).length;
       const sortedWeights = [...(state.weights || [])].sort((a, b) => b.date.localeCompare(a.date));
       const latestW = sortedWeights[0] || null;
 
@@ -9834,7 +10442,7 @@
             <div onclick="switchTab('health'); setHealthSubtab('workout')" class="glass-card rounded-2xl p-3 cursor-pointer hover:border-emerald-400/50 flex flex-col justify-between">
               <div>
                 <div class="flex justify-between items-center text-[11px] text-slate-400"><span>運動・體重</span><i data-lucide="dumbbell" class="w-3.5 h-3.5 text-emerald-400"></i></div>
-                <div class="text-lg font-extrabold text-white mt-1">${todayWorkoutMins}<span class="text-[10px] text-slate-400 font-normal"> 分鐘</span></div>
+                <div class="text-lg font-extrabold text-white mt-1">${todayWorkoutCount}<span class="text-[10px] text-slate-400 font-normal"> 項</span></div>
               </div>
               <div class="text-[10px] text-slate-400 mt-2">最新體重 <strong class="text-fuchsia-300">${latestW ? latestW.kg + ' kg' : '--'}</strong></div>
             </div>
@@ -9918,7 +10526,7 @@
               datasets: [
                 { label: '習慣', data: recent7.map(d => state.habits.filter(h => h.logs && h.logs[d]).length), backgroundColor: 'rgba(99,102,241,0.8)', borderRadius: 4 },
                 { label: '飲水(L)', data: recent7.map(d => Number(((state.waterLogs[d] || 0) / 1000).toFixed(1))), backgroundColor: 'rgba(56,189,248,0.8)', borderRadius: 4 },
-                { label: '運動(×10分)', data: recent7.map(d => Number(((state.workouts || []).filter(w => w.date === d).reduce((a, b) => a + Number(b.duration || 0), 0) / 10).toFixed(1))), backgroundColor: 'rgba(16,185,129,0.8)', borderRadius: 4 }
+                { label: '運動(項)', data: recent7.map(d => (state.workouts || []).filter(w => w.date === d).length), backgroundColor: 'rgba(16,185,129,0.8)', borderRadius: 4 }
               ]
             },
             options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#CBD5E1', boxWidth: 10, font: { size: 10 } } } }, scales: { x: { ticks: { color: '#94A3B8', font: { size: 10 } }, grid: { display: false } }, y: { beginAtZero: true, ticks: { color: '#94A3B8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.1)' } } } }
@@ -9940,7 +10548,7 @@
       }
     }
 
-    function setHealthSubtab(s) { currentHealthSubtab = s; renderCurrentView(); }
+    function setHealthSubtab(s) { currentHealthSubtab = s; markTabSeenToday(`health_${s}`); renderCurrentView(); }
     function renderHealth(root) {
       const today = getTodayStr(), recent7 = getRecentDates(7), recent14 = getRecentDates(14);
       const waterNow = state.waterLogs[today] || 0, waterGoal = state.settings.waterGoal || 2000;
@@ -9964,16 +10572,17 @@
       const diffTarget = (latestW && targetW) ? +(latestW.kg - targetW).toFixed(1) : null;
 
       const weekWo = state.workouts.filter(w => recent7.includes(w.date));
-      const weekMins = weekWo.reduce((a, b) => a + Number(b.duration || 0), 0);
-      const weekKcal = weekWo.reduce((a, b) => a + Number(b.calories || 0), 0);
+      const weekDays = new Set(weekWo.map(w => w.date)).size;
       const weekSets = weekWo.reduce((a, b) => a + Number(b.sets || 0), 0);
+      const weekPartsSet = new Set();
+      weekWo.forEach(w => { if (Array.isArray(w.parts)) w.parts.forEach(pt => weekPartsSet.add(pt)); });
+      const weekCoveredParts = weekPartsSet.size;
 
       const activeWoDate = selectedWorkoutDate || today;
       const activeWoDateParts = activeWoDate.split('-').map(Number);
       const calY = workoutCalYear !== null ? workoutCalYear : activeWoDateParts[0];
       const calM = workoutCalMonth !== null ? workoutCalMonth : (activeWoDateParts[1] - 1);
       const dayWorkouts = state.workouts.filter(w => w.date === activeWoDate);
-      const dayMins = dayWorkouts.reduce((a, b) => a + Number(b.duration || 0), 0);
       const daySets = dayWorkouts.reduce((a, b) => a + Number(b.sets || 0), 0);
       const workoutDatesSet = new Set(state.workouts.map(w => w.date));
       const firstDow = new Date(calY, calM, 1).getDay();
@@ -10005,15 +10614,15 @@
           <div class="space-y-2">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <div class="grid grid-cols-4 gap-1.5 sm:gap-2 w-full sm:w-auto sm:min-w-[360px]">
-                <button onclick="setHealthSubtab('habits')" class="relative px-2 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${currentHealthSubtab === 'habits' ? 'bg-indigo-600/25 border-indigo-400/80 text-indigo-100 shadow-[0_0_14px_rgba(99,102,241,0.3)]' : 'bg-obsidian-950/85 border-slate-700/80 text-slate-400 hover:border-indigo-400/45 hover:text-slate-200'}">
+                <button data-hsub="habits" onclick="setHealthSubtab('habits')" class="relative px-2 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${currentHealthSubtab === 'habits' ? 'bg-indigo-600/25 border-indigo-400/80 text-indigo-100 shadow-[0_0_14px_rgba(99,102,241,0.3)]' : 'bg-obsidian-950/85 border-slate-700/80 text-slate-400 hover:border-indigo-400/45 hover:text-slate-200'}">
                   <i data-lucide="check-circle-2" class="w-3.5 h-3.5 shrink-0 ${currentHealthSubtab === 'habits' ? 'text-indigo-300' : 'text-slate-500'}"></i>
                   <span>習慣</span>
                 </button>
-                <button onclick="setHealthSubtab('water_diet')" class="relative px-2 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${currentHealthSubtab === 'water_diet' ? 'bg-sky-600/25 border-sky-400/80 text-sky-100 shadow-[0_0_14px_rgba(56,189,248,0.28)]' : 'bg-obsidian-950/85 border-slate-700/80 text-slate-400 hover:border-sky-400/45 hover:text-slate-200'}">
+                <button data-hsub="water_diet" onclick="setHealthSubtab('water_diet')" class="relative px-2 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${currentHealthSubtab === 'water_diet' ? 'bg-sky-600/25 border-sky-400/80 text-sky-100 shadow-[0_0_14px_rgba(56,189,248,0.28)]' : 'bg-obsidian-950/85 border-slate-700/80 text-slate-400 hover:border-sky-400/45 hover:text-slate-200'}">
                   <i data-lucide="droplets" class="w-3.5 h-3.5 shrink-0 ${currentHealthSubtab === 'water_diet' ? 'text-sky-300' : 'text-slate-500'}"></i>
                   <span>飲食</span>
                 </button>
-                <button onclick="setHealthSubtab('workout')" class="relative px-2 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${currentHealthSubtab === 'workout' ? 'bg-emerald-600/25 border-emerald-400/80 text-emerald-100 shadow-[0_0_14px_rgba(52,211,153,0.25)]' : 'bg-obsidian-950/85 border-slate-700/80 text-slate-400 hover:border-emerald-400/45 hover:text-slate-200'}">
+                <button data-hsub="workout" onclick="setHealthSubtab('workout')" class="relative px-2 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${currentHealthSubtab === 'workout' ? 'bg-emerald-600/25 border-emerald-400/80 text-emerald-100 shadow-[0_0_14px_rgba(52,211,153,0.25)]' : 'bg-obsidian-950/85 border-slate-700/80 text-slate-400 hover:border-emerald-400/45 hover:text-slate-200'}">
                   <i data-lucide="dumbbell" class="w-3.5 h-3.5 shrink-0 ${currentHealthSubtab === 'workout' ? 'text-emerald-300' : 'text-slate-500'}"></i>
                   <span>運動</span>
                 </button>
@@ -10297,7 +10906,10 @@
                   <h3 class="font-bold text-white text-sm">快速加入自訂課表</h3>
                   <span class="text-[11px] text-slate-400">目標日期：${activeWoDate === today ? '今日' : esc(activeWoDate)}</span>
                 </div>
-                <button onclick="openManageWorkoutGroupsModal()" class="text-xs text-emerald-400 hover:text-emerald-300">編輯課表 ⚙</button>
+                <div class="flex items-center gap-3">
+                  <button onclick="openWorkoutBodyPartsModal()" class="text-xs text-fuchsia-300 hover:text-fuchsia-200">訓練部位 ⚙</button>
+                  <button onclick="openManageWorkoutGroupsModal()" class="text-xs text-emerald-400 hover:text-emerald-300">編輯課表 ⚙</button>
+                </div>
               </div>
               ${groups.length === 0 ? `
                 <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-obsidian-950/70 border border-slate-800 text-xs text-slate-400">
@@ -10328,7 +10940,7 @@
                   <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <div class="flex items-center gap-2 flex-wrap">
                       <h3 class="font-bold text-white text-sm sm:text-base">${activeWoDate === today ? '今日訓練紀錄' : `${esc(activeWoDate)} 訓練紀錄`}</h3>
-                      <span class="text-xs text-emerald-300 font-semibold">${dayMins} 分</span>
+                      <span class="text-xs text-emerald-300 font-semibold">${dayWorkouts.length} 項</span>
                       ${daySets > 0 ? `<span class="text-xs text-cyan-300 font-semibold">${daySets} 組</span>` : ''}
                     </div>
                     <div class="flex items-center gap-2">
@@ -10358,8 +10970,8 @@
                               `).join('')}
                             </div>
                           ` : `
-                            <div class="flex flex-wrap gap-1">${renderWorkoutMetricBadges(w, w.type)}</div>
-                            ${w.note ? `<div class="text-[11px] text-slate-300 leading-relaxed">${esc(String(w.note).replace(/[()（）\[\]]/g, ' ').replace(/\s+/g, ' ').trim())}</div>` : ''}
+                            <div class="flex flex-wrap gap-1">${renderWorkoutPartBadges(w.parts)}${renderWorkoutMetricBadges(w, w.type)}</div>
+                            ${w.note ? `<div class="text-[11px] text-slate-300 leading-relaxed">備註：${esc(String(w.note).replace(/[()（）\[\]]/g, ' ').replace(/\s+/g, ' ').trim())}</div>` : ''}
                           `}
                         </div>
                         <button onclick="deleteWorkout('${w.id}')" class="text-slate-500 hover:text-rose-400 shrink-0 p-1">✕</button>
@@ -10407,7 +11019,7 @@
                 </div>
                 <div class="flex items-center justify-between text-[10px] text-slate-400 mt-3 pt-2.5 border-t border-slate-800">
                   <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-cyan-400 inline-block"></span>有訓練紀錄</span>
-                  <span>近 7 天累積 ${weekMins} 分</span>
+                  <span>近 7 天累積 ${weekWo.length} 項</span>
                 </div>
               </div>
             </div>
@@ -10431,12 +11043,19 @@
                     <input id="wo-date" type="date" value="${activeWoDate}" class="w-full mt-1 px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white" />
                   </div>
                   <div class="col-span-2">
-                    <label class="text-[11px] text-slate-400">動作名稱或備註</label>
-                    <input id="wo-note" type="text" placeholder="選填，例如：機械胸推" class="w-full mt-1 px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white" />
+                    <label class="text-[11px] text-slate-400">備註（或動作名稱）</label>
+                    <input id="wo-note" type="text" placeholder="選填，例如：機械胸推／離心放慢" class="w-full mt-1 px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white" />
                   </div>
                 </div>
-                <div id="wo-dynamic-fields" class="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                  ${renderDynamicWorkoutInputsHtml(cats[0], 'wo', { duration: 30 })}
+                <div>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <label class="text-[11px] text-slate-400">訓練部位（可複選）</label>
+                    <button type="button" onclick="openWorkoutBodyPartsModal()" class="text-[10px] text-fuchsia-300 hover:text-fuchsia-200">+ 自訂部位</button>
+                  </div>
+                  ${renderWorkoutPartChipsHtml('wo', [])}
+                </div>
+                <div id="wo-dynamic-fields" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  ${renderDynamicWorkoutInputsHtml(cats[0], 'wo')}
                 </div>
                 <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-semibold text-sm">記錄運動</button>
               </form>
@@ -10473,20 +11092,20 @@
                 <h3 class="font-bold text-white flex items-center gap-1.5"><i data-lucide="activity" class="w-4 h-4 text-emerald-400"></i>運動量與類別分布分析</h3>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                   <div class="p-3 rounded-xl bg-obsidian-950/80 border border-slate-800 text-center">
-                    <div class="text-[11px] text-slate-400">近 7 天訓練次數</div>
-                    <div class="text-lg font-extrabold text-emerald-400 mt-0.5">${weekWo.length} 次</div>
+                    <div class="text-[11px] text-slate-400">近 7 天動作數</div>
+                    <div class="text-lg font-extrabold text-emerald-400 mt-0.5">${weekWo.length} 項</div>
                   </div>
                   <div class="p-3 rounded-xl bg-obsidian-950/80 border border-slate-800 text-center">
-                    <div class="text-[11px] text-slate-400">近 7 天總時長</div>
-                    <div class="text-lg font-extrabold text-cyan-300 mt-0.5">${weekMins} 分</div>
+                    <div class="text-[11px] text-slate-400">近 7 天訓練天數</div>
+                    <div class="text-lg font-extrabold text-cyan-300 mt-0.5">${weekDays} 天</div>
                   </div>
                   <div class="p-3 rounded-xl bg-obsidian-950/80 border border-slate-800 text-center">
                     <div class="text-[11px] text-slate-400">近 7 天總組數</div>
                     <div class="text-lg font-extrabold text-indigo-300 mt-0.5">${weekSets} 組</div>
                   </div>
                   <div class="p-3 rounded-xl bg-obsidian-950/80 border border-slate-800 text-center">
-                    <div class="text-[11px] text-slate-400">近 7 天消耗熱量</div>
-                    <div class="text-lg font-extrabold text-amber-300 mt-0.5">${weekKcal} kcal</div>
+                    <div class="text-[11px] text-slate-400">近 7 天涵蓋部位</div>
+                    <div class="text-lg font-extrabold text-fuchsia-300 mt-0.5">${weekCoveredParts} / ${getWorkoutBodyParts().length}</div>
                   </div>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
@@ -10494,6 +11113,97 @@
                   <div class="md:col-span-2 h-52 sm:h-60"><canvas id="chart-health-wo-pie"></canvas></div>
                 </div>
               </div>
+
+              <!-- Body Part Balance Analytics (2-Level: Major Group -> Sub-Parts Drill-Down) -->
+              ${(() => {
+                const rangeDates = workoutPartsChartDays === 30 ? getRecentDates(30) : recent7;
+                const allParts = getWorkoutBodyParts();
+                const counts = {};
+                allParts.forEach(p => { counts[p] = 0; });
+                state.workouts.filter(w => rangeDates.includes(w.date)).forEach(w => {
+                  if (Array.isArray(w.parts)) {
+                    w.parts.forEach(p => { counts[p] = (counts[p] || 0) + 1; });
+                  }
+                });
+
+                const activeGrpKey = selectedWorkoutPartGroup && getWorkoutPartGroups().some(g => g.key === selectedWorkoutPartGroup)
+                  ? selectedWorkoutPartGroup : null;
+
+                if (activeGrpKey) {
+                  const gm = getWorkoutPartGroupMeta(activeGrpKey);
+                  const subParts = allParts.filter(p => getWorkoutPartGroup(p) === activeGrpKey);
+                  const missingSub = subParts.filter(p => (counts[p] || 0) === 0);
+                  const chartH = Math.max(150, Math.min(340, subParts.length * 36 + 32));
+                  return `
+                    <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                          <button onclick="setWorkoutPartGroup(null)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">← 返回大分類</button>
+                          <h3 class="font-bold text-white flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${gm.color}"></span>
+                            <span>${esc(activeGrpKey)}細項分布</span>
+                          </h3>
+                        </div>
+                        <div class="flex items-center gap-1 bg-obsidian-950 p-1 rounded-xl border border-slate-800">
+                          <button onclick="setWorkoutPartsChartRange(7)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${workoutPartsChartDays === 7 ? 'bg-fuchsia-500/25 text-fuchsia-200 border border-fuchsia-400/40' : 'text-slate-400 hover:text-slate-200'}">近 7 天</button>
+                          <button onclick="setWorkoutPartsChartRange(30)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${workoutPartsChartDays === 30 ? 'bg-fuchsia-500/25 text-fuchsia-200 border border-fuchsia-400/40' : 'text-slate-400 hover:text-slate-200'}">近 30 天</button>
+                        </div>
+                      </div>
+                      <div style="height:${chartH}px"><canvas id="chart-health-wo-parts"></canvas></div>
+                      ${missingSub.length > 0 ? `
+                        <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs space-y-1.5">
+                          <div class="text-amber-300 font-semibold">近 ${workoutPartsChartDays} 天「${esc(activeGrpKey)}」尚未訓練的細項：</div>
+                          <div class="flex flex-wrap gap-1">${missingSub.map(p => `<span class="px-2 py-0.5 rounded-full bg-obsidian-950 border border-amber-500/35 text-[10px] text-amber-200">${esc(p)}</span>`).join('')}</div>
+                        </div>
+                      ` : `
+                        <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300 font-semibold">「${esc(activeGrpKey)}」所有細項近 ${workoutPartsChartDays} 天都已練到！</div>
+                      `}
+                    </div>
+                  `;
+                }
+
+                const groupCards = getWorkoutPartGroups().map(gm => {
+                  const subParts = allParts.filter(p => getWorkoutPartGroup(p) === gm.key);
+                  if (subParts.length === 0) return '';
+                  const totalHits = subParts.reduce((a, p) => a + (counts[p] || 0), 0);
+                  const covered = subParts.filter(p => (counts[p] || 0) > 0).length;
+                  const pct = Math.round((covered / subParts.length) * 100);
+                  return `
+                    <button type="button" onclick="setWorkoutPartGroup('${esc(gm.key)}')" class="text-left p-3 rounded-xl border transition hover:scale-[1.01] ${gm.border}" style="background:${gm.bg}">
+                      <div class="flex items-center justify-between gap-1">
+                        <span class="font-extrabold text-sm ${gm.text}">${esc(gm.key)}</span>
+                        <span class="text-xs font-mono font-bold text-white">${totalHits} 次</span>
+                      </div>
+                      <div class="h-1.5 w-full rounded-full bg-obsidian-950/80 overflow-hidden mt-2">
+                        <div class="h-full rounded-full ${gm.bar}" style="width:${pct}%"></div>
+                      </div>
+                      <div class="flex items-center justify-between text-[10px] text-slate-300 mt-1.5">
+                        <span>已練 ${covered} / ${subParts.length} 細項</span>
+                        <span class="${gm.text} font-semibold">點看細項 ›</span>
+                      </div>
+                    </button>
+                  `;
+                }).join('');
+
+                return `
+                  <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 class="font-bold text-white flex items-center gap-1.5"><i data-lucide="target" class="w-4 h-4 text-fuchsia-400"></i>訓練部位均衡分布</h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5">先看大分類總覽，點擊任一分類查看細項分布</p>
+                      </div>
+                      <div class="flex items-center gap-1 bg-obsidian-950 p-1 rounded-xl border border-slate-800">
+                        <button onclick="setWorkoutPartsChartRange(7)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${workoutPartsChartDays === 7 ? 'bg-fuchsia-500/25 text-fuchsia-200 border border-fuchsia-400/40' : 'text-slate-400 hover:text-slate-200'}">近 7 天</button>
+                        <button onclick="setWorkoutPartsChartRange(30)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${workoutPartsChartDays === 30 ? 'bg-fuchsia-500/25 text-fuchsia-200 border border-fuchsia-400/40' : 'text-slate-400 hover:text-slate-200'}">近 30 天</button>
+                      </div>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
+                      ${groupCards}
+                    </div>
+                    <div class="h-48 sm:h-52 pt-1"><canvas id="chart-health-wo-parts"></canvas></div>
+                  </div>
+                `;
+              })()}
 
               <!-- Weight Trend Analytics -->
               <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
@@ -10541,18 +11251,102 @@
         });
       }
 
-      // 2. 14d Workout Duration Bar
+      // 2. 14d Workout Count Bar
       const woBarCtx = document.getElementById('chart-health-wo-bar');
       if (woBarCtx) {
-        const woData = recent14.map(d => state.workouts.filter(w => w.date === d).reduce((a, b) => a + Number(b.duration || 0), 0));
+        const woData = recent14.map(d => state.workouts.filter(w => w.date === d).length);
         chartInstances.health_wo_bar = new Chart(woBarCtx, {
           type: 'bar',
           data: {
             labels: recent14.map(d => d.slice(5)),
-            datasets: [{ label: '每日運動時長 (分)', data: woData, backgroundColor: 'rgba(34,211,238,0.75)', borderColor: '#22d3ee', borderWidth: 1, borderRadius: 6 }]
+            datasets: [{ label: '每日完成動作數 (項)', data: woData, backgroundColor: 'rgba(34,211,238,0.75)', borderColor: '#22d3ee', borderWidth: 1, borderRadius: 6 }]
           },
-          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } }, scales: { x: { ticks: { color: tickCol, font: { size: 10 } }, grid: { display: false } }, y: { ticks: { color: tickCol, font: { size: 10 } }, grid: { color: gridCol } } } }
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } }, scales: { x: { ticks: { color: tickCol, font: { size: 10 } }, grid: { display: false } }, y: { beginAtZero: true, ticks: { color: tickCol, font: { size: 10 }, stepSize: 1 }, grid: { color: gridCol } } } }
         });
+      }
+
+      // 2b. Body Part Balance Horizontal Bar (Major Group Overview OR Selected Group Sub-Parts)
+      const woPartsCtx = document.getElementById('chart-health-wo-parts');
+      if (woPartsCtx) {
+        const rangeDates = workoutPartsChartDays === 30 ? recent30 : getRecentDates(7);
+        const allParts = getWorkoutBodyParts();
+        const partMap = {};
+        allParts.forEach(p => { partMap[p] = 0; });
+        state.workouts.filter(w => rangeDates.includes(w.date)).forEach(w => {
+          if (Array.isArray(w.parts)) {
+            w.parts.forEach(p => { partMap[p] = (partMap[p] || 0) + 1; });
+          }
+        });
+        const activeGrpKey = selectedWorkoutPartGroup && getWorkoutPartGroups().some(g => g.key === selectedWorkoutPartGroup)
+          ? selectedWorkoutPartGroup : null;
+
+        if (activeGrpKey) {
+          const gm = getWorkoutPartGroupMeta(activeGrpKey);
+          const subEntries = allParts.filter(p => getWorkoutPartGroup(p) === activeGrpKey)
+            .map(p => [p, partMap[p] || 0])
+            .sort((a, b) => b[1] - a[1]);
+          chartInstances.health_wo_parts = new Chart(woPartsCtx, {
+            type: 'bar',
+            data: {
+              labels: subEntries.map(x => x[0]),
+              datasets: [{
+                label: `${activeGrpKey}細項（近 ${workoutPartsChartDays} 天次數）`,
+                data: subEntries.map(x => x[1]),
+                backgroundColor: subEntries.map(x => x[1] === 0 ? 'rgba(100,116,139,0.28)' : gm.bg.replace('0.14', '0.78')),
+                borderColor: subEntries.map(x => x[1] === 0 ? '#64748b' : gm.color),
+                borderWidth: 1,
+                borderRadius: 6
+              }]
+            },
+            options: {
+              indexAxis: 'y',
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+              scales: {
+                x: { beginAtZero: true, ticks: { color: tickCol, font: { size: 10 }, stepSize: 1 }, grid: { color: gridCol } },
+                y: { ticks: { color: '#e2e8f0', font: { size: 11 } }, grid: { display: false } }
+              }
+            }
+          });
+        } else {
+          const grpEntries = getWorkoutPartGroups().map(gm => {
+            const subs = allParts.filter(p => getWorkoutPartGroup(p) === gm.key);
+            if (subs.length === 0) return null;
+            const total = subs.reduce((a, p) => a + (partMap[p] || 0), 0);
+            return { key: gm.key, total, color: gm.color, bg: gm.bg };
+          }).filter(Boolean);
+          chartInstances.health_wo_parts = new Chart(woPartsCtx, {
+            type: 'bar',
+            data: {
+              labels: grpEntries.map(x => x.key),
+              datasets: [{
+                label: `大分類訓練次數（近 ${workoutPartsChartDays} 天）`,
+                data: grpEntries.map(x => x.total),
+                backgroundColor: grpEntries.map(x => x.total === 0 ? 'rgba(100,116,139,0.28)' : x.bg.replace('0.14', '0.78').replace('0.12', '0.78')),
+                borderColor: grpEntries.map(x => x.total === 0 ? '#64748b' : x.color),
+                borderWidth: 1,
+                borderRadius: 6
+              }]
+            },
+            options: {
+              indexAxis: 'y',
+              responsive: true,
+              maintainAspectRatio: false,
+              onClick: (_, elements) => {
+                if (elements && elements.length > 0) {
+                  const idx = elements[0].index;
+                  if (grpEntries[idx]) setWorkoutPartGroup(grpEntries[idx].key);
+                }
+              },
+              plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+              scales: {
+                x: { beginAtZero: true, ticks: { color: tickCol, font: { size: 10 }, stepSize: 1 }, grid: { color: gridCol } },
+                y: { ticks: { color: '#e2e8f0', font: { size: 11 } }, grid: { display: false } }
+              }
+            }
+          });
+        }
       }
 
       // 3. 30d Workout Category Doughnut
@@ -10561,7 +11355,7 @@
         const catMap = {};
         state.workouts.filter(w => recent30.includes(w.date)).forEach(w => {
           const k = w.type || '其他';
-          catMap[k] = (catMap[k] || 0) + Number(w.duration || 0);
+          catMap[k] = (catMap[k] || 0) + 1;
         });
         const labels = Object.keys(catMap);
         const vals = Object.values(catMap);
@@ -10957,6 +11751,8 @@
                 <div>
                   <span class="font-bold text-slate-100 text-sm">${esc(p.name)}</span>
                   <span class="ml-1.5 px-1.5 py-0.5 rounded bg-slate-800 text-[10px] text-slate-400">${esc(p.category)}</span>
+                  ${Array.isArray(p.parts) && p.parts.length > 0 ? `<div class="flex flex-wrap gap-1 mt-1">${renderWorkoutPartBadges(p.parts)}</div>` : ''}
+                  ${p.note ? `<div class="text-[10px] text-slate-400 mt-0.5">備註：${esc(p.note)}</div>` : ''}
                 </div>
                 <div class="flex gap-2 shrink-0 text-xs">
                   <button onclick="openWorkoutPresetModal('${p.id}')" class="text-cyan-300 hover:text-cyan-200">編輯</button>
@@ -10976,7 +11772,7 @@
       const sel = document.getElementById('wo-type');
       const box = document.getElementById('wo-dynamic-fields');
       if (!sel || !box) return;
-      box.innerHTML = renderDynamicWorkoutInputsHtml(sel.value, 'wo', { duration: 30 });
+      box.innerHTML = renderDynamicWorkoutInputsHtml(sel.value, 'wo');
     }
 
     function openWorkoutCategoryModal(editingCat = null) {
@@ -11042,7 +11838,7 @@
       if (!Array.isArray(state.workoutCategories)) state.workoutCategories = [];
       if (!state.workoutCategoryFields) state.workoutCategoryFields = {};
       if (!state.workoutCategories.includes(val)) state.workoutCategories.push(val);
-      state.workoutCategoryFields[val] = fields.length > 0 ? fields : ['duration', 'calories'];
+      state.workoutCategoryFields[val] = fields;
       saveState();
       openWorkoutCategoryModal();
       renderCurrentView();
@@ -11061,6 +11857,13 @@
       if ((state.workoutCategories || []).length <= 1) return;
       state.workoutCategories = state.workoutCategories.filter(c => c !== cat);
       if (state.workoutCategoryFields) delete state.workoutCategoryFields[cat];
+      const fallbackCat = state.workoutCategories[0];
+      if (Array.isArray(state.workoutPresets)) {
+        state.workoutPresets.forEach(p => { if (p.category === cat) p.category = fallbackCat; });
+      }
+      if (Array.isArray(state.workoutGroups)) {
+        state.workoutGroups.forEach(g => { if (g.category === cat) g.category = fallbackCat; });
+      }
       if (currentWorkoutCatFilter === cat) currentWorkoutCatFilter = '全部';
       saveState();
       openWorkoutCategoryModal();
@@ -11097,6 +11900,17 @@
           <div id="wp-dynamic-fields" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
             ${renderDynamicWorkoutInputsHtml(initCat, 'wp', p)}
           </div>
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs text-slate-400">訓練部位（可複選）</label>
+              <button type="button" onclick="openWorkoutBodyPartsModal()" class="text-[11px] text-fuchsia-300 hover:text-fuchsia-200">+ 自訂部位</button>
+            </div>
+            ${renderWorkoutPartChipsHtml('wp', p ? (p.parts || []) : [])}
+          </div>
+          <div>
+            <label class="text-xs text-slate-400">備註（選填）</label>
+            <input id="wp-note" type="text" value="${esc(p ? (p.note || '') : '')}" placeholder="例：握距寬、離心控制 3 秒" class="w-full mt-1 px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs sm:text-sm text-white" />
+          </div>
           <div class="flex gap-2 pt-1">
             <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-sm">取消</button>
             <button type="submit" class="flex-1 py-2.5 rounded-xl bg-cyan-600 text-white text-sm font-semibold">儲存動作</button>
@@ -11109,7 +11923,13 @@
       const name = document.getElementById('wp-name').value.trim(); if (!name) return;
       const category = document.getElementById('wp-cat').value;
       const fields = getCategoryFields(category);
-      const obj = { id: editId || uid('wp'), name, category };
+      const obj = {
+        id: editId || uid('wp'),
+        name,
+        category,
+        parts: getSelectedWorkoutParts('wp'),
+        note: (document.getElementById('wp-note')?.value || '').trim()
+      };
       fields.forEach(k => {
         const el = document.getElementById(`wp-f-${k}`);
         if (el && el.value !== '') obj[k] = Number(el.value);
@@ -11130,11 +11950,18 @@
       const p = (state.workoutPresets || []).find(x => x.id === id); if (!p) return;
       const targetDate = selectedWorkoutDate || getTodayStr();
       const fields = getCategoryFields(p.category);
-      const entry = { id: uid('w'), date: targetDate, type: p.category || '重訓', title: p.name, duration: Math.max(5, Number(p.duration || 10)), calories: Number(p.calories || 0), note: '' };
+      const entry = {
+        id: uid('w'),
+        date: targetDate,
+        type: p.category || '重訓',
+        title: p.name,
+        parts: Array.isArray(p.parts) ? [...p.parts] : [],
+        note: p.note || ''
+      };
       fields.forEach(k => { if (p[k] !== undefined && p[k] !== '') entry[k] = Number(p[k]); });
       if (!fields.includes('sets')) delete entry.sets;
       state.workouts.unshift(entry);
-      grantLifeReward({ gold: Math.round(entry.duration * 2.5), mana: 12, relics: 2, stat: 'vit', statGain: 2, reason: `運動快選：${p.name}` });
+      grantLifeReward({ gold: 25, mana: 12, relics: 2, stat: 'vit', statGain: 2, reason: `運動快選：${p.name}` });
       checkHealthStreakMilestones('workout');
       renderCurrentView();
     }
@@ -11199,20 +12026,18 @@
       // Add each exercise in reverse order so unshift preserves the routine's visual order
       [...bound].reverse().forEach(p => {
         const fields = getCategoryFields(p.category);
-        const dur = Math.max(5, Number(p.duration || 10));
         const entry = {
           id: uid('w'),
           date: targetDate,
           type: p.category || '重訓',
           title: p.name,
-          duration: dur,
-          calories: Number(p.calories || 0),
-          note: ''
+          parts: Array.isArray(p.parts) ? [...p.parts] : [],
+          note: p.note || ''
         };
         fields.forEach(k => { if (p[k] !== undefined && p[k] !== '') entry[k] = Number(p[k]); });
         if (!fields.includes('sets')) delete entry.sets;
         state.workouts.unshift(entry);
-        totalGold += Math.round(dur * 2.5);
+        totalGold += 25;
         totalMana += 12;
         totalRelics += 2;
         totalVit += 2;
@@ -11230,17 +12055,15 @@
         id: uid('w'),
         date: document.getElementById('wo-date').value || getTodayStr(),
         type: t,
-        duration: 30,
-        calories: 0,
+        parts: getSelectedWorkoutParts('wo'),
         note: document.getElementById('wo-note').value.trim()
       };
       fields.forEach(k => {
         const el = document.getElementById(`wo-f-${k}`);
         if (el && el.value !== '') entry[k] = Number(el.value);
       });
-      entry.duration = Math.max(5, Number(entry.duration || 30));
       state.workouts.unshift(entry);
-      grantLifeReward({ gold: Math.round(entry.duration * 2.5), mana: 15, relics: 2, stat: 'vit', statGain: 2, reason: `運動：${t} ${entry.duration}分` });
+      grantLifeReward({ gold: 25, mana: 15, relics: 2, stat: 'vit', statGain: 2, reason: `運動：${t}` });
       checkHealthStreakMilestones('workout');
       renderCurrentView();
     }
@@ -13160,6 +13983,7 @@
               ${toggleRow('set-low-power', '省電戰鬥模式', '關閉粒子碎片並大幅減少拖尾殘影，適合長時間掛機', !!s.lowPowerBattle)}
               ${toggleRow('set-sound', '賽博 8-bit 戰鬥音效', '斬擊、暴擊、擊殺與開箱音效', !!s.soundEnabled)}
               ${toggleRow('set-confetti', '里程碑與開箱煙火慶祝', '連勝里程碑、冷卻區忍住不買、成就領獎與高階抽裝煙火', s.confettiEnabled !== false)}
+              ${toggleRow('set-nav-badges', '分頁提示紅點與獎勵角標', '未檢視的日常板塊顯示紅點（點開即消），寶箱／聖物／天賦／到期冷卻顯示彩色角標', s.showNavBadges !== false)}
             </div>
 
             <div class="space-y-2 pt-1">
@@ -13241,6 +14065,9 @@
       state.settings.lowPowerBattle = document.getElementById('set-low-power').checked;
       state.settings.soundEnabled = document.getElementById('set-sound').checked;
       state.settings.confettiEnabled = document.getElementById('set-confetti').checked;
+      const nbEl = document.getElementById('set-nav-badges');
+      if (nbEl) state.settings.showNavBadges = nbEl.checked;
+      if (typeof updateNavBadges === 'function') updateNavBadges();
       if (!state.settings.screenEffectsEnabled) { screenShake = 0; screenFlashes.length = 0; }
       if (state.settings.lowPowerBattle) { particles.length = 0; }
       const newName = document.getElementById('set-name').value.trim();
@@ -13421,7 +14248,7 @@
     const LIFE_SETTINGS_KEYS = [
       'settings', 'habits', 'shortGoals', 'waterLogs', 'waterGoalRewarded',
       'weights', 'weightRewarded', 'healthStreakClaimed', 'journalRewarded',
-      'mealPresets', 'meals', 'workoutCategories', 'workoutCategoryFields',
+      'mealPresets', 'meals', 'workoutCategories', 'workoutCategoryFields', 'workoutPartGroupList', 'workoutBodyParts', 'workoutBodyPartGroups',
       'workoutPresets', 'workoutGroups', 'workouts', 'financeCategories',
       'coolingEnabledCats', 'txPresets', 'recurringTx', 'recurringImported',
       'categoryBudgets', 'coolingItems', 'txRewardTracker', 'coolingAddTracker',
@@ -13515,7 +14342,7 @@
     }
     function downloadBlob(blob, fn) { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = fn; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(u); a.remove(); }, 200); }
     function exportFinanceCSV() { const h = '\uFEFF日期,類型,分類,金額,備註\n'; const rows = state.transactions.map(t => `${t.date},${t.type === 'income' ? '收入' : '支出'},"${(t.category || '').replace(/"/g, '""')}",${t.amount},"${(t.note || '').replace(/"/g, '""')}"`).join('\n'); downloadBlob(new Blob([h + rows], { type: 'text/csv;charset=utf-8;' }), `LifeQuest_Finance_${getTodayStr()}.csv`); }
-    function exportWorkoutsCSV() { const h = '\uFEFF日期,運動類型,時長(分),熱量,備註\n'; const rows = state.workouts.map(w => `${w.date},"${(w.type || '').replace(/"/g, '""')}",${w.duration},${w.calories || 0},"${(w.note || '').replace(/"/g, '""')}"`).join('\n'); downloadBlob(new Blob([h + rows], { type: 'text/csv;charset=utf-8;' }), `LifeQuest_Workouts_${getTodayStr()}.csv`); }
+    function exportWorkoutsCSV() { const h = '\uFEFF日期,運動類型,訓練部位,重量(kg),次數,組數,距離(km),坡度(%),速度(km/h),備註\n'; const rows = state.workouts.map(w => `${w.date},"${(w.type || '').replace(/"/g, '""')}","${(Array.isArray(w.parts) ? w.parts.join(' / ') : '').replace(/"/g, '""')}",${w.weight ?? ''},${w.reps ?? ''},${w.sets ?? ''},${w.distance ?? ''},${w.incline ?? ''},${w.speed ?? ''},"${(w.note || '').replace(/"/g, '""')}"`).join('\n'); downloadBlob(new Blob([h + rows], { type: 'text/csv;charset=utf-8;' }), `LifeQuest_Workouts_${getTodayStr()}.csv`); }
 
     // =========================================================================
     // 13. INIT
