@@ -985,6 +985,30 @@
         desc2: '所有生活獎勵（金幣/聖物/魔力）翻倍', desc4: '四大自律連勝每累計 1 天全傷害 +5%（無上限）＋每日首登贈 1 寶箱' }
     ];
 
+    const EQUIP_CATEGORIES = [
+      { id: 'ALL',     label: '全部',   short: '全部', cls: 'bg-indigo-600 text-white border-indigo-400/70', badge: 'bg-slate-700/80 text-slate-200 border-slate-600/60' },
+      { id: 'dps',     label: '⚔️ 輸出', short: '輸出', cls: 'bg-rose-600/85 text-white border-rose-400/70', badge: 'bg-rose-500/15 text-rose-300 border-rose-500/35' },
+      { id: 'gold',    label: '💰 金錢', short: '金錢', cls: 'bg-amber-500/85 text-obsidian-950 border-amber-300/80', badge: 'bg-amber-500/15 text-amber-300 border-amber-500/35' },
+      { id: 'utility', label: '⚡ 速刷', short: '速刷', cls: 'bg-cyan-600/85 text-white border-cyan-400/70', badge: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/35' },
+      { id: 'life',    label: '🌿 生活', short: '生活', cls: 'bg-emerald-600/85 text-white border-emerald-400/70', badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35' }
+    ];
+    const EQUIP_CATEGORY_MAP = Object.fromEntries(EQUIP_CATEGORIES.map(c => [c.id, c]));
+    const EQUIP_SET_CATEGORY = {
+      // ⚔️ 輸出類（武士斬擊 / 攻速 / 暴擊 / 英雄軍團）
+      set_b_ronin: 'dps', set_b_mech: 'dps', set_b_neuro: 'dps',
+      set_a_gale: 'dps', set_a_cmd: 'dps', set_a_sniper: 'dps',
+      set_s_volt: 'dps', set_s_legion: 'dps',
+      set_sr_asura: 'dps', set_sr_quant: 'dps',
+      set_ssr_astral: 'dps', set_ssr_omega: 'dps',
+      // 💰 金錢類（金幣 / 暴富 / 省錢 / 聖物 / 寶箱）
+      set_b_scav: 'gold', set_a_hack: 'gold', set_s_vault: 'gold', set_sr_tycoon: 'gold', set_ssr_gold: 'gold',
+      // ⚡ 速刷類（技能冷卻 / 魔力 / 跳關 / 削血）
+      set_s_mage: 'utility', set_sr_hunter: 'utility', set_ssr_chrono: 'utility',
+      // 🌿 生活類（離線放置 / 生活獎勵 / 連勝複利）
+      set_b_init: 'life', set_a_walker: 'life', set_s_iron: 'life', set_sr_will: 'life', set_ssr_eternal: 'life'
+    };
+    function getEquipSetCategory(setId) { return EQUIP_SET_CATEGORY[setId] || 'dps'; }
+
     const EQUIPMENT_SET_MAP = Object.fromEntries(EQUIPMENT_SETS.map(s => [s.id, s]));
 
     // Auto-generate 100 distinct items (25 sets x 4 slots)
@@ -1253,6 +1277,41 @@
     let titleTierFilter = 'ALL';
     function setTitleTierFilter(tier) { titleTierFilter = tier; openTitlesAndFlexModal(); }
 
+    function getRecent7WorkoutGroupSet(s = state) {
+      const grpSet = new Set();
+      const recent7 = getRecentDates(7);
+      (s.workouts || []).forEach(w => {
+        if (!w || !recent7.includes(w.date) || !Array.isArray(w.parts)) return;
+        w.parts.forEach(p => { if (p) grpSet.add(getWorkoutPartGroup(p)); });
+      });
+      return grpSet;
+    }
+    function isWeightGoalReached(s = state) {
+      const target = s.settings && s.settings.targetWeight ? Number(s.settings.targetWeight) : null;
+      if (!target) return false;
+      const ws = (s.weights || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      if (!ws.length) return false;
+      return Math.abs(Number(ws[0].kg) - target) <= 0.5;
+    }
+    function getBudgetKeptMonthsCount(s = state) {
+      const kept = new Set(Object.keys(s.budgetRewardClaimed || {}));
+      const budget = Number((s.settings && s.settings.monthlyBudget) || 25000);
+      const curMKey = getTodayStr().slice(0, 7);
+      const byMonth = {};
+      (s.transactions || []).forEach(t => {
+        if (!t || !t.date || t.date.length < 7) return;
+        const mk = t.date.slice(0, 7);
+        if (mk >= curMKey) return;
+        if (!byMonth[mk]) byMonth[mk] = { days: new Set(), exp: 0 };
+        byMonth[mk].days.add(t.date);
+        if (t.type === 'expense') byMonth[mk].exp += Number(t.amount || 0);
+      });
+      Object.entries(byMonth).forEach(([mk, info]) => {
+        if (info.days.size >= 15 && info.exp <= budget) kept.add(mk);
+      });
+      return kept.size;
+    }
+
     const TITLES_CATALOG = [
       // === C 見習 ===
       { id: 't_stg1',     tier: 'C',   name: '初入深淵者',   desc: '踏入賽博地下城', group: '關卡稱號', check: () => true },
@@ -1266,6 +1325,9 @@
       { id: 't_stg100',   tier: 'A',   name: '百關破壁者',   desc: '突破第 100 關轉生牆', group: '關卡稱號', check: (s) => s.game.maxStage >= 100 },
       { id: 't_prestige', tier: 'A',   name: '輪迴覺醒者',   desc: '完成首次轉生解鎖聖物與天賦', group: '關卡稱號', check: (s) => s.game.prestiges >= 1 },
       { id: 't_habit',    tier: 'A',   name: '習慣鍊金師',   desc: '任一習慣達成連續 5 天打卡', group: '自律稱號', check: (s) => s.habits.some(h => calcHabitStreak(h) >= 5) },
+      { id: 't_weight_goal', tier: 'A', name: '體態掌控者', desc: '最新體重進入目標 ±0.5 kg 區間', group: '自律稱號', check: (s) => isWeightGoalReached(s) },
+      { id: 't_workout_bal', tier: 'A', name: '全能鍛鍊者', desc: '近 7 天訓練涵蓋 5 個以上大部位', group: '自律稱號', check: (s) => getRecent7WorkoutGroupSet(s).size >= 5 },
+      { id: 't_budget_keep', tier: 'A', name: '預算守門員', desc: '單月記帳滿 15 天且守住月預算', group: '自律稱號', check: (s) => getBudgetKeptMonthsCount(s) >= 1 },
       { id: 't_rush1',    tier: 'A',   name: '試煉挑戰者',   desc: '每週 Boss Rush 突破 T1', group: '試煉稱號', check: (s) => ((s.game.bossRush && s.game.bossRush.bestTier) || 0) >= 1 },
       // === S 史詩 ===
       { id: 't_stg500',   tier: 'S',   name: '修羅覺醒者',   desc: '推進至第 500 關（解鎖 SR 裝）', group: '關卡稱號', check: (s) => s.game.maxStage >= 500 },
@@ -1375,10 +1437,10 @@
         desc: '任一習慣達成最高連續打卡天數',
         progress: (s) => (s.habits || []).reduce((m, h) => Math.max(m, calcHabitStreak(h)), 0),
         tiers: [
-          { target: 7, ap: 1, chests: 1 },
-          { target: 21, ap: 2, chests: 1 },
-          { target: 60, ap: 3, chests: 2 },
-          { target: 100, ap: 5, chests: 3 }
+          { target: 3, ap: 2, chests: 1 },
+          { target: 7, ap: 3, chests: 2 },
+          { target: 21, ap: 5, chests: 3 },
+          { target: 45, ap: 8, chests: 5 }
         ]
       },
       { id: 'ach_water', cat: '習慣與健康', bonusType: 'dmg', name: '飲水達人', unit: '天',
@@ -1388,30 +1450,50 @@
           return Object.values(s.waterLogs || {}).filter(v => Number(v) >= goal).length;
         },
         tiers: [
-          { target: 7, ap: 1, chests: 1 },
-          { target: 30, ap: 2, chests: 2 },
-          { target: 100, ap: 3, chests: 3 },
-          { target: 365, ap: 5, chests: 5 }
+          { target: 3, ap: 2, chests: 1 },
+          { target: 10, ap: 3, chests: 2 },
+          { target: 30, ap: 5, chests: 3 },
+          { target: 60, ap: 8, chests: 5 }
         ]
       },
       { id: 'ach_workout', cat: '習慣與健康', bonusType: 'dmg', name: '訓練狂人', unit: '次',
         desc: '累計完成運動紀錄次數',
         progress: (s) => (s.workouts || []).length,
         tiers: [
-          { target: 10, ap: 1, chests: 1 },
-          { target: 50, ap: 2, chests: 2 },
-          { target: 150, ap: 3, chests: 3 },
-          { target: 365, ap: 5, chests: 5 }
+          { target: 5, ap: 2, chests: 1 },
+          { target: 15, ap: 3, chests: 2, relics: 15 },
+          { target: 35, ap: 5, chests: 4, relics: 40 },
+          { target: 60, ap: 8, chests: 6, relics: 100 }
+        ]
+      },
+      { id: 'ach_workout_balance', cat: '習慣與健康', bonusType: 'dmg', name: '部位均衡者', unit: '大部位',
+        desc: '近 7 天運動涵蓋的不重複大分類部位數',
+        progress: (s) => getRecent7WorkoutGroupSet(s).size,
+        tiers: [
+          { target: 2, ap: 2, chests: 1 },
+          { target: 3, ap: 3, chests: 2 },
+          { target: 5, ap: 5, chests: 3 },
+          { target: 7, ap: 8, chests: 5 }
+        ]
+      },
+      { id: 'ach_weight_logs', cat: '習慣與健康', bonusType: 'dmg', name: '體態紀錄家', unit: '天',
+        desc: '累計完成體重追蹤天數',
+        progress: (s) => new Set((s.weights || []).map(w => w.date)).size,
+        tiers: [
+          { target: 3, ap: 2, chests: 1 },
+          { target: 10, ap: 3, chests: 2 },
+          { target: 30, ap: 5, chests: 3 },
+          { target: 60, ap: 8, chests: 5 }
         ]
       },
       { id: 'ach_journal', cat: '習慣與健康', bonusType: 'dmg', name: '自我復盤', unit: '篇',
         desc: '累計撰寫每日日記篇數',
         progress: (s) => (s.journals || []).length,
         tiers: [
-          { target: 7, ap: 1, chests: 1 },
-          { target: 30, ap: 2, chests: 2 },
-          { target: 100, ap: 3, chests: 3 },
-          { target: 365, ap: 5, chests: 5 }
+          { target: 3, ap: 2, chests: 1 },
+          { target: 10, ap: 3, chests: 2 },
+          { target: 30, ap: 5, chests: 3 },
+          { target: 60, ap: 8, chests: 5 }
         ]
       },
       // 理財與自律 (gold) — 已依需求移除「零消費忍者」
@@ -1419,30 +1501,40 @@
         desc: '累計完成收支記帳筆數',
         progress: (s) => (s.transactions || []).length,
         tiers: [
-          { target: 20, ap: 1, chests: 1 },
-          { target: 100, ap: 2, chests: 2 },
-          { target: 300, ap: 3, chests: 3 },
-          { target: 1000, ap: 5, chests: 5 }
+          { target: 10, ap: 2, chests: 1 },
+          { target: 30, ap: 3, chests: 2 },
+          { target: 80, ap: 5, chests: 3 },
+          { target: 150, ap: 8, chests: 5 }
         ]
       },
       { id: 'ach_cooling', cat: '理財與自律', bonusType: 'gold', name: '冷卻戰神', unit: '件',
         desc: '48H 冷卻區成功忍住不買件數',
         progress: (s) => (s.coolingItems || []).filter(x => x && x.status === 'abandoned').length,
         tiers: [
-          { target: 3, ap: 1, chests: 1 },
-          { target: 10, ap: 2, chests: 2 },
-          { target: 30, ap: 3, chests: 3 },
-          { target: 60, ap: 5, chests: 4 }
+          { target: 2, ap: 2, chests: 1 },
+          { target: 5, ap: 3, chests: 2 },
+          { target: 12, ap: 5, chests: 3 },
+          { target: 25, ap: 8, chests: 5 }
+        ]
+      },
+      { id: 'ach_budget_keep', cat: '理財與自律', bonusType: 'gold', name: '預算守門員', unit: '月',
+        desc: '單月記帳滿 15 天且支出不超過月預算上限',
+        progress: (s) => getBudgetKeptMonthsCount(s),
+        tiers: [
+          { target: 1, ap: 2, chests: 2 },
+          { target: 2, ap: 4, chests: 3 },
+          { target: 4, ap: 6, chests: 5 },
+          { target: 6, ap: 10, chests: 8 }
         ]
       },
       { id: 'ach_allclear', cat: '理財與自律', bonusType: 'gold', name: '全能自律', unit: '天',
         desc: '總覽「每日全清」累計達標天數',
         progress: (s) => Object.keys(s.dailyAllClearedApClaimed || {}).length,
         tiers: [
-          { target: 3, ap: 1, chests: 1 },
-          { target: 14, ap: 2, chests: 2 },
-          { target: 30, ap: 3, chests: 3 },
-          { target: 100, ap: 5, chests: 5 }
+          { target: 3, ap: 2, chests: 2 },
+          { target: 10, ap: 4, chests: 3 },
+          { target: 21, ap: 6, chests: 4 },
+          { target: 45, ap: 10, chests: 6 }
         ]
       }
     ];
@@ -2444,6 +2536,7 @@
     let tickIntervalId = null;
     let audioCtx = null;
     let equipTierFilter = 'ALL';
+    let equipCatFilter = 'ALL';
     let codexSubtab = 'guide';
     let codexEquipTierFilter = 'ALL';
     let codexArtCatFilter = 'ALL';
@@ -2822,7 +2915,7 @@
     function saveState() {
       if (!state || !state.player || !state.game) return;
       if (!_idbRestoreDone && !_allowResetOverwrite) return;
-      state.game.lastActiveTs = Date.now();
+      if (!document.hidden) state.game.lastActiveTs = Date.now();
       const serialized = JSON.stringify(state);
       try {
         const existingRaw = localStorage.getItem(STORAGE_KEY);
@@ -2890,15 +2983,34 @@
         }
       } catch (_) {}
     }
+    let _offlineVisReady = false;
+    function stampHiddenExit() {
+      try {
+        if (state && state.game && _idbRestoreDone) {
+          state.game.lastActiveTs = Date.now();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        }
+      } catch (_) {}
+    }
     function syncAudioContextVisibility() {
       if (document.hidden) {
+        stampHiddenExit();
         suspendAudioContextSafe();
-      } else if (state && state.settings && state.settings.soundEnabled && audioCtx && audioCtx.state === 'suspended') {
-        try { audioCtx.resume().catch(function() {}); } catch (_) {}
+      } else {
+        if (state && state.settings && state.settings.soundEnabled && audioCtx && audioCtx.state === 'suspended') {
+          try { audioCtx.resume().catch(function() {}); } catch (_) {}
+        }
+        if (_offlineVisReady && _idbRestoreDone && state && state.game) {
+          const awaySec = Math.floor((Date.now() - (state.game.lastActiveTs || Date.now())) / 1000);
+          if (awaySec >= 30) {
+            checkOfflineEarnings();
+            try { updateHUD(); } catch (_) {}
+          }
+        }
       }
     }
     document.addEventListener('visibilitychange', syncAudioContextVisibility);
-    window.addEventListener('pagehide', suspendAudioContextSafe);
+    window.addEventListener('pagehide', () => { stampHiddenExit(); suspendAudioContextSafe(); });
 
     function playSfx(type) {
       if (!state.settings.soundEnabled || document.hidden) return;
@@ -7246,27 +7358,164 @@
     function setArtBuyMult(m) { artBuyMult = m; renderBattleDrawer(); refreshIcons(document.getElementById('battle-drawer-content')); }
     function toggleMilestonePanel(id) { expandedMilestoneIds[id] = !expandedMilestoneIds[id]; renderBattleDrawer(); refreshIcons(document.getElementById('battle-drawer-content')); }
     function setEquipTierFilter(t) { equipTierFilter = t; renderBattleDrawer(); refreshIcons(document.getElementById('battle-drawer-content')); }
-    function equipBestSet() {
+    function setEquipCatFilter(c) { equipCatFilter = c; renderBattleDrawer(); refreshIcons(document.getElementById('battle-drawer-content')); }
+    function scoreEquipItem(item, lv, mode = 'ALL') {
+      const tierIdx = TIER_ORDER.indexOf(item.tier);
+      const base = (TIER_INFO[item.tier]?.mult || 1) * (1 + 0.12 * (lv - 1)) * (1 + tierIdx * 0.01);
+      if (mode === 'ALL') return base;
+      return getEquipSetCategory(item.setId) === mode ? base : base * 0.15;
+    }
+
+    function computeBestEquipLoadout(mode = 'ALL', preferSet = true) {
       const g = state.game;
+      const slots = Object.keys(EQUIP_SLOTS);
+      const indBest = {};
+      slots.forEach(slot => {
+        const cands = EQUIPMENT_CATALOG.filter(e => e.slot === slot && (g.ownedEquip[e.id] || 0) > 0);
+        if (cands.length === 0) return;
+        let best = cands[0], bestS = -1;
+        cands.forEach(item => {
+          const s = scoreEquipItem(item, g.ownedEquip[item.id] || 1, mode);
+          if (s > bestS) { bestS = s; best = item; }
+        });
+        indBest[slot] = best;
+      });
+
+      const evalLoadout = (loadout) => {
+        let sum = 0;
+        const setCounts = {};
+        const setMaxScore = {};
+        slots.forEach(slot => {
+          const item = loadout[slot];
+          if (!item) return;
+          const s = scoreEquipItem(item, g.ownedEquip[item.id] || 1, mode);
+          sum += s;
+          setCounts[item.setId] = (setCounts[item.setId] || 0) + 1;
+          setMaxScore[item.setId] = Math.max(setMaxScore[item.setId] || 0, s);
+        });
+        if (preferSet) {
+          Object.entries(setCounts).forEach(([sid, cnt]) => {
+            const matchMode = mode === 'ALL' || getEquipSetCategory(sid) === mode;
+            const bonusMult = cnt >= 4 ? 0.80 : (cnt >= 2 ? 0.30 : 0);
+            if (bonusMult > 0 && matchMode) {
+              sum += (setMaxScore[sid] || 0) * bonusMult;
+            }
+          });
+        }
+        return sum;
+      };
+
+      let bestLoadout = { ...indBest };
+      let bestTotal = evalLoadout(bestLoadout);
+
+      if (preferSet) {
+        EQUIPMENT_SETS.forEach(set => {
+          const pieces = EQUIPMENT_CATALOG.filter(e => e.setId === set.id && (g.ownedEquip[e.id] || 0) > 0);
+          if (pieces.length < 2) return;
+          const cand = { ...indBest };
+          pieces.forEach(p => { cand[p.slot] = p; });
+          const t = evalLoadout(cand);
+          if (t > bestTotal) { bestTotal = t; bestLoadout = cand; }
+        });
+      }
+      return bestLoadout;
+    }
+
+    let bestEquipMode = 'ALL';
+    let bestEquipPreferSet = true;
+
+    function openBestEquipModal(modeOverride = null, preferSetOverride = null) {
+      if (modeOverride !== null) bestEquipMode = modeOverride;
+      else if (equipCatFilter) bestEquipMode = equipCatFilter;
+      if (preferSetOverride !== null) bestEquipPreferSet = preferSetOverride;
+
+      const g = state.game;
+      const preview = computeBestEquipLoadout(bestEquipMode, bestEquipPreferSet);
+      const setCounts = {};
+      Object.values(preview).forEach(item => {
+        if (!item) return;
+        setCounts[item.setId] = (setCounts[item.setId] || 0) + 1;
+      });
+      const activePreviewSets = Object.entries(setCounts)
+        .filter(([, cnt]) => cnt >= 2)
+        .map(([sid, cnt]) => {
+          const s = EQUIPMENT_SET_MAP[sid];
+          return s ? `${s.name}（${cnt}/4 件）` : '';
+        }).filter(Boolean);
+
+      openModal(`
+        <div class="space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">⚡ 一鍵最強配裝設定</h3>
+          </div>
+          <div class="space-y-1.5">
+            <div class="text-[11px] text-slate-400 font-semibold">目標流派</div>
+            <div class="flex gap-1.5 flex-wrap">
+              ${EQUIP_CATEGORIES.map(c => {
+                const label = c.id === 'ALL' ? '綜合最強' : c.label;
+                return `<button type="button" onclick="openBestEquipModal('${c.id}', ${bestEquipPreferSet})" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition ${bestEquipMode === c.id ? c.cls : 'bg-slate-800/80 border-slate-700 text-slate-400 hover:text-white'}">${label}</button>`;
+              }).join('')}
+            </div>
+          </div>
+          <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-obsidian-950/80 border border-slate-800 cursor-pointer">
+            <div>
+              <div class="text-xs font-bold text-white">優先湊滿 2 / 4 件套裝</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">計算時給予 2 件 +30%、4 件 +80% 套裝加權，避免拆成散裝</div>
+            </div>
+            <input type="checkbox" ${bestEquipPreferSet ? 'checked' : ''} onchange="openBestEquipModal('${bestEquipMode}', this.checked)" class="w-4 h-4 accent-amber-400 shrink-0" />
+          </label>
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="text-slate-400 font-semibold">配裝預覽</span>
+              <span class="text-cyan-300 font-semibold">${activePreviewSets.length > 0 ? activePreviewSets.join(' · ') : '散裝搭配'}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              ${Object.entries(EQUIP_SLOTS).map(([slot, sInfo]) => {
+                const item = preview[slot];
+                if (!item) return `<div class="p-2 rounded-lg bg-obsidian-950/70 border border-slate-800 text-[10px] text-slate-500">${sInfo.label}：無</div>`;
+                const lv = g.ownedEquip[item.id] || 1;
+                const tInfo = TIER_INFO[item.tier];
+                const catObj = EQUIP_CATEGORY_MAP[getEquipSetCategory(item.setId)] || EQUIP_CATEGORIES[1];
+                const isDiff = g.equipped[slot] !== item.id;
+                return `
+                  <div class="p-2 rounded-lg bg-obsidian-950/90 border ${isDiff ? 'border-amber-400/60' : 'border-slate-800'}">
+                    <div class="flex items-center justify-between text-[9px] text-slate-400">
+                      <span>${sInfo.label}</span>
+                      <span class="px-1 rounded ${tInfo.badge} font-bold">${item.tier} Lv.${lv}</span>
+                    </div>
+                    <div class="text-[11px] font-bold text-white truncate mt-0.5">${esc(item.name)}</div>
+                    <div class="flex items-center gap-1 mt-0.5">
+                      <span class="px-1 rounded border text-[9px] font-bold ${catObj.badge}">${catObj.short}</span>
+                      ${isDiff ? '<span class="text-[9px] text-amber-300 font-bold">將更換</span>' : '<span class="text-[9px] text-emerald-400">已穿戴</span>'}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">取消</button>
+            <button type="button" onclick="equipBestSet('${bestEquipMode}', ${bestEquipPreferSet}); closeModal();" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-obsidian-950 text-xs font-extrabold">套用配裝</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function equipBestSet(mode = 'ALL', preferSet = true) {
+      const g = state.game;
+      const bestLoadout = computeBestEquipLoadout(mode, preferSet);
       let changed = 0;
       Object.keys(EQUIP_SLOTS).forEach(slot => {
-        const candidates = EQUIPMENT_CATALOG.filter(e => e.slot === slot && (g.ownedEquip[e.id] || 0) > 0);
-        if (candidates.length === 0) return;
-        let best = candidates[0];
-        let bestScore = -1;
-        candidates.forEach(item => {
-          const lv = g.ownedEquip[item.id] || 1;
-          const tierIdx = TIER_ORDER.indexOf(item.tier);
-          const score = (TIER_INFO[item.tier]?.mult || 1) * (1 + 0.12 * (lv - 1)) * (1 + tierIdx * 0.01);
-          if (score > bestScore) { bestScore = score; best = item; }
-        });
+        const best = bestLoadout[slot];
+        if (!best) return;
         if (g.equipped[slot] !== best.id) { g.equipped[slot] = best.id; changed++; }
       });
       saveState();
       renderBattleDrawer();
       updateHUD();
       refreshIcons(document.getElementById('battle-drawer-content'));
-      showToast(changed > 0 ? `已一鍵裝備目前最強套裝（更新 ${changed} 個部位）！` : '目前已裝備各部位最強裝備！', changed > 0 ? 'gold' : 'info');
+      const modeName = mode === 'ALL' ? '綜合最強' : (EQUIP_CATEGORY_MAP[mode]?.short || '') + '流';
+      showToast(changed > 0 ? `已套用「${modeName}」配裝（更新 ${changed} 個部位）！` : `目前已是「${modeName}」最佳配裝！`, changed > 0 ? 'gold' : 'info');
     }
     function getTierUnlockText(tier) {
       const stg = TIER_INFO[tier].unlockStage;
@@ -7302,6 +7551,41 @@
     function setCodexArtCatFilter(c) { codexArtCatFilter = c; renderCurrentView(); }
 
     const CHANGELOG_ENTRIES = [
+      {
+        ver: 'v6.06', date: '2026-12-18', title: '縮短生活成就門檻、大幅提升獎勵，並修復手機關螢幕無離線收益問題',
+        items: [
+          '<strong>成就門檻更務實、獎勵大幅加碼</strong>：全面移除過長的 365 天與 12 個月門檻（生活類上限縮短為 45～60 天／6 個月），並將 AP 與寶箱獎勵調高至每階 <code>2～10 AP</code> ＋ <code>1～8 寶箱</code>（運動同步加贈聖物點）',
+          '<strong>修復關螢幕／切到背景返回無離線收益的錯誤</strong>：過去離線收益只在重新整理網頁時計算，且背景存檔會覆蓋最後活躍時間。現已在鎖屏／切回前景時自動結算 30 秒以上的離線收益，且背景不再誤覆蓋時間戳記'
+        ]
+      },
+      {
+        ver: 'v6.05', date: '2026-12-18', title: '強化「生活紀錄 → 角色變強」現實里程碑成就、稱號與進度條',
+        items: [
+          '<strong>新增 3 項現實成果成就（提供自律專屬點 AP＋寶箱）</strong>：<code>部位均衡者</code>（近 7 天不重複大訓練部位 2/3/5/7 個）、<code>體態紀錄家</code>（體重追蹤 7/30/100/365 天）、<code>預算守門員</code>（單月記帳滿 15 天且守住月預算 1/3/6/12 個月）',
+          '<strong>新增 3 個對應稱號</strong>：<code>體態掌控者</code>（最新體重進入目標 ±0.5 kg 區間）、<code>全能鍛鍊者</code>（近 7 天涵蓋 5 個以上大部位）、<code>預算守門員</code>',
+          '<strong>新增極簡里程碑進度條</strong>：於飲水飲食、運動、收支頁頂部直接顯示距離下一個現實里程碑的進度'
+        ]
+      },
+      {
+        ver: 'v6.04', date: '2026-12-18', title: '升級「一鍵最強」支援流派選擇、套裝優先與即時預覽',
+        items: [
+          '<strong>一鍵最強配裝設定彈窗</strong>：點擊「一鍵最強」現可選擇「綜合最強／輸出／金錢／速刷／生活」目標流派，並預設勾選「優先湊滿 2 / 4 件套裝」（2 件 +30%、4 件 +80% 加權），避免自動把套裝拆成散裝',
+          '<strong>套用前即時預覽</strong>：可先確認即將更換的 4 個部位與啟動中的套裝特效再一鍵套用'
+        ]
+      },
+      {
+        ver: 'v6.03', date: '2026-12-18', title: '新增裝備定位分類標籤與篩選（輸出／金錢／速刷／生活）',
+        items: [
+          '<strong>新增四大定位分類篩選</strong>：全部 25 套裝備現已依實際詞條與特效歸類為「<strong>⚔️ 輸出</strong>（武士斬擊／暴擊／攻速／英雄軍團）」、「<strong>💰 金錢</strong>（金幣／暴富／省錢／聖物／寶箱）」、「<strong>⚡ 速刷</strong>（冷卻／魔力／跳關／削血）」與「<strong>🌿 生活</strong>（離線放置／生活獎勵／連勝複利）」',
+          '<strong>同步套裝列表與單部位切換視窗</strong>：裝備頁套裝列表與 4 個部位的單件切換彈窗皆可搭配階級／定位進行篩選，每套裝備與單件也都會顯示定位色標'
+        ]
+      },
+      {
+        ver: 'v6.02', date: '2026-12-18', title: '開放點擊裝備欄 4 個部位卡片直接切換單件裝備',
+        items: [
+          '<strong>部位卡片改為可點擊切換</strong>：原本上方「武器／頭盔／護甲／配件」4 張卡片僅作顯示用途，現已加上 <code>⇄</code> 切換入口；點擊任一部位即可開啟該部位已取得裝備清單（依穿戴中 → 階級 → 等級排序，並顯示所屬套裝與目前件數），單件換裝更直覺'
+        ]
+      },
       {
         ver: 'v6.01', date: '2026-12-18', title: '支援體重與目標體重輸入至小數點後兩位',
         items: [
@@ -8748,6 +9032,70 @@
         </div>
       `;
     }
+    function openEquipSlotModal(slot, catFilter = 'ALL') {
+      const sInfo = EQUIP_SLOTS[slot];
+      if (!sInfo) return;
+      const g = state.game;
+      const tierRank = { SSR: 5, SR: 4, S: 3, A: 2, B: 1 };
+      const allSlotItems = EQUIPMENT_CATALOG.filter(e => e.slot === slot);
+      const ownedAll = allSlotItems.filter(e => (g.ownedEquip[e.id] || 0) > 0);
+      const owned = ownedAll
+        .filter(e => catFilter === 'ALL' || getEquipSetCategory(e.setId) === catFilter)
+        .sort((a, b) => {
+          const aEq = g.equipped[slot] === a.id ? 1 : 0;
+          const bEq = g.equipped[slot] === b.id ? 1 : 0;
+          if (aEq !== bEq) return bEq - aEq;
+          const tr = (tierRank[b.tier] || 0) - (tierRank[a.tier] || 0);
+          if (tr !== 0) return tr;
+          return (g.ownedEquip[b.id] || 0) - (g.ownedEquip[a.id] || 0);
+        });
+      const curId = g.equipped[slot];
+      openModal(`
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <div class="flex items-center gap-2 min-w-0">
+            <i data-lucide="${sInfo.icon}" class="w-5 h-5 text-indigo-400 shrink-0"></i>
+            <h3 class="text-base sm:text-lg font-bold text-white truncate">切換${esc(sInfo.label)}</h3>
+            <span class="text-[11px] text-slate-400 shrink-0">已取得 ${ownedAll.length}/${allSlotItems.length}</span>
+          </div>
+        </div>
+        <div class="flex gap-1 flex-wrap mb-3">
+          ${EQUIP_CATEGORIES.map(c => `
+            <button type="button" onclick="openEquipSlotModal('${slot}', '${c.id}')" class="px-2 py-1 rounded-lg text-[10px] font-bold border transition ${catFilter === c.id ? c.cls : 'bg-slate-800/80 border-slate-700/70 text-slate-400 hover:text-white'}">${c.label}</button>
+          `).join('')}
+        </div>
+        ${owned.length === 0
+          ? `<div class="py-8 text-center text-xs text-slate-400">${ownedAll.length === 0 ? `尚未取得任何${esc(sInfo.label)}，快開啟裝備寶箱解鎖吧！` : '此分類目前沒有已取得的裝備'}</div>`
+          : `<div class="space-y-2 max-h-[55vh] overflow-y-auto pr-1">
+              ${owned.map(e => {
+                const lv = g.ownedEquip[e.id] || 0;
+                const isEq = curId === e.id;
+                const tInfo = TIER_INFO[e.tier];
+                const catObj = EQUIP_CATEGORY_MAP[getEquipSetCategory(e.setId)] || EQUIP_CATEGORIES[1];
+                const setEqCount = EQUIPMENT_CATALOG.filter(x => x.setId === e.setId && g.equipped[x.slot] === x.id).length;
+                return `
+                  <div class="p-2.5 rounded-xl bg-obsidian-950/90 border ${isEq ? 'border-emerald-500/60' : 'border-slate-800'} flex items-center justify-between gap-2">
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${tInfo.badge}">${e.tier}</span>
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold border ${catObj.badge}">${catObj.short}</span>
+                        <span class="text-xs font-bold text-white truncate">${esc(e.name)}</span>
+                        <span class="text-[10px] ${lv === 10 ? 'text-amber-300' : 'text-indigo-300'} font-bold">Lv.${lv}${lv === 10 ? ' MAX' : '/10'}</span>
+                      </div>
+                      <div class="text-[10px] text-slate-400 mt-0.5">
+                        【${esc(e.setName)}】${setEqCount > 0 ? `<span class="text-cyan-300"> · 已穿 ${setEqCount}/4</span>` : ''}
+                      </div>
+                      <div class="mt-1 flex flex-wrap">${formatItemStatsHtml(e, lv)}</div>
+                    </div>
+                    <button type="button" onclick="equipOwnedItem('${e.id}'); closeModal();" class="px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0 transition active:scale-95 ${isEq ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-indigo-600 hover:bg-indigo-500 text-white'}">${isEq ? '穿戴中' : '換裝'}</button>
+                  </div>
+                `;
+              }).join('')}
+            </div>`
+        }
+        <button type="button" onclick="closeModal()" class="mt-3 w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">關閉</button>
+      `);
+      if (window.lucide) lucide.createIcons();
+    }
     function toggleSetCard(setId) {
       const items = EQUIPMENT_CATALOG.filter(e => e.setId === setId);
       const owned = items.filter(e => (state.game.ownedEquip[e.id] || 0) > 0).length;
@@ -9210,6 +9558,7 @@
           const ownedInSet = EQUIPMENT_CATALOG.filter(e => e.setId === set.id && (g.ownedEquip[e.id] || 0) > 0).length;
           if (ownedInSet === 0) return false;
           if (equipTierFilter !== 'ALL' && set.tier !== equipTierFilter) return false;
+          if (equipCatFilter !== 'ALL' && getEquipSetCategory(set.id) !== equipCatFilter) return false;
           return true;
         });
 
@@ -9266,20 +9615,24 @@
                 }).join('')}
           </div>
 
-          <!-- Equipped 4 Slots -->
+          <!-- Equipped 4 Slots (Clickable Slot Switchers) -->
           <div class="grid grid-cols-2 gap-2">
             ${Object.entries(EQUIP_SLOTS).map(([slot, info]) => {
               const item = getEquipItemObj(slot);
               const tInfo = item ? TIER_INFO[item.tier] : null;
+              const ownedSlotCount = EQUIPMENT_CATALOG.filter(e => e.slot === slot && (g.ownedEquip[e.id] || 0) > 0).length;
               return `
-                <div class="glass-card rounded-xl p-2.5 border ${tInfo ? tInfo.cls : 'border-slate-800'}">
-                  <div class="flex items-center justify-between text-[10px] text-slate-400">
-                    <span class="flex items-center gap-1"><i data-lucide="${info.icon}" class="w-3 h-3"></i>${info.label}</span>
-                    ${tInfo ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${tInfo.badge}">${item.tier} Lv.${item.lv}</span>` : ''}
+                <button type="button" onclick="openEquipSlotModal('${slot}')" class="glass-card rounded-xl p-2.5 border ${tInfo ? tInfo.cls : 'border-slate-800'} text-left w-full hover:border-indigo-400/70 hover:bg-slate-800/50 active:scale-[0.98] transition cursor-pointer">
+                  <div class="flex items-center justify-between gap-1 text-[10px] text-slate-400">
+                    <span class="flex items-center gap-1 min-w-0 truncate"><i data-lucide="${info.icon}" class="w-3 h-3 shrink-0"></i>${info.label}</span>
+                    <span class="flex items-center gap-1 shrink-0">
+                      ${tInfo ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${tInfo.badge}">${item.tier} Lv.${item.lv}</span>` : ''}
+                      <span class="text-indigo-300 text-[10px] leading-none" title="點擊切換${info.label}">⇄</span>
+                    </span>
                   </div>
                   <div class="font-bold text-xs text-white mt-1 truncate">${item ? esc(item.name) : '未裝備'}</div>
-                  <div class="mt-1 flex flex-wrap">${item ? formatItemStatsHtml(item, item.lv) : '<span class="text-[10px] text-slate-500">開箱解鎖造型</span>'}</div>
-                </div>
+                  <div class="mt-1 flex flex-wrap">${item ? formatItemStatsHtml(item, item.lv) : `<span class="text-[10px] text-slate-500">${ownedSlotCount > 0 ? `點擊選擇（${ownedSlotCount} 件）` : '開箱解鎖造型'}</span>`}</div>
+                </button>
               `;
             }).join('')}
           </div>
@@ -9293,26 +9646,34 @@
                 `).join('')}
               </div>
               <div class="flex items-center gap-1.5">
-                <button onclick="equipBestSet()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/20 border border-amber-400/45 text-amber-200 hover:bg-amber-500/30 transition">一鍵最強</button>
+                <button onclick="openBestEquipModal()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/20 border border-amber-400/45 text-amber-200 hover:bg-amber-500/30 transition">一鍵最強</button>
                 <button onclick="switchTab('codex'); setCodexSubtab('equip')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25">圖鑑 (${totalOwnedCount}/100)</button>
               </div>
             </div>
 
+            <div class="flex gap-1 flex-wrap pt-0.5">
+              ${EQUIP_CATEGORIES.map(c => `
+                <button type="button" onclick="setEquipCatFilter('${c.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${equipCatFilter === c.id ? c.cls : 'bg-slate-800/80 border-slate-700/70 text-slate-400 hover:text-white'}">${c.label}</button>
+              `).join('')}
+            </div>
+
             <div class="space-y-2.5 max-h-[460px] overflow-y-auto pr-1">
               ${ownedSets.length === 0
-                ? `<div class="text-center py-6 text-xs text-slate-500">此階級尚未取得任何套裝部位，快開啟裝備寶箱解鎖吧！</div>`
+                ? `<div class="text-center py-6 text-xs text-slate-500">目前篩選條件尚未取得任何套裝部位，可切換篩選或開啟裝備寶箱解鎖！</div>`
                 : ownedSets.map(set => {
                     const tInfo = TIER_INFO[set.tier];
                     const items = EQUIPMENT_CATALOG.filter(e => e.setId === set.id);
                     const ownedItems = items.filter(e => (g.ownedEquip[e.id] || 0) > 0);
                     const eqCount = items.filter(e => g.equipped[e.slot] === e.id).length;
                     const isOpen = expandedSetIds[set.id] !== undefined ? expandedSetIds[set.id] : (eqCount > 0);
+                    const catObj = EQUIP_CATEGORY_MAP[getEquipSetCategory(set.id)] || EQUIP_CATEGORIES[1];
                     return `
                       <div class="rounded-xl bg-obsidian-950/85 border ${eqCount >= 2 ? tInfo.cls : 'border-slate-800'} overflow-hidden">
                         <div class="p-3 flex items-start justify-between gap-2 cursor-pointer" onclick="toggleSetCard('${set.id}')">
                           <div class="min-w-0 flex-1">
                             <div class="flex items-center gap-1.5 flex-wrap">
                               <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${tInfo.badge}">${set.tier}</span>
+                              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold border ${catObj.badge}">${catObj.short}</span>
                               <span class="text-xs font-extrabold text-white">【${esc(set.name)}】</span>
                               <span class="text-[10px] text-slate-400">${esc(set.role)}</span>
                               <span class="text-[10px] text-cyan-300 font-semibold">${ownedItems.length}/4 已取得</span>
@@ -10780,6 +11141,15 @@
             </div>
 
           ` : currentHealthSubtab === 'water_diet' ? `
+            ${(() => {
+              const wDays = new Set((state.weights || []).map(w => w.date)).size;
+              const wNext = [3, 10, 30, 60].find(t => wDays < t) || 60;
+              const goalHit = isWeightGoalReached(state);
+              return `<div class="glass-card rounded-xl px-3.5 py-2 border-fuchsia-500/30 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <span class="text-slate-300 font-semibold">⚖️ 體態里程碑：已追蹤 <strong class="text-fuchsia-300">${wDays}/${wNext} 天</strong>${goalHit ? ' · <span class="text-emerald-300 font-bold">✅ 已達成「體態掌控者」</span>' : (targetW && diffTarget !== null ? ` · 距目標 <strong class="text-fuchsia-200">${diffTarget > 0 ? '+' + diffTarget : diffTarget} kg</strong>` : '')}</span>
+                <button onclick="switchTab('codex'); setCodexSubtab('titles')" class="text-fuchsia-300 hover:text-fuchsia-200 font-bold shrink-0">查看成就 ›</button>
+              </div>`;
+            })()}
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <!-- Water Card -->
               <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
@@ -10916,6 +11286,15 @@
             </div>
 
           ` : currentHealthSubtab === 'workout' ? `
+            ${(() => {
+              const gSet = getRecent7WorkoutGroupSet(state);
+              const gList = [...gSet];
+              const gNext = [2, 3, 5, 7].find(t => gSet.size < t) || 7;
+              return `<div class="glass-card rounded-xl px-3.5 py-2 border-emerald-500/30 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <span class="text-slate-300 font-semibold">🏋️ 近 7 天部位均衡：<strong class="text-emerald-300">${gSet.size}/${gNext} 大部位</strong>${gList.length ? ` <span class="text-slate-400">(${gList.map(k => esc(k)).join('、')})</span>` : ''}</span>
+                <span class="text-emerald-300/90 font-bold shrink-0">${gSet.size >= 7 ? '✅ 全能均衡滿階！' : `再練 ${gNext - gSet.size} 類領 AP`}</span>
+              </div>`;
+            })()}
             <!-- 1. Quick-Add Custom Routine Buttons Above Records -->
             <div class="glass-card rounded-2xl p-4 space-y-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
@@ -12266,7 +12645,8 @@
               <button onclick="shiftFinanceMonth(1)" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 text-xs">下月 ›</button>
               ${mKey !== curMKey ? `<button onclick="resetFinanceMonth()" class="px-2 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 text-xs ml-1">回本月</button>` : ''}
             </div>
-            <div class="flex items-center gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+              <span class="px-2.5 py-1 rounded-lg bg-obsidian-900 border ${exp <= budget ? 'border-emerald-500/35 text-emerald-300' : 'border-rose-500/40 text-rose-300'} font-bold">🛡️ 預算守護 ${loggedDaysInMonth}/15天${exp <= budget ? ' (達標中)' : ' (已超支)'}</span>
               <span class="px-2.5 py-1 rounded-lg bg-obsidian-900 border border-amber-500/35 text-amber-300 font-bold">🔥 記帳連勝 ${fStreak.days} 天</span>
             </div>
           </div>
@@ -14364,6 +14744,7 @@
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
       checkOfflineEarnings();
+      _offlineVisReady = true;
       spawnMonster();
       updateHUD();
       startIdleEngine();
