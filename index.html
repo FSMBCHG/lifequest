@@ -1043,7 +1043,7 @@
       { id: 'art_04', cat: '武士攻速', name: '修羅暴擊稜鏡', desc: '暴擊傷害 +45% / 級（第 1,000 關解鎖）', effect: 'critDmg', perLv: 0.45, maxLv: 0, baseCost: 3, unlockStage: 1000, icon: 'eye' },
       { id: 'art_07', cat: '軍團放置', name: '量子同步核心', desc: '英雄火力頻率 +12% / 級（第 1,000 關解鎖）', effect: 'heroRate', perLv: 0.12, maxLv: 40, baseCost: 4, unlockStage: 1000, icon: 'cpu' },
       { id: 'art_11', cat: '技能魔力', name: '居合過載電容', desc: '【居合必殺斬】倍率 +40% / 級（第 1,000 關解鎖）', effect: 'iaido', perLv: 0.40, maxLv: 0, baseCost: 3, unlockStage: 1000, icon: 'flame' },
-      { id: 'art_12', cat: '技能魔力', name: '疾風延長模組', desc: '【超頻疾風】持續 +3 秒 / 級（第 1,000 關解鎖）', effect: 'overclockDur', perLv: 3, maxLv: 20, baseCost: 4, unlockStage: 1000, icon: 'wind' },
+      { id: 'art_12', cat: '技能魔力', name: '超頻時序核心', desc: '居合冷卻 -0.6秒、超頻＆駭客持續 +3秒 / 級（第 1,000 關解鎖）', effect: 'overclockDur', perLv: 3, maxLv: 20, baseCost: 4, unlockStage: 1000, icon: 'wind' },
       { id: 'art_13', cat: '技能魔力', name: '冷卻壓縮晶片', desc: '主動技能冷卻 -4% / 級（第 1,000 關解鎖）', effect: 'cdr', perLv: 0.04, maxLv: 12, baseCost: 5, unlockStage: 1000, icon: 'timer' },
       { id: 'art_14', cat: '關卡討伐', name: '屠龍王權徽章', desc: '對 Boss 傷害 +50% / 級（第 1,000 關解鎖）', effect: 'bossDmg', perLv: 0.50, maxLv: 0, baseCost: 3, unlockStage: 1000, icon: 'crown' },
       { id: 'art_16', cat: '關卡討伐', name: '破甲雷射矩陣', desc: '普通怪血量削弱 -3% / 級（第 1,000 關解鎖）', effect: 'mobHpDown', perLv: 0.03, maxLv: 15, baseCost: 5, unlockStage: 1000, icon: 'shield-off' },
@@ -1313,32 +1313,339 @@
       }
     ];
 
+    // 10 Vector Cyberpunk Monsters + 5 Rotating Big Bosses (every 10 stages) — Zero shadowBlur!
     const MONSTERS = [
-      {
-        name: '霓虹暗影史萊姆', palette: { '1': '#1E1B4B', '2': '#4F46E5', '3': '#818CF8', '4': '#F43F5E', '5': '#FFFFFF' },
-        grid: ['............','....1111....','..11222211..','.1223322221.','.1232222221.','122245224521','122244224421','122222222221','112221122211','.1111111111.','............','............']
-      },
-      {
-        name: '賽博失控無人機', palette: { '1': '#0F172A', '2': '#334155', '3': '#22D3EE', '4': '#F43F5E', '5': '#94A3B8' },
-        grid: ['..11....11..','.1331111331.','155222222551','122244442221','122454454221','.1222222221.','..15533551..','...122221...','..13....31..','............','............','............']
-      },
-      {
-        name: '深淵骸骨機兵', palette: { '1': '#1E293B', '2': '#CBD5E1', '3': '#F8FAFC', '4': '#38BDF8', '5': '#475569', '6': '#A855F7' },
-        grid: ['...111111...','..13333331..','..13411431..','..13322331..','...121121...','.6155555516.','.6553223556.','..55522555..','...155551...','...12..21...','..11....11..','............']
-      },
-      {
-        name: '紫電咒怨石像鬼', palette: { '1': '#1E1B4B', '2': '#581C87', '3': '#9333EA', '4': '#F43F5E', '5': '#C084FC' },
-        grid: ['1...1..1...1','11.122221.11','121233332121','122242242221','121225522121','.1.122221.1.','...132231...','..12222221..','..12.11.21..','..1......1..','............','............']
-      },
-      {
-        name: '熔核重裝泰坦', palette: { '1': '#1C1917', '2': '#44403C', '3': '#EA580C', '4': '#FACC15', '5': '#EF4444' },
-        grid: ['..11111111..','.1223443221.','122432234221','121225522121','112234432211','122223322221','121222222121','12.122221.21','...121121...','..111..111..','............','............']
-      },
-      {
-        name: '星界暗黑機龍', palette: { '1': '#090D16', '2': '#4C1D95', '3': '#A855F7', '4': '#F43F5E', '5': '#FBBF24', '6': '#22D3EE' },
-        grid: ['5..1....1..5','.5121111215.','112322223211','122452254221','123226622321','112234432211','.1222552221.','122122221221','12.12..21.21','...11..11...','..55....55..','............']
-      }
+      { id: 'm_hound',   name: '疾行獵犬機兵',   c1: '#0F172A', c2: '#334155', accent: '#22D3EE', eye: '#F43F5E', glow: 'rgba(34,211,238,0.26)' },
+      { id: 'm_jelly',   name: '浮游電漿水母',   c1: '#1E1B4B', c2: '#4F46E5', accent: '#E879F9', eye: '#67E8F9', glow: 'rgba(168,85,247,0.28)' },
+      { id: 'm_drone',   name: '雙刃刺客無人機', c1: '#0F172A', c2: '#1E293B', accent: '#38BDF8', eye: '#FB7185', glow: 'rgba(56,189,248,0.26)' },
+      { id: 'm_orb',     name: '高壓電磁球核',   c1: '#1E293B', c2: '#0E7490', accent: '#FACC15', eye: '#67E8F9', glow: 'rgba(250,204,21,0.26)' },
+      { id: 'm_wraith',  name: '數據幽鬼',       c1: '#1E1B4B', c2: '#581C87', accent: '#C084FC', eye: '#22D3EE', glow: 'rgba(192,132,252,0.28)' },
+      { id: 'm_bone',    name: '裝甲骨武者',     c1: '#1E293B', c2: '#CBD5E1', accent: '#A855F7', eye: '#38BDF8', glow: 'rgba(168,85,247,0.26)' },
+      { id: 'm_eye',     name: '虛空蝕眼',       c1: '#18050A', c2: '#4C0519', accent: '#F43F5E', eye: '#FBBF24', glow: 'rgba(244,63,94,0.30)' },
+      { id: 'm_garg',    name: '紫電蝠翼石像',   c1: '#1E1B4B', c2: '#4C1D95', accent: '#F472B6', eye: '#FACC15', glow: 'rgba(232,121,249,0.28)' },
+      { id: 'm_golem',   name: '重盾防衛巨像',   c1: '#0F172A', c2: '#475569', accent: '#34D399', eye: '#67E8F9', glow: 'rgba(52,211,153,0.26)' },
+      { id: 'm_spider',  name: '熔核蜘蛛坦克',   c1: '#1C1917', c2: '#44403C', accent: '#FB923C', eye: '#FACC15', glow: 'rgba(251,146,60,0.30)' }
     ];
+
+    const BIG_BOSSES = [
+      { id: 'b_dragon',  isBigBoss: true, name: '星界暗黑機龍', c1: '#090D16', c2: '#4C1D95', accent: '#A855F7', accent2: '#22D3EE', eye: '#F43F5E', glow: 'rgba(168,85,247,0.38)' },
+      { id: 'b_exec',    isBigBoss: true, name: '猩紅處刑機神', c1: '#18050A', c2: '#7F1D1D', accent: '#FB7185', accent2: '#FACC15', eye: '#FFFFFF', glow: 'rgba(244,63,94,0.40)' },
+      { id: 'b_carrier', isBigBoss: true, name: '量子天啟母艦', c1: '#0F172A', c2: '#1E3A8A', accent: '#38BDF8', accent2: '#67E8F9', eye: '#FBBF24', glow: 'rgba(56,189,248,0.38)' },
+      { id: 'b_serpent', isBigBoss: true, name: '深淵百足巨蟒', c1: '#0B1320', c2: '#065F46', accent: '#34D399', accent2: '#A855F7', eye: '#F43F5E', glow: 'rgba(52,211,153,0.36)' },
+      { id: 'b_core',    isBigBoss: true, name: '零號奇點核心', c1: '#0A0618', c2: '#312E81', accent: '#FBBF24', accent2: '#E879F9', eye: '#FFFFFF', glow: 'rgba(251,191,36,0.40)' }
+    ];
+
+    function getStageMonsterObj(stage, boss) {
+      if (boss && stage % 10 === 0) {
+        const bIdx = Math.max(0, Math.floor(stage / 10) - 1) % BIG_BOSSES.length;
+        return BIG_BOSSES[bIdx];
+      }
+      return MONSTERS[Math.max(0, stage - 1) % MONSTERS.length];
+    }
+
+    // Procedural Layered Vector Cyber Monster Renderer (0 shadowBlur, smooth 60fps!)
+    function drawCyberMonster(ctx, obj, cx, cy, sz, now, isBoss, isHit) {
+      const r = sz * 0.5;
+      const c1 = obj.c1 || '#0F172A';
+      const c2 = obj.c2 || '#334155';
+      const ac = obj.accent || '#22D3EE';
+      const ac2 = obj.accent2 || '#F43F5E';
+      const eye = obj.eye || '#FFFFFF';
+      const id = obj.id || 'm_drone';
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      // Slight breath / squash
+      const breath = 1 + Math.sin(now * (isBoss ? 2.8 : 4.2)) * 0.035;
+      ctx.scale(1 / breath, breath);
+
+      // Helper for crisp outlined armor polygons
+      const poly = (pts, fill, stroke, lw = 1.6) => {
+        ctx.beginPath();
+        pts.forEach(([x, y], i) => i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y));
+        ctx.closePath();
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+      };
+
+      if (id === 'm_hound') {
+        // Legs animated gallop
+        const legS = Math.sin(now * 9) * r * 0.16;
+        ctx.strokeStyle = ac; ctx.lineWidth = 3; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-r*0.42, r*0.18); ctx.lineTo(-r*0.52 + legS, r*0.72);
+        ctx.moveTo(-r*0.18, r*0.2);  ctx.lineTo(-r*0.1 - legS, r*0.72);
+        ctx.moveTo(r*0.25, r*0.2);   ctx.lineTo(r*0.35 + legS, r*0.72);
+        ctx.moveTo(r*0.48, r*0.15);  ctx.lineTo(r*0.62 - legS, r*0.68);
+        ctx.stroke();
+        // Tail blade
+        poly([[r*0.52, -r*0.05], [r*0.95, -r*0.48 + legS*0.4], [r*0.78, -r*0.02]], ac, '#090D16', 1.2);
+        // Body
+        poly([[-r*0.55, r*0.18], [-r*0.32, -r*0.24], [r*0.42, -r*0.2], [r*0.62, r*0.05], [r*0.46, r*0.28], [-r*0.4, r*0.3]], c2, ac, 1.8);
+        // Head facing left toward samurai
+        poly([[-r*0.85, -r*0.02], [-r*0.45, -r*0.38], [-r*0.18, -r*0.18], [-r*0.32, r*0.12], [-r*0.72, r*0.1]], c1, ac, 1.8);
+        // Glowing jaw & eye visor
+        ctx.fillStyle = eye; ctx.fillRect(-r*0.66, -r*0.18, r*0.22, r*0.1);
+        ctx.strokeStyle = ac; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(-r*0.28, -r*0.25); ctx.lineTo(r*0.34, -r*0.22); ctx.stroke();
+      } else if (id === 'm_jelly') {
+        // Waving plasma tentacles
+        for (let i = -2; i <= 2; i++) {
+          const tx = i * r * 0.22;
+          const sway = Math.sin(now * 5.2 + i * 1.1) * r * 0.16;
+          ctx.strokeStyle = i % 2 === 0 ? ac : '#818CF8';
+          ctx.lineWidth = i === 0 ? 3.2 : 2.2;
+          ctx.beginPath();
+          ctx.moveTo(tx, r * 0.08);
+          ctx.quadraticCurveTo(tx + sway, r * 0.42, tx - sway * 0.7, r * 0.82);
+          ctx.stroke();
+        }
+        // Translucent bell dome
+        ctx.beginPath();
+        ctx.arc(0, r * 0.02, r * 0.68, Math.PI, 0, false);
+        ctx.quadraticCurveTo(r * 0.35, r * 0.2, 0, r * 0.12);
+        ctx.quadraticCurveTo(-r * 0.35, r * 0.2, -r * 0.68, r * 0.02);
+        ctx.closePath();
+        const dg = ctx.createLinearGradient(0, -r*0.65, 0, r*0.2);
+        dg.addColorStop(0, ac); dg.addColorStop(0.65, c2); dg.addColorStop(1, c1);
+        ctx.fillStyle = dg; ctx.fill();
+        ctx.strokeStyle = eye; ctx.lineWidth = 1.6; ctx.stroke();
+        // Inner core eyes
+        ctx.fillStyle = eye;
+        ctx.beginPath(); ctx.arc(-r*0.2, -r*0.18, r*0.1, 0, Math.PI*2); ctx.arc(r*0.2, -r*0.18, r*0.1, 0, Math.PI*2); ctx.fill();
+      } else if (id === 'm_drone') {
+        // Spinning twin rotor blades
+        const spin = Math.cos(now * 16) * r * 0.42;
+        ctx.strokeStyle = ac; ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(-r*0.62 - spin, -r*0.58); ctx.lineTo(-r*0.62 + spin, -r*0.58);
+        ctx.moveTo(r*0.62 - spin, -r*0.58);  ctx.lineTo(r*0.62 + spin, -r*0.58);
+        ctx.stroke();
+        ctx.strokeStyle = '#64748B'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-r*0.62, -r*0.58); ctx.lineTo(-r*0.42, -r*0.2);
+        ctx.moveTo(r*0.62, -r*0.58);  ctx.lineTo(r*0.42, -r*0.2);
+        ctx.stroke();
+        // Lower twin energy blades
+        poly([[-r*0.78, r*0.1], [-r*0.35, r*0.02], [-r*0.48, r*0.48]], ac, c1, 1.2);
+        poly([[r*0.78, r*0.1], [r*0.35, r*0.02], [r*0.48, r*0.48]], ac, c1, 1.2);
+        // Hex hull
+        poly([[0, -r*0.42], [r*0.54, -r*0.16], [r*0.44, r*0.3], [0, r*0.45], [-r*0.44, r*0.3], [-r*0.54, -r*0.16]], c2, ac, 1.8);
+        // Scanner eye
+        ctx.fillStyle = c1; ctx.beginPath(); ctx.ellipse(-r*0.1, 0, r*0.3, r*0.16, 0, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = eye; ctx.beginPath(); ctx.arc(-r*0.14 + Math.sin(now*6)*r*0.08, 0, r*0.09, 0, Math.PI*2); ctx.fill();
+      } else if (id === 'm_orb') {
+        // Orbiting tilted electromagnetic rings
+        ctx.save();
+        ctx.rotate(now * 2.2);
+        ctx.strokeStyle = ac; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.ellipse(0, 0, r*0.86, r*0.28, 0.35, 0, Math.PI*2); ctx.stroke();
+        ctx.restore();
+        ctx.save();
+        ctx.rotate(-now * 1.8);
+        ctx.strokeStyle = eye; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.ellipse(0, 0, r*0.78, r*0.26, -0.6, 0, Math.PI*2); ctx.stroke();
+        ctx.restore();
+        // Sphere core
+        const og = ctx.createRadialGradient(-r*0.12, -r*0.14, r*0.06, 0, 0, r*0.52);
+        og.addColorStop(0, '#FFFFFF'); og.addColorStop(0.35, eye); og.addColorStop(0.75, c2); og.addColorStop(1, c1);
+        ctx.fillStyle = og;
+        ctx.beginPath(); ctx.arc(0, 0, r*0.48, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = ac; ctx.lineWidth = 2; ctx.stroke();
+      } else if (id === 'm_wraith') {
+        // Glitching cloak tails
+        const gw = Math.sin(now * 6) * r * 0.1;
+        poly([[0, -r*0.78], [r*0.52, -r*0.22], [r*0.64, r*0.68], [r*0.22, r*0.44 + gw], [0, r*0.82 - gw], [-r*0.26, r*0.46 - gw], [-r*0.64, r*0.66], [-r*0.52, -r*0.22]], c2, ac, 1.8);
+        // Inner dark hood
+        poly([[-r*0.28, -r*0.42], [r*0.28, -r*0.42], [r*0.34, r*0.08], [0, r*0.2], [-r*0.34, r*0.08]], c1, null);
+        // Glowing eyes
+        ctx.fillStyle = eye;
+        poly([[-r*0.22, -r*0.16], [-r*0.06, -r*0.12], [-r*0.16, -r*0.04]], eye, null);
+        poly([[r*0.22, -r*0.16], [r*0.06, -r*0.12], [r*0.16, -r*0.04]], eye, null);
+        // Floating neon data fragments
+        for (let i = 0; i < 3; i++) {
+          const ang = now * 2.5 + i * 2.1;
+          ctx.fillStyle = i === 0 ? eye : ac;
+          ctx.fillRect(Math.cos(ang)*r*0.72 - 3, Math.sin(ang)*r*0.42 - 3, 6, 6);
+        }
+      } else if (id === 'm_bone') {
+        // Cyber skeleton warrior with neon katana
+        // Shoulder pauldrons
+        poly([[-r*0.62, -r*0.08], [-r*0.22, -r*0.22], [-r*0.25, r*0.18], [-r*0.58, r*0.15]], ac, c1, 1.4);
+        poly([[r*0.62, -r*0.08], [r*0.22, -r*0.22], [r*0.25, r*0.18], [r*0.58, r*0.15]], ac, c1, 1.4);
+        // Torso ribs
+        poly([[-r*0.3, -r*0.15], [r*0.3, -r*0.15], [r*0.2, r*0.55], [-r*0.2, r*0.55]], c1, c2, 1.6);
+        for (let y = 0; y < 3; y++) {
+          ctx.strokeStyle = c2; ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.moveTo(-r*0.22, r*(0.02 + y*0.16)); ctx.lineTo(r*0.22, r*(0.02 + y*0.16)); ctx.stroke();
+        }
+        // Skull + cyber visor
+        poly([[-r*0.28, -r*0.72], [r*0.28, -r*0.72], [r*0.32, -r*0.24], [r*0.16, -r*0.1], [-r*0.16, -r*0.1], [-r*0.32, -r*0.24]], c2, c1, 1.6);
+        ctx.fillStyle = eye; ctx.fillRect(-r*0.28, -r*0.48, r*0.56, r*0.14);
+        // Energy blade held on left side
+        const sw = Math.sin(now * 4) * 0.14;
+        ctx.save(); ctx.translate(-r*0.52, r*0.1); ctx.rotate(-0.5 + sw);
+        poly([[-3, -r*0.78], [4, -r*0.62], [3, r*0.2], [-3, r*0.2]], eye, ac, 1.2);
+        ctx.restore();
+      } else if (id === 'm_eye') {
+        // Mechanical void eye with floating claws
+        for (let i = 0; i < 4; i++) {
+          const a = now * 1.4 + i * Math.PI / 2;
+          const x = Math.cos(a) * r * 0.78, y = Math.sin(a) * r * 0.56;
+          ctx.fillStyle = ac;
+          ctx.beginPath(); ctx.arc(x, y, r * 0.11, 0, Math.PI * 2); ctx.fill();
+        }
+        // Outer shell
+        ctx.fillStyle = c2; ctx.strokeStyle = ac; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.ellipse(0, 0, r * 0.72, r * 0.48, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Dark sclera
+        ctx.fillStyle = c1;
+        ctx.beginPath(); ctx.ellipse(0, 0, r * 0.54, r * 0.34, 0, 0, Math.PI * 2); ctx.fill();
+        // Glowing iris & slit pupil
+        ctx.fillStyle = ac;
+        ctx.beginPath(); ctx.arc(-r*0.08 + Math.sin(now*3.5)*r*0.1, 0, r*0.24, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = eye;
+        ctx.beginPath(); ctx.ellipse(-r*0.08 + Math.sin(now*3.5)*r*0.1, 0, r*0.06, r*0.2, 0, 0, Math.PI*2); ctx.fill();
+      } else if (id === 'm_garg') {
+        // Flapping bat wings
+        const flap = Math.sin(now * 6.5) * r * 0.25;
+        poly([[-r*0.2, -r*0.1], [-r*0.95, -r*0.58 + flap], [-r*0.86, r*0.18 + flap*0.4], [-r*0.35, r*0.18]], c2, ac, 1.5);
+        poly([[r*0.2, -r*0.1], [r*0.95, -r*0.58 + flap], [r*0.86, r*0.18 + flap*0.4], [r*0.35, r*0.18]], c2, ac, 1.5);
+        // Body
+        poly([[0, -r*0.58], [r*0.34, -r*0.22], [r*0.26, r*0.58], [0, r*0.36], [-r*0.26, r*0.58], [-r*0.34, -r*0.22]], c1, ac, 1.8);
+        // Horns
+        poly([[-r*0.2, -r*0.52], [-r*0.38, -r*0.92], [-r*0.06, -r*0.58]], ac, c1, 1.2);
+        poly([[r*0.2, -r*0.52], [r*0.38, -r*0.92], [r*0.06, -r*0.58]], ac, c1, 1.2);
+        // Eyes
+        ctx.fillStyle = eye;
+        ctx.fillRect(-r*0.18, -r*0.3, r*0.12, r*0.09);
+        ctx.fillRect(r*0.06, -r*0.3, r*0.12, r*0.09);
+      } else if (id === 'm_golem') {
+        // Heavy shield defense golem
+        // Heavy torso
+        poly([[-r*0.58, -r*0.45], [r*0.58, -r*0.45], [r*0.48, r*0.48], [-r*0.48, r*0.48]], c2, ac, 2.2);
+        // Legs
+        ctx.fillStyle = c1;
+        ctx.fillRect(-r*0.4, r*0.48, r*0.26, r*0.34);
+        ctx.fillRect(r*0.14, r*0.48, r*0.26, r*0.34);
+        // Head block + slit visor
+        poly([[-r*0.26, -r*0.74], [r*0.26, -r*0.74], [r*0.3, -r*0.42], [-r*0.3, -r*0.42]], c1, ac, 1.8);
+        ctx.fillStyle = eye; ctx.fillRect(-r*0.2, -r*0.62, r*0.4, r*0.1);
+        // Giant front energy shield facing left
+        poly([[-r*0.78, -r*0.34], [-r*0.34, -r*0.38], [-r*0.34, r*0.52], [-r*0.72, r*0.42]], c1, ac, 2.6);
+        ctx.fillStyle = ac; ctx.fillRect(-r*0.62, -r*0.18, r*0.14, r*0.46);
+      } else if (id === 'm_spider') {
+        // Animated spider legs
+        for (let side of [-1, 1]) {
+          for (let j = 0; j < 3; j++) {
+            const lift = Math.sin(now * 7 + j * 1.6 + side) * r * 0.1;
+            ctx.strokeStyle = ac; ctx.lineWidth = 2.6; ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(side * r * 0.3, r * (-0.05 + j * 0.12));
+            ctx.lineTo(side * r * (0.72 + j * 0.08), -r * 0.18 + lift);
+            ctx.lineTo(side * r * (0.86 + j * 0.06), r * (0.62 + (j - 1) * 0.08));
+            ctx.stroke();
+          }
+        }
+        // Armored dome body
+        poly([[-r*0.52, r*0.22], [-r*0.34, -r*0.42], [r*0.34, -r*0.42], [r*0.52, r*0.22], [r*0.32, r*0.42], [-r*0.32, r*0.42]], c2, ac, 2);
+        // Glowing molten core
+        ctx.fillStyle = eye; ctx.beginPath(); ctx.arc(-r*0.14, -r*0.04, r*0.16, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = ac;  ctx.beginPath(); ctx.arc(-r*0.14, -r*0.04, r*0.08, 0, Math.PI*2); ctx.fill();
+      } else if (id === 'b_dragon') {
+        // BIG BOSS 1: 星界暗黑機龍 (flapping mecha wings + horned skull + chest core)
+        const flap = Math.sin(now * 3.8) * r * 0.22;
+        poly([[-r*0.2, -r*0.15], [-r*1.05, -r*0.78 + flap], [-r*0.92, -r*0.05 + flap*0.6], [-r*0.45, r*0.28]], c2, ac, 2.2);
+        poly([[r*0.2, -r*0.15], [r*1.05, -r*0.78 + flap], [r*0.92, -r*0.05 + flap*0.6], [r*0.45, r*0.28]], c2, ac, 2.2);
+        // Wing neon veins
+        ctx.strokeStyle = ac2; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-r*0.3, -r*0.1); ctx.lineTo(-r*0.92, -r*0.6 + flap*0.9);
+        ctx.moveTo(r*0.3, -r*0.1);  ctx.lineTo(r*0.92, -r*0.6 + flap*0.9);
+        ctx.stroke();
+        // Armored body
+        poly([[0, -r*0.58], [r*0.46, -r*0.18], [r*0.38, r*0.72], [0, r*0.52], [-r*0.38, r*0.72], [-r*0.46, -r*0.18]], c1, ac, 2.4);
+        // Crown horns
+        poly([[-r*0.22, -r*0.52], [-r*0.56, -r*0.98], [-r*0.04, -r*0.62]], ac2, c1, 1.5);
+        poly([[r*0.22, -r*0.52], [r*0.56, -r*0.98], [r*0.04, -r*0.62]], ac2, c1, 1.5);
+        // Dragon eyes & glowing core
+        ctx.fillStyle = eye;
+        poly([[-r*0.28, -r*0.32], [-r*0.08, -r*0.24], [-r*0.2, -r*0.18]], eye, null);
+        poly([[r*0.28, -r*0.32], [r*0.08, -r*0.24], [r*0.2, -r*0.18]], eye, null);
+        ctx.fillStyle = ac2; ctx.beginPath(); ctx.arc(0, r*0.08, r*0.16, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(0, r*0.08, r*0.07, 0, Math.PI*2); ctx.fill();
+      } else if (id === 'b_exec') {
+        // BIG BOSS 2: 猩紅處刑機神 (twin colossal crimson blades + halo)
+        ctx.strokeStyle = ac2; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(0, -r*0.32, r*0.62, Math.PI*0.8, Math.PI*2.2); ctx.stroke();
+        const sw = Math.sin(now * 3.4) * 0.12;
+        ctx.save(); ctx.translate(-r*0.58, 0); ctx.rotate(-0.35 + sw);
+        poly([[-r*0.12, -r*0.92], [r*0.12, -r*0.72], [r*0.1, r*0.55], [-r*0.1, r*0.55]], ac, ac2, 1.8);
+        ctx.restore();
+        ctx.save(); ctx.translate(r*0.58, 0); ctx.rotate(0.35 - sw);
+        poly([[-r*0.12, -r*0.72], [r*0.12, -r*0.92], [r*0.1, r*0.55], [-r*0.1, r*0.55]], ac, ac2, 1.8);
+        ctx.restore();
+        poly([[-r*0.48, -r*0.32], [r*0.48, -r*0.32], [r*0.36, r*0.7], [-r*0.36, r*0.7]], c2, ac, 2.4);
+        poly([[-r*0.26, -r*0.76], [r*0.26, -r*0.76], [r*0.32, -r*0.28], [-r*0.32, -r*0.28]], c1, ac2, 2);
+        ctx.fillStyle = eye; ctx.fillRect(-r*0.22, -r*0.56, r*0.44, r*0.12);
+      } else if (id === 'b_carrier') {
+        // BIG BOSS 3: 量子天啟母艦 (hull + 4 orbiting funnel drones)
+        for (let i = 0; i < 4; i++) {
+          const ang = now * 1.9 + i * Math.PI / 2;
+          const fx = Math.cos(ang) * r * 0.92, fy = Math.sin(ang) * r * 0.56;
+          poly([[fx, fy-r*0.12], [fx+r*0.14, fy], [fx, fy+r*0.12], [fx-r*0.14, fy]], ac2, c1, 1.2);
+        }
+        poly([[-r*0.85, 0], [-r*0.42, -r*0.48], [r*0.58, -r*0.42], [r*0.88, 0], [r*0.58, r*0.42], [-r*0.42, r*0.48]], c2, ac, 2.4);
+        poly([[-r*0.5, -r*0.2], [r*0.35, -r*0.2], [r*0.52, 0], [r*0.35, r*0.2], [-r*0.5, r*0.2]], c1, ac2, 1.8);
+        ctx.fillStyle = eye; ctx.beginPath(); ctx.arc(-r*0.22, 0, r*0.16, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(-r*0.22, 0, r*0.07, 0, Math.PI*2); ctx.fill();
+      } else if (id === 'b_serpent') {
+        // BIG BOSS 4: 深淵百足巨蟒 (undulating multi-segment neon body)
+        for (let i = 5; i >= 0; i--) {
+          const px = r * (-0.52 + i * 0.24);
+          const py = Math.sin(now * 4.5 - i * 0.75) * r * 0.28 + (i === 0 ? -r*0.06 : i * r * 0.05);
+          const sr = r * (0.38 - i * 0.042);
+          ctx.fillStyle = i === 0 ? c1 : c2;
+          ctx.strokeStyle = i % 2 === 0 ? ac : ac2;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.arc(px, py, sr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          if (i === 0) {
+            ctx.fillStyle = eye;
+            ctx.beginPath(); ctx.arc(px - sr*0.35, py - sr*0.2, sr*0.22, 0, Math.PI*2); ctx.fill();
+            poly([[px - sr*0.8, py - sr*0.6], [px - sr*0.2, py - sr*1.25], [px + sr*0.1, py - sr*0.7]], ac2, c1, 1.2);
+          }
+        }
+      } else {
+        // BIG BOSS 5: 零號奇點核心 (counter-rotating runic rings + antimatter pupil)
+        ctx.save(); ctx.rotate(now * 1.4);
+        ctx.strokeStyle = ac; ctx.lineWidth = 2.6;
+        ctx.strokeRect(-r*0.66, -r*0.66, r*1.32, r*1.32);
+        ctx.restore();
+        ctx.save(); ctx.rotate(-now * 1.9);
+        ctx.strokeStyle = ac2; ctx.lineWidth = 2.4;
+        ctx.strokeRect(-r*0.54, -r*0.54, r*1.08, r*1.08);
+        ctx.restore();
+        ctx.fillStyle = c1; ctx.beginPath(); ctx.arc(0, 0, r*0.44, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = ac; ctx.lineWidth = 2.2; ctx.stroke();
+        const pulse = 0.22 + Math.sin(now * 6) * 0.05;
+        ctx.fillStyle = ac2; ctx.beginPath(); ctx.arc(0, 0, r*pulse, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = eye; ctx.beginPath(); ctx.arc(0, 0, r*pulse*0.48, 0, Math.PI*2); ctx.fill();
+      }
+
+      // Mini-boss crown horns accent when regular mob is promoted to stage Boss
+      if (isBoss && !obj.isBigBoss) {
+        poly([[-r*0.26, -r*0.62], [-r*0.46, -r*1.02], [-r*0.08, -r*0.7]], '#F43F5E', '#FFFFFF', 1.2);
+        poly([[r*0.26, -r*0.62], [r*0.46, -r*1.02], [r*0.08, -r*0.7]], '#F43F5E', '#FFFFFF', 1.2);
+      }
+
+      // Crisp hit-flash overlay
+      if (isHit) {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = 'rgba(255,255,255,0.68)';
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
 
     // =========================================================================
     // 2. UTILITIES & LOCAL STORAGE (LocalStorage + IndexedDB)
@@ -2211,7 +2518,8 @@
 
     function formatArtifactCurrentBonus(art, lv) {
       const val = calcArtifactEffectValue(art, lv);
-      if (art.effect === 'overclockDur' || art.effect === 'bossTime') return `目前 +${Math.round(val)} 秒`;
+      if (art.effect === 'overclockDur') { const lv = Math.round(val / 3); return `目前 居合 -${Number((lv * 0.6).toFixed(1))}s · 雙技 +${Math.round(val)}s`; }
+      if (art.effect === 'bossTime') return `目前 +${Math.round(val)} 秒`;
       if (art.effect === 'costDown' || art.effect === 'cdr' || art.effect === 'mobHpDown') return `目前 -${(val * 100).toFixed(1)}%`;
       if (['critChance', 'doubleSlash', 'stageSkip', 'jackpot', 'bonusChest'].includes(art.effect)) return `目前 +${(val * 100).toFixed(1)}%`;
       if (art.effect === 'streakSynergy') return `目前 +${(val * 100).toFixed(1)}%/天`;
@@ -2469,20 +2777,32 @@
       const now = Date.now();
       const lb = state.game.lifeBuffs || {};
       const overloadActive = (lb.overloadUntil || 0) > now;
+      const furyActive = (lb.furyUntil || 0) > now;
+      const goldRushActive = (lb.goldRushUntil || 0) > now;
+      const furyMult = furyActive ? Math.max(1.5, Number(lb.furyMult) || 1.8) : 1.0;
       return {
         overloadActive,
         overloadSec: overloadActive ? Math.ceil((lb.overloadUntil - now) / 1000) : 0,
-        dmgMult: overloadActive ? 1.5 : 1.0,
-        goldMult: 1.0
+        furyActive,
+        furySec: furyActive ? Math.ceil((lb.furyUntil - now) / 1000) : 0,
+        goldRushActive,
+        goldRushSec: goldRushActive ? Math.ceil((lb.goldRushUntil - now) / 1000) : 0,
+        dmgMult: (overloadActive ? 1.5 : 1.0) * furyMult,
+        goldMult: goldRushActive ? 2.0 : 1.0
       };
     }
 
-    function addLifeBuff({ overloadMins = 0 }) {
+    function addLifeBuff({ overloadMins = 0, furyMins = 0, furyMult = 1.8, goldRushMins = 0 }) {
       const now = Date.now();
-      if (!state.game.lifeBuffs) state.game.lifeBuffs = { overloadUntil: 0 };
+      if (!state.game.lifeBuffs) state.game.lifeBuffs = { overloadUntil: 0, furyUntil: 0, furyMult: 1.8, goldRushUntil: 0 };
       const lb = state.game.lifeBuffs;
       const durMult = 1 + getSkillTreeSum('buffDur');
       if (overloadMins > 0) lb.overloadUntil = Math.max(now, lb.overloadUntil || 0) + Math.round(overloadMins * durMult) * 60000;
+      if (furyMins > 0) {
+        lb.furyUntil = Math.max(now, lb.furyUntil || 0) + Math.round(furyMins * durMult) * 60000;
+        lb.furyMult = Math.max(Number(lb.furyMult) || 1.8, Number(furyMult) || 1.8);
+      }
+      if (goldRushMins > 0) lb.goldRushUntil = Math.max(now, lb.goldRushUntil || 0) + Math.round(goldRushMins * durMult) * 60000;
     }
 
     function calcIdleGoldPerMin() {
@@ -3059,7 +3379,7 @@
       const hb = getHealthStreakBuffs();
       const mult = (1 + getArtSum('aps') + getSkillTreeSum('aps') + sb.apsMult + ms.apsMult + hb.apsBonus);
       const overclock = Date.now() < (state.game.activeSkills.overclock.activeUntil || 0)
-        ? (2.0 + getSkillTreeSum('overclockPower')) : 1.0;
+        ? (3.5 + getSkillTreeSum('overclockPower')) : 1.0;
       return (base + eqAps + sb.flatAps + ms.flatAps) * mult * overclock;
     }
 
@@ -3102,7 +3422,9 @@
     function getSamuraiAps() {
       const sb = getSetBonusSummary();
       const ms = getMilestoneSummary();
-      return Math.min(sb.apsCap + ms.apsCapBonus, getRawSamuraiAps());
+      const base = Math.min(sb.apsCap + ms.apsCapBonus, getRawSamuraiAps());
+      const ocSpeed = Date.now() < (state.game.activeSkills.overclock.activeUntil || 0) ? 1.35 : 1.0;
+      return base * ocSpeed;
     }
 
     const HERO_MAX_LV = 1000;
@@ -3151,7 +3473,7 @@
       const hb = getHealthStreakBuffs();
       const dmgMult = (1 + eqHero + sb.heroDmg + ms.heroDmg) * (1 + getArtSum('heroDmg') + getSkillTreeSum('heroDmg')) * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg'));
       const overclock = Date.now() < (state.game.activeSkills.overclock.activeUntil || 0)
-        ? (2.0 + getSkillTreeSum('overclockPower')) : 1.0;
+        ? (3.5 + getSkillTreeSum('overclockPower')) : 1.0;
       return sum * rateMult * dmgMult * overclock;
     }
 
@@ -3178,7 +3500,7 @@
     function getGoldMult() {
       const sb = getSetBonusSummary();
       const eqGold = getEquipStatSum('gold') / 100;
-      const hacker = Date.now() < (state.game.activeSkills.hacker.activeUntil || 0) ? (3.0 + getArtSum('hackerGold')) : 1.0;
+      const hacker = Date.now() < (state.game.activeSkills.hacker.activeUntil || 0) ? (5.0 + getArtSum('hackerGold')) : 1.0;
       const ms = getMilestoneSummary();
       const lb = getLifeBuffSummary();
       const hb = getHealthStreakBuffs();
@@ -3207,11 +3529,11 @@
     function calcMonsterMaxHp(stage, boss) {
       let hp = 35;
       if (stage <= 100) {
-        hp *= Math.pow(1.195, stage - 1);
+        hp *= Math.pow(1.182, stage - 1);
       } else if (stage <= 1000) {
-        hp *= Math.pow(1.195, 99) * Math.pow(1.072, stage - 100);
+        hp *= Math.pow(1.182, 99) * Math.pow(1.072, stage - 100);
       } else {
-        hp *= Math.pow(1.195, 99) * Math.pow(1.072, 900) * Math.pow(1.0115, stage - 1000);
+        hp *= Math.pow(1.182, 99) * Math.pow(1.072, 900) * Math.pow(1.0115, stage - 1000);
       }
       const sb = getSetBonusSummary();
       const hpRed = getArtSum('mobHpDown') + (getEquipStatSum('mobHpDown') / 100) + sb.mobHpDown + getMilestoneSummary().mobHpDown;
@@ -3245,10 +3567,24 @@
       return Math.max(1, Math.round(hero.baseCost * exp * ascMult * d));
     }
 
-    function calcBulkCost(costFn, currentLv, mult, maxGold, maxLv = Infinity, disc = null) {
+    function getNextMilestoneLv(currentLv, milestones, isSamurai = false) {
+      const nextMs = (milestones || []).find(m => currentLv < m.lv);
+      if (nextMs) return nextMs.lv;
+      if (isSamurai) return (Math.floor(currentLv / 500) + 1) * 500;
+      return null;
+    }
+
+    function calcBulkCost(costFn, currentLv, mult, maxGold, maxLv = Infinity, disc = null, targetLv = null) {
       const rem = Math.max(0, maxLv - currentLv);
       if (rem === 0) return { levels: 0, cost: 0, maxed: true };
       const d = disc !== null ? disc : getCostDiscount();
+      if (mult === 'MS' && targetLv !== null && targetLv > currentLv) {
+        const clampedTarget = Math.min(maxLv, targetLv);
+        const n = clampedTarget - currentLv;
+        let total = 0;
+        for (let i = 0; i < n; i++) total += costFn(currentLv + i, d);
+        return { levels: n, cost: total, maxed: false, targetLv: clampedTarget };
+      }
       if (mult === 1) return { levels: 1, cost: costFn(currentLv, d), maxed: false };
       if (mult === 10) {
         const n = Math.min(10, rem);
@@ -3309,19 +3645,54 @@
     function grantLifeReward({ gold = 0, mana = 8, stat = null, statGain = 1, chests = 0, relics = 0, reason = '' }) {
       const sb = getSetBonusSummary();
       const lifeMult = (1 + (getEquipStatSum('lifeReward') / 100) + getSkillTreeSum('lifeReward')) * sb.lifeRewardMult;
-      const stageGoldBase = calcMonsterGold(state.game.stage, false);
-      const scaledGold = Math.round((gold / 18) * stageGoldBase * lifeMult);
+      // Real-life rewards scaled by Idle Gold/min with balanced caps on diet (15/day) & journal (1/day)
+      const _tdKey = getTodayStr();
+      if (!state.game.dailyRewardCounts) state.game.dailyRewardCounts = {};
+      if (!state.game.dailyRewardCounts[_tdKey]) state.game.dailyRewardCounts[_tdKey] = { diet: 0, journal: 0 };
+      const _drc = state.game.dailyRewardCounts[_tdKey];
+
+      const idlePerMin = calcIdleGoldPerMin();
+      let idleMins = 0;
+      if (reason.includes('運動')) {
+        const mCnt = reason.match(/完成課表\s*(\d+)\s*項/);
+        const actionCount = mCnt ? Math.max(1, parseInt(mCnt[1], 10)) : 1;
+        idleMins = actionCount * 3;
+      } else if (reason.includes('日記')) {
+        if ((_drc.journal || 0) >= 1) {
+          showToast('今日日記獎勵已領取（每天限 1 次），內容已儲存！', 'info');
+          return;
+        }
+        _drc.journal = (_drc.journal || 0) + 1;
+        idleMins = 10;
+        state.game.apEarned = (state.game.apEarned || 0) + 1;
+      } else if (reason.includes('習慣') || reason.includes('短期目標')) {
+        idleMins = 6;
+      } else if (reason.includes('飲食')) {
+        if ((_drc.diet || 0) >= 15) {
+          showToast('今日飲食獎勵已達 15 筆上限，紀錄已儲存！', 'info');
+          return;
+        }
+        _drc.diet = (_drc.diet || 0) + 1;
+        idleMins = 5;
+      } else if (gold > 0) {
+        idleMins = Math.max(4, Math.round(gold / 6));
+      }
+      const scaledGold = Math.round(idlePerMin * idleMins * lifeMult);
       let manaGain = Math.round(mana * lifeMult);
       if ((reason.includes('喝水') || reason.includes('習慣')) && sb.waterHabitManaMult > 1) {
         manaGain = Math.round(manaGain * sb.waterHabitManaMult);
       }
       state.game.gold += scaledGold;
       state.game.mana = Math.min(getMaxMana(), (state.game.mana || 0) + manaGain);
-      // Every real-life action triggers +10m Self-Discipline Overload (+50% dmg) & -5s active skill CDR!
+      // Every real-life action triggers +10m Self-Discipline Overload (+50% dmg) & cuts 25% remaining skill CD (min 45s)!
       addLifeBuff({ overloadMins: 10 });
+      const cdNow = Date.now();
       ['iaido', 'overclock', 'hacker'].forEach(k => {
-        if (state.game.activeSkills[k] && state.game.activeSkills[k].cdUntil > Date.now()) {
-          state.game.activeSkills[k].cdUntil = Math.max(Date.now(), state.game.activeSkills[k].cdUntil - 5000);
+        const sk = state.game.activeSkills[k];
+        if (sk && sk.cdUntil > cdNow) {
+          const rem = sk.cdUntil - cdNow;
+          const cut = Math.max(45000, Math.round(rem * 0.25));
+          sk.cdUntil = Math.max(cdNow, sk.cdUntil - cut);
         }
       });
       // Bounty double chest chance from equipment/sets
@@ -4371,7 +4742,7 @@
       if (!sk || now < sk.cdUntil) return;
 
       const costs = { iaido: 18, overclock: 25, hacker: 22 };
-      const baseCds = { iaido: 18000, overclock: 40000, hacker: 35000 };
+      const baseCds = { iaido: 60000, overclock: 360000, hacker: 360000 }; // 1m / 6m / 6m (滿75% CDR → 15s / 90s / 90s)
       const sb = getSetBonusSummary();
       const ms = getMilestoneSummary();
       const cdrMult = Math.max(0.25, 1 - getArtSum('cdr') - getSkillTreeSum('cdr') - (getEquipStatSum('cdr') / 100) - sb.cdr - ms.cdr);
@@ -4380,7 +4751,10 @@
         return;
       }
       state.game.mana -= costs[key];
-      sk.cdUntil = now + Math.round(baseCds[key] * cdrMult);
+      const coreLv = Math.round(getArtSum('overclockDur') / 3);
+      const iaidoFlatCutMs = key === 'iaido' ? coreLv * 600 : 0; // 滿20級再減 12s → 15s - 12s = 3.0s!
+      const finalCdMs = Math.max(key === 'iaido' ? 3000 : 1000, Math.round(baseCds[key] * cdrMult) - iaidoFlatCutMs);
+      sk.cdUntil = now + finalCdMs;
       if (hasSetBonus('set_s_mage', 4)) mageSkillBuffUntil = now + 8000;
       if (ms.skillGoldBurst) { const bg = calcMonsterGold(state.game.stage, false) * 15; state.game.gold += bg; }
 
@@ -4390,7 +4764,7 @@
         const comboArt = 1 + getArtSum('comboMult');
         const comboMult = ocActive ? (1 + 0.5 * comboArt) : 1.0;
         const ovfI = getCombatOverflowSummary();
-        const mult = 25 * (1 + getArtSum('iaido') + getSkillTreeSum('iaido') + sb.iaidoMult + ms.iaidoMult + ovfI.cdrToSkillDmg) * comboMult;
+        const mult = 60 * (1 + getArtSum('iaido') + getSkillTreeSum('iaido') + sb.iaidoMult + ms.iaidoMult + ovfI.cdrToSkillDmg) * comboMult;
         const burst = getSamuraiSlashDamage() * mult;
         let bonusGold = 0;
         if (hkActive) {
@@ -4429,13 +4803,13 @@
         const extraMsg = bonusGold > 0 ? `，並掠奪 +${fmtNum(bonusGold)} G！` : '！';
         showToast(`施放${comboTitle}造成 ${fmtNum(burst)} 爆發傷害${extraMsg}`, 'gold');
       } else if (key === 'overclock') {
-        const dur = (20 + getArtSum('overclockDur') + sb.activeSkillExtraSec) * 1000;
+        const dur = (30 + getArtSum('overclockDur') + sb.activeSkillExtraSec) * 1000;
         sk.activeUntil = now + dur;
-        showToast(`施放【超頻疾風】武士與英雄攻速爆發（${Math.round(dur / 1000)}秒）！`, 'reward');
+        showToast(`施放【超頻疾風】英雄 ×3.5 ＆ 武士攻速 +35%（${Number((dur / 1000).toFixed(1))}秒）！`, 'reward');
       } else if (key === 'hacker') {
-        const hDur = (22 + sb.hackerExtraSec + sb.activeSkillExtraSec) * 1000;
+        const hDur = (30 + getArtSum('overclockDur') + sb.hackerExtraSec + sb.activeSkillExtraSec) * 1000;
         sk.activeUntil = now + hDur;
-        showToast(`施放【黃金駭客】金幣掉落 300%（${Math.round(hDur / 1000)}秒）！`, 'gold');
+        showToast(`施放【黃金駭客】金幣掉落 500%（${Number((hDur / 1000).toFixed(1))}秒）！`, 'gold');
       }
       saveState();
       updateBattleHudLive();
@@ -5595,12 +5969,13 @@
       drawCyberSamurai(ctx, sx, sy, now, swordSwing, 1.0, null);
       if (swordSwing > 0) swordSwing *= 0.80;
 
-      // 8. Monster / Boss with Glowing Aura, Recoil & Crystal Shading
-      const mIdx = (state.game.stage - 1) % MONSTERS.length;
-      const monster = rushTierObj ? rushTierObj.sprite : (boss && state.game.stage % 10 === 0 ? MONSTERS[5] : MONSTERS[mIdx]);
-      const gridDim = monster.grid.length || 12;
-      const pSize = rushTierObj ? Math.max(8, Math.min(11.5, Math.floor(w / 42))) : (boss ? Math.max(8, Math.min(12.5, Math.floor(w / 38))) : Math.max(5, Math.min(7.5, Math.floor(w / 60))));
-      const mw = gridDim * pSize;
+      // 8. Layered Vector Cyberpunk Monster / Boss with Idle Motion, Aura & Hit Flash
+      const monster = rushTierObj
+        ? Object.assign({}, BIG_BOSSES[(Math.max(1, rushTierObj.tier) - 1) % BIG_BOSSES.length], { accent: rushTierObj.color || '#22D3EE', glow: rushTierObj.glow })
+        : getStageMonsterObj(state.game.stage, boss);
+      const mw = rushTierObj
+        ? Math.max(96, Math.min(132, Math.floor(w / 3.4)))
+        : (boss ? Math.max(92, Math.min(126, Math.floor(w / 3.6))) : Math.max(60, Math.min(82, Math.floor(w / 5.4))));
       const mx = Math.round(w * 0.68 - mw / 2 + monsterRecoil);
       const my = Math.round(floorY - mw + 6 + Math.sin(now * (boss ? 2.6 : 4.2)) * 4.5);
       if (monsterRecoil > 0.2) monsterRecoil *= 0.78; else monsterRecoil = 0;
@@ -5610,7 +5985,7 @@
       ctx.globalCompositeOperation = 'lighter';
       const mCx = mx + mw / 2, mCy = my + mw / 2;
       const auraGrad = ctx.createRadialGradient(mCx, mCy, mw * 0.1, mCx, mCy, mw * (boss ? 0.92 : 0.72));
-      auraGrad.addColorStop(0, rushTierObj ? rushTierObj.glow : (boss ? 'rgba(244,63,94,0.34)' : 'rgba(99,102,241,0.22)'));
+      auraGrad.addColorStop(0, monster.glow || (boss ? 'rgba(244,63,94,0.34)' : 'rgba(99,102,241,0.22)'));
       auraGrad.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = auraGrad;
       ctx.beginPath(); ctx.arc(mCx, mCy, mw * (boss ? 0.92 : 0.72), 0, Math.PI * 2); ctx.fill();
@@ -5632,7 +6007,7 @@
 
       ctx.fillStyle = 'rgba(0,0,0,0.55)';
       ctx.beginPath(); ctx.ellipse(mCx, floorY - 1, mw * 0.38, 6, 0, 0, Math.PI * 2); ctx.fill();
-      drawPixelSprite(ctx, monster.grid, monster.palette, mx, my, pSize, hitFlash > 0.52);
+      drawCyberMonster(ctx, monster, mCx, mCy, mw * 0.92, now, boss, hitFlash > 0.52);
       if (hitFlash > 0) hitFlash *= 0.78;
 
       // 9. Additive Glow VFX Layer (Slash Waves, Shockwaves, Star Flares, Lightning, Projectiles)
@@ -6014,8 +6389,8 @@
         if (stageEl) stageEl.textContent = `第 ${g.stage} 關 · 最高 ${g.maxStage} 關`;
         if (waveEl) {
           const boss = isBossWave();
-          const mIdx = (g.stage - 1) % MONSTERS.length;
-          const mName = boss && g.stage % 10 === 0 ? MONSTERS[5].name : MONSTERS[mIdx].name;
+          const mObj = getStageMonsterObj(g.stage, boss);
+          const mName = mObj.name;
           waveEl.textContent = boss ? `BOSS ${mName} (${Math.ceil(bossTimer)}s)` : `${mName} (${g.bossFailed ? '農怪中' : `${g.wave}/${getWavesPerStage()}`})`;
         }
       }
@@ -6104,7 +6479,8 @@
       const disc = getCostDiscount();
       const sBtn = document.getElementById('btn-upgrade-samurai');
       if (sBtn) {
-        const sBulk = calcBulkCost(getSamuraiCost, g.samuraiLv, buyMult, g.gold, Infinity, disc);
+        const sTargetLv = getNextMilestoneLv(g.samuraiLv, SAMURAI_MILESTONES, true);
+        const sBulk = calcBulkCost(getSamuraiCost, g.samuraiLv, buyMult, g.gold, Infinity, disc, sTargetLv);
         const ok = g.gold >= sBulk.cost ? '1' : '0';
         if (sBtn.dataset.canAfford !== ok) {
           sBtn.dataset.canAfford = ok;
@@ -6112,7 +6488,7 @@
         }
         const sLvEl = document.getElementById('btn-samurai-lv');
         const sCostEl = document.getElementById('btn-samurai-cost');
-        const nextLvTxt = `+${sBulk.levels} 級`;
+        const nextLvTxt = (buyMult === 'MS' && sBulk.targetLv) ? `Lv.${sBulk.targetLv}` : `+${sBulk.levels} 級`;
         const nextCostTxt = `${fmtNum(sBulk.cost)} G`;
         if (sLvEl && sLvEl.textContent !== nextLvTxt) sLvEl.textContent = nextLvTxt;
         if (sCostEl && sCostEl.textContent !== nextCostTxt) sCostEl.textContent = nextCostTxt;
@@ -6132,7 +6508,8 @@
           if (hCostEl && hCostEl.textContent !== `Lv.${HERO_MAX_LV}`) hCostEl.textContent = `Lv.${HERO_MAX_LV}`;
           return;
         }
-        const bulk = calcBulkCost((l, d) => getHeroCost(h, l, d), lv, buyMult, g.gold, HERO_MAX_LV, disc);
+        const hTargetLv = getNextMilestoneLv(lv, HERO_MILESTONES[h.id] || [], false);
+        const bulk = calcBulkCost((l, d) => getHeroCost(h, l, d), lv, buyMult, g.gold, HERO_MAX_LV, disc, hTargetLv);
         const ok = g.gold >= bulk.cost ? '1' : '0';
         if (hBtn.dataset.canAfford !== ok) {
           hBtn.dataset.canAfford = ok;
@@ -6140,7 +6517,7 @@
         }
         const hLvEl = document.getElementById(`btn-hero-lv-${h.id}`);
         const hCostEl = document.getElementById(`btn-hero-cost-${h.id}`);
-        const nextLvTxt = lv === 0 ? '招募' : `+${bulk.levels}`;
+        const nextLvTxt = (buyMult === 'MS' && bulk.targetLv) ? `Lv.${bulk.targetLv}` : (lv === 0 ? '招募' : `+${bulk.levels}`);
         const nextCostTxt = `${fmtNum(bulk.cost)} G`;
         if (hLvEl && hLvEl.textContent !== nextLvTxt) hLvEl.textContent = nextLvTxt;
         if (hCostEl && hCostEl.textContent !== nextCostTxt) hCostEl.textContent = nextCostTxt;
@@ -6159,7 +6536,9 @@
           cdEl.textContent = `生效 ${Math.ceil((sk.activeUntil - now) / 1000)}s`;
           btn.classList.add('ring-2', 'ring-cyan-400');
         } else if (now < sk.cdUntil) {
-          cdEl.textContent = `冷卻 ${Math.ceil((sk.cdUntil - now) / 1000)}s`;
+          const remSec = Math.ceil((sk.cdUntil - now) / 1000);
+          const cdTxt = remSec >= 60 ? `${Math.floor(remSec / 60)}:${String(remSec % 60).padStart(2, '0')}` : `${remSec}s`;
+          cdEl.textContent = `冷卻 ${cdTxt}`;
           btn.classList.remove('ring-2', 'ring-cyan-400');
         } else {
           cdEl.textContent = costMap[k];
@@ -6317,6 +6696,98 @@
     function setCodexArtCatFilter(c) { codexArtCatFilter = c; renderCurrentView(); }
 
     const CHANGELOG_ENTRIES = [
+      {
+        ver: 'v5.86', date: '2026-12-18', title: '系統指南全面同步 v5.69～v5.85 所有新功能與數值',
+        items: [
+          '<strong>同步戰鬥與技能說明</strong>：補齊 10 隻向量小怪與 5 隻輪替大 Boss、三大主動技能新版倍率與冷卻、「超頻時序核心」滿級效果與卡王日常提醒',
+          '<strong>同步介面與養成說明</strong>：更新英雄「下階」升級模式與紫色框線、5 階 20 款動態稱號系統、防誤觸刪除視窗收納',
+          '<strong>同步自律獎勵與備援說明</strong>：更新飲食（5 分鐘／日限 15 筆）、運動（每動作 3 分鐘）、日記（10 分鐘＋1 AP／日限 1 次）、技能減冷卻 25%（至少 -45 秒）及三層存檔自動滾動備援（入口統一於「設定 → 本地備份 / 同步」）'
+        ]
+      },
+      {
+        ver: 'v5.85', date: '2026-12-18', title: '精簡卡王提示條文字',
+        items: [
+          '簡化戰場卡王時的提示條，移除多餘獎勵按鈕，改為簡潔提醒玩家先去做日常記錄'
+        ]
+      },
+      {
+        ver: 'v5.84', date: '2026-12-18', title: '校準飲食／日記／運動獎勵與每日防刷上限',
+        items: [
+          '<strong>飲食獎勵統一與防刷上限</strong>：不再區分健康餐或一般餐，一律發放 5 分鐘掛機金幣，每日上限 15 筆（超過仍可正常記錄，不重複領獎）',
+          '<strong>日記每日限領一次</strong>：維持 10 分鐘掛機金幣＋1 AP，同日重複編輯或新增不重複領獎',
+          '<strong>運動改為「按動作計獎」並平衡數值</strong>：取消單筆 15 分鐘金幣與寶箱，改為每完成 1 個運動動作發放 3 分鐘掛機金幣（整組課表依動作數等比計算），鼓勵多元訓練又不致獎勵膨脹'
+        ]
+      },
+      {
+        ver: 'v5.83', date: '2026-12-18', title: '外部記錄「合法開掛」全面升級：掛機分鐘金幣＋大額減冷卻＋卡王引導條',
+        items: [
+          '<strong>即時獎勵改採掛機分鐘數發放（無防刷上限）</strong>：飲水／體重／記帳給 4 分鐘掛機金幣、飲食給 3～5 分鐘、習慣／短期目標給 6 分鐘、日記給 10 分鐘＋1 AP、運動給 15 分鐘＋1 裝備寶箱',
+          '<strong>真實行動強力縮減技能冷卻</strong>：每次外部記錄改為縮減三個主動技能剩餘冷卻的 25%（至少 -45 秒），並持續疊加 +10 分鐘自律超載',
+          '<strong>修復並啟用專案／成就狂暴與黃金 Buff</strong>：addLifeBuff() 正式套用 furyMins 與 goldRushMins，讓全隊傷倍增與金幣 ×2 完整生效',
+          '<strong>戰場新增「卡王破壁提示條」</strong>：處於 bossFailed 農怪狀態時，血條下方會自動列出今日尚未完成的飲食／飲水／運動／日記／習慣捷徑按鈕，一鍵跳轉補紀錄破關'
+        ]
+      },
+      {
+        ver: 'v5.82', date: '2026-12-18', title: '聖物更名「超頻時序核心」並全面強化三大主動技能',
+        items: [
+          '<strong>聖物更名與全技能連動</strong>：「疾風延長模組」更名為「超頻時序核心」（上限 20 級），每級同時提供【居合必殺】冷卻 -0.6 秒（滿級可 3 秒一發）與【超頻疾風】／【黃金駭客】持續時間 +3 秒（滿級 90 秒無縫常駐）',
+          '<strong>三大技能大幅強化</strong>：【居合必殺】爆發倍率 25× → 60×（基礎冷卻 60 秒）；【超頻疾風】英雄 DPS 2× → 3.5× 並額外加武士攻速 +35%（基礎持續 30 秒／冷卻 6 分鐘）；【黃金駭客】金幣倍率 300% → 500%（基礎持續 30 秒／冷卻 6 分鐘）'
+        ]
+      },
+      {
+        ver: 'v5.81', date: '2026-12-18', title: '「疾風延長模組」改為雙技能共用，對齊滿級剛好無縫銜接',
+        items: [
+          '<strong>聖物「疾風延長模組」雙效化</strong>：改為同時延長【超頻疾風】與【黃金駭客】持續時間（每級 +0.6 秒，滿 20 級共 +12 秒）',
+          '<strong>精準無縫門檻校準</strong>：基礎持續時間統一調整為 8 秒，黃金駭客／超頻疾風基礎冷卻為 80 秒（滿 75% CDR → 20 秒）；純靠聖物需點滿 20 級（8 + 12 = 20 秒）才能剛好達到無縫常駐（19 級為 19.4 秒）'
+        ]
+      },
+      {
+        ver: 'v5.80', date: '2026-12-18', title: '微調主動技能冷卻，確保滿 CDR 可全部壓進 20 秒內',
+        items: [
+          '<strong>重新校準基礎冷卻</strong>：居合必殺改為 32 秒（滿 CDR 8 秒）、黃金駭客改為 64 秒（滿 CDR 16 秒）、超頻疾風改為 76 秒（滿 CDR 19 秒），保留居合必殺較短的單擊節奏並確保後期滿 CDR 全數壓在 20 秒以內'
+        ]
+      },
+      {
+        ver: 'v5.79', date: '2026-12-18', title: '調整主動技能冷卻為 10～20 分鐘並優化倒數顯示',
+        items: [
+          '<strong>拉長主動技能基礎冷卻</strong>：居合必殺改為 10 分鐘、黃金駭客改為 15 分鐘、超頻疾風改為 20 分鐘，讓技能施放更有戰術感，冷卻縮減（CDR）與爆擊減冷卻的效果也更有感',
+          '<strong>優化冷卻倒數格式</strong>：剩餘時間超過 60 秒時自動顯示為 mm:ss（例如 19:45），低於 60 秒顯示秒數'
+        ]
+      },
+      {
+        ver: 'v5.78', date: '2026-12-18', title: '怪物全面向量重製：10 隻賽博小怪＋5 隻輪替大 Boss',
+        items: [
+          '<strong>告別 12×12 像素方塊</strong>：全面重製為與主角武士同級的分層向量賽博造型（零額外 shadowBlur，低耗電流暢 60fps），每隻怪物皆具備專屬待機動態',
+          '<strong>怪物擴充至 15 種</strong>：新增 10 隻造型鮮明的賽博小怪與 5 隻每 10 關輪替的專屬大 Boss（星界暗黑機龍、猩紅處刑機神、量子天啟母艦、深淵百足巨蟒、零號奇點核心）',
+          '<strong>小 Boss 與週王同步升級</strong>：一般關卡的小 Boss 自動加載霓虹雙角光飾，每週 Boss Rush 五階亦同步換上 5 隻新向量大 Boss 造型'
+        ]
+      },
+      {
+        ver: 'v5.77', date: '2026-12-18', title: '平滑化前期關卡怪物血量曲線',
+        items: [
+          '依實際遊玩體感適度下調前期關卡怪物血量成長斜率，並維持後續關卡平滑銜接，大幅減輕中段推關卡牆感'
+        ]
+      },
+      {
+        ver: 'v5.76', date: '2026-12-18', title: '防誤觸優化：刪除按鈕統一收納進「編輯」視窗',
+        items: [
+          '<strong>短期小目標、每日習慣、個人專案字卡防誤刪</strong>：移除卡片上外露的垃圾桶刪除按鈕，統一改為點選「編輯（鉛筆）」進入彈窗後才能刪除，並加上二次確認提示',
+          '同時補齊每日習慣與個人專案的編輯視窗，可直接修改名稱或步驟內容'
+        ]
+      },
+      {
+        ver: 'v5.75', date: '2026-12-18', title: '精簡「下階」按鈕顯示文字',
+        items: [
+          '移除「下階」升級按鈕上的「目標」與「直達」前綴字樣，統一精簡顯示為 Lv.X'
+        ]
+      },
+      {
+        ver: 'v5.74', date: '2026-12-18', title: '英雄與武士批量升級新增「下階」里程碑對齊模式',
+        items: [
+          '<strong>新增「下階」升級切換選項</strong>：批量升級列改為 x1 / x10 / 下階 / MAX 四選一；選中「下階」時會自動對齊下一個里程碑等級（10/25/50/100/200/400/800/1000，武士突破 1,000 級後對齊每 500 級倍數）',
+          '<strong>防止停在零碎等級</strong>：「下階」模式下金幣不足時按鈕維持暗色不可點擊並顯示目標等級與總花費，達標後立即亮燈，點一下就能精準直達下一個整數里程碑'
+        ]
+      },
       {
         ver: 'v5.73', date: '2026-12-18', title: '英雄框線改紫色、提示數量上限 4 個與修復 BOSS 血量標籤殘留',
         items: [
@@ -7211,9 +7682,9 @@
             secIcon: 'swords',
             secColor: 'text-cyan-400',
             cards: [
-              { icon: 'crosshair', color: 'text-cyan-300', title: '自動戰鬥、主動技與雙重連攜', desc: '武士會依攻速自動揮刀斬擊，無需手動連點。每關擊敗小怪後進入限時魔王戰，超時會自動切回農怪存錢（可隨時按「重戰 Boss」）。主動技消耗 MP 施放「居合必殺」、「超頻疾風」或「黃金駭客」；若於「超頻疾風」期間施放居合會觸發【超載極斬】，「黃金駭客」期間會觸發【掠奪居合】（額外掠奪 20 倍普通怪金幣），兩者同時啟動則觸發【雙重連攜・黃金極斬】！' },
+              { icon: 'crosshair', color: 'text-cyan-300', title: '自動戰鬥、主動技與雙重連攜', desc: '武士會依攻速自動揮刀斬擊，無需手動連點。每關擊敗小怪後進入限時魔王戰，超時會自動切回農怪存錢（可隨時按「重戰 Boss」）。主動技消耗 MP 施放「居合必殺」（60× 爆發／基礎 60 秒）、「超頻疾風」（英雄 ×3.5＋武士攻速 +35%／基礎持續 30 秒、冷卻 6 分鐘）或「黃金駭客」（金幣 500%／基礎持續 30 秒、冷卻 6 分鐘）；搭配聖物「超頻時序核心」（上限 20 級）與滿 75% CDR 後，居合可壓至 3 秒一發、雙技達 90 秒無縫常駐。若於「超頻疾風」期間施放居合會觸發【超載極斬】，「黃金駭客」期間觸發【掠奪居合】（額外掠奪 20 倍普通怪金幣），兩者同時啟動則觸發【雙重連攜・黃金極斬】！戰場採 10 隻分層向量賽博小怪與 5 隻每 10 關輪替專屬大 Boss（卡王時血條下方會出現日常記錄提示）。' },
               { icon: 'bar-chart-3', color: 'text-sky-300', title: '戰場數值列、跳字顏色與「總數值」面板', desc: '畫布下方即時顯示武士 DPS、英雄 DPS、暴擊率／暴擊傷害與金幣／離線倍率；點擊戰場右上角「總數值」可展開完整戰鬥屬性與溢出加成總表。跳字配色區分：武士暴擊為亮黃色、二段殘影斬統一顯示「殘影」（一般亮紫粉 15px／暴擊電光青 21px）、英雄普攻為淺藍色、英雄暴擊為紫色。' },
-              { icon: 'users', color: 'text-emerald-300', title: '武士、12 位英雄與精銳 4 席護衛', desc: '使用金幣升級武士與招募 12 位賽博英雄（支援 x1 / x10 / MAX 批量升級）。戰場會自動派出 DPS 最高的 4 位精銳英雄以專屬機體與武器特效現身護衛（覺醒後進化金色光環），其餘英雄亦全額在線提供 DPS 並顯示於右下角小隊在線標記。點擊「里程碑」可檢視 Lv.10～1000 共 8 階能力。' },
+              { icon: 'users', color: 'text-emerald-300', title: '武士、12 位英雄與精銳 4 席護衛', desc: '使用金幣升級武士與招募 12 位賽博英雄（紫色「英雄」框線區塊與主角清楚區隔；支援 x1 / x10 / 下階 / MAX 批量升級，「下階」自動對齊下一整數里程碑 Lv.X，金幣不足時維持暗色避免停在零碎等級）。戰場會自動派出 DPS 最高的 4 位精銳英雄以專屬機體與武器特效現身護衛（覺醒後進化金色光環），其餘英雄亦全額在線提供 DPS 並顯示於右下角小隊在線標記。點擊「里程碑」可檢視 Lv.10～1000 共 8 階能力。' },
               { icon: 'star', color: 'text-amber-300', title: '英雄「滿等星界覺醒（Lv.1000 · ×1,000）」', desc: '英雄升至 Lv.1000 滿等後，升級按鈕將鎖定並解鎖「覺醒 ×1,000」（最高 ★5 巔峰）。每次覺醒重置回 Lv.1、升級花費 ×100,000 倍並進化同色外觀特效，獲得自身 DPS ×1,000 倍爆發與永久「全隊總傷害 +15%」共鳴加成（執行輪迴轉生時星等會一併重置）。' },
               { icon: 'shield', color: 'text-orange-400', title: '裝備寶箱、一鍵換裝與 2+2 套裝混搭', desc: '擊敗每 10 關魔王、達成連勝月大獎、習慣連擊里程碑、≥15 天短期目標達標、每週 Boss Rush 與跨月守預算大獎皆可獲得寶箱（單抽／全開切換大按鈕＋蓄力開箱動畫）。支援「一鍵最佳裝備」自動配裝與稀有度篩選；穿戴同套裝 2 件／4 件會啟動專屬特效，自由支援 2+2 混搭；重複裝備自動升等，滿級 Lv.10 後移出抽池。' },
               { icon: 'sparkles', color: 'text-fuchsia-300', title: '輪迴轉生與遠古聖物', desc: '推進至第 100 關後可執行「輪迴轉生」回到第 1 關重新出發，並換取「聖物點」與「天賦點 (SP)」（所有裝備、聖物、天賦、稱號與生活紀錄皆完整保留）。聖物可抽取 30 件不重複遠古遺物（100 / 1,000 / 3,000 關分波開放），並支援 x1 / x10 / x100 / MAX 批量強化。' },
@@ -7230,7 +7701,7 @@
             cards: [
               { icon: 'gift', color: 'text-amber-300', title: '「未領取獎勵」引導中樞與全自動發獎', desc: '總覽頂部提供高亮「未領取獎勵」按鈕，點開即可一覽今日尚未完成且可拿獎的所有項目（含習慣、飲水、飲食、體重、運動、短期目標、記帳與日記；48H 冷卻區僅保留於收支記帳內不另提醒），點擊任一項直達對應分頁。全站獎勵皆採達標自動直接發放，完成後自動從清單移除；每日將清單全數完成歸零時，會額外自動發放 +1 自律專屬點（AP）（每日上限 1 次），每日 00:00 自動刷新。' },
               { icon: 'award', color: 'text-cyan-300', title: '四大自律連勝充能（無上限 BUFF＋週／月獎）', desc: '總覽以 7 天滿格充能橫條直觀追蹤「飲水（攻速）」、「飲食（金幣倍率）」、「運動（全隊傷害）」與「日記（暴擊傷害）」，實際連勝天數與 BUFF 皆為無上限成長，點擊橫條可展開細項與快打卡。四項同步充能（中斷幾天只需補幾天，已解鎖層數不歸零）啟動「7 天翡翠條：金幣掉落 +10%/週（無上限）」與「21 天紫羅蘭條：暴擊傷害 +15%/21天（無上限）」共振；每滿 7 天自動發週小獎（20 分金幣＋1 AP），每滿 30 天自動發月大獎（90 分金幣＋3 AP＋2 寶箱）。' },
-              { icon: 'activity', color: 'text-emerald-300', title: '即時自律 Buff 與技能減冷卻', desc: '每次完成生活紀錄都會即時自動回魔、縮短主動技能冷卻，並觸發 10 分鐘「自律超載」（全隊傷害 ×1.5；連勝週／月里程碑另贈 30／60 分鐘），讓日常自律立即轉化為戰場戰力。' },
+              { icon: 'activity', color: 'text-emerald-300', title: '即時自律 Buff 與技能減冷卻', desc: '每次完成生活紀錄皆可即時領取掛機分鐘金幣：飲食統一 5 分鐘（每日上限 15 筆，不分健康／一般）、運動每 1 個動作 3 分鐘、日記 10 分鐘＋1 AP（每日限 1 次）、飲水／體重／記帳 4 分鐘、習慣／短期目標 6 分鐘；同時回魔、縮減主動技能剩餘冷卻 25%（至少 -45 秒）並疊加 10 分鐘「自律超載」（全隊傷害 ×1.5；連勝週／月里程碑另贈 30／60 分鐘）。' },
               { icon: 'target', color: 'text-rose-300', title: '戰場「BUFF 來源」總覽面板', desc: '賽博戰場右側新增「BUFF 來源」分頁，集中即時顯示所有戰力加成來源：即時限時「自律超載」倒數、四大自律連勝常駐 BUFF 與共振，以及裝備套裝、天賦與聖物進度。' }
             ]
           },
@@ -7239,7 +7710,7 @@
             secIcon: 'layout-dashboard',
             secColor: 'text-emerald-400',
             cards: [
-              { icon: 'check-circle-2', color: 'text-teal-300', title: '習慣打卡與短期小目標', desc: '建立日常習慣並追蹤 7 日熱力圖與連擊天數（達 7／14／30 天自動發放專屬寶箱）；亦可設定 3～60 天量化短期小目標每日推進（每日首推自動給獎防刷），100% 達標時依天數自動發放掛機金幣、自律點（AP）與 ≥15 天專屬寶箱。' },
+              { icon: 'check-circle-2', color: 'text-teal-300', title: '習慣打卡與短期小目標', desc: '建立日常習慣並追蹤 7 日熱力圖與連擊天數（達 7／14／30 天自動發放專屬寶箱）；亦可設定 3～60 天量化短期小目標每日推進（每日首推自動給獎防刷），100% 達標時依天數自動發放掛機金幣、自律點（AP）與 ≥15 天專屬寶箱。為避免誤觸，習慣、短期小目標與個人專案的刪除功能皆已收納至「編輯（鉛筆）」視窗內並附二次確認。' },
               { icon: 'droplets', color: 'text-sky-300', title: '飲水、飲食與體重追蹤', desc: '一鍵記錄喝水量（回魔並附 7 日達標點）、使用可新增／編輯／刪除的常用餐點快選記錄熱量與蛋白質，並追蹤每日體重變化；可透過右上目標按鈕自訂「每日喝水目標」、「熱量目標」與「目標體重」，搭配 14 日熱量與體重趨勢圖表。' },
               { icon: 'dumbbell', color: 'text-emerald-300', title: '運動課表、動態欄位與訓練日曆', desc: '可自訂運動類別並為每個類別自由勾選獨立欄位（重量／次數／組數／時長／距離／坡度／速度／熱量）；常用動作與課表收納至上方按鈕管理，紀錄上方提供一鍵課表快選（展開逐項獨立紀錄並公平累計每項獎勵），支援互動月曆、14 日圖表分析與 CSV 匯出。' },
               { icon: 'wallet', color: 'text-amber-300', title: '收支記帳、預算按鈕與自動週期固定收支', desc: '支援常用模板快選、模板／分類管理、CSV 匯出、付款方式、月份切換、明細搜尋編輯與 3 張趨勢圖。每月總預算與各分類上限皆透過按鈕彈窗集中管理；固定收支可設定「每日／每週星期幾／每月幾號」到期自動填入帳本。每日最多前 5 筆發放基礎記帳金幣防刷，並支援跨月自動發放守預算大獎。' },
@@ -7254,7 +7725,7 @@
             cards: [
               { icon: 'info', color: 'text-cyan-300', title: '全站 ⓘ 輕量微提示設計', desc: '各板塊標題旁皆提供低調的圓形「i」微提示按鈕，平常不佔版面、點擊即彈出該區塊精簡規則並可一鍵跳轉本指南，兼顧介面清爽與隨時查閱。' },
               { icon: 'sliders', color: 'text-cyan-300', title: '設定與個人化偏好', desc: '「設定」集中管理武士／英雄跳字、精簡跳字、畫面震動與閃光、省電戰鬥模式、8-bit 音效、煙火慶祝、角色暱稱與全部日常目標（飲水／熱量／目標體重／預算），並整合「本地備份 / 同步」與「指南與圖鑑」入口。' },
-              { icon: 'hard-drive-download', color: 'text-sky-300', title: '稱號炫耀卡、15 項成就與本地備份同步', desc: '達成關卡與生活里程碑可解鎖榮譽稱號並下載 PNG 炫耀圖卡；「成就」分頁提供 15 項多階挑戰，達標後可手動一鍵領取（含慶祝視窗）並累積永久加成。所有資料完全儲存在本地裝置，透過左下角「本地備份 / 同步」支援完整存檔 JSON 或純生活設定 JSON 匯出／匯入，並可將帳本與運動紀錄匯出 CSV。' }
+              { icon: 'hard-drive-download', color: 'text-sky-300', title: '稱號炫耀卡、15 項成就與本地備份同步', desc: '內建 20 款 5 階榮譽稱號（C 見習／B 精銳／A 稀有／S 史詩／SSR 神話，支援分階篩選、排序與動態光效）並可下載 PNG 炫耀圖卡；「成就」分頁提供 15 項多階挑戰，達標後可手動一鍵領取（含慶祝視窗）並累積永久加成。所有資料完全儲存在本地裝置並啟用三層自動備援（主存檔防覆寫保護、每 5 分鐘自動滾動備份槽＋IndexedDB、異常原始字串保留隔離）；透過「設定 → 本地備份 / 同步」可一鍵還原滾動備份、匯出／匯入 JSON，並可將帳本與運動紀錄匯出 CSV。' }
             ]
           }
         ];
@@ -7719,6 +8190,11 @@
                 <div class="w-full h-3 rounded-full bg-slate-800 overflow-hidden">
                   <div id="battle-hp-bar" class="h-full ${boss ? 'boss-bar-fill' : 'hp-bar-fill'} rounded-full" style="width:100%"></div>
                 </div>
+                ${g.bossFailed ? `
+                  <div id="battle-stuck-bar" class="mt-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-400/30 text-[11px] text-emerald-300 text-center font-medium">
+                    暫時卡關了，不妨先去完成今天的日常記錄，拿完加成再回來挑戰！
+                  </div>
+                ` : ''}
                 ${window._bossRushActive ? `
                   <div class="mt-2 pt-2 border-t border-rose-500/30 space-y-1.5">
                     <div class="flex items-center justify-between gap-2 text-[10px]">
@@ -7865,14 +8341,22 @@
       const g = state.game;
 
       if (battleDrawerTab === 'heroes') {
-        const sBulk = calcBulkCost(getSamuraiCost, g.samuraiLv, buyMult, g.gold);
+        const sTargetLv = getNextMilestoneLv(g.samuraiLv, SAMURAI_MILESTONES, true);
+        const sBulk = calcBulkCost(getSamuraiCost, g.samuraiLv, buyMult, g.gold, Infinity, null, sTargetLv);
         const sNextMs = SAMURAI_MILESTONES.find(m => g.samuraiLv < m.lv);
         const sOpen = !!expandedMilestoneIds['samurai'];
         box.innerHTML = `
           <div class="flex items-center justify-between">
             <span class="text-xs text-slate-400">批量升級</span>
             <div class="inline-flex gap-1 bg-obsidian-900 p-0.5 rounded-lg border border-slate-800">
-              ${[1, 10, 'MAX'].map(m => `<button onclick="setBuyMult(${typeof m === 'string' ? `'${m}'` : m})" class="px-2.5 py-1 rounded text-[11px] font-bold ${buyMult === m ? 'bg-amber-500 text-obsidian-950' : 'text-slate-400'}">${m === 'MAX' ? 'MAX' : `x${m}`}</button>`).join('')}
+              ${[1, 10, 'MS', 'MAX'].map(m => {
+                const active = buyMult === m;
+                const cls = active
+                  ? (m === 'MS' ? 'bg-gradient-to-r from-purple-500 to-amber-400 text-obsidian-950 shadow-[0_0_8px_rgba(168,85,247,0.4)]' : 'bg-amber-500 text-obsidian-950')
+                  : 'text-slate-400 hover:text-slate-200';
+                const label = m === 'MAX' ? 'MAX' : (m === 'MS' ? '下階' : `x${m}`);
+                return `<button onclick="setBuyMult(${typeof m === 'string' ? `'${m}'` : m})" class="px-2.5 py-1 rounded text-[11px] font-bold transition ${cls}">${label}</button>`;
+              }).join('')}
             </div>
           </div>
 
@@ -7893,7 +8377,7 @@
                 </div>
               </div>
               <button id="btn-upgrade-samurai" data-can-afford="${g.gold >= sBulk.cost ? '1' : '0'}" onclick="upgradeSamurai()" class="px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 transition ${g.gold >= sBulk.cost ? 'bg-cyan-600 hover:bg-cyan-500 text-white shadow-[0_0_12px_rgba(34,211,238,0.45)]' : 'bg-slate-800 text-slate-500'}">
-                <span id="btn-samurai-lv" class="pointer-events-none">+${sBulk.levels} 級</span><br><span id="btn-samurai-cost" class="text-amber-200 pointer-events-none">${fmtNum(sBulk.cost)} G</span>
+                <span id="btn-samurai-lv" class="pointer-events-none">${buyMult === 'MS' && sBulk.targetLv ? `Lv.${sBulk.targetLv}` : `+${sBulk.levels} 級`}</span><br><span id="btn-samurai-cost" class="text-amber-200 pointer-events-none">${fmtNum(sBulk.cost)} G</span>
               </button>
             </div>
             ${sOpen ? `
@@ -7918,10 +8402,11 @@
               const lv = g.heroes[h.id] || 0;
               const asc = g.heroAscension[h.id] || 0;
               const isMaxed = lv >= HERO_MAX_LV;
-              const bulk = calcBulkCost((l, d) => getHeroCost(h, l, d), lv, buyMult, g.gold, HERO_MAX_LV);
+              const hMs = HERO_MILESTONES[h.id] || [];
+              const hTargetLv = getNextMilestoneLv(lv, hMs, false);
+              const bulk = calcBulkCost((l, d) => getHeroCost(h, l, d), lv, buyMult, g.gold, HERO_MAX_LV, null, hTargetLv);
               const canAsc = isMaxed && asc < HERO_MAX_ASC;
               const isPinnacle = isMaxed && asc >= HERO_MAX_ASC;
-              const hMs = HERO_MILESTONES[h.id] || [];
               const nextMs = hMs.find(m => lv < m.lv);
               const isOpen = !!expandedMilestoneIds[h.id];
               return `
@@ -7944,7 +8429,7 @@
                     <div class="flex items-center gap-1.5 shrink-0">
                       ${canAsc ? `<button onclick="ascendHero('${h.id}')" class="px-2.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-obsidian-950 text-[11px] font-extrabold shadow-[0_0_14px_rgba(245,158,11,0.45)] animate-pulse">覺醒 ×1,000</button>` : (isPinnacle ? `<span class="px-2 py-1.5 rounded-xl bg-fuchsia-500/20 border border-fuchsia-400/40 text-fuchsia-200 text-[10px] font-extrabold">巔峰 ★${HERO_MAX_ASC}</span>` : '')}
                       <button id="btn-upgrade-hero-${h.id}" data-can-afford="${isMaxed ? 'max' : (g.gold >= bulk.cost ? '1' : '0')}" onclick="upgradeHero('${h.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${isMaxed ? 'bg-slate-800/80 border border-amber-500/30 text-amber-300/80 cursor-default' : (g.gold >= bulk.cost ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-[0_0_12px_rgba(16,185,129,0.45)]' : 'bg-slate-800 text-slate-500')}">
-                        <span id="btn-hero-lv-${h.id}" class="pointer-events-none">${isMaxed ? '已滿等' : (lv === 0 ? '招募' : `+${bulk.levels}`)}</span><br><span id="btn-hero-cost-${h.id}" class="text-amber-200 pointer-events-none">${isMaxed ? `Lv.${HERO_MAX_LV}` : `${fmtNum(bulk.cost)} G`}</span>
+                        <span id="btn-hero-lv-${h.id}" class="pointer-events-none">${isMaxed ? '已滿等' : (buyMult === 'MS' && bulk.targetLv ? `Lv.${bulk.targetLv}` : (lv === 0 ? '招募' : `+${bulk.levels}`))}</span><br><span id="btn-hero-cost-${h.id}" class="text-amber-200 pointer-events-none">${isMaxed ? `Lv.${HERO_MAX_LV}` : `${fmtNum(bulk.cost)} G`}</span>
                       </button>
                     </div>
                   </div>
@@ -8477,8 +8962,9 @@
     }
 
     function upgradeSamurai() {
-      const bulk = calcBulkCost(getSamuraiCost, state.game.samuraiLv, buyMult, state.game.gold);
-      if (state.game.gold < bulk.cost) { showToast('金幣不足！', 'danger'); return; }
+      const sTargetLv = getNextMilestoneLv(state.game.samuraiLv, SAMURAI_MILESTONES, true);
+      const bulk = calcBulkCost(getSamuraiCost, state.game.samuraiLv, buyMult, state.game.gold, Infinity, null, sTargetLv);
+      if (state.game.gold < bulk.cost) { showToast(buyMult === 'MS' && bulk.targetLv ? `金幣不足以直達 Lv.${bulk.targetLv}（需 ${fmtNum(bulk.cost)} G）` : '金幣不足！', 'danger'); return; }
       state.game.gold -= bulk.cost;
       state.game.samuraiLv += bulk.levels;
       playSfx('levelup');
@@ -8490,8 +8976,9 @@
       if (!h) return;
       const lv = state.game.heroes[heroId] || 0;
       if (lv >= HERO_MAX_LV) { showToast(`【${h.name}】已達 Lv.${HERO_MAX_LV} 滿等，可執行星界覺醒！`, 'info'); return; }
-      const bulk = calcBulkCost((l) => getHeroCost(h, l), lv, buyMult, state.game.gold, HERO_MAX_LV);
-      if (state.game.gold < bulk.cost) { showToast('金幣不足！', 'danger'); return; }
+      const hTargetLv = getNextMilestoneLv(lv, HERO_MILESTONES[heroId] || [], false);
+      const bulk = calcBulkCost((l) => getHeroCost(h, l), lv, buyMult, state.game.gold, HERO_MAX_LV, null, hTargetLv);
+      if (state.game.gold < bulk.cost) { showToast(buyMult === 'MS' && bulk.targetLv ? `金幣不足以直達 Lv.${bulk.targetLv}（需 ${fmtNum(bulk.cost)} G）` : '金幣不足！', 'danger'); return; }
       state.game.gold -= bulk.cost;
       state.game.heroes[heroId] = Math.min(HERO_MAX_LV, lv + bulk.levels);
       if (lv === 0) showToast(`已招募新英雄：${h.name}！`, 'gold');
@@ -9054,6 +9541,57 @@
     }
 
     function deleteProject(projId) { state.projects = (state.projects || []).filter(p => p.id !== projId); saveState(); renderCurrentView(); }
+    function openEditProjectModal(projId) {
+      const p = (state.projects || []).find(x => x.id === projId);
+      if (!p) return;
+      const stepsTxt = (p.steps || []).map(s => s.text).join('\n');
+      openModal(`
+        <h3 class="text-lg font-bold text-white mb-3">編輯個人專案</h3>
+        <form onsubmit="saveEditProject(event, '${p.id}')" class="space-y-3">
+          <div>
+            <label class="text-xs text-slate-400">專案名稱</label>
+            <input id="edit-proj-title" type="text" required value="${esc(p.title)}" class="w-full mt-1 px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white" />
+          </div>
+          ${!p.completed ? `
+          <div>
+            <label class="text-xs text-slate-400">子步驟（每行一項，既有已完成狀態會依文字保留）</label>
+            <textarea id="edit-proj-steps" rows="5" class="w-full mt-1 px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white">${esc(stepsTxt)}</textarea>
+          </div>` : ''}
+          <div class="flex gap-2 pt-1">
+            <button type="button" onclick="confirmDeleteProject('${p.id}')" class="px-3.5 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-sm font-semibold">刪除</button>
+            <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-sm">取消</button>
+            <button type="submit" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold">儲存</button>
+          </div>
+        </form>
+      `);
+    }
+    function saveEditProject(e, projId) {
+      e.preventDefault();
+      const title = document.getElementById('edit-proj-title').value.trim();
+      if (!title) return;
+      const p = (state.projects || []).find(x => x.id === projId);
+      if (p) {
+        p.title = title;
+        const stepsEl = document.getElementById('edit-proj-steps');
+        if (!p.completed && stepsEl) {
+          const oldDone = new Map((p.steps || []).map(s => [s.text, s]));
+          const lines = stepsEl.value.split('\n').map(x => x.trim()).filter(Boolean);
+          if (lines.length > 0) {
+            p.steps = lines.map(txt => oldDone.get(txt) || { id: uid('ps'), text: txt, done: false });
+          }
+        }
+        saveState(); renderCurrentView(); showToast('已更新個人專案', 'success');
+      }
+      closeModal();
+    }
+    function confirmDeleteProject(projId) {
+      const p = (state.projects || []).find(x => x.id === projId);
+      if (!p) return;
+      if (!confirm(`確定要刪除個人專案「${p.title}」嗎？`)) return;
+      deleteProject(projId);
+      closeModal();
+      showToast('已刪除個人專案', 'info');
+    }
 
     function renderProjectsListHtml(compact = false) {
       const list = state.projects || [];
@@ -9076,7 +9614,7 @@
               </div>
               <div class="flex items-center gap-1 shrink-0">
                 ${readyToClaim ? `<button onclick="completeProject('${p.id}')" class="px-2.5 py-1 rounded-lg bg-amber-500 text-obsidian-950 text-[11px] font-extrabold animate-pulse">結案領大獎!</button>` : ''}
-                <button onclick="deleteProject('${p.id}')" class="p-1 text-slate-500 hover:text-rose-400"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                <button onclick="openEditProjectModal('${p.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-cyan-300 hover:bg-slate-800/70 transition" title="編輯 / 刪除"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
               </div>
             </div>
             ${!p.completed ? `
@@ -9418,7 +9956,7 @@
                     </div>
                     <div class="flex gap-1.5">
                       <button onclick="toggleHabitToday('${h.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold ${h.logs[today] ? 'bg-emerald-500 text-obsidian-950' : 'bg-indigo-600 text-white'}">${h.logs[today] ? '已打卡 ✓' : '打卡'}</button>
-                      <button onclick="deleteHabit('${h.id}')" class="p-1.5 text-slate-500 hover:text-rose-400"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                      <button onclick="openEditHabitModal('${h.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-cyan-300 hover:bg-slate-800/70 transition" title="編輯 / 刪除"><i data-lucide="pencil" class="w-4 h-4"></i></button>
                     </div>
                   </div>
                   <div class="grid grid-cols-7 gap-1.5 text-center mt-3 pt-3 border-t border-slate-800">
@@ -9462,8 +10000,7 @@
                             </div>
                           </div>
                           <div class="flex gap-1">
-                            <button onclick="openShortGoalModal('${g.id}')" class="p-1 text-slate-400 hover:text-cyan-300" title="編輯"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-                            <button onclick="deleteShortGoal('${g.id}')" class="p-1 text-slate-500 hover:text-rose-400" title="刪除"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                            <button onclick="openShortGoalModal('${g.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-cyan-300 hover:bg-slate-800/70 transition" title="編輯 / 刪除"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
                           </div>
                         </div>
                         <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
@@ -9954,6 +10491,40 @@
       renderCurrentView();
     }
     function deleteHabit(id) { state.habits = state.habits.filter(h => h.id !== id); saveState(); renderCurrentView(); }
+    function openEditHabitModal(id) {
+      const h = (state.habits || []).find(x => x.id === id);
+      if (!h) return;
+      openModal(`
+        <h3 class="text-lg font-bold text-white mb-3">編輯每日習慣</h3>
+        <form onsubmit="saveEditHabit(event, '${h.id}')" class="space-y-3">
+          <div>
+            <label class="text-xs text-slate-400">習慣名稱</label>
+            <input id="edit-habit-name" type="text" required value="${esc(h.name)}" class="w-full mt-1 px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white" />
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button type="button" onclick="confirmDeleteHabit('${h.id}')" class="px-3.5 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-sm font-semibold">刪除</button>
+            <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-sm">取消</button>
+            <button type="submit" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold">儲存</button>
+          </div>
+        </form>
+      `);
+    }
+    function saveEditHabit(e, id) {
+      e.preventDefault();
+      const name = document.getElementById('edit-habit-name').value.trim();
+      if (!name) return;
+      const h = (state.habits || []).find(x => x.id === id);
+      if (h) { h.name = name; saveState(); renderCurrentView(); showToast('已更新習慣名稱', 'success'); }
+      closeModal();
+    }
+    function confirmDeleteHabit(id) {
+      const h = (state.habits || []).find(x => x.id === id);
+      if (!h) return;
+      if (!confirm(`確定要刪除習慣「${h.name}」嗎？連續紀錄也會一併移除。`)) return;
+      deleteHabit(id);
+      closeModal();
+      showToast('已刪除習慣', 'info');
+    }
 
     function openShortGoalModal(editId = null) {
       const g = editId ? (state.shortGoals || []).find(x => x.id === editId) : null;
@@ -9977,6 +10548,7 @@
             達標獎勵：≤7 天（15 分鐘掛機金幣 + 1 AP）｜8~14 天（30 分鐘掛機金幣 + 1 AP）｜≥15 天（45 分鐘掛機金幣 + 2 AP + 1 裝備寶箱）
           </div>
           <div class="flex gap-2">
+            ${g ? `<button type="button" onclick="confirmDeleteShortGoal('${g.id}')" class="px-3.5 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-sm font-semibold">刪除</button>` : ''}
             <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-sm">取消</button>
             <button type="submit" class="flex-1 py-2.5 rounded-xl bg-cyan-600 text-white text-sm font-semibold">儲存目標</button>
           </div>
@@ -10061,6 +10633,14 @@
       renderCurrentView();
     }
     function deleteShortGoal(id) { state.shortGoals = (state.shortGoals || []).filter(x => x.id !== id); saveState(); renderCurrentView(); }
+    function confirmDeleteShortGoal(id) {
+      const g = (state.shortGoals || []).find(x => x.id === id);
+      if (!g) return;
+      if (!confirm(`確定要刪除短期小目標「${g.title}」嗎？`)) return;
+      deleteShortGoal(id);
+      closeModal();
+      showToast('已刪除短期小目標', 'info');
+    }
 
     // ---- Water, Weight & Diet Handlers ----
     function addWater(ml) {
