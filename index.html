@@ -3003,7 +3003,9 @@
         if (_offlineVisReady && _idbRestoreDone && state && state.game) {
           const awaySec = Math.floor((Date.now() - (state.game.lastActiveTs || Date.now())) / 1000);
           if (awaySec >= 30) {
+            const _prevStage = state.game.stage;
             checkOfflineEarnings();
+            if (state.game.stage !== _prevStage) { try { spawnMonster(); } catch (_) {} }
             try { updateHUD(); } catch (_) {}
           }
         }
@@ -5611,7 +5613,7 @@
       if (diffSec >= 30 && dps > 0) {
         const capped = Math.min(diffSec, 86400);
         const offMult = 1 + getArtSum('offline') + getSkillTreeSum('offline') + (getEquipStatSum('offline') / 100) + getSetBonusSummary().offline;
-        const effDps = dps * 0.35 * offMult;
+        const effDps = dps * 1.0 * offMult;
         const bossTimeCap = 30 + getArtSum('bossTime') + getEquipStatSum('bossTime') + getSetBonusSummary().bossTime + getMilestoneSummary().bossTime;
 
         const startStage = state.game.stage;
@@ -5619,7 +5621,7 @@
         let totalGold = 0;
         let offlineChests = 0;
         let stagesCleared = 0;
-        const maxOfflineAdvance = 200;
+        const maxOfflineAdvance = 500;
 
         // Offline Auto-Stage Progression (clears stages while effective offline DPS can beat Boss within bossTimeCap!)
         while (remSec > 0 && stagesCleared < maxOfflineAdvance) {
@@ -7552,6 +7554,14 @@
 
     const CHANGELOG_ENTRIES = [
       {
+        ver: 'v6.07', date: '2026-12-18', title: '離線自動推關改為 100% 完整 DPS（無減益）並提升單次上限至 500 關',
+        items: [
+          '<strong>移除離線 65% 減益</strong>：離線推關與掛機收益由原本 <code>35%</code> DPS 提升為 <strong><code>100%</code> 完整 DPS × 離線加成倍率</strong>，不用一直開著 App 也能穩定推進進度',
+          '<strong>放寬單次離線推關上限</strong>：由 <code>200 關</code> 提升至 <strong><code>500 關</code></strong>（時間上限維持 24 小時），鎖屏切回前景若已跨關會同步刷新當前怪物',
+          '<strong>同步系統指南</strong>：更新「離線自動推關巡航」說明文字'
+        ]
+      },
+      {
         ver: 'v6.06', date: '2026-12-18', title: '縮短生活成就門檻、大幅提升獎勵，並修復手機關螢幕無離線收益問題',
         items: [
           '<strong>成就門檻更務實、獎勵大幅加碼</strong>：全面移除過長的 365 天與 12 個月門檻（生活類上限縮短為 45～60 天／6 個月），並將 AP 與寶箱獎勵調高至每階 <code>2～10 AP</code> ＋ <code>1～8 寶箱</code>（運動同步加贈聖物點）',
@@ -8687,7 +8697,7 @@
               { icon: 'git-branch', color: 'text-indigo-300', title: '四流派電路板天賦樹（SP／AP 雙軌＋∞ 核心）', desc: '共 4 大霓虹電路板流派（武士疾風／軍團統帥／深淵掠奪使用推關與轉生獲得的天賦點 (SP)；翠綠「自律覺醒流」使用每日全清「強化路徑」（+1 AP）、連勝週／月里程碑、48H 冷卻區決策、短期目標達標與跨月守預算大獎獲得的自律專屬點 (AP)，第 1 天即可開點）。每流派分 T1～T4 階層，隨時免費重置；深淵掠奪流與自律覺醒流底部各設有「∞ 超限核心（SP）」與「∞ 自律超限（AP）」，可無上限消化多餘點數。' },
               { icon: 'flame', color: 'text-rose-400', title: '每週 Boss Rush 極限試煉', desc: '點擊戰場內的 Boss Rush 按鈕即可接管主戰場展開 60 秒決戰（不影響主線關卡進度），挑戰 5 階進化的專屬巨型魔王。系統記錄本週與歷史最高總傷害，突破各階段可獲得裝備寶箱與聖物點，獎勵進度於每週自動重置。' },
               { icon: 'infinity', color: 'text-violet-300', title: '溢出數值轉換計算公式', desc: '超過硬上限的戰鬥數值不會浪費，系統會自動依比例轉化為增傷與收益：二段殘影斬 >90% 每 +1% → 殘影傷害 +1.5%；暴擊率 >95% 每 +1% → 暴擊傷害 +2%；武士攻速超過上限每 +0.1/s → 武士斬擊傷 +2%；升級折扣 >75% 每 +1% → 金幣掉落 +1%；技能冷卻 >75% 每 +1% → 居合必殺爆發 +1%；普通怪破甲削血 >55% 每 +1% → 對 Boss 傷害 +1%。另外，當目前裝備卡池全數 Lv.10 滿級時，多餘寶箱會轉為「Boss 金幣 ×5」＋「目前轉生可得聖物點 ×1%（保底 10 點）」。' },
-              { icon: 'moon', color: 'text-blue-300', title: '離線自動推關巡航', desc: '關閉網頁後隊伍仍會持續掛機賺取金幣；只要離線有效火力足以擊敗當前魔王，系統就會自動向前推關並收取沿途每 10 關魔王寶箱（套用額外寶箱率無上限多掉箱，單次最多 24 小時／200 關），重新開啟時彈出完整離線戰報。' }
+              { icon: 'moon', color: 'text-blue-300', title: '離線自動推關巡航', desc: '關閉網頁或手機鎖屏後，隊伍會以 100% 完整 DPS（再乘上離線加成）持續掛機並自動推關，沿途每 10 關自動收取魔王寶箱（套用額外寶箱率無上限多掉箱，單次最多 24 小時／500 關）。離開超過 30 秒再回來即自動結算並彈出戰報。' }
             ]
           },
           {
