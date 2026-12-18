@@ -3838,9 +3838,7 @@
       const ms = getMilestoneSummary();
       const hb = getHealthStreakBuffs();
       const mult = (1 + getArtSum('aps') + getSkillTreeSum('aps') + sb.apsMult + ms.apsMult + hb.apsBonus);
-      const overclock = Date.now() < (state.game.activeSkills.overclock.activeUntil || 0)
-        ? (3.5 + getSkillTreeSum('overclockPower')) : 1.0;
-      return (base + eqAps + sb.flatAps + ms.flatAps) * mult * overclock;
+      return (base + eqAps + sb.flatAps + ms.flatAps) * mult;
     }
 
     function getCombatOverflowSummary() {
@@ -6911,8 +6909,8 @@
       const ocRem = (state.game.activeSkills.overclock.activeUntil || 0) - nowMs;
       const hkRem = (state.game.activeSkills.hacker.activeUntil || 0) - nowMs;
       if (ovRem > 0) pills.push(`<span class="px-2 py-0.5 rounded-full bg-obsidian-950/85 border border-rose-400/60 text-rose-300 text-[10px] font-extrabold shadow-[0_0_10px_rgba(244,63,94,0.45)] flex items-center gap-1">🔥 自律超載 ×1.5 <span class="font-mono text-rose-200">${fmtShortSec(ovRem / 1000)}</span></span>`);
-      if (ocRem > 0) pills.push(`<span class="px-2 py-0.5 rounded-full bg-obsidian-950/85 border border-sky-400/60 text-sky-300 text-[10px] font-extrabold shadow-[0_0_10px_rgba(56,189,248,0.45)] flex items-center gap-1">⚡ 超頻疾風 ×2 <span class="font-mono text-sky-200">${fmtShortSec(ocRem / 1000)}</span></span>`);
-      if (hkRem > 0) pills.push(`<span class="px-2 py-0.5 rounded-full bg-obsidian-950/85 border border-amber-400/60 text-amber-300 text-[10px] font-extrabold shadow-[0_0_10px_rgba(251,191,36,0.45)] flex items-center gap-1">💰 黃金駭客 ×3 <span class="font-mono text-amber-200">${fmtShortSec(hkRem / 1000)}</span></span>`);
+      if (ocRem > 0) pills.push(`<span class="px-2 py-0.5 rounded-full bg-obsidian-950/85 border border-sky-400/60 text-sky-300 text-[10px] font-extrabold shadow-[0_0_10px_rgba(56,189,248,0.45)] flex items-center gap-1">⚡ 超頻疾風 英雄×3.5 <span class="font-mono text-sky-200">${fmtShortSec(ocRem / 1000)}</span></span>`);
+      if (hkRem > 0) pills.push(`<span class="px-2 py-0.5 rounded-full bg-obsidian-950/85 border border-amber-400/60 text-amber-300 text-[10px] font-extrabold shadow-[0_0_10px_rgba(251,191,36,0.45)] flex items-center gap-1">💰 黃金駭客 ×5 <span class="font-mono text-amber-200">${fmtShortSec(hkRem / 1000)}</span></span>`);
 
       const hb = typeof getHealthStreakBuffs === 'function' ? getHealthStreakBuffs() : null;
       if (hb) {
@@ -7304,6 +7302,27 @@
     function setCodexArtCatFilter(c) { codexArtCatFilter = c; renderCurrentView(); }
 
     const CHANGELOG_ENTRIES = [
+      {
+        ver: 'v6.01', date: '2026-12-18', title: '支援體重與目標體重輸入至小數點後兩位',
+        items: [
+          '<strong>體重輸入精度升級</strong>：今日體重、目標體重彈窗與設定頁目標體重欄位皆改為 <code>step="0.01"</code>，儲存與差值計算（與前次差、距離目標、累計變化）同步支援小數點後兩位'
+        ]
+      },
+      {
+        ver: 'v6.00', date: '2026-12-18', title: '修正「超頻疾風」武士攻速重複疊乘錯誤，並精簡飲食紀錄勾選',
+        items: [
+          '<strong>修正「超頻疾風」武士攻速異常暴衝</strong>：移除 <code>getRawSamuraiAps()</code> 內誤留的舊版 <code>3.5×</code> 倍率，現在施放超頻疾風會精準套用「英雄 DPS ×3.5」與「武士攻速 +35%（不受攻速上限限制）」，並確認「居合必殺 60×」與「黃金駭客 ×5」皆正確生效',
+          '<strong>移除飲食「均衡健康」勾選與比例統計</strong>：精簡飲食紀錄與常用餐點表單為類別／熱量／蛋白質三欄，健康分析卡片同步改為「近 14 天紀錄筆數」'
+        ]
+      },
+      {
+        ver: 'v5.99', date: '2026-12-18', title: '校對並同步主動技能按鈕、狀態標籤與運動類別舊文案',
+        items: [
+          '<strong>同步主動技能按鈕副標</strong>：修正「居合必殺」（25x → 60× 斬擊爆發）、「超頻疾風」（全員攻速 2x → 英雄3.5× / 武士+35%）與「黃金駭客」（金幣 3x → 5× 掉落）',
+          '<strong>同步戰場狀態浮動標籤</strong>：將執行中的「超頻疾風 ×2」更新為「英雄×3.5」、「黃金駭客 ×3」更新為「×5」',
+          '<strong>同步運動類別視窗提示</strong>：移除「管理運動類別」說明中已精簡的「時長／」字樣'
+        ]
+      },
       {
         ver: 'v5.98', date: '2026-12-18', title: '「未領取獎勵」更名為「強化路徑」',
         items: [
@@ -8227,7 +8246,7 @@
         ver: 'v4.6', date: '2026-12-16', title: '運動類別自訂動態欄位與獨立規格欄位升級',
         items: [
           '移除「綁定規格」純文字欄位，將重量（kg）、次數（下）、組數（組）、時長（分）、距離（km）、坡度（%）、速度（km/h）、熱量（kcal）全面拆分為獨立結構化欄位與霓虹標籤顯示。',
-          '「管理運動類別」支援為每個運動類別自由勾選要帶出的欄位（例如重訓類帶出重量／次數／組數，跑步有氧帶出時長／距離／坡度／速度，不再出現突兀的組數欄位）。',
+          '「管理運動類別」支援為每個運動類別自由勾選要帶出的欄位（例如重訓類帶出重量／次數／組數，跑步有氧帶出距離／坡度／速度，不再出現突兀的組數欄位）。',
           '「新增／編輯常用動作」與「自由新增單次運動」表單皆會隨所選類別即時動態切換對應欄位，課表群組與歷史紀錄同步呈現結構化數據。'
         ]
       },
@@ -8966,17 +8985,17 @@
                 <div class="grid grid-cols-3 gap-2">
                   <button id="skill-btn-iaido" onclick="castActiveSkill('iaido')" class="p-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/35 text-left transition">
                     <div class="flex items-center gap-1 text-cyan-300 font-bold text-xs"><i data-lucide="zap" class="w-3.5 h-3.5"></i><span>居合必殺</span></div>
-                    <div class="text-[10px] text-slate-400 mt-0.5">25x 斬擊爆發</div>
+                    <div class="text-[10px] text-slate-400 mt-0.5">60× 斬擊爆發</div>
                     <div id="skill-cd-iaido" class="text-[10px] text-sky-300 font-semibold mt-0.5">18 MP</div>
                   </button>
                   <button id="skill-btn-overclock" onclick="castActiveSkill('overclock')" class="p-2 rounded-xl border text-left transition ${g.maxStage >= 20 ? 'bg-rose-500/15 hover:bg-rose-500/25 border-rose-500/35' : 'bg-slate-900/60 border-slate-800 opacity-55'}">
                     <div class="flex items-center gap-1 text-rose-300 font-bold text-xs"><i data-lucide="wind" class="w-3.5 h-3.5"></i><span>超頻疾風</span></div>
-                    <div class="text-[10px] text-slate-400 mt-0.5">全員攻速 2x</div>
+                    <div class="text-[10px] text-slate-400 mt-0.5">英雄3.5× / 武士+35%</div>
                     <div id="skill-cd-overclock" class="text-[10px] text-sky-300 font-semibold mt-0.5">${g.maxStage >= 20 ? '25 MP' : '第 20 關解鎖'}</div>
                   </button>
                   <button id="skill-btn-hacker" onclick="castActiveSkill('hacker')" class="p-2 rounded-xl border text-left transition ${g.maxStage >= 50 ? 'bg-amber-500/15 hover:bg-amber-500/25 border-amber-500/35' : 'bg-slate-900/60 border-slate-800 opacity-55'}">
                     <div class="flex items-center gap-1 text-amber-300 font-bold text-xs"><i data-lucide="coins" class="w-3.5 h-3.5"></i><span>黃金駭客</span></div>
-                    <div class="text-[10px] text-slate-400 mt-0.5">金幣 3x 掉落</div>
+                    <div class="text-[10px] text-slate-400 mt-0.5">金幣 5× 掉落</div>
                     <div id="skill-cd-hacker" class="text-[10px] text-sky-300 font-semibold mt-0.5">${g.maxStage >= 50 ? '22 MP' : '第 50 關解鎖'}</div>
                   </button>
                 </div>
@@ -9880,7 +9899,7 @@
           }
         });
 
-        // Auto-claim daily +1 AP when all items in「未領取獎勵」are completed (max 1/day)
+        // Auto-claim daily +1 AP when all items in「強化路徑」are completed (max 1/day)
         if (!state.dailyAllClearedApClaimed) state.dailyAllClearedApClaimed = {};
         if (!state.dailyAllClearedApClaimed[today] && getUnclaimedDailyRewards().length === 0) {
           state.dailyAllClearedApClaimed[today] = true;
@@ -10568,8 +10587,8 @@
       const latestW = sortedWeights[0] || null;
       const prevW = sortedWeights[1] || null;
       const targetW = state.settings.targetWeight ? Number(state.settings.targetWeight) : null;
-      const diffPrev = (latestW && prevW) ? +(latestW.kg - prevW.kg).toFixed(1) : null;
-      const diffTarget = (latestW && targetW) ? +(latestW.kg - targetW).toFixed(1) : null;
+      const diffPrev = (latestW && prevW) ? +(latestW.kg - prevW.kg).toFixed(2) : null;
+      const diffTarget = (latestW && targetW) ? +(latestW.kg - targetW).toFixed(2) : null;
 
       const weekWo = state.workouts.filter(w => recent7.includes(w.date));
       const weekDays = new Set(weekWo.map(w => w.date)).size;
@@ -10606,7 +10625,7 @@
       const dietDaysWithData = new Set(meals14.map(m => m.date)).size || 1;
       const avgCal14 = Math.round(meals14.reduce((a, b) => a + Number(b.calories || 0), 0) / dietDaysWithData);
       const avgProt14 = Math.round(meals14.reduce((a, b) => a + Number(b.protein || 0), 0) / dietDaysWithData);
-      const totalWeightDelta = sortedWeights.length >= 2 ? +(sortedWeights[0].kg - sortedWeights[sortedWeights.length - 1].kg).toFixed(1) : null;
+      const totalWeightDelta = sortedWeights.length >= 2 ? +(sortedWeights[0].kg - sortedWeights[sortedWeights.length - 1].kg).toFixed(2) : null;
 
       root.innerHTML = `
         <div class="space-y-4">
@@ -10816,7 +10835,7 @@
                     </div>
                   </div>
                   <form onsubmit="addWeight(event)" class="grid grid-cols-12 gap-2">
-                    <input id="weight-kg" type="number" step="0.1" min="20" max="250" required placeholder="體重 (kg)" value="${latestW && latestW.date === today ? latestW.kg : ''}" class="col-span-5 sm:col-span-4 min-w-0 w-full px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white" />
+                    <input id="weight-kg" type="number" step="0.01" min="20" max="250" required placeholder="體重 (kg)" value="${latestW && latestW.date === today ? latestW.kg : ''}" class="col-span-5 sm:col-span-4 min-w-0 w-full px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white" />
                     <input id="weight-note" type="text" placeholder="備註（如：空腹）" class="col-span-7 sm:col-span-5 min-w-0 w-full px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white" />
                     <button type="submit" class="col-span-12 sm:col-span-3 w-full px-3 py-2 rounded-xl bg-fuchsia-600 text-white text-xs font-semibold">記錄體重</button>
                   </form>
@@ -10869,11 +10888,10 @@
 
               <!-- Manual Meal Form -->
               <form onsubmit="addMeal(event)" class="space-y-2.5 pt-2 border-t border-slate-800">
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div class="grid grid-cols-3 gap-2">
                   <select id="meal-type" class="px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white"><option>早餐</option><option>午餐</option><option>晚餐</option><option>點心</option></select>
                   <input id="meal-cal" type="number" min="0" placeholder="熱量 kcal" class="px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white" />
                   <input id="meal-protein" type="number" min="0" placeholder="蛋白質 g (選填)" class="px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white" />
-                  <label class="flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-slate-300"><input id="meal-healthy" type="checkbox" checked class="accent-emerald-500" /><span>均衡健康</span></label>
                 </div>
                 <div class="flex gap-2">
                   <input id="meal-content" type="text" required placeholder="吃了什麼？" class="flex-1 px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white" />
@@ -11072,8 +11090,8 @@
                 </div>
                 <div class="grid grid-cols-3 gap-2.5">
                   <div class="p-3 rounded-xl bg-obsidian-950/80 border border-slate-800 text-center">
-                    <div class="text-[11px] text-slate-400">健康餐比例</div>
-                    <div class="text-lg sm:text-xl font-extrabold text-emerald-400 mt-0.5">${healthyRate14}%</div>
+                    <div class="text-[11px] text-slate-400">近 14 天紀錄筆數</div>
+                    <div class="text-lg sm:text-xl font-extrabold text-emerald-400 mt-0.5">${meals14.length} <span class="text-[10px] font-normal">筆</span></div>
                   </div>
                   <div class="p-3 rounded-xl bg-obsidian-950/80 border border-slate-800 text-center">
                     <div class="text-[11px] text-slate-400">有紀錄日均熱量</div>
@@ -11580,12 +11598,12 @@
     function openCalorieTargetModal() { openModal(`<h3 class="text-lg font-bold text-white mb-3">每日熱量目標 (kcal)</h3><form onsubmit="saveCalorieTarget(event)" class="space-y-3"><input id="ct-input" type="number" min="1000" max="5000" step="50" value="${state.settings.calorieTarget || 2000}" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-white" required /><div class="flex gap-2"><button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-sm">取消</button><button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold">儲存</button></div></form>`); }
     function saveCalorieTarget(e) { e.preventDefault(); state.settings.calorieTarget = Math.max(1000, Number(document.getElementById('ct-input').value) || 2000); saveState(); closeModal(); renderCurrentView(); }
 
-    function openTargetWeightModal() { openModal(`<h3 class="text-lg font-bold text-white mb-3">設定目標體重 (kg)</h3><form onsubmit="saveTargetWeight(event)" class="space-y-3"><input id="tw-input" type="number" min="30" max="200" step="0.1" value="${state.settings.targetWeight || 70}" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-white" required /><div class="flex gap-2"><button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-sm">取消</button><button type="submit" class="flex-1 py-2.5 rounded-xl bg-fuchsia-600 text-white text-sm font-semibold">儲存</button></div></form>`); }
-    function saveTargetWeight(e) { e.preventDefault(); state.settings.targetWeight = +(Number(document.getElementById('tw-input').value) || 70).toFixed(1); saveState(); closeModal(); renderCurrentView(); }
+    function openTargetWeightModal() { openModal(`<h3 class="text-lg font-bold text-white mb-3">設定目標體重 (kg)</h3><form onsubmit="saveTargetWeight(event)" class="space-y-3"><input id="tw-input" type="number" min="30" max="200" step="0.01" value="${state.settings.targetWeight || 70}" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-white" required /><div class="flex gap-2"><button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-sm">取消</button><button type="submit" class="flex-1 py-2.5 rounded-xl bg-fuchsia-600 text-white text-sm font-semibold">儲存</button></div></form>`); }
+    function saveTargetWeight(e) { e.preventDefault(); state.settings.targetWeight = +(Number(document.getElementById('tw-input').value) || 70).toFixed(2); saveState(); closeModal(); renderCurrentView(); }
 
     function addWeight(e) {
       e.preventDefault();
-      const kg = +(Number(document.getElementById('weight-kg').value) || 0).toFixed(1);
+      const kg = +(Number(document.getElementById('weight-kg').value) || 0).toFixed(2);
       if (kg < 20 || kg > 250) return;
       const note = document.getElementById('weight-note').value.trim();
       const today = getTodayStr();
@@ -11618,7 +11636,6 @@
             <input id="mp-cal" type="number" min="0" required value="${mp ? mp.calories : 400}" placeholder="熱量 kcal" class="px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white" />
             <input id="mp-prot" type="number" min="0" value="${mp ? (mp.protein || 0) : 25}" placeholder="蛋白質 g" class="px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white" />
           </div>
-          <label class="flex items-center gap-2 text-xs text-slate-300"><input id="mp-healthy" type="checkbox" ${!mp || mp.healthy ? 'checked' : ''} class="accent-emerald-500" /><span>標記為均衡健康餐點</span></label>
           <div class="flex gap-2">
             <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-sm">取消</button>
             <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold">儲存</button>
@@ -11634,8 +11651,7 @@
         name,
         type: document.getElementById('mp-type').value,
         calories: Number(document.getElementById('mp-cal').value) || 0,
-        protein: Number(document.getElementById('mp-prot').value) || 0,
-        healthy: document.getElementById('mp-healthy').checked
+        protein: Number(document.getElementById('mp-prot').value) || 0
       };
       if (!Array.isArray(state.mealPresets)) state.mealPresets = [];
       if (editId) {
@@ -11647,18 +11663,17 @@
     function deleteMealPreset(id) { state.mealPresets = (state.mealPresets || []).filter(x => x.id !== id); saveState(); renderCurrentView(); }
     function quickLogMealPreset(id) {
       const mp = (state.mealPresets || []).find(x => x.id === id); if (!mp) return;
-      state.meals.unshift({ id: uid('m'), date: getTodayStr(), type: mp.type, content: mp.name, calories: mp.calories || 0, protein: mp.protein || 0, healthy: !!mp.healthy });
-      grantLifeReward({ gold: mp.healthy ? 30 : 15, mana: 6, stat: 'vit', statGain: mp.healthy ? 1 : 0, reason: `飲食快選：${mp.name}` });
+      state.meals.unshift({ id: uid('m'), date: getTodayStr(), type: mp.type, content: mp.name, calories: mp.calories || 0, protein: mp.protein || 0 });
+      grantLifeReward({ gold: 25, mana: 6, stat: 'vit', statGain: 0, reason: `飲食快選：${mp.name}` });
       checkHealthStreakMilestones('diet');
       renderCurrentView();
     }
     function addMeal(e) {
       e.preventDefault();
       const c = document.getElementById('meal-content').value.trim(); if (!c) return;
-      const healthy = document.getElementById('meal-healthy').checked;
       const protein = Number(document.getElementById('meal-protein').value) || 0;
-      state.meals.unshift({ id: uid('m'), date: getTodayStr(), type: document.getElementById('meal-type').value, content: c, calories: Number(document.getElementById('meal-cal').value) || 0, protein, healthy });
-      grantLifeReward({ gold: healthy ? 30 : 15, mana: 6, stat: 'vit', statGain: healthy ? 1 : 0, reason: `飲食：${c}` });
+      state.meals.unshift({ id: uid('m'), date: getTodayStr(), type: document.getElementById('meal-type').value, content: c, calories: Number(document.getElementById('meal-cal').value) || 0, protein });
+      grantLifeReward({ gold: 25, mana: 6, stat: 'vit', statGain: 0, reason: `飲食：${c}` });
       checkHealthStreakMilestones('diet');
       renderCurrentView();
     }
@@ -14003,7 +14018,7 @@
                 </div>
                 <div>
                   <label class="block text-[11px] text-slate-400 mb-1">目標體重 (kg)</label>
-                  <input id="set-weight" type="number" min="30" max="200" step="0.1" value="${s.targetWeight || ''}" placeholder="未設定" class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white" />
+                  <input id="set-weight" type="number" min="30" max="200" step="0.01" value="${s.targetWeight || ''}" placeholder="未設定" class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white" />
                 </div>
                 <div class="sm:col-span-2">
                   <label class="block text-[11px] text-slate-400 mb-1">每月支出預算上限 (NT$)</label>
@@ -14075,7 +14090,7 @@
       state.settings.waterGoal = Math.max(500, Number(document.getElementById('set-water').value) || 2000);
       state.settings.calorieTarget = Math.max(1000, Number(document.getElementById('set-cal').value) || 2000);
       const twRaw = document.getElementById('set-weight').value.trim();
-      if (twRaw !== '') state.settings.targetWeight = Math.max(30, Math.min(200, Number(twRaw) || 70));
+      if (twRaw !== '') state.settings.targetWeight = +Math.max(30, Math.min(200, Number(twRaw) || 70)).toFixed(2);
       state.settings.monthlyBudget = Math.max(1000, Number(document.getElementById('set-budget').value) || 25000);
       if (!state.settings.showDamageNumbers && !state.settings.showHeroDamageNumbers) floatTexts.length = 0;
       saveState();
