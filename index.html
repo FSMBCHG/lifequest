@@ -2487,8 +2487,25 @@
       } catch (_) {}
     }
 
+    function suspendAudioContextSafe() {
+      try {
+        if (audioCtx && audioCtx.state === 'running') {
+          audioCtx.suspend().catch(function() {});
+        }
+      } catch (_) {}
+    }
+    function syncAudioContextVisibility() {
+      if (document.hidden) {
+        suspendAudioContextSafe();
+      } else if (state && state.settings && state.settings.soundEnabled && audioCtx && audioCtx.state === 'suspended') {
+        try { audioCtx.resume().catch(function() {}); } catch (_) {}
+      }
+    }
+    document.addEventListener('visibilitychange', syncAudioContextVisibility);
+    window.addEventListener('pagehide', suspendAudioContextSafe);
+
     function playSfx(type) {
-      if (!state.settings.soundEnabled) return;
+      if (!state.settings.soundEnabled || document.hidden) return;
       if (type === 'slash' || type === 'crit' || type === 'kill') {
         const nowSfx = Date.now();
         if (nowSfx - (_lastSfxTs[type] || 0) < 75) return;
@@ -6743,6 +6760,13 @@
     function setCodexArtCatFilter(c) { codexArtCatFilter = c; renderCurrentView(); }
 
     const CHANGELOG_ENTRIES = [
+      {
+        ver: 'v5.89', date: '2026-12-18', title: '修正切到背景時 Chrome 持續顯示音效／媒體通知',
+        items: [
+          '<strong>背景自動暫停音訊引擎</strong>：新增 <code>visibilitychange</code> 與 <code>pagehide</code> 偵測，當分頁隱藏或手機切換至背景時自動停止播放音效並暫停 <code>AudioContext</code>，避免 Chrome 通知列與分頁喇叭圖示持續掛載',
+          '<strong>回到前景無縫恢復</strong>：切回遊戲畫面且音效開關為開啟狀態時，會自動恢復音效引擎（全程不影響背景／離線放置收益計算）'
+        ]
+      },
       {
         ver: 'v5.88', date: '2026-12-18', title: '升級手機主畫面 App 圖示為上半身賽博武士造型',
         items: [
