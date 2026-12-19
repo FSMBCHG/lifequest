@@ -4028,7 +4028,7 @@
       const hb = getHealthStreakBuffs();
       const ovfS = getCombatOverflowSummary();
       const samOnlyMult = (1 + eqDmg + sb.samuraiDmg + ms.samuraiDmg) * (1 + getArtSum('samuraiDmg') + getSkillTreeSum('samuraiDmg') + ovfS.apsToSamuraiDmg);
-      const allGlobalMult = (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg'));
+      const allGlobalMult = (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * (1 + getEquipCodexBonusSummary().allDmg) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg'));
       const resRate = getSamuraiHeroResonanceRate();
       const resonance = resRate > 0 ? getTotalHeroDps() * resRate : 0;
       return Math.max(1, (base * allGlobalMult + resonance) * samOnlyMult);
@@ -4050,7 +4050,7 @@
       const rateMult = 1 + getArtSum('heroRate') + getSkillTreeSum('heroRate') + eqRate + sb.heroRate + ms.heroRate;
       const realRes = lb.overloadSec > 0 ? (1 + getSkillTreeSum('realityDmg')) : 1;
       const hb = getHealthStreakBuffs();
-      const dmgMult = (1 + eqHero + sb.heroDmg + ms.heroDmg) * (1 + getArtSum('heroDmg') + getSkillTreeSum('heroDmg')) * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg'));
+      const dmgMult = (1 + eqHero + sb.heroDmg + ms.heroDmg) * (1 + getArtSum('heroDmg') + getSkillTreeSum('heroDmg')) * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * (1 + getEquipCodexBonusSummary().allDmg) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg'));
       const overclock = Date.now() < (state.game.activeSkills.overclock.activeUntil || 0)
         ? (3.5 + getSkillTreeSum('overclockPower')) : 1.0;
       return rateMult * dmgMult * overclock;
@@ -4079,7 +4079,7 @@
     function getCritMult() {
       const sb = getSetBonusSummary();
       const hb = getHealthStreakBuffs();
-      return 3.0 * (1 + getArtSum('critDmg') + getSkillTreeSum('critDmg') + (getEquipStatSum('critDmg') / 100) + sb.critDmg + getMilestoneSummary().critDmg + hb.critDmgBonus + getCombatOverflowSummary().critToCritDmg);
+      return 3.0 * (1 + getArtSum('critDmg') + getSkillTreeSum('critDmg') + (getEquipStatSum('critDmg') / 100) + sb.critDmg + getMilestoneSummary().critDmg + hb.critDmgBonus + getCombatOverflowSummary().critToCritDmg + getEquipCodexBonusSummary().critDmg);
     }
 
     function getGoldMult() {
@@ -4089,7 +4089,7 @@
       const ms = getMilestoneSummary();
       const lb = getLifeBuffSummary();
       const hb = getHealthStreakBuffs();
-      return (1 + eqGold + sb.goldMult + ms.goldMult) * (1 + getArtSum('gold') + getSkillTreeSum('gold') + getCombatOverflowSummary().costToGold) * hacker * lb.goldMult * (1 + hb.goldBonus) * getAchievementBonusSummary().goldMult;
+      return (1 + eqGold + sb.goldMult + ms.goldMult) * (1 + getArtSum('gold') + getSkillTreeSum('gold') + getCombatOverflowSummary().costToGold) * hacker * lb.goldMult * (1 + hb.goldBonus) * getAchievementBonusSummary().goldMult * (1 + getEquipCodexBonusSummary().gold);
     }
 
     function getMaxMana() {
@@ -4192,7 +4192,7 @@
     function calcPrestigeRelics() {
       if (state.game.stage < 100) return 0;
       const base = Math.floor(15 + Math.pow(state.game.stage - 99, 1.38) * 1.4);
-      const lbR = getLifeBuffSummary(); const realRelic = lbR.overloadSec > 0 ? (1 + getSkillTreeSum('realityRelic')) : 1; const mult = (1 + getArtSum('relicGain') + getSkillTreeSum('relicGain') + (getEquipStatSum('relicGain') / 100) + getSetBonusSummary().relicGain + getMilestoneSummary().relicGain) * realRelic;
+      const lbR = getLifeBuffSummary(); const realRelic = lbR.overloadSec > 0 ? (1 + getSkillTreeSum('realityRelic')) : 1; const mult = (1 + getArtSum('relicGain') + getSkillTreeSum('relicGain') + (getEquipStatSum('relicGain') / 100) + getSetBonusSummary().relicGain + getMilestoneSummary().relicGain + getEquipCodexBonusSummary().relicGain) * realRelic;
       return Math.round(base * mult);
     }
 
@@ -4520,11 +4520,189 @@
     // =========================================================================
     // 5. EQUIPMENT CHEST (STAGE-GATED B/A/S/SR/SSR + DUPE AUTO-UPGRADE + MAX KNOCKOUT)
     // =========================================================================
+    const EQUIP_CODEX_MILESTONES = {
+      B: [
+        { lv: 50,  allDmg: 0.10, desc: '全隊傷害 +10%' },
+        { lv: 100, gold: 0.15,   desc: '金幣掉落 +15%' },
+        { lv: 150, allDmg: 0.20, desc: '全隊傷害 +20%' },
+        { lv: 200, allDmg: 0.30, gold: 0.25, desc: '全隊傷害 +30%、金幣 +25%' }
+      ],
+      A: [
+        { lv: 50,  allDmg: 0.15, desc: '全隊傷害 +15%' },
+        { lv: 100, critDmg: 0.25, desc: '暴擊傷害 +25%' },
+        { lv: 150, allDmg: 0.25, desc: '全隊傷害 +25%' },
+        { lv: 200, allDmg: 0.40, critDmg: 0.50, desc: '全隊傷害 +40%、暴傷 +50%' }
+      ],
+      S: [
+        { lv: 50,  allDmg: 0.25, desc: '全隊傷害 +25%' },
+        { lv: 100, relicGain: 0.15, desc: '轉生聖物點 +15%' },
+        { lv: 150, allDmg: 0.35, desc: '全隊傷害 +35%' },
+        { lv: 200, allDmg: 0.60, relicGain: 0.25, desc: '全隊傷害 +60%、聖物點 +25%' }
+      ],
+      SR: [
+        { lv: 50,  allDmg: 0.40, desc: '全隊傷害 +40%' },
+        { lv: 100, bossDmg: 0.30, desc: '對 Boss 傷害 +30%' },
+        { lv: 150, allDmg: 0.60, desc: '全隊傷害 +60%' },
+        { lv: 200, allDmg: 1.00, bossDmg: 0.50, desc: '全隊傷害 +100%、Boss 傷 +50%' }
+      ],
+      SSR: [
+        { lv: 50,  allDmg: 0.60, desc: '全隊傷害 +60%' },
+        { lv: 100, relicGain: 0.30, desc: '轉生聖物點 +30%' },
+        { lv: 150, allDmg: 0.90, desc: '全隊傷害 +90%' },
+        { lv: 200, allDmg: 1.50, critDmg: 1.00, desc: '全隊傷害 +150%、暴傷 +100%' }
+      ]
+    };
+
+    function getEquipCodexBonusSummary() {
+      const owned = (state && state.game && state.game.ownedEquip) || {};
+      const byTier = { B: 0, A: 0, S: 0, SR: 0, SSR: 0 };
+      const maxByTier = { B: 0, A: 0, S: 0, SR: 0, SSR: 0 };
+      EQUIPMENT_CATALOG.forEach(e => {
+        if (byTier[e.tier] === undefined) return;
+        maxByTier[e.tier] += 10;
+        byTier[e.tier] += Math.min(10, owned[e.id] || 0);
+      });
+      let allDmg = 0, gold = 0, critDmg = 0, bossDmg = 0, relicGain = 0;
+      let totalLv = 0, totalMax = 0, unlockedNodes = 0;
+      ['B', 'A', 'S', 'SR', 'SSR'].forEach(t => {
+        const lv = byTier[t];
+        totalLv += lv;
+        totalMax += maxByTier[t];
+        (EQUIP_CODEX_MILESTONES[t] || []).forEach(m => {
+          if (lv >= m.lv) {
+            unlockedNodes++;
+            if (m.allDmg) allDmg += m.allDmg;
+            if (m.gold) gold += m.gold;
+            if (m.critDmg) critDmg += m.critDmg;
+            if (m.bossDmg) bossDmg += m.bossDmg;
+            if (m.relicGain) relicGain += m.relicGain;
+          }
+        });
+      });
+      return { byTier, maxByTier, totalLv, totalMax, unlockedNodes, allDmg, gold, critDmg, bossDmg, relicGain };
+    }
+
+    function openEquipCodexModal() {
+      const cx = getEquipCodexBonusSummary();
+      const tierMeta = {
+        B:   { name: 'B 級',   bar: 'from-slate-400 to-cyan-400',    badge: 'bg-slate-700/80 text-slate-200 border-slate-500/40' },
+        A:   { name: 'A 級',   bar: 'from-emerald-500 to-teal-300',  badge: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40' },
+        S:   { name: 'S 級',   bar: 'from-sky-500 to-violet-400',    badge: 'bg-sky-500/20 text-sky-200 border-sky-400/40' },
+        SR:  { name: 'SR 級',  bar: 'from-fuchsia-500 to-rose-400',  badge: 'bg-fuchsia-500/20 text-fuchsia-200 border-fuchsia-400/40' },
+        SSR: { name: 'SSR 級', bar: 'from-amber-400 to-orange-500',  badge: 'bg-amber-500/20 text-amber-200 border-amber-400/50' }
+      };
+      openModal(`
+        <div class="space-y-3.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+                <i data-lucide="library" class="w-4 h-4 text-cyan-300"></i>
+                <span>裝備圖鑑節點強化</span>
+              </h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">總等級 ${cx.totalLv} / ${cx.totalMax} · 已啟動 ${cx.unlockedNodes} / 20 個節點（不穿在身上也永久生效）</p>
+            </div>
+            <button onclick="closeModal()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
+            <div class="rounded-lg bg-obsidian-950/80 border border-slate-700/70 px-2.5 py-1.5"><span class="text-slate-400">全隊總傷</span> <strong class="text-rose-300">+${Math.round(cx.allDmg * 100)}%</strong></div>
+            <div class="rounded-lg bg-obsidian-950/80 border border-slate-700/70 px-2.5 py-1.5"><span class="text-slate-400">金幣掉落</span> <strong class="text-amber-300">+${Math.round(cx.gold * 100)}%</strong></div>
+            <div class="rounded-lg bg-obsidian-950/80 border border-slate-700/70 px-2.5 py-1.5"><span class="text-slate-400">暴擊傷害</span> <strong class="text-orange-300">+${Math.round(cx.critDmg * 100)}%</strong></div>
+            <div class="rounded-lg bg-obsidian-950/80 border border-slate-700/70 px-2.5 py-1.5"><span class="text-slate-400">Boss 傷害</span> <strong class="text-red-300">+${Math.round(cx.bossDmg * 100)}%</strong></div>
+            <div class="rounded-lg bg-obsidian-950/80 border border-slate-700/70 px-2.5 py-1.5"><span class="text-slate-400">聖物點</span> <strong class="text-violet-300">+${Math.round(cx.relicGain * 100)}%</strong></div>
+          </div>
+          <div class="space-y-2.5 max-h-[55vh] overflow-y-auto pr-1">
+            ${['B', 'A', 'S', 'SR', 'SSR'].map(t => {
+              const lv = cx.byTier[t];
+              const max = cx.maxByTier[t] || 200;
+              const pct = Math.min(100, Math.round(lv / max * 100));
+              const meta = tierMeta[t];
+              return `
+                <div class="rounded-xl bg-obsidian-950/80 border border-slate-700/70 p-3 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="px-2 py-0.5 rounded-md border text-[11px] font-extrabold ${meta.badge}">${meta.name}</span>
+                    <span class="text-xs font-mono font-bold text-slate-200">${lv} / ${max} 級 (${pct}%)</span>
+                  </div>
+                  <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                    <div class="h-full rounded-full bg-gradient-to-r ${meta.bar}" style="width:${pct}%"></div>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    ${EQUIP_CODEX_MILESTONES[t].map(m => {
+                      const ok = lv >= m.lv;
+                      return `<div class="rounded-lg px-2 py-1 text-[10px] border flex items-center justify-between gap-2 ${ok ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200' : 'bg-slate-900/60 border-slate-800 text-slate-400'}">
+                        <span class="font-bold">Lv.${m.lv}</span>
+                        <span class="truncate">${m.desc}${ok ? ' ✓' : ''}</span>
+                      </div>`;
+                    }).join('')}
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>
+          <button onclick="closeModal()" class="w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs">關閉</button>
+        </div>
+      `);
+    }
+
+    function openChestOddsModal() {
+      const tiers = getUnlockedTiers();
+      const eligible = tiers.map(tw => ({
+        t: tw.t, w: tw.w,
+        left: EQUIPMENT_CATALOG.filter(e => e.tier === tw.t && (state.game.ownedEquip[e.id] || 0) < 10).length
+      })).filter(g => g.left > 0);
+      const totalW = eligible.reduce((a, b) => a + b.w, 0);
+      const liveRows = ['B', 'A', 'S', 'SR', 'SSR'].map(t => {
+        const g = eligible.find(x => x.t === t);
+        const pct = g && totalW > 0 ? (g.w / totalW * 100).toFixed(1) + '%' : '—';
+        const left = g ? g.left : 0;
+        return `<div class="rounded-lg px-2 py-1.5 border ${g ? 'bg-obsidian-950/90 border-cyan-500/30 text-white' : 'bg-slate-900/60 border-slate-800 text-slate-500'} text-center">
+          <div class="text-[10px] font-extrabold">${t} 級</div>
+          <div class="text-xs font-mono font-bold ${g ? 'text-cyan-300' : 'text-slate-600'}">${pct}</div>
+          <div class="text-[9px] text-slate-400">${g ? `剩 ${left} 件` : '未開／已滿'}</div>
+        </div>`;
+      }).join('');
+      openModal(`
+        <div class="space-y-3.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+                <i data-lucide="info" class="w-4 h-4 text-orange-300"></i>
+                <span>裝備寶箱抽取規則與機率</span>
+              </h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">目前最高關卡：第 ${state.game.maxStage} 關</p>
+            </div>
+            <button onclick="closeModal()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          <div class="space-y-1.5">
+            <div class="text-[11px] font-bold text-cyan-300">你當下的實際抽取機率（已自動扣除滿級裝備）</div>
+            <div class="grid grid-cols-5 gap-1.5">${liveRows}</div>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-slate-700/70">
+            <table class="w-full text-[11px] text-center">
+              <thead class="bg-slate-800/80 text-slate-300">
+                <tr><th class="py-1.5 px-2 text-left">最高關卡</th><th>B</th><th>A</th><th>S</th><th>SR</th><th>SSR</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800 text-slate-200 font-mono">
+                <tr><td class="py-1.5 px-2 text-left font-sans">1～99</td><td>68%</td><td>32%</td><td>—</td><td>—</td><td>—</td></tr>
+                <tr><td class="py-1.5 px-2 text-left font-sans">100～499</td><td>35%</td><td>45%</td><td>20%</td><td>—</td><td>—</td></tr>
+                <tr><td class="py-1.5 px-2 text-left font-sans">500～1,999</td><td>35%</td><td>30%</td><td>25%</td><td>10%</td><td>—</td></tr>
+                <tr><td class="py-1.5 px-2 text-left font-sans">2,000+</td><td>30%</td><td>28%</td><td>24%</td><td>13%</td><td>5%</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="rounded-xl bg-obsidian-950/90 border border-slate-700/70 p-3 space-y-1.5 text-[11px] text-slate-300 leading-relaxed">
+            <div>• <strong class="text-white">滿級自動移出</strong>：單件升至 <strong>Lv.10</strong> 後不會再重複抽到；某稀有度整階滿級時，權重會等比例轉給剩餘未滿階級（B／A／S 全滿後於 2,000+ 關自動變成 <strong>SR 72.2%／SSR 27.8%</strong>）。</div>
+            <div>• <strong class="text-white">圖鑑永久強化</strong>：每階共 20 件（滿分 200 級），每達 <strong>50／100／150／200 級</strong>會永久啟動全員加成，不穿在身上也生效。</div>
+            <div>• <strong class="text-white">全滿溢位補償</strong>：當前卡池全部 Lv.10 時，多開寶箱改給「當前關卡 Boss 金幣 ×5」；已轉生至少 1 次會額外給「目前轉生可得聖物點 ×1%（保底 10 點）」。</div>
+          </div>
+          <button onclick="closeModal()" class="w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs">了解，關閉說明</button>
+        </div>
+      `);
+    }
+
     function getUnlockedTiers() {
       const ms = state.game.maxStage;
-      if (ms >= 2000) return [{ t: 'S', w: 32 }, { t: 'SR', w: 46 }, { t: 'SSR', w: 22 }];
-      if (ms >= 500)  return [{ t: 'A', w: 25 }, { t: 'S', w: 50 }, { t: 'SR', w: 25 }];
-      if (ms >= 100)  return [{ t: 'B', w: 30 }, { t: 'A', w: 48 }, { t: 'S', w: 22 }];
+      if (ms >= 2000) return [{ t: 'B', w: 30 }, { t: 'A', w: 28 }, { t: 'S', w: 24 }, { t: 'SR', w: 13 }, { t: 'SSR', w: 5 }];
+      if (ms >= 500)  return [{ t: 'B', w: 35 }, { t: 'A', w: 30 }, { t: 'S', w: 25 }, { t: 'SR', w: 10 }];
+      if (ms >= 100)  return [{ t: 'B', w: 35 }, { t: 'A', w: 45 }, { t: 'S', w: 20 }];
       return [{ t: 'B', w: 68 }, { t: 'A', w: 32 }];
     }
 
@@ -4950,7 +5128,7 @@
         }
       }
       if (window._bossRushActive || isBossWave()) {
-        dmg *= (1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sb.bossDmg + ms.bossDmg + ovfP.mobHpToBossDmg);
+        dmg *= (1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sb.bossDmg + ms.bossDmg + ovfP.mobHpToBossDmg + getEquipCodexBonusSummary().bossDmg);
         if (!window._bossRushActive && ms.bossOpeningDouble && (Date.now() - bossSpawnTs) <= 5000) dmg *= 2.0;
       }
       const hpRatio = monsterMaxHp > 0 ? (monsterHp / monsterMaxHp) : 1;
@@ -5188,7 +5366,7 @@
       if (dmg <= 0) return;
       const sbH = getSetBonusSummary(); const msH = getMilestoneSummary();
       if (window._bossRushActive || isBossWave()) {
-        dmg *= (1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sbH.bossDmg + msH.bossDmg + getCombatOverflowSummary().mobHpToBossDmg);
+        dmg *= (1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sbH.bossDmg + msH.bossDmg + getCombatOverflowSummary().mobHpToBossDmg + getEquipCodexBonusSummary().bossDmg);
         if (!window._bossRushActive && msH.bossOpeningDouble && (Date.now() - bossSpawnTs) <= 5000) dmg *= 2.0;
       }
       if (window._bossRushActive) {
@@ -7569,6 +7747,14 @@
 
     const CHANGELOG_ENTRIES = [
       {
+        ver: 'v6.16', date: '2026-12-19', title: '調整寶箱抽卡梯度、新增「裝備圖鑑節點強化」與抽取機率小提示',
+        items: [
+          '<strong>保留已解鎖低階卡池</strong>：500～1,999 關改為 <code>B 35% / A 30% / S 25% / SR 10%</code>，2,000+ 關改為 <code>B 30% / A 28% / S 24% / SR 13% / SSR 5%</code>；滿 Lv.10 移出抽池後自動等比例轉移權重（2,000+ 關 B／A／S 全滿後自動轉為 SR 72.2%／SSR 27.8%）',
+          '<strong>新增「裝備圖鑑節點強化」</strong>：每階裝備總等級達 <code>50 / 100 / 150 / 200 級</code> 永久啟動全員加成（獨立全隊總傷害、金幣掉落、暴擊傷害、Boss 傷害與轉生聖物點，舊存檔自動追溯且不穿在身上也生效）',
+          '<strong>新增抽取規則小提示</strong>：於「裝備寶箱」標題旁加入 <code>i</code> 小提示按鈕，即時顯示當下實際機率、剩餘未滿件數與完整抽卡規則'
+        ]
+      },
+      {
         ver: 'v6.15', date: '2026-12-19', title: '全面校對系統指南：移除舊攻速溢出說明、補齊詞條互動與最新數量',
         items: [
           '<strong>移除過時溢出規則</strong>：清除「溢出數值轉換計算公式」指南卡片中已不再適用的「武士攻速超過上限每 +0.1/s → 武士斬擊傷 +2%」舊文字',
@@ -8763,7 +8949,7 @@
               { icon: 'bar-chart-3', color: 'text-sky-300', title: '戰場數值列、跳字顏色與「總數值」面板', desc: '畫布下方即時顯示武士 DPS、英雄 DPS、暴擊率／暴擊傷害與金幣／離線倍率；點擊戰場右上角「總數值」可展開完整戰鬥屬性與溢出加成總表。跳字配色區分：武士暴擊為亮黃色、二段殘影斬統一顯示「殘影」（一般亮紫粉 15px／暴擊電光青 21px）、英雄普攻為淺藍色、英雄暴擊為紫色。' },
               { icon: 'users', color: 'text-emerald-300', title: '武士、12 位英雄與精銳 4 席護衛', desc: '使用金幣升級武士與招募 12 位賽博英雄（紫色「英雄」框線區塊與主角清楚區隔；支援 x1 / x10 / 下階 / MAX 批量升級，「下階」自動對齊下一整數里程碑 Lv.X，金幣不足時維持暗色避免停在零碎等級）。戰場會自動派出 DPS 最高的 4 位精銳英雄以專屬機體與武器特效現身護衛（覺醒後進化金色光環），其餘英雄亦全額在線提供 DPS 並顯示於右下角小隊在線標記。點擊「里程碑」可檢視 Lv.10～1000 共 8 階能力（其中武士 Lv.50～1000 可額外將最高 +15% 英雄總 DPS 併入單刀傷害；所有「武士斬擊傷害」詞條——含裝備、套裝、英雄里程碑、聖物 art_02 與天賦 sk_s2——皆會一併放大「基礎刀傷＋英雄總 DPS 加成」，且英雄總 DPS 不含武士專屬詞條，零重複疊乘）。' },
               { icon: 'star', color: 'text-amber-300', title: '英雄「滿等星界覺醒（Lv.1000 · ×1,000）」', desc: '英雄升至 Lv.1000 滿等後，升級按鈕將鎖定並解鎖「覺醒 ×1,000」（最高 ★5 巔峰）。每次覺醒重置回 Lv.1、升級花費 ×100,000 倍並進化同色外觀特效，獲得自身 DPS ×1,000 倍爆發與永久「全隊總傷害 +15%」共鳴加成（執行輪迴轉生時星等會一併重置）。' },
-              { icon: 'shield', color: 'text-orange-400', title: '裝備寶箱、一鍵換裝與 2+2 套裝混搭', desc: '擊敗每 10 關魔王、達成連勝月大獎、習慣連擊里程碑、≥15 天短期目標達標、每週 Boss Rush 與跨月守預算大獎皆可獲得寶箱（單抽／全開切換大按鈕＋蓄力開箱動畫）。支援「一鍵最佳裝備」自動配裝與稀有度篩選；穿戴同套裝 2 件／4 件會啟動專屬特效，自由支援 2+2 混搭；重複裝備自動升等，滿級 Lv.10 後移出抽池。' },
+              { icon: 'shield', color: 'text-orange-400', title: '裝備寶箱、一鍵換裝與 2+2 套裝混搭', desc: '擊敗每 10 關魔王、達成連勝月大獎、習慣連擊里程碑、≥15 天短期目標達標、每週 Boss Rush 與跨月守預算大獎皆可獲得寶箱（單抽／全開切換大按鈕＋蓄力開箱動畫）。支援「一鍵最佳裝備」自動配裝與稀有度篩選；穿戴同套裝 2 件／4 件會啟動專屬特效，自由支援 2+2 混搭；重複裝備自動升等，滿級 Lv.10 後移出抽池；已解鎖的低階裝備會保留在卡池內（點擊裝備寶箱旁的「i」小圖示可隨時檢視當下實際機率、滿級移出規則與 4 區間機率表）。每階裝備總等級達 50／100／150／200 級時，會永久解鎖「圖鑑節點強化」（全隊獨立總傷害、金幣、暴傷、Boss 傷害與聖物點，不穿在身上也生效）。' },
               { icon: 'sparkles', color: 'text-fuchsia-300', title: '輪迴轉生與遠古聖物', desc: '推進至第 100 關後可執行「輪迴轉生」回到第 1 關重新出發，並換取「聖物點」與「天賦點 (SP)」（所有裝備、聖物、天賦、稱號與生活紀錄皆完整保留）。聖物可抽取 30 件不重複遠古遺物（100 / 1,000 / 3,000 關分波開放），並支援 x1 / x10 / x100 / MAX 批量強化。' },
               { icon: 'git-branch', color: 'text-indigo-300', title: '四流派電路板天賦樹（SP／AP 雙軌＋∞ 核心）', desc: '共 4 大霓虹電路板流派（武士疾風／軍團統帥／深淵掠奪使用推關與轉生獲得的天賦點 (SP)；翠綠「自律覺醒流」使用每日全清「強化路徑」（+1 AP）、連勝週／月里程碑、48H 冷卻區決策、短期目標達標與跨月守預算大獎獲得的自律專屬點 (AP)，第 1 天即可開點）。每流派分 T1～T4 階層，隨時免費重置；深淵掠奪流與自律覺醒流底部各設有「∞ 超限核心（SP）」與「∞ 自律超限（AP）」，可無上限消化多餘點數。' },
               { icon: 'flame', color: 'text-rose-400', title: '每週 Boss Rush 極限試煉', desc: '點擊戰場內的 Boss Rush 按鈕即可接管主戰場展開 60 秒決戰（不影響主線關卡進度），挑戰 5 階進化的專屬巨型魔王。系統記錄本週與歷史最高總傷害，突破各階段可獲得裝備寶箱與聖物點，獎勵進度於每週自動重置。' },
@@ -9200,7 +9386,7 @@
       const ms = getMilestoneSummary(); const lb = getLifeBuffSummary();
       const dblSlash = Math.min(90, (getArtSum('doubleSlash') + getSkillTreeSum('doubleSlash') + getEquipStatSum('doubleSlash') / 100 + sb.doubleSlash + ms.doubleSlash) * 100);
       const ovfUI = getCombatOverflowSummary();
-      const bossDmg = (getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + getEquipStatSum('bossDmg') / 100 + sb.bossDmg + ms.bossDmg + ovfUI.mobHpToBossDmg) * 100;
+      const bossDmg = (getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + getEquipStatSum('bossDmg') / 100 + sb.bossDmg + ms.bossDmg + ovfUI.mobHpToBossDmg + getEquipCodexBonusSummary().bossDmg) * 100;
       const bossSec = 30 + getArtSum('bossTime') + getEquipStatSum('bossTime') + sb.bossTime + ms.bossTime;
       const mobHpDown = Math.min(55, (getArtSum('mobHpDown') + getEquipStatSum('mobHpDown') / 100 + sb.mobHpDown + ms.mobHpDown) * 100);
       const stageSkip = Math.max((getArtSum('stageSkip') + getEquipStatSum('stageSkip') / 100 + ms.stageSkip) * 100, sb.bossSkipChance * 100);
@@ -9633,10 +9819,10 @@
         `;
         renderHeroThumbnails();
       } else if (battleDrawerTab === 'equip') {
-        const unlockedDesc = g.maxStage >= 2000 ? '已解鎖全部 S / SR / SSR 頂級卡池！'
-          : g.maxStage >= 500 ? `目前開放 A / S / SR（第 2,000 關解鎖 SSR）`
-          : g.maxStage >= 100 ? `目前開放 B / A / S（第 500 關解鎖 SR）`
-          : `目前開放 B / A（第 100 關解鎖 S 級裝備）`;
+        const unlockedDesc = g.maxStage >= 2000 ? '已解鎖全部 B / A / S / SR / SSR 卡池！'
+          : g.maxStage >= 500 ? `已開放 B / A / S / SR（第 2,000 關解鎖 SSR）`
+          : g.maxStage >= 100 ? `已開放 B / A / S（第 500 關解鎖 SR）`
+          : `已開放 B / A（第 100 關解鎖 S 級裝備）`;
         const activeSets = getActiveNamedSets();
         const totalOwnedCount = Object.values(g.ownedEquip || {}).filter(v => v > 0).length;
         const ownedSets = EQUIPMENT_SETS.filter(set => {
@@ -9655,6 +9841,7 @@
                 <div class="font-bold text-white text-sm flex items-center gap-2">
                   <i data-lucide="box" class="w-4 h-4 text-orange-400 shrink-0"></i>
                   <span>裝備寶箱：<span class="text-orange-300 font-mono">${g.chests || 0}</span> 個</span>
+                  <button onclick="openChestOddsModal()" title="裝備抽取規則與機率" class="w-4 h-4 rounded-full bg-slate-800 border border-slate-600/80 text-slate-300 hover:text-cyan-300 hover:border-cyan-400/60 flex items-center justify-center transition shrink-0"><i data-lucide="info" class="w-2.5 h-2.5"></i></button>
                 </div>
                 <p class="text-[11px] text-slate-400 mt-0.5">${unlockedDesc} · 收集 ${totalOwnedCount}/100 件</p>
               </div>
@@ -9731,6 +9918,7 @@
                 `).join('')}
               </div>
               <div class="flex items-center gap-1.5">
+                <button onclick="openEquipCodexModal()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-500/15 border border-cyan-400/40 text-cyan-200 hover:bg-cyan-500/25 transition">圖鑑加成 ${getEquipCodexBonusSummary().totalLv}/1000</button>
                 <button onclick="openBestEquipModal()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/20 border border-amber-400/45 text-amber-200 hover:bg-amber-500/30 transition">一鍵最強</button>
                 <button onclick="switchTab('codex'); setCodexSubtab('equip')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25">圖鑑 (${totalOwnedCount}/100)</button>
               </div>
