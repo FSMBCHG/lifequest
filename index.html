@@ -1030,17 +1030,17 @@
     // 12 Progressive Cyberpunk Companion Heroes (scaling to Stage 10,000+)
     const HERO_CATALOG = [
       { id: 'h_01', name: '見習機忍 艾倫',   role: '苦無連射',   baseCost: 45,      baseDps: 3,       color: '#38BDF8', weapon: '#22D3EE' },
-      { id: 'h_02', name: '霓虹遊俠 莉娜',   role: '電漿箭雨',   baseCost: 320,     baseDps: 20,      color: '#34D399', weapon: '#10B981' },
-      { id: 'h_03', name: '駭客法師 凱爾',   role: '數據脈衝',   baseCost: 2800,    baseDps: 140,     color: '#A78BFA', weapon: '#C084FC' },
-      { id: 'h_04', name: '義體騎士 雷恩',   role: '震盪重擊',   baseCost: 2.4e4,   baseDps: 1100,    color: '#FBBF24', weapon: '#F59E0B' },
-      { id: 'h_05', name: '磁軌砲手 諾亞',   role: '貫穿電磁',   baseCost: 2.2e5,   baseDps: 9500,    color: '#FB7185', weapon: '#F43F5E' },
-      { id: 'h_06', name: '緋紅影刃 希爾',   role: '光學瞬斬',   baseCost: 2.4e6,   baseDps: 9.5e4,   color: '#E879F9', weapon: '#D946EF' },
-      { id: 'h_07', name: '重裝機甲 泰坦',   role: '軌道光束',   baseCost: 2.8e7,   baseDps: 1.0e6,   color: '#22D3EE', weapon: '#06B6D4' },
-      { id: 'h_08', name: '量子鍊金 蘇菲',   role: '反物質彈',   baseCost: 3.6e8,   baseDps: 1.1e7,   color: '#A3E635', weapon: '#84CC16' },
-      { id: 'h_09', name: '深淵審判 維克',   role: '虛空裂縫',   baseCost: 4.8e9,   baseDps: 1.3e8,   color: '#818CF8', weapon: '#6366F1' },
-      { id: 'h_10', name: '星界龍騎 奧瑞安', role: '星核龍息',   baseCost: 7.5e10,  baseDps: 1.8e9,   color: '#F97316', weapon: '#FBBF24' },
-      { id: 'h_11', name: '時間織者 艾拉',   role: '因果崩解',   baseCost: 1.4e12,  baseDps: 2.8e10,  color: '#38BDF8', weapon: '#E0F2FE' },
-      { id: 'h_12', name: '零號機神 歐米茄', role: '終焉超新星', baseCost: 3.0e13,  baseDps: 5.0e11,  color: '#FBBF24', weapon: '#FEF08A' }
+      { id: 'h_02', name: '霓虹遊俠 莉娜',   role: '電漿箭雨',   baseCost: 400,     baseDps: 20,      color: '#34D399', weapon: '#10B981' },
+      { id: 'h_03', name: '駭客法師 凱爾',   role: '數據脈衝',   baseCost: 4500,    baseDps: 140,     color: '#A78BFA', weapon: '#C084FC' },
+      { id: 'h_04', name: '義體騎士 雷恩',   role: '震盪重擊',   baseCost: 6.0e4,   baseDps: 1100,    color: '#FBBF24', weapon: '#F59E0B' },
+      { id: 'h_05', name: '磁軌砲手 諾亞',   role: '貫穿電磁',   baseCost: 1.2e6,   baseDps: 9500,    color: '#FB7185', weapon: '#F43F5E' },
+      { id: 'h_06', name: '緋紅影刃 希爾',   role: '光學瞬斬',   baseCost: 3.0e7,   baseDps: 9.5e4,   color: '#E879F9', weapon: '#D946EF' },
+      { id: 'h_07', name: '重裝機甲 泰坦',   role: '軌道光束',   baseCost: 9.0e8,   baseDps: 1.0e6,   color: '#22D3EE', weapon: '#06B6D4' },
+      { id: 'h_08', name: '量子鍊金 蘇菲',   role: '反物質彈',   baseCost: 3.5e10,  baseDps: 1.1e7,   color: '#A3E635', weapon: '#84CC16' },
+      { id: 'h_09', name: '深淵審判 維克',   role: '虛空裂縫',   baseCost: 2.0e12,  baseDps: 1.3e8,   color: '#818CF8', weapon: '#6366F1' },
+      { id: 'h_10', name: '星界龍騎 奧瑞安', role: '星核龍息',   baseCost: 2.0e14,  baseDps: 1.8e9,   color: '#F97316', weapon: '#FBBF24' },
+      { id: 'h_11', name: '時間織者 艾拉',   role: '因果崩解',   baseCost: 3.5e16,  baseDps: 2.8e10,  color: '#38BDF8', weapon: '#E0F2FE' },
+      { id: 'h_12', name: '零號機神 歐米茄', role: '終焉超新星', baseCost: 8.0e18,  baseDps: 5.0e11,  color: '#FBBF24', weapon: '#FEF08A' }
     ];
 
     // 8-Tier Milestones for Samurai & All 12 Heroes (10/25/50/100/200/400/800/1000)
@@ -1048,12 +1048,12 @@
     const SAMURAI_MILESTONES = [
       { lv: 10,   name: '基礎拔刀術', desc: '武士斬擊傷害 ×2', selfMult: 2 },
       { lv: 25,   name: '神經反射',   desc: '武士攻速 +0.12 刀/秒', flatAps: 0.12 },
-      { lv: 50,   name: '高頻刃共振', desc: '武士斬擊傷害 ×3，暴擊率 +4%', selfMult: 3, critChance: 0.04 },
-      { lv: 100,  name: '殘影步法',   desc: '二段殘影斬機率 +8%', doubleSlash: 0.08 },
-      { lv: 200,  name: '居合宗師',   desc: '武士斬擊傷害 ×5，【居合必殺】倍率 +50%', selfMult: 5, iaidoMult: 0.50 },
-      { lv: 400,  name: '雷霆斷鋼',   desc: '暴擊時縮減全主動技能冷卻 0.3 秒', critCdrSec: 0.3 },
-      { lv: 800,  name: '修羅領域',   desc: '武士斬擊傷害 ×10，暴擊傷害 +120%', selfMult: 10, critDmg: 1.20 },
-      { lv: 1000, name: '星界劍聖',   desc: '攻速上限 +1.5/s，每揮擊 10 刀免費觸發小型居合斬(8×)', apsCapBonus: 1.5, autoMiniIaido: true }
+      { lv: 50,   name: '高頻刃共振', desc: '武士斬擊傷害 ×3，暴擊率 +4%，+2% 英雄總 DPS', selfMult: 3, critChance: 0.04, heroResonance: 0.02 },
+      { lv: 100,  name: '殘影步法',   desc: '二段殘影斬機率 +8%，+2% 英雄總 DPS', doubleSlash: 0.08, heroResonance: 0.02 },
+      { lv: 200,  name: '居合宗師',   desc: '武士斬擊傷害 ×5，【居合必殺】倍率 +50%，+2% 英雄總 DPS', selfMult: 5, iaidoMult: 0.50, heroResonance: 0.02 },
+      { lv: 400,  name: '雷霆斷鋼',   desc: '暴擊時縮減全主動技能冷卻 0.3 秒，+3% 英雄總 DPS', critCdrSec: 0.3, heroResonance: 0.03 },
+      { lv: 800,  name: '修羅領域',   desc: '武士斬擊傷害 ×10，暴擊傷害 +120%，+3% 英雄總 DPS', selfMult: 10, critDmg: 1.20, heroResonance: 0.03 },
+      { lv: 1000, name: '星界劍聖',   desc: '每 10 刀免費小居合(8×)，+3% 英雄總 DPS', autoMiniIaido: true, heroResonance: 0.03 }
     ];
 
     const HERO_MILESTONES = {
@@ -3976,8 +3976,8 @@
       const rawMobHpDown = getArtSum('mobHpDown') + (getEquipStatSum('mobHpDown') / 100) + sb.mobHpDown + ms.mobHpDown;
       const mobHpOver = Math.max(0, rawMobHpDown - 0.55);
       return {
-        apsOver,
-        apsToSamuraiDmg: (apsOver / 0.1) * 0.02,      // +0.1/s -> +2% 武士斬擊傷
+        apsOver: 0,
+        apsToSamuraiDmg: 0,                           // 攻速已移除數值上限，動畫獨立封頂 8.0/s
         dblOver,
         dblToCloneDmg: dblOver * 1.5,                 // +1% 殘影率 -> +1.5% 殘影傷害
         critOver,
@@ -3992,11 +3992,8 @@
     }
 
     function getSamuraiAps() {
-      const sb = getSetBonusSummary();
-      const ms = getMilestoneSummary();
-      const base = Math.min(sb.apsCap + ms.apsCapBonus, getRawSamuraiAps());
       const ocSpeed = Date.now() < (state.game.activeSkills.overclock.activeUntil || 0) ? 1.35 : 1.0;
-      return base * ocSpeed;
+      return getRawSamuraiAps() * ocSpeed;
     }
 
     const HERO_MAX_LV = 1000;
@@ -4010,6 +4007,15 @@
       return 1 + getTotalAscensionCount() * (0.15 + getArtSum('ascendTeamBonus'));
     }
 
+    function getSamuraiHeroResonanceRate() {
+      const lv = state.game.samuraiLv || 1;
+      let rate = 0;
+      SAMURAI_MILESTONES.forEach(m => {
+        if (lv >= m.lv && m.heroResonance) rate += m.heroResonance;
+      });
+      return Math.min(0.15, rate);
+    }
+
     function getSamuraiSlashDamage() {
       const lv = state.game.samuraiLv || 1;
       const milestone = Math.pow(2.35, Math.floor(lv / 25)) * getSelfMilestoneMult(SAMURAI_MILESTONES, lv);
@@ -4021,8 +4027,11 @@
       const realRes = lb.overloadSec > 0 ? (1 + getSkillTreeSum('realityDmg')) : 1;
       const hb = getHealthStreakBuffs();
       const ovfS = getCombatOverflowSummary();
-      const mult = (1 + eqDmg + sb.samuraiDmg + ms.samuraiDmg) * (1 + getArtSum('samuraiDmg') + getSkillTreeSum('samuraiDmg') + ovfS.apsToSamuraiDmg) * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg'));
-      return Math.max(1, base * mult);
+      const samOnlyMult = (1 + eqDmg + sb.samuraiDmg + ms.samuraiDmg) * (1 + getArtSum('samuraiDmg') + getSkillTreeSum('samuraiDmg') + ovfS.apsToSamuraiDmg);
+      const allGlobalMult = (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg'));
+      const resRate = getSamuraiHeroResonanceRate();
+      const resonance = resRate > 0 ? getTotalHeroDps() * resRate : 0;
+      return Math.max(1, (base * allGlobalMult + resonance) * samOnlyMult);
     }
 
     function getHeroSingleDps(hero, lv) {
@@ -4032,9 +4041,7 @@
       return hero.baseDps * lv * milestone * Math.pow(1000 + getSkillTreeSum('ascendBoost'), asc);
     }
 
-    function getTotalHeroDps() {
-      let sum = 0;
-      HERO_CATALOG.forEach(h => { sum += getHeroSingleDps(h, state.game.heroes[h.id] || 0); });
+    function getHeroGlobalDpsMult() {
       const eqHero = getEquipStatSum('heroDmg') / 100;
       const eqRate = getEquipStatSum('heroRate') / 100;
       const sb = getSetBonusSummary();
@@ -4046,7 +4053,13 @@
       const dmgMult = (1 + eqHero + sb.heroDmg + ms.heroDmg) * (1 + getArtSum('heroDmg') + getSkillTreeSum('heroDmg')) * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg'));
       const overclock = Date.now() < (state.game.activeSkills.overclock.activeUntil || 0)
         ? (3.5 + getSkillTreeSum('overclockPower')) : 1.0;
-      return sum * rateMult * dmgMult * overclock;
+      return rateMult * dmgMult * overclock;
+    }
+
+    function getTotalHeroDps() {
+      let sum = 0;
+      HERO_CATALOG.forEach(h => { sum += getHeroSingleDps(h, state.game.heroes[h.id] || 0); });
+      return sum * getHeroGlobalDpsMult();
     }
 
     function getTotalCombinedDps() {
@@ -4135,7 +4148,7 @@
       const d = disc !== null ? disc : getCostDiscount();
       const asc = state.game.heroAscension[hero.id] || 0;
       const ascMult = Math.pow(1e5, asc);
-      const exp = lv <= 50 ? Math.pow(1.165, lv) : Math.pow(1.165, 50) * Math.pow(1.0305, lv - 50);
+      const exp = lv <= 50 ? Math.pow(1.165, lv) : Math.pow(1.165, 50) * Math.pow(1.055, lv - 50);
       return Math.max(1, Math.round(hero.baseCost * exp * ascMult * d));
     }
 
@@ -4918,11 +4931,11 @@
     // =========================================================================
     // 7. AUTO-COMBAT ENGINE (NO MANUAL TAP — APS AUTO SLASH + AFTERIMAGES)
     // =========================================================================
-    function performSamuraiSlash(isBonusSlash = false) {
+    function performSamuraiSlash(isBonusSlash = false, speedScale = 1) {
       const sb = getSetBonusSummary();
       const ms = getMilestoneSummary();
       const ovfP = getCombatOverflowSummary();
-      let dmg = getSamuraiSlashDamage() * (isBonusSlash ? (1 + ovfP.dblToCloneDmg) : 1);
+      let dmg = getSamuraiSlashDamage() * (isBonusSlash ? (1 + ovfP.dblToCloneDmg) : 1) * speedScale;
       let isCrit = Math.random() < getCritChance();
       if (isCrit) {
         dmg *= getCritMult();
@@ -5394,8 +5407,10 @@
         // 1. Samurai Auto-Attack by APS
         samuraiCooldown -= dt;
         if (samuraiCooldown <= 0) {
-          performSamuraiSlash(false);
-          samuraiCooldown = 1 / Math.max(0.2, getSamuraiAps());
+          const realAps = Math.max(0.2, getSamuraiAps());
+          const visualAps = Math.min(8.0, realAps);
+          performSamuraiSlash(false, realAps / visualAps);
+          samuraiCooldown = 1 / visualAps;
         }
 
         // 2. Hero Companions Auto-DPS
@@ -7554,6 +7569,54 @@
 
     const CHANGELOG_ENTRIES = [
       {
+        ver: 'v6.14', date: '2026-12-19', title: '武士專屬傷害倍率同步套用至「英雄總 DPS 加成」',
+        items: [
+          '<strong>全期有效放大</strong>：將 <code>getSamuraiSlashDamage()</code> 的武士專屬倍率（裝備武士傷害、套裝與英雄里程碑武士加成、聖物 <code>art_02</code>、天賦 <code>sk_s2</code>）移至括號外，與基礎傷害及來自英雄總 DPS 的加成一併乘算，確保後期相關詞條持續發揮價值（且 <code>getTotalHeroDps()</code> 不含任何武士專屬詞條，零重複疊乘）'
+        ]
+      },
+      {
+        ver: 'v6.13', date: '2026-12-19', title: '精簡武士里程碑文案',
+        items: [
+          '<strong>移除冗餘字樣</strong>：武士里程碑（Lv.50～1000）移除「軍團共鳴」與累計備註，並同步移除已無作用的 Lv.1000「攻速上限 +1.5/s」文字，統一簡寫為 <code>+X% 英雄總 DPS</code>'
+        ]
+      },
+      {
+        ver: 'v6.12', date: '2026-12-19', title: '精簡屬性總覽武士攻速顯示並將說明移至系統指南',
+        items: [
+          '<strong>介面維持簡潔</strong>：屬性總覽「武士攻擊速度」欄位簡化為純數值 <code>刀/秒</code>，移除多餘括號備註',
+          '<strong>同步系統指南</strong>：將武士攻速無上限與動畫封頂 <code>8.0/s</code> 等比例換算的說明移至「自動戰鬥、主動技與雙重連攜」指南卡片內'
+        ]
+      },
+      {
+        ver: 'v6.11', date: '2026-12-19', title: '移除武士攻速數值上限，動畫速度與數值計算正式解耦',
+        items: [
+          '<strong>武士攻速無上限</strong>：移除 <code>getSamuraiAps()</code> 的硬上限，所有攻速加成都會 100% 反映在武士攻速與 DPS 上（並保留軍團共鳴與居合必殺完整吃進收益）',
+          '<strong>動畫與數值解耦</strong>：揮刀動畫與音效頻率獨立封頂於 <code>8.0/s</code>，超過部分會以 <code>realAps / 8.0</code> 精準等比例換算進每刀傷害，手機順暢不卡頓',
+          '<strong>屬性總覽同步更新</strong>：標示改為「無上限 · 動畫封頂 8.0/s」'
+        ]
+      },
+      {
+        ver: 'v6.10', date: '2026-12-19', title: '主武士里程碑新增「軍團共鳴」，讓普攻與居合必殺隨全隊持續成長',
+        items: [
+          '<strong>新增「軍團共鳴」武士里程碑</strong>：於武士 Lv.50／100／200／400／800／1000 依序解鎖 <code>2% → 4% → 6% → 9% → 12% → 15%</code> 軍團共鳴（單刀傷害後置加上全隊英雄總 DPS 的對應比例），保留原本所有里程碑效果且不重複疊乘',
+          '<strong>武士卡片同步標示</strong>：解鎖後會在武士攻速後方顯示目前累計的 <code>共鳴 +X%</code>'
+        ]
+      },
+      {
+        ver: 'v6.09', date: '2026-12-19', title: '英雄卡片改為顯示套用全部倍率後的真實 DPS 與全隊占比',
+        items: [
+          '<strong>統一英雄 DPS 計算來源</strong>：抽取共用 <code>getHeroGlobalDpsMult()</code>，每張英雄卡片現與上方「全隊英雄 DPS」完全同步（包含裝備、套裝、聖物、天賦、成就、連勝、自律超載與超頻疾風），且全域倍率僅於列表渲染前計算一次，零額外效能負擔',
+          '<strong>新增輸出占比標示</strong>：已解鎖英雄卡片會一併顯示該英雄佔全隊英雄 DPS 的百分比（<code>%</code>）'
+        ]
+      },
+      {
+        ver: 'v6.08', date: '2026-12-19', title: '調整英雄解鎖與中後期升級節奏（A+C 方案）',
+        items: [
+          '<strong>拉開 12 位夥伴解鎖節奏</strong>：重新校準中後段英雄解鎖費用，保留前期順暢開局的同時，讓後段強力夥伴更有長期解鎖目標感（不影響已解鎖英雄）',
+          '<strong>調整英雄中後期升級斜率</strong>：優化 Lv.50 以後的升級費用成長幅度，讓日常紀錄帶來的資源與超載爆發更有體感價值，且純離線掛機依然能穩定推進'
+        ]
+      },
+      {
         ver: 'v6.07', date: '2026-12-18', title: '離線自動推關改為 100% 完整 DPS（無減益）並提升單次上限至 500 關',
         items: [
           '<strong>移除離線 65% 減益</strong>：離線推關與掛機收益由原本 <code>35%</code> DPS 提升為 <strong><code>100%</code> 完整 DPS × 離線加成倍率</strong>，不用一直開著 App 也能穩定推進進度',
@@ -8688,7 +8751,7 @@
             secIcon: 'swords',
             secColor: 'text-cyan-400',
             cards: [
-              { icon: 'crosshair', color: 'text-cyan-300', title: '自動戰鬥、主動技與雙重連攜', desc: '武士會依攻速自動揮刀斬擊，無需手動連點。每關擊敗小怪後進入限時魔王戰，超時會自動切回農怪存錢（可隨時按「重戰 Boss」）。主動技消耗 MP 施放「居合必殺」（60× 爆發／基礎 60 秒）、「超頻疾風」（英雄 ×3.5＋武士攻速 +35%／基礎持續 30 秒、冷卻 6 分鐘）或「黃金駭客」（金幣 500%／基礎持續 30 秒、冷卻 6 分鐘）；搭配聖物「超頻時序核心」（上限 20 級）與滿 75% CDR 後，居合可壓至 3 秒一發、雙技達 90 秒無縫常駐。若於「超頻疾風」期間施放居合會觸發【超載極斬】，「黃金駭客」期間觸發【掠奪居合】（額外掠奪 20 倍普通怪金幣），兩者同時啟動則觸發【雙重連攜・黃金極斬】！戰場採 10 隻分層向量賽博小怪與 5 隻每 10 關輪替專屬大 Boss（卡王時血條下方會出現日常記錄提示）。' },
+              { icon: 'crosshair', color: 'text-cyan-300', title: '自動戰鬥、主動技與雙重連攜', desc: '武士會依攻速自動揮刀斬擊，無需手動連點（武士攻速數值無上限，視覺揮刀動畫與音效頻率封頂於 8.0/s，超出部分會自動等比例換算進每刀傷害，兼顧流暢度與完整 DPS）。每關擊敗小怪後進入限時魔王戰，超時會自動切回農怪存錢（可隨時按「重戰 Boss」）。主動技消耗 MP 施放「居合必殺」（60× 爆發／基礎 60 秒）、「超頻疾風」（英雄 ×3.5＋武士攻速 +35%／基礎持續 30 秒、冷卻 6 分鐘）或「黃金駭客」（金幣 500%／基礎持續 30 秒、冷卻 6 分鐘）；搭配聖物「超頻時序核心」（上限 20 級）與滿 75% CDR 後，居合可壓至 3 秒一發、雙技達 90 秒無縫常駐。若於「超頻疾風」期間施放居合會觸發【超載極斬】，「黃金駭客」期間觸發【掠奪居合】（額外掠奪 20 倍普通怪金幣），兩者同時啟動則觸發【雙重連攜・黃金極斬】！戰場採 10 隻分層向量賽博小怪與 5 隻每 10 關輪替專屬大 Boss（卡王時血條下方會出現日常記錄提示）。' },
               { icon: 'bar-chart-3', color: 'text-sky-300', title: '戰場數值列、跳字顏色與「總數值」面板', desc: '畫布下方即時顯示武士 DPS、英雄 DPS、暴擊率／暴擊傷害與金幣／離線倍率；點擊戰場右上角「總數值」可展開完整戰鬥屬性與溢出加成總表。跳字配色區分：武士暴擊為亮黃色、二段殘影斬統一顯示「殘影」（一般亮紫粉 15px／暴擊電光青 21px）、英雄普攻為淺藍色、英雄暴擊為紫色。' },
               { icon: 'users', color: 'text-emerald-300', title: '武士、12 位英雄與精銳 4 席護衛', desc: '使用金幣升級武士與招募 12 位賽博英雄（紫色「英雄」框線區塊與主角清楚區隔；支援 x1 / x10 / 下階 / MAX 批量升級，「下階」自動對齊下一整數里程碑 Lv.X，金幣不足時維持暗色避免停在零碎等級）。戰場會自動派出 DPS 最高的 4 位精銳英雄以專屬機體與武器特效現身護衛（覺醒後進化金色光環），其餘英雄亦全額在線提供 DPS 並顯示於右下角小隊在線標記。點擊「里程碑」可檢視 Lv.10～1000 共 8 階能力。' },
               { icon: 'star', color: 'text-amber-300', title: '英雄「滿等星界覺醒（Lv.1000 · ×1,000）」', desc: '英雄升至 Lv.1000 滿等後，升級按鈕將鎖定並解鎖「覺醒 ×1,000」（最高 ★5 巔峰）。每次覺醒重置回 Lv.1、升級花費 ×100,000 倍並進化同色外觀特效，獲得自身 DPS ×1,000 倍爆發與永久「全隊總傷害 +15%」共鳴加成（執行輪迴轉生時星等會一併重置）。' },
@@ -9172,7 +9235,7 @@
             <div class="text-[11px] font-bold text-cyan-300 uppercase tracking-wider">戰鬥與輸出</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
               ${row('武士斬擊傷害', fmtNum(slashDmg), 'text-cyan-300')}
-              ${row('武士攻擊速度', `${aps.toFixed(2)} 刀/秒 (上限 ${(sb.apsCap + ms.apsCapBonus).toFixed(1)})`, 'text-cyan-300')}
+              ${row('武士攻擊速度', `${aps.toFixed(2)} 刀/秒`, 'text-cyan-300')}
               ${row('二段殘影斬', `${dblSlash.toFixed(1)}%${ovfUI.dblToCloneDmg > 0 ? ` (殘影傷 +${Math.round(ovfUI.dblToCloneDmg * 100)}%)` : ''}`, 'text-cyan-300')}
               ${row('英雄總 DPS', `${fmtNum(heroDps)} / 秒`, 'text-sky-300')}
               ${row('全隊覺醒共鳴', `+${getTotalAscensionCount() * 15}%（${getTotalAscensionCount()} ★）`, 'text-amber-300')}
@@ -9481,7 +9544,7 @@
                     <span class="font-bold text-sm text-white truncate">賽博龐克武士</span>
                     <button onclick="toggleMilestonePanel('samurai')" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-cyan-300 font-semibold">${sOpen ? '收合里程碑' : '里程碑'}</button>
                   </div>
-                  <div class="text-xs text-slate-400 mt-1">自動斬擊 ${fmtNum(getSamuraiSlashDamage())} · 攻速 ${getSamuraiAps().toFixed(2)} 刀/秒</div>
+                  <div class="text-xs text-slate-400 mt-1">自動斬擊 ${fmtNum(getSamuraiSlashDamage())} · 攻速 ${getSamuraiAps().toFixed(2)} 刀/秒${getSamuraiHeroResonanceRate() > 0 ? ` · <span class="text-cyan-300 font-semibold">共鳴 +${Math.round(getSamuraiHeroResonanceRate() * 100)}%</span>` : ''}</div>
                   <div class="text-[10px] text-amber-300/90 mt-0.5">${sNextMs ? `下階 Lv.${sNextMs.lv}【${sNextMs.name}】：${sNextMs.desc}` : '已解鎖全部 8 階里程碑（每 +500 級額外 ×5）'}</div>
                 </div>
               </div>
@@ -9507,7 +9570,10 @@
               已招募 ${HERO_CATALOG.filter(h => (g.heroes[h.id] || 0) > 0).length} / ${HERO_CATALOG.length}
             </span>
             <div data-scroll-keep="heroes-list" class="space-y-2 max-h-[540px] overflow-y-auto pr-1">
-            ${HERO_CATALOG.map(h => {
+            ${(() => {
+              const _heroGlobalMult = getHeroGlobalDpsMult();
+              const _heroRawSum = HERO_CATALOG.reduce((acc, hh) => acc + getHeroSingleDps(hh, g.heroes[hh.id] || 0), 0);
+              return HERO_CATALOG.map(h => {
               const lv = g.heroes[h.id] || 0;
               const asc = g.heroAscension[h.id] || 0;
               const isMaxed = lv >= HERO_MAX_LV;
@@ -9531,7 +9597,7 @@
                           <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300" style="${asc > 0 ? `border:1px solid ${h.color}66; color:${h.weapon}; box-shadow:0 0 8px ${h.color}44` : ''}">Lv.${lv}${asc > 0 ? ` ★${asc}` : ''}</span>
                           <button onclick="toggleMilestonePanel('${h.id}')" class="px-1.5 py-0.5 rounded bg-slate-800/90 hover:bg-slate-700 text-[10px] text-indigo-300 font-semibold">${isOpen ? '收合' : '里程碑'}</button>
                         </div>
-                        <div class="text-[11px] text-slate-400">${esc(h.role)} · ${lv > 0 ? `DPS ${fmtNum(getHeroSingleDps(h, lv))}/s` : `基礎 ${fmtNum(h.baseDps)}/s`}</div>
+                        <div class="text-[11px] text-slate-400">${esc(h.role)} · ${lv > 0 ? (() => { const raw = getHeroSingleDps(h, lv); const realDps = raw * _heroGlobalMult; const pct = _heroRawSum > 0 ? (raw / _heroRawSum) * 100 : 0; const pctTxt = pct < 0.1 ? '<0.1%' : pct >= 10 ? `${Math.round(pct)}%` : `${pct.toFixed(1)}%`; return `<span class="text-purple-300 font-semibold">DPS ${fmtNum(realDps)}/s</span> <span class="text-slate-500">(${pctTxt})</span>`; })() : `基礎 ${fmtNum(h.baseDps)}/s`}</div>
                         <div class="text-[10px] text-amber-300/85 truncate">${nextMs ? `Lv.${nextMs.lv}：${nextMs.desc}` : '8 階全解鎖（每 +500 級 ×5）'}</div>
                       </div>
                     </div>
@@ -9552,7 +9618,8 @@
                   ` : ''}
                 </div>
               `;
-            }).join('')}
+              }).join('');
+            })()}
             </div>
           </div>
         `;
