@@ -744,6 +744,14 @@
                 <i data-lucide="gem" class="w-3.5 h-3.5 shrink-0"></i>
                 <span id="header-relics">0</span>
               </button>
+              <button onclick="switchTab('battle'); setBattleDrawer('skills')" id="header-sp-btn" class="hidden items-center gap-1 px-2 py-1 md:py-1.5 rounded-lg bg-indigo-500/20 border border-indigo-400/50 text-indigo-200 text-[11px] md:text-xs font-bold whitespace-nowrap">
+                <i data-lucide="git-branch" class="w-3.5 h-3.5 shrink-0"></i>
+                <span id="header-sp">0</span>
+              </button>
+              <button onclick="switchTab('battle'); setBattleDrawer('skills')" id="header-ap-btn" class="hidden items-center gap-1 px-2 py-1 md:py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[11px] md:text-xs font-bold whitespace-nowrap">
+                <i data-lucide="leaf" class="w-3.5 h-3.5 shrink-0"></i>
+                <span id="header-ap">0</span>
+              </button>
             </div>
           </div>
         </div>
@@ -7090,6 +7098,26 @@
         }
       }
 
+      const spHdr = getAvailableSkillPoints();
+      const spBtn = document.getElementById('header-sp-btn');
+      if (spBtn) {
+        if ((spHdr.free || 0) > 0) {
+          spBtn.classList.remove('hidden'); spBtn.classList.add('flex');
+          document.getElementById('header-sp').textContent = `${spHdr.free} SP`;
+        } else {
+          spBtn.classList.add('hidden'); spBtn.classList.remove('flex');
+        }
+      }
+      const apBtn = document.getElementById('header-ap-btn');
+      if (apBtn) {
+        if ((spHdr.apFree || 0) > 0) {
+          apBtn.classList.remove('hidden'); apBtn.classList.add('flex');
+          document.getElementById('header-ap').textContent = `${spHdr.apFree} AP`;
+        } else {
+          apBtn.classList.add('hidden'); apBtn.classList.remove('flex');
+        }
+      }
+
       const now = new Date();
       const wd = ['日', '一', '二', '三', '四', '五', '六'];
       document.getElementById('header-date-pill').textContent = `${now.getMonth() + 1}/${now.getDate()} (週${wd[now.getDay()]})`;
@@ -7746,6 +7774,12 @@
     function setCodexArtCatFilter(c) { codexArtCatFilter = c; renderCurrentView(); }
 
     const CHANGELOG_ENTRIES = [
+      {
+        ver: 'v6.17', date: '2026-12-19', title: '頂部資源列新增未使用的 SP／AP 小圖示提醒',
+        items: [
+          '<strong>頂部列即時提示</strong>：比照寶箱與聖物點樣式，只要尚有未使用的 <strong>SP</strong>（靛藍）或 <strong>AP</strong>（翠綠），頂部資源列就會自動顯示對應小圖示與剩餘點數，點擊直接前往天賦頁'
+        ]
+      },
       {
         ver: 'v6.16', date: '2026-12-19', title: '調整寶箱抽卡梯度、新增「裝備圖鑑節點強化」與抽取機率小提示',
         items: [
