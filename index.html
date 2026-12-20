@@ -5838,12 +5838,14 @@
         let stagesCleared = 0;
         const maxOfflineAdvance = 500;
 
-        // Offline Auto-Stage Progression (includes expected crit, double-slash, boss dmg & jackpot gold!)
+        // Offline Auto-Stage Progression (matches online 0.1s tick / 1-kill-per-tick floor; no overkill carry-over)
+        const minKillSec = 0.1;
         while (remSec > 0 && stagesCleared < maxOfflineAdvance) {
           const mobHp = calcMonsterMaxHp(state.game.stage, false);
           const bossHp = calcMonsterMaxHp(state.game.stage, true);
-          const timeToKillBoss = bossHp / Math.max(1, bossEffDps);
-          const timeToClearStage = (mobHp * 9) / Math.max(1, effDps) + timeToKillBoss;
+          const timeToKillMob = Math.max(minKillSec, mobHp / Math.max(1, effDps));
+          const timeToKillBoss = Math.max(minKillSec, bossHp / Math.max(1, bossEffDps));
+          const timeToClearStage = timeToKillMob * 9 + timeToKillBoss;
 
           if (timeToKillBoss <= bossTimeCap && remSec >= timeToClearStage) {
             remSec -= timeToClearStage;
@@ -5856,8 +5858,8 @@
             stagesCleared += 1;
             if (state.game.stage > state.game.maxStage) state.game.maxStage = state.game.stage;
           } else {
-            // Spend remaining time farming gold at current stage
-            const kills = Math.max(1, Math.floor((effDps * remSec) / mobHp));
+            // Spend remaining time farming gold at current stage (capped by online 0.1s kill floor)
+            const kills = Math.max(1, Math.floor(remSec / timeToKillMob));
             totalGold += Math.round(kills * calcMonsterGold(state.game.stage, false) * jpExpected);
             remSec = 0;
             break;
@@ -7787,6 +7789,13 @@
 
     const CHANGELOG_ENTRIES = [
       {
+        ver: 'v6.23', date: '2026-12-20', title: '離線推關補齊怪物刷新時間下限（對齊在線 0.1 秒節奏）',
+        items: [
+          '<strong>修正 DPS 溢出秒衝關卡問題</strong>：離線推關與農怪結算新增每隻怪至少 <code>0.1 秒</code> 的擊殺／刷新下限（每關 10 隻怪最少 <code>1.0 秒</code>），與在線 <code>100ms</code> 戰鬥迴圈（單次判定不跨怪繼承溢出傷害）一致',
+          '<strong>同步系統指南</strong>：更新「離線自動推關巡航」說明文字'
+        ]
+      },
+      {
         ver: 'v6.22', date: '2026-12-20', title: '精簡「數值說明」分類標題',
         items: [
           '<strong>移除冗餘顏色字樣</strong>：刪除「數值說明」7 大分類標題旁括號內的顏色標註，讓標題更清爽'
@@ -9033,7 +9042,7 @@
               { icon: 'git-branch', color: 'text-indigo-300', title: '四流派電路板天賦樹（SP／AP 雙軌＋∞ 核心）', desc: '共 4 大霓虹電路板流派（武士疾風／軍團統帥／深淵掠奪使用推關與轉生獲得的天賦點 (SP)；翠綠「自律覺醒流」使用每日全清「強化路徑」（+1 AP）、連勝週／月里程碑、48H 冷卻區決策、短期目標達標與跨月守預算大獎獲得的自律專屬點 (AP)，第 1 天即可開點）。每流派分 T1～T4 階層，隨時免費重置；深淵掠奪流與自律覺醒流底部各設有「∞ 超限核心（SP）」與「∞ 自律超限（AP）」，可無上限消化多餘點數。' },
               { icon: 'flame', color: 'text-rose-400', title: '每週 Boss Rush 極限試煉', desc: '點擊戰場內的 Boss Rush 按鈕即可接管主戰場展開 60 秒決戰（不影響主線關卡進度），挑戰 5 階進化的專屬巨型魔王。系統記錄本週與歷史最高總傷害，突破各階段可獲得裝備寶箱與聖物點，獎勵進度於每週自動重置。' },
               { icon: 'infinity', color: 'text-violet-300', title: '溢出數值轉換計算公式', desc: '超過硬上限的戰鬥數值不會浪費，系統會自動依比例轉化為增傷與收益：二段殘影斬 >90% 每 +1% → 殘影傷害 +1.5%；暴擊率 >95% 每 +1% → 暴擊傷害 +2%；升級折扣 >75% 每 +1% → 金幣掉落 +1%；技能冷卻 >75% 每 +1% → 居合必殺爆發 +1%；普通怪破甲削血 >55% 每 +1% → 對 Boss 傷害 +1%。另外，當目前裝備卡池全數 Lv.10 滿級時，多餘寶箱會轉為「Boss 金幣 ×5」＋「目前轉生可得聖物點 ×1%（保底 10 點）」。' },
-              { icon: 'moon', color: 'text-blue-300', title: '離線自動推關巡航', desc: '關閉網頁或手機鎖屏後，隊伍會以 100% 完整期望 DPS（含攻速、暴擊率／暴傷期望值、二段殘影斬、對 Boss 傷害與暴富金幣期望值，再乘上離線加成）持續掛機並自動推關，沿途每 10 關自動收取魔王寶箱（套用額外寶箱率無上限多掉箱，單次最多 24 小時／500 關）。離開超過 30 秒再回來即自動結算並彈出戰報。' }
+              { icon: 'moon', color: 'text-blue-300', title: '離線自動推關巡航', desc: '關閉網頁或手機鎖屏後，隊伍會以 100% 完整期望 DPS（含攻速、暴擊率／暴傷期望值、二段殘影斬、對 Boss 傷害與暴富金幣期望值，再乘上離線加成）持續掛機並自動推關，沿途每 10 關自動收取魔王寶箱（套用額外寶箱率無上限多掉箱，每隻怪至少消耗 0.1 秒對齊在線刷新節奏，單次最多 24 小時／500 關）。離開超過 30 秒再回來即自動結算並彈出戰報。' }
             ]
           },
           {
