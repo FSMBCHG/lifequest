@@ -2009,6 +2009,7 @@
         weightRewarded: {},
         healthStreakClaimed: { water: {}, diet: {}, workout: {}, journal: {} },
         journalRewarded: {},
+        mealTypes: ['早餐', '午餐', '晚餐', '點心'],
         mealPresets: [
           { id: 'mp_1', name: '無糖豆漿 + 雞胸肉全麥吐司', type: '早餐', calories: 420, protein: 32, healthy: true },
           { id: 'mp_2', name: '健康低脂便當（雞胸/鮭魚）', type: '午餐', calories: 620, protein: 38, healthy: true },
@@ -2634,6 +2635,7 @@
       if (!st.noSpendDates) st.noSpendDates = {};
       if (!st.financeStreakClaimed) st.financeStreakClaimed = {};
       if (!st.budgetRewardClaimed) st.budgetRewardClaimed = {};
+      if (!Array.isArray(st.mealTypes) || st.mealTypes.length === 0) st.mealTypes = ['早餐', '午餐', '晚餐', '點心'];
       if (!Array.isArray(st.mealPresets)) {
         st.mealPresets = [
           { id: 'mp_1', name: '無糖豆漿 + 雞胸肉全麥吐司', type: '早餐', calories: 420, protein: 32, healthy: true },
@@ -7785,6 +7787,25 @@
 
     const CHANGELOG_ENTRIES = [
       {
+        ver: 'v6.22', date: '2026-12-20', title: '精簡「數值說明」分類標題',
+        items: [
+          '<strong>移除冗餘顏色字樣</strong>：刪除「數值說明」7 大分類標題旁括號內的顏色標註，讓標題更清爽'
+        ]
+      },
+      {
+        ver: 'v6.21', date: '2026-12-20', title: '飲食板塊防誤觸：刪除按鈕全數收納至編輯視窗內',
+        items: [
+          '<strong>統一防誤觸設計</strong>：移除「常用餐點快選」、「今日飲食紀錄」與「餐別設定」列表上的直接刪除 <code>✕</code> 按鈕，統一收納至各自編輯視窗內並附二次確認按鈕'
+        ]
+      },
+      {
+        ver: 'v6.20', date: '2026-12-20', title: '飲食板塊新增自訂「餐別設定」與已記錄餐點編輯功能',
+        items: [
+          '<strong>自訂餐別類別（零原生彈窗）</strong>：於飲食區新增「餐別設定 ⚙」按鈕，支援新增、行內改名（同步更新既有紀錄與常用餐點）、上下排序與二次確認刪除，不再寫死早餐／午餐／晚餐／點心',
+          '<strong>開放編輯已記錄餐點</strong>：今日飲食清單每一筆新增 <code>✎</code> 編輯按鈕，可直接修改類別、熱量、蛋白質與內容，並移除殘留的舊版「● 均衡」標籤'
+        ]
+      },
+      {
         ver: 'v6.19', date: '2026-12-20', title: '修正「總數值」面板暴富金幣顯示',
         items: [
           '<strong>面板與實戰同步</strong>：「總數值」彈窗中的「暴富金幣」現已補齊天賦樹機率、英雄里程碑機率與倍率加成（實際戰鬥與離線結算原本即已生效）'
@@ -9078,7 +9099,7 @@
       } else if (codexSubtab === 'stats') {
         const statGroups = [
           {
-            title: '賽博武士系（青色）', icon: 'sword', color: 'text-cyan-300', fam: 'samurai',
+            title: '賽博武士系', icon: 'sword', color: 'text-cyan-300', fam: 'samurai',
             items: [
               { name: '武士斬擊傷害', desc: '每次揮刀基礎傷害' },
               { name: '武士攻擊速度', desc: '每秒自動揮刀次數（飲水連勝可持續提升）' },
@@ -9086,7 +9107,7 @@
             ]
           },
           {
-            title: '英雄系統（天藍色）', icon: 'users', color: 'text-sky-300', fam: 'hero',
+            title: '英雄系統', icon: 'users', color: 'text-sky-300', fam: 'hero',
             items: [
               { name: '英雄總 DPS', desc: '英雄每秒自動總傷害' },
               { name: '英雄攻速', desc: '英雄攻擊頻率加成' },
@@ -9094,7 +9115,7 @@
             ]
           },
           {
-            title: '全隊傷害＆王戰（烈焰紅）', icon: 'flame', color: 'text-rose-300', fam: 'allDmg',
+            title: '全隊傷害＆王戰', icon: 'flame', color: 'text-rose-300', fam: 'allDmg',
             items: [
               { name: '全隊傷害', desc: '同時增幅武士與所有英雄（運動連勝／自律超載）' },
               { name: '對 Boss 傷害', desc: '攻擊魔王時傷害 × 加成' },
@@ -9104,14 +9125,14 @@
             ]
           },
           {
-            title: '暴擊爆發系（熾熱橘）', icon: 'sparkles', color: 'text-orange-300', fam: 'crit',
+            title: '暴擊爆發系', icon: 'sparkles', color: 'text-orange-300', fam: 'crit',
             items: [
               { name: '暴擊機率', desc: '普攻觸發暴擊的機率（裝備、套裝、天賦與聖物可提升）' },
               { name: '暴擊傷害', desc: '暴擊時傷害 × 倍率（日記連勝與四項共振每 21 天 +15% 無上限提升）' }
             ]
           },
           {
-            title: '經濟與金幣系（純金黃）', icon: 'coins', color: 'text-amber-300', fam: 'economy',
+            title: '經濟與金幣系', icon: 'coins', color: 'text-amber-300', fam: 'economy',
             items: [
               { name: '金幣掉落', desc: '打怪金幣 × 倍率（飲食連勝與四項共振每 7 天 +10% 無上限提升）' },
               { name: '暴富金幣', desc: '擊殺機率掉落超高倍金幣' },
@@ -9120,7 +9141,7 @@
             ]
           },
           {
-            title: '魔力、技能＆聖物系（賽博紫）', icon: 'wand-2', color: 'text-violet-300', fam: 'magic',
+            title: '魔力、技能＆聖物系', icon: 'wand-2', color: 'text-violet-300', fam: 'magic',
             items: [
               { name: '魔力上限／回魔', desc: '施放主動技的能量上限與回復速度' },
               { name: '技能冷卻', desc: '主動技能等待時間 -%' },
@@ -9129,7 +9150,7 @@
             ]
           },
           {
-            title: '自律連動系（翠綠）', icon: 'heart-pulse', color: 'text-emerald-300', fam: 'life',
+            title: '自律連動系', icon: 'heart-pulse', color: 'text-emerald-300', fam: 'life',
             items: [
               { name: '生活獎勵倍率', desc: '日常打卡獲得的金幣／回魔 × 倍率' }
             ]
@@ -11563,7 +11584,10 @@
                     · 蛋白質 <strong class="text-cyan-300">${todayProtein} g</strong>
                   </div>
                 </div>
-                <button onclick="openMealPresetModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600/80 text-white text-xs font-semibold">+ 新增常用餐點</button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button onclick="openMealTypesModal(true)" class="px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 hover:border-emerald-400/50 text-xs font-semibold">餐別設定 ⚙</button>
+                  <button onclick="openMealPresetModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600/80 text-white text-xs font-semibold">+ 新增常用餐點</button>
+                </div>
               </div>
               <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
                 <div class="h-full rounded-full ${calBarColor} transition-all" style="width:${Math.min(100, calPct)}%"></div>
@@ -11581,7 +11605,6 @@
                           <span class="text-[10px] text-slate-400 ml-1">${mp.calories}kcal${mp.protein ? ` · ${mp.protein}g蛋` : ''}</span>
                         </button>
                         <button onclick="openMealPresetModal('${mp.id}')" class="p-1 text-slate-500 hover:text-cyan-300" title="編輯">✎</button>
-                        <button onclick="deleteMealPreset('${mp.id}')" class="p-1 text-slate-500 hover:text-rose-400" title="刪除">✕</button>
                       </div>
                     `).join('')}
                   </div>
@@ -11591,7 +11614,7 @@
               <!-- Manual Meal Form -->
               <form onsubmit="addMeal(event)" class="space-y-2.5 pt-2 border-t border-slate-800">
                 <div class="grid grid-cols-3 gap-2">
-                  <select id="meal-type" class="px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white"><option>早餐</option><option>午餐</option><option>晚餐</option><option>點心</option></select>
+                  <select id="meal-type" class="px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white">${getMealTypes().map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('')}</select>
                   <input id="meal-cal" type="number" min="0" placeholder="熱量 kcal" class="px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white" />
                   <input id="meal-protein" type="number" min="0" placeholder="蛋白質 g (選填)" class="px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white" />
                 </div>
@@ -11609,9 +11632,8 @@
                       <span class="text-slate-100">${esc(m.content)}</span>
                       ${m.calories ? `<span class="text-amber-300">${m.calories}kcal</span>` : ''}
                       ${m.protein ? `<span class="text-cyan-300">${m.protein}g蛋</span>` : ''}
-                      ${m.healthy ? `<span class="text-[10px] text-emerald-400">● 均衡</span>` : ''}
                     </div>
-                    <button onclick="deleteMeal('${m.id}')" class="text-slate-500 hover:text-rose-400 ml-2">✕</button>
+                    <button onclick="openEditMealModal('${m.id}')" class="p-1 text-slate-500 hover:text-cyan-300 shrink-0" title="編輯">✎</button>
                   </div>
                 `).join('')}
               </div>
@@ -12334,6 +12356,189 @@
     }
     function deleteWeight(id) { state.weights = (state.weights || []).filter(w => w.id !== id); saveState(); renderCurrentView(); }
 
+    const DEFAULT_MEAL_TYPES = ['早餐', '午餐', '晚餐', '點心'];
+    function getMealTypes() {
+      if (!Array.isArray(state.mealTypes) || state.mealTypes.length === 0) {
+        state.mealTypes = [...DEFAULT_MEAL_TYPES];
+      }
+      return state.mealTypes;
+    }
+
+    let _mtRenameIdx = -1;
+    let _mtConfirmDelIdx = -1;
+
+    function openMealTypesModal(resetUi = false) {
+      if (resetUi) { _mtRenameIdx = -1; _mtConfirmDelIdx = -1; }
+      const types = getMealTypes();
+      const rowsHtml = types.map((t, idx) => {
+        if (_mtRenameIdx === idx) {
+          const innerDel = types.length <= 1
+            ? `<span class="text-[10px] text-slate-500">至少需保留 1 個類別</span>`
+            : _mtConfirmDelIdx === idx
+              ? `<div class="flex items-center gap-1.5">
+                   <span class="text-[10px] text-rose-300">確定刪除此類別？</span>
+                   <button onclick="confirmDeleteMealType(${idx})" class="px-2 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-bold shrink-0">確定刪除</button>
+                   <button onclick="cancelMealTypeDeleteOnly(${idx})" class="px-2 py-1 rounded-lg bg-slate-800 text-slate-300 text-[10px] shrink-0">取消</button>
+                 </div>`
+              : `<button onclick="askDeleteMealType(${idx})" class="px-2 py-1 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-300 hover:bg-rose-500/25 text-[10px] font-bold shrink-0">刪除類別</button>`;
+          return `
+            <div class="p-2 rounded-xl bg-obsidian-950 border border-emerald-500/50 space-y-2">
+              <div class="flex items-center gap-1.5">
+                <input id="mt-rename-input" type="text" value="${esc(t)}" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white" />
+                <button onclick="saveRenameMealType(${idx})" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold shrink-0">儲存</button>
+                <button onclick="cancelMealTypeInline()" class="px-2 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-[11px] shrink-0">取消</button>
+              </div>
+              <div class="flex items-center justify-end pt-1.5 border-t border-slate-800/80">${innerDel}</div>
+            </div>`;
+        }
+        const delUi = `<button onclick="startMealTypeRename(${idx})" class="p-1.5 rounded-lg bg-slate-800/80 text-slate-300 hover:text-cyan-300 text-xs" title="編輯">✎</button>`;
+        return `
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-obsidian-950/85 border border-slate-800">
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="flex flex-col leading-none">
+                <button onclick="moveMealType(${idx}, -1)" class="text-[10px] px-1 ${idx === 0 ? 'text-slate-700 cursor-not-allowed' : 'text-slate-400 hover:text-emerald-300'}" ${idx === 0 ? 'disabled' : ''} title="上移">▲</button>
+                <button onclick="moveMealType(${idx}, 1)" class="text-[10px] px-1 ${idx === types.length - 1 ? 'text-slate-700 cursor-not-allowed' : 'text-slate-400 hover:text-emerald-300'}" ${idx === types.length - 1 ? 'disabled' : ''} title="下移">▼</button>
+              </div>
+              <span class="text-xs font-bold text-white truncate">${esc(t)}</span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">${delUi}</div>
+          </div>`;
+      }).join('');
+
+      openModal(`
+        <div class="space-y-3.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+                <i data-lucide="settings-2" class="w-4 h-4 text-emerald-400"></i>
+                <span>飲食類別設定</span>
+              </h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">可自訂新增、改名、排序或刪除餐別；改名會同步更新既有紀錄與常用餐點</p>
+            </div>
+            <button onclick="closeModal()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          <form onsubmit="addMealType(event)" class="flex gap-2">
+            <input id="mt-new-input" type="text" maxlength="12" placeholder="輸入新類別（例：宵夜、訓練後）" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white" />
+            <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shrink-0">+ 新增</button>
+          </form>
+          <div class="space-y-1.5 max-h-[45vh] overflow-y-auto pr-1">${rowsHtml}</div>
+          <button onclick="closeModal()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">完成</button>
+        </div>
+      `);
+      if (_mtRenameIdx >= 0) {
+        const inp = document.getElementById('mt-rename-input');
+        if (inp) { inp.focus(); inp.select(); }
+      }
+    }
+
+    function cancelMealTypeInline() { _mtRenameIdx = -1; _mtConfirmDelIdx = -1; openMealTypesModal(false); }
+    function startMealTypeRename(idx) { _mtConfirmDelIdx = -1; _mtRenameIdx = idx; openMealTypesModal(false); }
+    function cancelMealTypeDeleteOnly(idx) { _mtConfirmDelIdx = -1; _mtRenameIdx = idx; openMealTypesModal(false); }
+    function askDeleteMealType(idx) {
+      if (getMealTypes().length <= 1) return;
+      _mtRenameIdx = idx; _mtConfirmDelIdx = idx; openMealTypesModal(false);
+    }
+
+    function addMealType(e) {
+      e.preventDefault();
+      const inp = document.getElementById('mt-new-input');
+      const val = (inp ? inp.value : '').trim();
+      if (!val) return;
+      const types = getMealTypes();
+      if (types.includes(val)) { showToast(`已有「${val}」類別`, 'info'); return; }
+      types.push(val);
+      saveState();
+      renderCurrentView();
+      openMealTypesModal(true);
+    }
+
+    function saveRenameMealType(idx) {
+      const inp = document.getElementById('mt-rename-input');
+      const newName = (inp ? inp.value : '').trim();
+      const types = getMealTypes();
+      const oldName = types[idx];
+      if (!newName || oldName === undefined) { cancelMealTypeInline(); return; }
+      if (newName !== oldName && types.includes(newName)) { showToast(`已有「${newName}」類別`, 'info'); return; }
+      if (newName !== oldName) {
+        types[idx] = newName;
+        (state.meals || []).forEach(m => { if (m.type === oldName) m.type = newName; });
+        (state.mealPresets || []).forEach(mp => { if (mp.type === oldName) mp.type = newName; });
+        saveState();
+        renderCurrentView();
+        showToast(`已將「${oldName}」改名為「${newName}」`, 'success');
+      }
+      openMealTypesModal(true);
+    }
+
+    function confirmDeleteMealType(idx) {
+      const types = getMealTypes();
+      if (types.length <= 1) return;
+      const removed = types.splice(idx, 1)[0];
+      saveState();
+      renderCurrentView();
+      showToast(`已移除類別「${removed}」（既有紀錄會保留原名稱）`, 'info');
+      openMealTypesModal(true);
+    }
+
+    function moveMealType(idx, dir) {
+      const types = getMealTypes();
+      const target = idx + dir;
+      if (target < 0 || target >= types.length) return;
+      const tmp = types[idx];
+      types[idx] = types[target];
+      types[target] = tmp;
+      saveState();
+      renderCurrentView();
+      openMealTypesModal(true);
+    }
+
+    function openEditMealModal(id) {
+      const m = (state.meals || []).find(x => x.id === id);
+      if (!m) return;
+      const types = getMealTypes();
+      const opts = types.includes(m.type) ? types : [m.type, ...types];
+      openModal(`
+        <h3 class="text-lg font-bold text-white mb-3">編輯飲食紀錄</h3>
+        <form onsubmit="saveEditedMeal(event, '${id}')" class="space-y-3">
+          <div class="grid grid-cols-3 gap-2">
+            <select id="em-type" class="px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white">
+              ${opts.map(t => `<option value="${esc(t)}" ${m.type === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}
+            </select>
+            <input id="em-cal" type="number" min="0" value="${m.calories || 0}" placeholder="熱量 kcal" class="px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white" />
+            <input id="em-prot" type="number" min="0" value="${m.protein || 0}" placeholder="蛋白質 g" class="px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white" />
+          </div>
+          <input id="em-content" type="text" required value="${esc(m.content)}" placeholder="吃了什麼？" class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white" />
+          <div class="flex gap-2">
+            <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-semibold text-sm">儲存變更</button>
+            <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-sm">取消</button>
+          </div>
+        </form>
+        <div class="mt-3 pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
+          <span class="text-[11px] text-slate-500">需移除這筆飲食紀錄？</span>
+          <div id="em-del-wrap">
+            <button type="button" onclick="document.getElementById('em-del-wrap').innerHTML = '<button type=&quot;button&quot; onclick=&quot;confirmDeleteMealFromModal(\'' + '${id}' + '\')&quot; class=&quot;px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold&quot;>確定刪除</button> <button type=&quot;button&quot; onclick=&quot;openEditMealModal(\'' + '${id}' + '\')&quot; class=&quot;px-2 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px]&quot;>取消</button>'" class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-300 hover:bg-rose-500/25 text-[11px] font-bold">刪除紀錄</button>
+          </div>
+        </div>
+      `);
+    }
+    function confirmDeleteMealFromModal(id) { deleteMeal(id); closeModal(); }
+
+    function saveEditedMeal(e, id) {
+      e.preventDefault();
+      const m = (state.meals || []).find(x => x.id === id);
+      if (!m) return;
+      const content = document.getElementById('em-content').value.trim();
+      if (!content) return;
+      m.type = document.getElementById('em-type').value;
+      m.calories = Number(document.getElementById('em-cal').value) || 0;
+      m.protein = Number(document.getElementById('em-prot').value) || 0;
+      m.content = content;
+      saveState();
+      closeModal();
+      renderCurrentView();
+      showToast('已更新飲食紀錄', 'success');
+    }
+
     function openMealPresetModal(editId = null) {
       const mp = editId ? (state.mealPresets || []).find(x => x.id === editId) : null;
       openModal(`
@@ -12342,7 +12547,7 @@
           <input id="mp-name" type="text" required value="${esc(mp ? mp.name : '')}" placeholder="餐點名稱（例：雞胸肉便當）" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white" />
           <div class="grid grid-cols-3 gap-2">
             <select id="mp-type" class="px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white">
-              ${['早餐', '午餐', '晚餐', '點心'].map(t => `<option ${mp && mp.type === t ? 'selected' : ''}>${t}</option>`).join('')}
+              ${(mp && mp.type && !getMealTypes().includes(mp.type) ? [mp.type, ...getMealTypes()] : getMealTypes()).map(t => `<option value="${esc(t)}" ${mp && mp.type === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}
             </select>
             <input id="mp-cal" type="number" min="0" required value="${mp ? mp.calories : 400}" placeholder="熱量 kcal" class="px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white" />
             <input id="mp-prot" type="number" min="0" value="${mp ? (mp.protein || 0) : 25}" placeholder="蛋白質 g" class="px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white" />
@@ -12352,8 +12557,17 @@
             <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold">儲存</button>
           </div>
         </form>
+        ${mp ? `
+          <div class="mt-3 pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
+            <span class="text-[11px] text-slate-500">需移除這個常用餐點？</span>
+            <div id="mp-del-wrap">
+              <button type="button" onclick="document.getElementById('mp-del-wrap').innerHTML = '<button type=&quot;button&quot; onclick=&quot;confirmDeleteMealPresetFromModal(\'' + '${mp.id}' + '\')&quot; class=&quot;px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold&quot;>確定刪除</button> <button type=&quot;button&quot; onclick=&quot;openMealPresetModal(\'' + '${mp.id}' + '\')&quot; class=&quot;px-2 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px]&quot;>取消</button>'" class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-300 hover:bg-rose-500/25 text-[11px] font-bold">刪除餐點</button>
+            </div>
+          </div>
+        ` : ''}
       `);
     }
+    function confirmDeleteMealPresetFromModal(id) { deleteMealPreset(id); closeModal(); }
     function saveMealPreset(e, editId) {
       e.preventDefault();
       const name = document.getElementById('mp-name').value.trim(); if (!name) return;
@@ -14975,7 +15189,7 @@
     const LIFE_SETTINGS_KEYS = [
       'settings', 'habits', 'shortGoals', 'waterLogs', 'waterGoalRewarded',
       'weights', 'weightRewarded', 'healthStreakClaimed', 'journalRewarded',
-      'mealPresets', 'meals', 'workoutCategories', 'workoutCategoryFields', 'workoutPartGroupList', 'workoutBodyParts', 'workoutBodyPartGroups',
+      'mealTypes', 'mealPresets', 'meals', 'workoutCategories', 'workoutCategoryFields', 'workoutPartGroupList', 'workoutBodyParts', 'workoutBodyPartGroups',
       'workoutPresets', 'workoutGroups', 'workouts', 'financeCategories',
       'coolingEnabledCats', 'txPresets', 'recurringTx', 'recurringImported',
       'categoryBudgets', 'coolingItems', 'txRewardTracker', 'coolingAddTracker',
