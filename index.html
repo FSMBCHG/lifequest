@@ -268,6 +268,7 @@
     /* === 6-Color Cyberpunk Neon Main Tabs === */
     .nav-btn[data-tab="battle"], .mob-nav-btn[data-tab="battle"]       { --tc: #22D3EE; --tg: rgba(34,211,238,0.22); --tb: rgba(34,211,238,0.55); --tt: #ECFEFF; }
     .nav-btn[data-tab="dashboard"], .mob-nav-btn[data-tab="dashboard"] { --tc: #818CF8; --tg: rgba(129,140,248,0.22); --tb: rgba(129,140,248,0.55); --tt: #EEF2FF; }
+    .nav-btn[data-tab="habits"], .mob-nav-btn[data-tab="habits"]       { --tc: #2DD4BF; --tg: rgba(45,212,191,0.22); --tb: rgba(45,212,191,0.55); --tt: #F0FDFA; }
     .nav-btn[data-tab="health"], .mob-nav-btn[data-tab="health"]       { --tc: #34D399; --tg: rgba(52,211,153,0.22); --tb: rgba(52,211,153,0.55); --tt: #ECFDF5; }
     .nav-btn[data-tab="finance"], .mob-nav-btn[data-tab="finance"]     { --tc: #FBBF24; --tg: rgba(251,191,36,0.22); --tb: rgba(251,191,36,0.55); --tt: #FFFBEB; }
     .nav-btn[data-tab="review"], .mob-nav-btn[data-tab="review"]       { --tc: #C084FC; --tg: rgba(192,132,252,0.22); --tb: rgba(192,132,252,0.55); --tt: #FAF5FF; }
@@ -665,9 +666,13 @@
           <i data-lucide="layout-dashboard" class="w-5 h-5 shrink-0"></i>
           <span class="hidden lg:inline">總覽</span>
         </button>
+        <button data-tab="habits" onclick="switchTab('habits')" class="nav-btn w-full flex items-center justify-center lg:justify-start gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 transition">
+          <i data-lucide="target" class="w-5 h-5 shrink-0"></i>
+          <span class="hidden lg:inline">習慣與目標</span>
+        </button>
         <button data-tab="health" onclick="switchTab('health')" class="nav-btn w-full flex items-center justify-center lg:justify-start gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 transition">
           <i data-lucide="flame" class="w-5 h-5 shrink-0"></i>
-          <span class="hidden lg:inline">習慣與健康</span>
+          <span class="hidden lg:inline">健康管理</span>
         </button>
         <button data-tab="finance" onclick="switchTab('finance')" class="nav-btn w-full flex items-center justify-center lg:justify-start gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 transition">
           <i data-lucide="wallet" class="w-5 h-5 shrink-0"></i>
@@ -780,12 +785,15 @@
 
     <!-- Mobile / Z Fold Cover Bottom Nav -->
     <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-obsidian-900/95 backdrop-blur-lg border-t border-slate-800/90 safe-bottom">
-      <div class="grid grid-cols-5 gap-0.5 px-1 pt-1.5 pb-1">
+      <div class="grid grid-cols-6 gap-0.5 px-1 pt-1.5 pb-1">
         <button data-tab="battle" onclick="switchTab('battle')" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-lg text-slate-400">
           <i data-lucide="swords" class="w-5 h-5"></i><span class="text-[10px] mt-0.5 font-medium">戰場</span>
         </button>
         <button data-tab="dashboard" onclick="switchTab('dashboard')" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-lg text-slate-400">
           <i data-lucide="layout-dashboard" class="w-5 h-5"></i><span class="text-[10px] mt-0.5 font-medium">總覽</span>
+        </button>
+        <button data-tab="habits" onclick="switchTab('habits')" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-lg text-slate-400">
+          <i data-lucide="target" class="w-5 h-5"></i><span class="text-[10px] mt-0.5 font-medium">習慣</span>
         </button>
         <button data-tab="health" onclick="switchTab('health')" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-lg text-slate-400">
           <i data-lucide="flame" class="w-5 h-5"></i><span class="text-[10px] mt-0.5 font-medium">健康</span>
@@ -2114,7 +2122,11 @@
     let artBuyMult = 1;
     let selectedSkillBranch = '武士疾風流';
     let expandedGuideIds = {};
-    let currentHealthSubtab = 'habits';
+    let currentHabitsSubtab = 'habits';
+    let currentHealthSubtab = 'water_diet';
+    let weightChartExpanded = false;
+    let weightChartMode = 'daily'; // 'daily' (日體重 + 7日滾動週均) | 'weekly' (每週平均趨勢)
+    let healthAnalyticsExpanded = { diet: false, workout: false, parts: false };
     let currentWorkoutCatFilter = '全部';
     let selectedWorkoutDate = null; // defaults to today
     let workoutCalYear = null;
@@ -7359,7 +7371,8 @@
     const TAB_TITLES = {
       battle: '賽博戰場',
       dashboard: '總覽',
-      health: '習慣、飲食與運動',
+      habits: '習慣與目標',
+      health: '飲食與運動',
       finance: '個人收支記帳',
       review: '每日日記',
       notes: '筆記與靈感庫',
@@ -7369,6 +7382,7 @@
     const TAB_THEMES = {
       battle:    { c1: '#22D3EE', c2: '#A855F7', g: 'rgba(34,211,238,0.18)',  b: 'rgba(34,211,238,0.45)',  icon: 'swords' },
       dashboard: { c1: '#818CF8', c2: '#38BDF8', g: 'rgba(129,140,248,0.18)', b: 'rgba(129,140,248,0.45)', icon: 'layout-dashboard' },
+      habits:    { c1: '#2DD4BF', c2: '#818CF8', g: 'rgba(45,212,191,0.18)',  b: 'rgba(45,212,191,0.45)',  icon: 'target' },
       health:    { c1: '#34D399', c2: '#22D3EE', g: 'rgba(52,211,153,0.18)',  b: 'rgba(52,211,153,0.45)',  icon: 'heart-pulse' },
       finance:   { c1: '#FBBF24', c2: '#FB923C', g: 'rgba(251,191,36,0.18)',  b: 'rgba(251,191,36,0.45)',  icon: 'wallet' },
       review:    { c1: '#C084FC', c2: '#F472B6', g: 'rgba(192,132,252,0.18)', b: 'rgba(192,132,252,0.45)', icon: 'book-text' },
@@ -7464,7 +7478,7 @@
         // Tier 1: Life tabs (red dot, cleared immediately once visited today)
         const habitsPending = (state.habits || []).some(h => !(h.logs && h.logs[today])) ||
           (state.shortGoals || []).some(sg => !sg.completed && (!sg.dailyRewardDates || !sg.dailyRewardDates.includes(today)));
-        const dotHabits = habitsPending && !seen['health_habits'];
+        const dotHabits = habitsPending && !seen['habits_habits'] && !seen['habits_goals'] && !seen['health_habits'];
 
         const waterNow = (state.waterLogs && state.waterLogs[today]) || 0;
         const waterGoal = (state.settings && state.settings.waterGoal) || 2000;
@@ -7475,7 +7489,7 @@
         const hasWorkoutToday = (state.workouts || []).some(w => w.date === today);
         const dotWorkout = !hasWorkoutToday && !seen['health_workout'];
 
-        const dotHealth = dotHabits || dotWaterDiet || dotWorkout;
+        const dotHealth = dotWaterDiet || dotWorkout;
 
         const hasTxToday = (state.transactions || []).some(t => t.date === today);
         const hasReadyCooling = (state.coolingItems || []).some(it => Number(it.unlockAt || 0) <= Date.now());
@@ -7498,6 +7512,8 @@
             else if (skillReady === 'ap') setElBadge(btn, 'lq-dot-ap');
             else if (skillReady === 'sp') setElBadge(btn, 'lq-dot-sp');
             else setElBadge(btn, null);
+          } else if (tab === 'habits') {
+            setElBadge(btn, dotHabits ? 'lq-dot-life' : null);
           } else if (tab === 'health') {
             setElBadge(btn, dotHealth ? 'lq-dot-life' : null);
           } else if (tab === 'finance') {
@@ -7536,7 +7552,8 @@
 
     function switchTab(tab) {
       currentTab = tab;
-      if (tab === 'health') markTabSeenToday(`health_${currentHealthSubtab || 'habits'}`);
+      if (tab === 'habits') markTabSeenToday(`habits_${currentHabitsSubtab || 'habits'}`);
+      else if (tab === 'health') markTabSeenToday(`health_${currentHealthSubtab || 'water_diet'}`);
       else if (tab === 'finance') markTabSeenToday('finance');
       else if (tab === 'review') markTabSeenToday('review');
       document.getElementById('page-title').textContent = TAB_TITLES[tab] || 'LifeQuest OS';
@@ -7557,6 +7574,7 @@
       const root = document.getElementById('main-content');
       if (currentTab === 'battle') renderBattleView(root);
       else if (currentTab === 'dashboard') renderDashboard(root);
+      else if (currentTab === 'habits') renderHabits(root);
       else if (currentTab === 'health') renderHealth(root);
       else if (currentTab === 'finance') renderFinance(root);
       else if (currentTab === 'review') renderReview(root);
@@ -7788,6 +7806,35 @@
     function setCodexArtCatFilter(c) { codexArtCatFilter = c; renderCurrentView(); }
 
     const CHANGELOG_ENTRIES = [
+      {
+        ver: 'v6.27', date: '2026-12-20', title: '健康分析全部 4 張圖表統一為預設收合設計',
+        items: [
+          '<strong>統一收合互動</strong>：將「分析」頁籤中的「飲食熱量與營養分析」、「運動量與類別分布分析」、「訓練部位均衡分布」全部改為預設收合，與「體重變化圖表」保持一致',
+          '<strong>收合摘要資訊</strong>：收合時於標題列顯示關鍵摘要數據，點擊即可展開完整數據卡片與互動圖表，讓分析頁更清爽易讀'
+        ]
+      },
+      {
+        ver: 'v6.26', date: '2026-12-20', title: '新增可收合的體重變化圖表（支援日體重與週平均切換）',
+        items: [
+          '<strong>可縮小／展開設計</strong>：於「健康管理」內的「飲食」與「分析」頁籤皆配置可收合的「體重變化圖表」卡片（預設收合顯示最新體重與週平均摘要，點擊即可展開完整互動圖表）',
+          '<strong>雙模式追蹤趨勢</strong>：展開後支援切換<strong>「日＋週平均」</strong>（近 30 筆日體重曲線疊加 7 日滾動週平均線）與<strong>「每週平均」</strong>（依每週一至週日彙整週均趨勢，最多近 12 週）'
+        ]
+      },
+      {
+        ver: 'v6.25', date: '2026-12-20', title: '精簡體重追蹤卡片並新增週平均體重',
+        items: [
+          '<strong>精簡顯示資訊</strong>：移除「體重追蹤」卡片內的「較上次」與「距目標」欄位，減少單日浮動造成的干擾',
+          '<strong>新增週平均體重</strong>：改為「最新體重」＋「週平均體重」（近 7 日平均，保留至小數點後兩位）雙欄呈現，搭配輸入欄與近期紀錄'
+        ]
+      },
+      {
+        ver: 'v6.24', date: '2026-12-20', title: '將「習慣與目標」獨立為頂層主頁籤（修正紅點清除錯誤）',
+        items: [
+          '<strong>導覽架構重整</strong>：將原本位於「健康」內的「習慣」拆出為獨立主頁籤<strong>「習慣與目標」</strong>（內含「習慣」與「目標」兩個子頁籤，後者為原短期目標）；原「健康管理」保留「飲水飲食／運動／健康分析」3 個頁籤',
+          '<strong>修正切換錯誤</strong>：使用既有的 <code>setElBadge(btn, null)</code> 清除紅點，確保切換頁籤順暢無錯誤',
+          '<strong>資料與連動完整保留</strong>：所有習慣與短期目標資料、獎勵、連勝與紅點提醒皆維持完全不變，總覽卡片捷徑亦同步指向新頁籤'
+        ]
+      },
       {
         ver: 'v6.23', date: '2026-12-20', title: '離線推關補齊怪物刷新時間下限（對齊在線 0.1 秒節奏）',
         items: [
@@ -11203,7 +11250,7 @@
           <!-- 4. Compact Progress Monitors (Habits & Short Goals) -->
           <section class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <!-- Daily Habits Progress Only -->
-            <div onclick="switchTab('health'); setHealthSubtab('habits')" class="glass-card rounded-2xl p-4 cursor-pointer hover:border-emerald-400/50 space-y-2">
+            <div onclick="switchTab('habits'); setHabitsSubtab('habits')" class="glass-card rounded-2xl p-4 cursor-pointer hover:border-emerald-400/50 space-y-2">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold text-white flex items-center gap-1.5"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>每日習慣進度</span>
                 <span class="text-sm font-extrabold text-emerald-300">${habitsDoneToday} / ${totalHabits} <span class="text-[11px] font-normal text-slate-400">(${habitPct}%)</span></span>
@@ -11212,7 +11259,7 @@
             </div>
 
             <!-- Short-Term Goals Progress -->
-            <div onclick="switchTab('health'); setHealthSubtab('habits')" class="glass-card rounded-2xl p-4 cursor-pointer hover:border-cyan-400/50 space-y-2">
+            <div onclick="switchTab('habits'); setHabitsSubtab('goals')" class="glass-card rounded-2xl p-4 cursor-pointer hover:border-cyan-400/50 space-y-2">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold text-white flex items-center gap-1.5"><i data-lucide="target" class="w-4 h-4 text-cyan-400"></i>短期小目標監控</span>
                 <span class="text-sm font-extrabold text-cyan-300">${activeGoals.length} 項進行中 <span class="text-[11px] font-normal text-slate-400">(${avgGoalPct}%)</span></span>
@@ -11290,120 +11337,46 @@
       }
     }
 
-    function setHealthSubtab(s) { currentHealthSubtab = s; markTabSeenToday(`health_${s}`); renderCurrentView(); }
-    function renderHealth(root) {
-      const today = getTodayStr(), recent7 = getRecentDates(7), recent14 = getRecentDates(14);
-      const waterNow = state.waterLogs[today] || 0, waterGoal = state.settings.waterGoal || 2000;
-      const waterPct = Math.min(100, Math.round((waterNow / waterGoal) * 100));
-      const calTarget = state.settings.calorieTarget || 2000;
-      const todayMeals = state.meals.filter(m => m.date === today);
-      const todayCal = todayMeals.reduce((a, b) => a + Number(b.calories || 0), 0);
-      const todayProtein = todayMeals.reduce((a, b) => a + Number(b.protein || 0), 0);
-      const calPct = Math.min(130, Math.round((todayCal / calTarget) * 100));
-      const calBarColor = todayCal <= calTarget ? 'bg-emerald-500' : (todayCal <= calTarget * 1.15 ? 'bg-amber-400' : 'bg-rose-500');
+    function setHabitsSubtab(s) { currentHabitsSubtab = s; markTabSeenToday(`habits_${s}`); renderCurrentView(); }
 
-      const totalHabits = state.habits.length;
-      const doneHabitsToday = state.habits.filter(h => h.logs && h.logs[today]).length;
-      const habitPct = totalHabits > 0 ? Math.round((doneHabitsToday / totalHabits) * 100) : 0;
-
-      const sortedWeights = [...(state.weights || [])].sort((a, b) => b.date.localeCompare(a.date));
-      const latestW = sortedWeights[0] || null;
-      const prevW = sortedWeights[1] || null;
-      const targetW = state.settings.targetWeight ? Number(state.settings.targetWeight) : null;
-      const diffPrev = (latestW && prevW) ? +(latestW.kg - prevW.kg).toFixed(2) : null;
-      const diffTarget = (latestW && targetW) ? +(latestW.kg - targetW).toFixed(2) : null;
-
-      const weekWo = state.workouts.filter(w => recent7.includes(w.date));
-      const weekDays = new Set(weekWo.map(w => w.date)).size;
-      const weekSets = weekWo.reduce((a, b) => a + Number(b.sets || 0), 0);
-      const weekPartsSet = new Set();
-      weekWo.forEach(w => { if (Array.isArray(w.parts)) w.parts.forEach(pt => weekPartsSet.add(pt)); });
-      const weekCoveredParts = weekPartsSet.size;
-
-      const activeWoDate = selectedWorkoutDate || today;
-      const activeWoDateParts = activeWoDate.split('-').map(Number);
-      const calY = workoutCalYear !== null ? workoutCalYear : activeWoDateParts[0];
-      const calM = workoutCalMonth !== null ? workoutCalMonth : (activeWoDateParts[1] - 1);
-      const dayWorkouts = state.workouts.filter(w => w.date === activeWoDate);
-      const daySets = dayWorkouts.reduce((a, b) => a + Number(b.sets || 0), 0);
-      const workoutDatesSet = new Set(state.workouts.map(w => w.date));
-      const firstDow = new Date(calY, calM, 1).getDay();
-      const daysInMonth = new Date(calY, calM + 1, 0).getDate();
-      const calCells = [];
-      for (let i = 0; i < firstDow; i++) calCells.push(null);
-      for (let d = 1; d <= daysInMonth; d++) {
-        calCells.push(`${calY}-${String(calM + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`);
-      }
-
-      const cats = state.workoutCategories || ['胸部推力', '背部拉力', '腿部肌力', '肩臂核心', '跑步有氧', '球類運動', '伸展瑜珈'];
-      const presets = state.workoutPresets || [];
-      const filteredPresets = currentWorkoutCatFilter === '全部' ? presets : presets.filter(p => p.category === currentWorkoutCatFilter);
-      const groups = state.workoutGroups || [];
+    function renderHabits(root) {
+      const today = getTodayStr();
+      const recent7 = getRecentDates(7);
+      const habits = state.habits || [];
       const shortGoals = state.shortGoals || [];
-      const mealPresets = state.mealPresets || [];
-
-      // Analytics KPIs (14d diet, 7d/14d workout, weight)
-      const meals14 = state.meals.filter(m => recent14.includes(m.date));
-      const healthyRate14 = meals14.length > 0 ? Math.round((meals14.filter(m => m.healthy).length / meals14.length) * 100) : 0;
-      const dietDaysWithData = new Set(meals14.map(m => m.date)).size || 1;
-      const avgCal14 = Math.round(meals14.reduce((a, b) => a + Number(b.calories || 0), 0) / dietDaysWithData);
-      const avgProt14 = Math.round(meals14.reduce((a, b) => a + Number(b.protein || 0), 0) / dietDaysWithData);
-      const totalWeightDelta = sortedWeights.length >= 2 ? +(sortedWeights[0].kg - sortedWeights[sortedWeights.length - 1].kg).toFixed(2) : null;
+      const totalHabits = habits.length;
+      const doneHabitsToday = habits.filter(h => h.logs && h.logs[today]).length;
+      const habitPct = totalHabits ? Math.round((doneHabitsToday / totalHabits) * 100) : 0;
 
       root.innerHTML = `
-        <div class="space-y-4">
-          <!-- Top Bar: Crisp Framed 4-Tab Bar + Low-Key Utility Strip -->
-          <div class="space-y-2">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-              <div class="grid grid-cols-4 gap-1.5 sm:gap-2 w-full sm:w-auto sm:min-w-[360px]">
-                <button data-hsub="habits" onclick="setHealthSubtab('habits')" class="relative px-2 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${currentHealthSubtab === 'habits' ? 'bg-indigo-600/25 border-indigo-400/80 text-indigo-100 shadow-[0_0_14px_rgba(99,102,241,0.3)]' : 'bg-obsidian-950/85 border-slate-700/80 text-slate-400 hover:border-indigo-400/45 hover:text-slate-200'}">
-                  <i data-lucide="check-circle-2" class="w-3.5 h-3.5 shrink-0 ${currentHealthSubtab === 'habits' ? 'text-indigo-300' : 'text-slate-500'}"></i>
-                  <span>習慣</span>
+        <div class="space-y-4 sm:space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div class="grid grid-cols-2 gap-1.5 sm:gap-2 w-full sm:w-auto sm:min-w-[240px]">
+              <button data-habsub="habits" onclick="setHabitsSubtab('habits')" class="relative px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${currentHabitsSubtab === 'habits' ? 'bg-indigo-600/25 border-indigo-400/80 text-indigo-100 shadow-[0_0_14px_rgba(99,102,241,0.3)]' : 'bg-obsidian-900/90 border-slate-800 text-slate-400 hover:text-slate-200'}">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                <span>習慣</span>
+              </button>
+              <button data-habsub="goals" onclick="setHabitsSubtab('goals')" class="relative px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${currentHabitsSubtab === 'goals' ? 'bg-cyan-600/25 border-cyan-400/80 text-cyan-100 shadow-[0_0_14px_rgba(34,211,238,0.3)]' : 'bg-obsidian-900/90 border-slate-800 text-slate-400 hover:text-slate-200'}">
+                <i data-lucide="target" class="w-4 h-4"></i>
+                <span>目標</span>
+              </button>
+            </div>
+            <div class="flex items-center justify-end gap-1.5">
+              ${currentHabitsSubtab === 'habits' ? `
+                <button onclick="openNewHabitModal()" title="新增習慣" class="px-3 py-1.5 rounded-xl bg-indigo-600/80 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1 transition">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                  <span>新增習慣</span>
                 </button>
-                <button data-hsub="water_diet" onclick="setHealthSubtab('water_diet')" class="relative px-2 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${currentHealthSubtab === 'water_diet' ? 'bg-sky-600/25 border-sky-400/80 text-sky-100 shadow-[0_0_14px_rgba(56,189,248,0.28)]' : 'bg-obsidian-950/85 border-slate-700/80 text-slate-400 hover:border-sky-400/45 hover:text-slate-200'}">
-                  <i data-lucide="droplets" class="w-3.5 h-3.5 shrink-0 ${currentHealthSubtab === 'water_diet' ? 'text-sky-300' : 'text-slate-500'}"></i>
-                  <span>飲食</span>
+              ` : `
+                <button onclick="openShortGoalModal()" title="新增短期目標" class="px-3 py-1.5 rounded-xl bg-cyan-600/80 hover:bg-cyan-500 text-white text-xs font-semibold flex items-center gap-1 transition">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                  <span>新增目標</span>
                 </button>
-                <button data-hsub="workout" onclick="setHealthSubtab('workout')" class="relative px-2 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${currentHealthSubtab === 'workout' ? 'bg-emerald-600/25 border-emerald-400/80 text-emerald-100 shadow-[0_0_14px_rgba(52,211,153,0.25)]' : 'bg-obsidian-950/85 border-slate-700/80 text-slate-400 hover:border-emerald-400/45 hover:text-slate-200'}">
-                  <i data-lucide="dumbbell" class="w-3.5 h-3.5 shrink-0 ${currentHealthSubtab === 'workout' ? 'text-emerald-300' : 'text-slate-500'}"></i>
-                  <span>運動</span>
-                </button>
-                <button onclick="setHealthSubtab('analytics')" class="relative px-2 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${currentHealthSubtab === 'analytics' ? 'bg-violet-600/25 border-violet-400/80 text-violet-100 shadow-[0_0_14px_rgba(167,139,250,0.28)]' : 'bg-obsidian-950/85 border-slate-700/80 text-slate-400 hover:border-violet-400/45 hover:text-slate-200'}">
-                  <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 shrink-0 ${currentHealthSubtab === 'analytics' ? 'text-violet-300' : 'text-slate-500'}"></i>
-                  <span>分析</span>
-                </button>
-              </div>
-              ${currentHealthSubtab === 'habits' ? `
-                <div class="flex items-center justify-end gap-1.5">
-                  <button onclick="openNewHabitModal()" title="新增習慣" class="px-2.5 py-1.5 rounded-lg bg-obsidian-900/90 hover:bg-slate-800 border border-slate-700/75 text-slate-300 hover:text-indigo-200 text-[11px] font-semibold flex items-center gap-1 transition">
-                    <i data-lucide="plus" class="w-3 h-3 text-indigo-300"></i>
-                    <span>習慣</span>
-                  </button>
-                  <button onclick="openShortGoalModal()" title="新增短期目標" class="px-2.5 py-1.5 rounded-lg bg-obsidian-900/90 hover:bg-slate-800 border border-slate-700/75 text-slate-300 hover:text-cyan-200 text-[11px] font-semibold flex items-center gap-1 transition">
-                    <i data-lucide="target" class="w-3 h-3 text-cyan-300"></i>
-                    <span>目標</span>
-                  </button>
-                </div>
-              ` : currentHealthSubtab === 'workout' ? `
-                <div class="flex items-center justify-end gap-1.5">
-                  <button onclick="openManageWorkoutGroupsModal()" title="自訂課表管理" class="px-2.5 py-1.5 rounded-lg bg-obsidian-900/90 hover:bg-slate-800 border border-slate-700/75 text-slate-300 hover:text-emerald-200 text-[11px] font-semibold flex items-center gap-1 transition">
-                    <i data-lucide="list-checks" class="w-3 h-3 text-emerald-300"></i>
-                    <span>課表</span>
-                  </button>
-                  <button onclick="openManageWorkoutPresetsModal()" title="常用動作管理" class="px-2.5 py-1.5 rounded-lg bg-obsidian-900/90 hover:bg-slate-800 border border-slate-700/75 text-slate-300 hover:text-cyan-200 text-[11px] font-semibold flex items-center gap-1 transition">
-                    <i data-lucide="bookmark" class="w-3 h-3 text-cyan-300"></i>
-                    <span>動作</span>
-                  </button>
-                  <button onclick="openWorkoutCategoryModal()" title="類別與欄位管理" class="px-2.5 py-1.5 rounded-lg bg-obsidian-900/90 hover:bg-slate-800 border border-slate-700/75 text-slate-300 hover:text-slate-100 text-[11px] font-semibold flex items-center gap-1 transition">
-                    <i data-lucide="sliders-horizontal" class="w-3 h-3 text-slate-400"></i>
-                    <span>類別</span>
-                  </button>
-                </div>
-              ` : ''}
+              `}
             </div>
           </div>
 
-          ${currentHealthSubtab === 'habits' ? `
+          ${currentHabitsSubtab === 'habits' ? `
             <!-- Daily Habit Progress -->
             <div class="glass-card rounded-2xl p-4">
               <div class="flex items-center justify-between mb-2">
@@ -11440,7 +11413,7 @@
                 </div>
               `).join('')}
             </div>
-
+          ` : `
             <!-- Short-Term Goals Section -->
             <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
@@ -11501,8 +11474,112 @@
                 </div>
               `}
             </div>
+          `}
+        </div>
+      `;
+    }
 
-          ` : currentHealthSubtab === 'water_diet' ? `
+    function setHealthSubtab(s) { currentHealthSubtab = s; markTabSeenToday(`health_${s}`); renderCurrentView(); }
+    function renderHealth(root) {
+      const today = getTodayStr(), recent7 = getRecentDates(7), recent14 = getRecentDates(14);
+      const waterNow = state.waterLogs[today] || 0, waterGoal = state.settings.waterGoal || 2000;
+      const waterPct = Math.min(100, Math.round((waterNow / waterGoal) * 100));
+      const calTarget = state.settings.calorieTarget || 2000;
+      const todayMeals = state.meals.filter(m => m.date === today);
+      const todayCal = todayMeals.reduce((a, b) => a + Number(b.calories || 0), 0);
+      const todayProtein = todayMeals.reduce((a, b) => a + Number(b.protein || 0), 0);
+      const calPct = Math.min(130, Math.round((todayCal / calTarget) * 100));
+      const calBarColor = todayCal <= calTarget ? 'bg-emerald-500' : (todayCal <= calTarget * 1.15 ? 'bg-amber-400' : 'bg-rose-500');
+
+      const totalHabits = state.habits.length;
+      const doneHabitsToday = state.habits.filter(h => h.logs && h.logs[today]).length;
+      const habitPct = totalHabits > 0 ? Math.round((doneHabitsToday / totalHabits) * 100) : 0;
+
+      const sortedWeights = [...(state.weights || [])].sort((a, b) => b.date.localeCompare(a.date));
+      const latestW = sortedWeights[0] || null;
+      const prevW = sortedWeights[1] || null;
+      const targetW = state.settings.targetWeight ? Number(state.settings.targetWeight) : null;
+      const diffPrev = (latestW && prevW) ? +(latestW.kg - prevW.kg).toFixed(2) : null;
+      const diffTarget = (latestW && targetW) ? +(latestW.kg - targetW).toFixed(2) : null;
+      const weekWeights = sortedWeights.filter(w => recent7.includes(w.date));
+      const weekAvgW = weekWeights.length > 0 ? +(weekWeights.reduce((a, b) => a + Number(b.kg || 0), 0) / weekWeights.length).toFixed(2) : null;
+
+      const weekWo = state.workouts.filter(w => recent7.includes(w.date));
+      const weekDays = new Set(weekWo.map(w => w.date)).size;
+      const weekSets = weekWo.reduce((a, b) => a + Number(b.sets || 0), 0);
+      const weekPartsSet = new Set();
+      weekWo.forEach(w => { if (Array.isArray(w.parts)) w.parts.forEach(pt => weekPartsSet.add(pt)); });
+      const weekCoveredParts = weekPartsSet.size;
+
+      const activeWoDate = selectedWorkoutDate || today;
+      const activeWoDateParts = activeWoDate.split('-').map(Number);
+      const calY = workoutCalYear !== null ? workoutCalYear : activeWoDateParts[0];
+      const calM = workoutCalMonth !== null ? workoutCalMonth : (activeWoDateParts[1] - 1);
+      const dayWorkouts = state.workouts.filter(w => w.date === activeWoDate);
+      const daySets = dayWorkouts.reduce((a, b) => a + Number(b.sets || 0), 0);
+      const workoutDatesSet = new Set(state.workouts.map(w => w.date));
+      const firstDow = new Date(calY, calM, 1).getDay();
+      const daysInMonth = new Date(calY, calM + 1, 0).getDate();
+      const calCells = [];
+      for (let i = 0; i < firstDow; i++) calCells.push(null);
+      for (let d = 1; d <= daysInMonth; d++) {
+        calCells.push(`${calY}-${String(calM + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`);
+      }
+
+      const cats = state.workoutCategories || ['胸部推力', '背部拉力', '腿部肌力', '肩臂核心', '跑步有氧', '球類運動', '伸展瑜珈'];
+      const presets = state.workoutPresets || [];
+      const filteredPresets = currentWorkoutCatFilter === '全部' ? presets : presets.filter(p => p.category === currentWorkoutCatFilter);
+      const groups = state.workoutGroups || [];
+      const shortGoals = state.shortGoals || [];
+      const mealPresets = state.mealPresets || [];
+
+      // Analytics KPIs (14d diet, 7d/14d workout, weight)
+      const meals14 = state.meals.filter(m => recent14.includes(m.date));
+      const healthyRate14 = meals14.length > 0 ? Math.round((meals14.filter(m => m.healthy).length / meals14.length) * 100) : 0;
+      const dietDaysWithData = new Set(meals14.map(m => m.date)).size || 1;
+      const avgCal14 = Math.round(meals14.reduce((a, b) => a + Number(b.calories || 0), 0) / dietDaysWithData);
+      const avgProt14 = Math.round(meals14.reduce((a, b) => a + Number(b.protein || 0), 0) / dietDaysWithData);
+      const totalWeightDelta = sortedWeights.length >= 2 ? +(sortedWeights[0].kg - sortedWeights[sortedWeights.length - 1].kg).toFixed(2) : null;
+
+      root.innerHTML = `
+        <div class="space-y-4">
+          <!-- Top Bar: Crisp Framed 4-Tab Bar + Low-Key Utility Strip -->
+          <div class="space-y-2">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div class="grid grid-cols-3 gap-1.5 sm:gap-2 w-full sm:w-auto sm:min-w-[300px]">
+                <button data-hsub="water_diet" onclick="setHealthSubtab('water_diet')" class="relative px-2 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${currentHealthSubtab === 'water_diet' ? 'bg-sky-600/25 border-sky-400/80 text-sky-100 shadow-[0_0_14px_rgba(56,189,248,0.28)]' : 'bg-obsidian-950/85 border-slate-700/80 text-slate-400 hover:border-sky-400/45 hover:text-slate-200'}">
+                  <i data-lucide="droplets" class="w-3.5 h-3.5 shrink-0 ${currentHealthSubtab === 'water_diet' ? 'text-sky-300' : 'text-slate-500'}"></i>
+                  <span>飲食</span>
+                </button>
+                <button data-hsub="workout" onclick="setHealthSubtab('workout')" class="relative px-2 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${currentHealthSubtab === 'workout' ? 'bg-emerald-600/25 border-emerald-400/80 text-emerald-100 shadow-[0_0_14px_rgba(52,211,153,0.25)]' : 'bg-obsidian-950/85 border-slate-700/80 text-slate-400 hover:border-emerald-400/45 hover:text-slate-200'}">
+                  <i data-lucide="dumbbell" class="w-3.5 h-3.5 shrink-0 ${currentHealthSubtab === 'workout' ? 'text-emerald-300' : 'text-slate-500'}"></i>
+                  <span>運動</span>
+                </button>
+                <button onclick="setHealthSubtab('analytics')" class="relative px-2 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${currentHealthSubtab === 'analytics' ? 'bg-violet-600/25 border-violet-400/80 text-violet-100 shadow-[0_0_14px_rgba(167,139,250,0.28)]' : 'bg-obsidian-950/85 border-slate-700/80 text-slate-400 hover:border-violet-400/45 hover:text-slate-200'}">
+                  <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 shrink-0 ${currentHealthSubtab === 'analytics' ? 'text-violet-300' : 'text-slate-500'}"></i>
+                  <span>分析</span>
+                </button>
+              </div>
+              ${currentHealthSubtab === 'workout' ? `
+                <div class="flex items-center justify-end gap-1.5">
+                  <button onclick="openManageWorkoutGroupsModal()" title="自訂課表管理" class="px-2.5 py-1.5 rounded-lg bg-obsidian-900/90 hover:bg-slate-800 border border-slate-700/75 text-slate-300 hover:text-emerald-200 text-[11px] font-semibold flex items-center gap-1 transition">
+                    <i data-lucide="list-checks" class="w-3 h-3 text-emerald-300"></i>
+                    <span>課表</span>
+                  </button>
+                  <button onclick="openManageWorkoutPresetsModal()" title="常用動作管理" class="px-2.5 py-1.5 rounded-lg bg-obsidian-900/90 hover:bg-slate-800 border border-slate-700/75 text-slate-300 hover:text-cyan-200 text-[11px] font-semibold flex items-center gap-1 transition">
+                    <i data-lucide="bookmark" class="w-3 h-3 text-cyan-300"></i>
+                    <span>動作</span>
+                  </button>
+                  <button onclick="openWorkoutCategoryModal()" title="類別與欄位管理" class="px-2.5 py-1.5 rounded-lg bg-obsidian-900/90 hover:bg-slate-800 border border-slate-700/75 text-slate-300 hover:text-slate-100 text-[11px] font-semibold flex items-center gap-1 transition">
+                    <i data-lucide="sliders-horizontal" class="w-3 h-3 text-slate-400"></i>
+                    <span>類別</span>
+                  </button>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+
+          ${currentHealthSubtab === 'water_diet' ? `
             ${(() => {
               const wDays = new Set((state.weights || []).map(w => w.date)).size;
               const wNext = [3, 10, 30, 60].find(t => wDays < t) || 60;
@@ -11552,18 +11629,14 @@
                     <h3 class="font-bold text-white flex items-center gap-1.5"><i data-lucide="scale" class="w-4 h-4 text-fuchsia-400"></i>體重追蹤</h3>
                     <button onclick="openTargetWeightModal()" class="text-xs text-fuchsia-300">目標 ${targetW ? targetW + ' kg' : '未設定'} ✎</button>
                   </div>
-                  <div class="grid grid-cols-3 gap-2 mb-3">
+                  <div class="grid grid-cols-2 gap-2 mb-3">
                     <div class="p-2.5 rounded-xl bg-obsidian-950/80 border border-slate-800 text-center">
                       <div class="text-[10px] text-slate-400">最新體重</div>
                       <div class="text-lg font-extrabold text-white mt-0.5">${latestW ? latestW.kg : '--'} <span class="text-[10px] text-slate-400">kg</span></div>
                     </div>
                     <div class="p-2.5 rounded-xl bg-obsidian-950/80 border border-slate-800 text-center">
-                      <div class="text-[10px] text-slate-400">較上次</div>
-                      <div class="text-sm font-bold mt-1 ${diffPrev === null ? 'text-slate-500' : (diffPrev <= 0 ? 'text-emerald-400' : 'text-amber-400')}">${diffPrev === null ? '--' : (diffPrev > 0 ? '+' + diffPrev : diffPrev) + ' kg'}</div>
-                    </div>
-                    <div class="p-2.5 rounded-xl bg-obsidian-950/80 border border-slate-800 text-center">
-                      <div class="text-[10px] text-slate-400">距目標</div>
-                      <div class="text-sm font-bold mt-1 ${diffTarget === null ? 'text-slate-500' : (Math.abs(diffTarget) <= 0.5 ? 'text-emerald-400' : 'text-fuchsia-300')}">${diffTarget === null ? '--' : (diffTarget > 0 ? '+' + diffTarget : diffTarget) + ' kg'}</div>
+                      <div class="text-[10px] text-slate-400">週平均體重</div>
+                      <div class="text-lg font-extrabold text-fuchsia-300 mt-0.5">${weekAvgW !== null ? weekAvgW : '--'} <span class="text-[10px] text-slate-400">kg</span></div>
                     </div>
                   </div>
                   <form onsubmit="addWeight(event)" class="grid grid-cols-12 gap-2">
@@ -11582,6 +11655,9 @@
                 </div>
               </div>
             </div>
+
+            <!-- Collapsible Weight Trend Chart (Daily + Weekly Avg) -->
+            ${renderWeightTrendCardHtml('chart-diet-weight', latestW, weekAvgW, sortedWeights.length)}
 
             <!-- Diet Card (Full Width) -->
             <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
@@ -11824,58 +11900,107 @@
           ` : `
             <!-- 4. Health Analytics Sub-tab -->
             <div class="space-y-4">
-              <!-- Diet Analytics -->
-              <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <h3 class="font-bold text-white flex items-center gap-1.5"><i data-lucide="bar-chart-3" class="w-4 h-4 text-amber-400"></i>飲食熱量與營養分析（近 14 天）</h3>
-                  <span class="text-xs text-slate-400">每日熱量目標：${calTarget} kcal</span>
-                </div>
-                <div class="grid grid-cols-3 gap-2.5">
-                  <div class="p-3 rounded-xl bg-obsidian-950/80 border border-slate-800 text-center">
-                    <div class="text-[11px] text-slate-400">近 14 天紀錄筆數</div>
-                    <div class="text-lg sm:text-xl font-extrabold text-emerald-400 mt-0.5">${meals14.length} <span class="text-[10px] font-normal">筆</span></div>
+              <!-- Diet Analytics (Collapsible) -->
+              <div class="glass-card rounded-2xl border border-amber-500/20 overflow-hidden transition">
+                <button type="button" onclick="toggleHealthAnalyticsCard('diet')" class="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-slate-800/40 transition">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <i data-lucide="bar-chart-3" class="w-4 h-4 text-amber-400 shrink-0"></i>
+                    <span class="text-sm font-bold text-white truncate">飲食熱量與營養分析</span>
+                    <span class="hidden sm:inline text-[11px] text-slate-400 shrink-0">近 14 天</span>
                   </div>
-                  <div class="p-3 rounded-xl bg-obsidian-950/80 border border-slate-800 text-center">
-                    <div class="text-[11px] text-slate-400">有紀錄日均熱量</div>
-                    <div class="text-lg sm:text-xl font-extrabold text-amber-300 mt-0.5">${avgCal14} <span class="text-[10px] font-normal">kcal</span></div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-[11px] text-slate-300">日均 <strong class="text-amber-300">${avgCal14} kcal</strong> · 蛋白 <strong class="text-cyan-300">${avgProt14} g</strong></span>
+                    <span class="px-2 py-0.5 rounded-lg bg-obsidian-950/90 border border-slate-700/80 text-[10px] font-semibold text-amber-300 flex items-center gap-1">
+                      <span>${healthAnalyticsExpanded.diet ? '收合' : '展開'}</span>
+                      <i data-lucide="${healthAnalyticsExpanded.diet ? 'chevron-up' : 'chevron-down'}" class="w-3 h-3"></i>
+                    </span>
                   </div>
-                  <div class="p-3 rounded-xl bg-obsidian-950/80 border border-slate-800 text-center">
-                    <div class="text-[11px] text-slate-400">有紀錄日均蛋白質</div>
-                    <div class="text-lg sm:text-xl font-extrabold text-cyan-300 mt-0.5">${avgProt14} <span class="text-[10px] font-normal">g</span></div>
+                </button>
+                ${healthAnalyticsExpanded.diet ? `
+                  <div class="px-4 pb-4 pt-2 border-t border-slate-800/80 space-y-3">
+                    <div class="flex items-center justify-end">
+                      <span class="text-xs text-slate-400">每日熱量目標：${calTarget} kcal</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2.5">
+                      <div class="p-3 rounded-xl bg-obsidian-950/80 border border-slate-800 text-center">
+                        <div class="text-[11px] text-slate-400">近 14 天紀錄筆數</div>
+                        <div class="text-lg sm:text-xl font-extrabold text-emerald-400 mt-0.5">${meals14.length} <span class="text-[10px] font-normal">筆</span></div>
+                      </div>
+                      <div class="p-3 rounded-xl bg-obsidian-950/80 border border-slate-800 text-center">
+                        <div class="text-[11px] text-slate-400">有紀錄日均熱量</div>
+                        <div class="text-lg sm:text-xl font-extrabold text-amber-300 mt-0.5">${avgCal14} <span class="text-[10px] font-normal">kcal</span></div>
+                      </div>
+                      <div class="p-3 rounded-xl bg-obsidian-950/80 border border-slate-800 text-center">
+                        <div class="text-[11px] text-slate-400">有紀錄日均蛋白質</div>
+                        <div class="text-lg sm:text-xl font-extrabold text-cyan-300 mt-0.5">${avgProt14} <span class="text-[10px] font-normal">g</span></div>
+                      </div>
+                    </div>
+                    <div class="h-52 sm:h-60"><canvas id="chart-health-cal"></canvas></div>
                   </div>
-                </div>
-                <div class="h-52 sm:h-60"><canvas id="chart-health-cal"></canvas></div>
+                ` : ''}
               </div>
 
-              <!-- Workout Analytics -->
-              <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
-                <h3 class="font-bold text-white flex items-center gap-1.5"><i data-lucide="activity" class="w-4 h-4 text-emerald-400"></i>運動量與類別分布分析</h3>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  <div class="p-3 rounded-xl bg-obsidian-950/80 border border-slate-800 text-center">
-                    <div class="text-[11px] text-slate-400">近 7 天動作數</div>
-                    <div class="text-lg font-extrabold text-emerald-400 mt-0.5">${weekWo.length} 項</div>
+              <!-- Workout Analytics (Collapsible) -->
+              <div class="glass-card rounded-2xl border border-emerald-500/20 overflow-hidden transition">
+                <button type="button" onclick="toggleHealthAnalyticsCard('workout')" class="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-slate-800/40 transition">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <i data-lucide="activity" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                    <span class="text-sm font-bold text-white truncate">運動量與類別分布分析</span>
+                    <span class="hidden sm:inline text-[11px] text-slate-400 shrink-0">近 7／14／30 天</span>
                   </div>
-                  <div class="p-3 rounded-xl bg-obsidian-950/80 border border-slate-800 text-center">
-                    <div class="text-[11px] text-slate-400">近 7 天訓練天數</div>
-                    <div class="text-lg font-extrabold text-cyan-300 mt-0.5">${weekDays} 天</div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-[11px] text-slate-300"><strong class="text-cyan-300">${weekDays} 天</strong> · <strong class="text-indigo-300">${weekSets} 組</strong></span>
+                    <span class="px-2 py-0.5 rounded-lg bg-obsidian-950/90 border border-slate-700/80 text-[10px] font-semibold text-emerald-300 flex items-center gap-1">
+                      <span>${healthAnalyticsExpanded.workout ? '收合' : '展開'}</span>
+                      <i data-lucide="${healthAnalyticsExpanded.workout ? 'chevron-up' : 'chevron-down'}" class="w-3 h-3"></i>
+                    </span>
                   </div>
-                  <div class="p-3 rounded-xl bg-obsidian-950/80 border border-slate-800 text-center">
-                    <div class="text-[11px] text-slate-400">近 7 天總組數</div>
-                    <div class="text-lg font-extrabold text-indigo-300 mt-0.5">${weekSets} 組</div>
+                </button>
+                ${healthAnalyticsExpanded.workout ? `
+                  <div class="px-4 pb-4 pt-2 border-t border-slate-800/80 space-y-3">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                      <div class="p-3 rounded-xl bg-obsidian-950/80 border border-slate-800 text-center">
+                        <div class="text-[11px] text-slate-400">近 7 天動作數</div>
+                        <div class="text-lg font-extrabold text-emerald-400 mt-0.5">${weekWo.length} 項</div>
+                      </div>
+                      <div class="p-3 rounded-xl bg-obsidian-950/80 border border-slate-800 text-center">
+                        <div class="text-[11px] text-slate-400">近 7 天訓練天數</div>
+                        <div class="text-lg font-extrabold text-cyan-300 mt-0.5">${weekDays} 天</div>
+                      </div>
+                      <div class="p-3 rounded-xl bg-obsidian-950/80 border border-slate-800 text-center">
+                        <div class="text-[11px] text-slate-400">近 7 天總組數</div>
+                        <div class="text-lg font-extrabold text-indigo-300 mt-0.5">${weekSets} 組</div>
+                      </div>
+                      <div class="p-3 rounded-xl bg-obsidian-950/80 border border-slate-800 text-center">
+                        <div class="text-[11px] text-slate-400">近 7 天涵蓋部位</div>
+                        <div class="text-lg font-extrabold text-fuchsia-300 mt-0.5">${weekCoveredParts} / ${getWorkoutBodyParts().length}</div>
+                      </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                      <div class="md:col-span-3 h-52 sm:h-60"><canvas id="chart-health-wo-bar"></canvas></div>
+                      <div class="md:col-span-2 h-52 sm:h-60"><canvas id="chart-health-wo-pie"></canvas></div>
+                    </div>
                   </div>
-                  <div class="p-3 rounded-xl bg-obsidian-950/80 border border-slate-800 text-center">
-                    <div class="text-[11px] text-slate-400">近 7 天涵蓋部位</div>
-                    <div class="text-lg font-extrabold text-fuchsia-300 mt-0.5">${weekCoveredParts} / ${getWorkoutBodyParts().length}</div>
-                  </div>
-                </div>
-                <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
-                  <div class="md:col-span-3 h-52 sm:h-60"><canvas id="chart-health-wo-bar"></canvas></div>
-                  <div class="md:col-span-2 h-52 sm:h-60"><canvas id="chart-health-wo-pie"></canvas></div>
-                </div>
+                ` : ''}
               </div>
 
-              <!-- Body Part Balance Analytics (2-Level: Major Group -> Sub-Parts Drill-Down) -->
-              ${(() => {
+              <!-- Body Part Balance Analytics (Collapsible 2-Level: Major Group -> Sub-Parts Drill-Down) -->
+              <div class="glass-card rounded-2xl border border-fuchsia-500/20 overflow-hidden transition">
+                <button type="button" onclick="toggleHealthAnalyticsCard('parts')" class="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-slate-800/40 transition">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <i data-lucide="target" class="w-4 h-4 text-fuchsia-400 shrink-0"></i>
+                    <span class="text-sm font-bold text-white truncate">訓練部位均衡分布</span>
+                    <span class="hidden sm:inline text-[11px] text-slate-400 shrink-0">大分類與細項</span>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-[11px] text-slate-300">近 7 天 <strong class="text-fuchsia-300">${weekCoveredParts}/${getWorkoutBodyParts().length}</strong> 部位</span>
+                    <span class="px-2 py-0.5 rounded-lg bg-obsidian-950/90 border border-slate-700/80 text-[10px] font-semibold text-fuchsia-300 flex items-center gap-1">
+                      <span>${healthAnalyticsExpanded.parts ? '收合' : '展開'}</span>
+                      <i data-lucide="${healthAnalyticsExpanded.parts ? 'chevron-up' : 'chevron-down'}" class="w-3 h-3"></i>
+                    </span>
+                  </div>
+                </button>
+                ${healthAnalyticsExpanded.parts ? `<div class="px-4 pb-4 pt-2 border-t border-slate-800/80 space-y-3">` + (() => {
                 const rangeDates = workoutPartsChartDays === 30 ? getRecentDates(30) : recent7;
                 const allParts = getWorkoutBodyParts();
                 const counts = {};
@@ -11895,7 +12020,7 @@
                   const missingSub = subParts.filter(p => (counts[p] || 0) === 0);
                   const chartH = Math.max(150, Math.min(340, subParts.length * 36 + 32));
                   return `
-                    <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+                    <div class="space-y-3">
                       <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="flex items-center gap-2">
                           <button onclick="setWorkoutPartGroup(null)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">← 返回大分類</button>
@@ -11946,12 +12071,9 @@
                 }).join('');
 
                 return `
-                  <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+                  <div class="space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <h3 class="font-bold text-white flex items-center gap-1.5"><i data-lucide="target" class="w-4 h-4 text-fuchsia-400"></i>訓練部位均衡分布</h3>
-                        <p class="text-[11px] text-slate-400 mt-0.5">先看大分類總覽，點擊任一分類查看細項分布</p>
-                      </div>
+                      <p class="text-[11px] text-slate-400">先看大分類總覽，點擊任一分類查看細項分布</p>
                       <div class="flex items-center gap-1 bg-obsidian-950 p-1 rounded-xl border border-slate-800">
                         <button onclick="setWorkoutPartsChartRange(7)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${workoutPartsChartDays === 7 ? 'bg-fuchsia-500/25 text-fuchsia-200 border border-fuchsia-400/40' : 'text-slate-400 hover:text-slate-200'}">近 7 天</button>
                         <button onclick="setWorkoutPartsChartRange(30)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${workoutPartsChartDays === 30 ? 'bg-fuchsia-500/25 text-fuchsia-200 border border-fuchsia-400/40' : 'text-slate-400 hover:text-slate-200'}">近 30 天</button>
@@ -11963,19 +12085,11 @@
                     <div class="h-48 sm:h-52 pt-1"><canvas id="chart-health-wo-parts"></canvas></div>
                   </div>
                 `;
-              })()}
-
-              <!-- Weight Trend Analytics -->
-              <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <h3 class="font-bold text-white flex items-center gap-1.5"><i data-lucide="trending-down" class="w-4 h-4 text-fuchsia-400"></i>體重變化趨勢曲線</h3>
-                  <div class="text-xs text-slate-400">
-                    累計變化：<strong class="${totalWeightDelta === null ? 'text-slate-400' : (totalWeightDelta <= 0 ? 'text-emerald-400' : 'text-amber-400')}">${totalWeightDelta === null ? '--' : (totalWeightDelta > 0 ? '+' + totalWeightDelta : totalWeightDelta) + ' kg'}</strong>
-                    ${targetW ? ` · 目標 ${targetW} kg` : ''}
-                  </div>
-                </div>
-                ${sortedWeights.length === 0 ? `<div class="text-xs text-slate-500 text-center py-8">請先於「飲水・飲食・體重」分頁輸入體重紀錄，即可繪製專屬體重趨勢曲線！</div>` : `<div class="h-52 sm:h-60"><canvas id="chart-health-weight"></canvas></div>`}
+              })() + `</div>` : ''}
               </div>
+
+              <!-- Weight Trend Analytics (Collapsible) -->
+              ${renderWeightTrendCardHtml('chart-health-weight', latestW, weekAvgW, sortedWeights.length)}
             </div>
           `}
         </div>
@@ -11983,7 +12097,181 @@
 
       if (currentHealthSubtab === 'analytics') {
         renderHealthAnalyticsCharts();
+      } else if (currentHealthSubtab === 'water_diet' && weightChartExpanded) {
+        renderWeightTrendChart('chart-diet-weight');
       }
+    }
+
+    function toggleWeightChart() {
+      weightChartExpanded = !weightChartExpanded;
+      renderCurrentView();
+    }
+
+    function toggleHealthAnalyticsCard(key) {
+      if (healthAnalyticsExpanded && key in healthAnalyticsExpanded) {
+        healthAnalyticsExpanded[key] = !healthAnalyticsExpanded[key];
+        renderCurrentView();
+      }
+    }
+
+    function setWeightChartMode(mode) {
+      weightChartMode = mode === 'weekly' ? 'weekly' : 'daily';
+      weightChartExpanded = true;
+      renderCurrentView();
+    }
+
+    function getISOWeekKey(dateStr) {
+      const parts = String(dateStr || '').split('-').map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return dateStr;
+      const d = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+      const day = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() - day + 1); // Monday start
+      const startStr = d.toISOString().slice(0, 10);
+      const end = new Date(d);
+      end.setUTCDate(end.getUTCDate() + 6);
+      const endStr = end.toISOString().slice(0, 10);
+      return { key: startStr, label: `${startStr.slice(5)}–${endStr.slice(5)}` };
+    }
+
+    function renderWeightTrendCardHtml(canvasId, latestW, weekAvgW, totalCount) {
+      const isOpen = !!weightChartExpanded;
+      const latestLabel = latestW ? `${latestW.kg} kg` : '--';
+      const avgLabel = weekAvgW !== null ? `${weekAvgW} kg` : '--';
+      return `
+        <div class="glass-card rounded-2xl border border-fuchsia-500/25 overflow-hidden transition">
+          <button type="button" onclick="toggleWeightChart()" class="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-slate-800/40 transition">
+            <div class="flex items-center gap-2 min-w-0">
+              <i data-lucide="trending-down" class="w-4 h-4 text-fuchsia-400 shrink-0"></i>
+              <span class="text-sm font-bold text-white truncate">體重變化圖表</span>
+              <span class="hidden sm:inline text-[11px] text-slate-400 shrink-0">日體重 / 週平均</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-[11px] text-slate-300">最新 <strong class="text-white">${latestLabel}</strong> · 週均 <strong class="text-cyan-300">${avgLabel}</strong></span>
+              <span class="px-2 py-0.5 rounded-lg bg-obsidian-950/90 border border-slate-700/80 text-[10px] font-semibold text-fuchsia-300 flex items-center gap-1">
+                <span>${isOpen ? '收合' : '展開'}</span>
+                <i data-lucide="${isOpen ? 'chevron-up' : 'chevron-down'}" class="w-3 h-3"></i>
+              </span>
+            </div>
+          </button>
+          ${isOpen ? `
+            <div class="px-4 pb-4 pt-1 border-t border-slate-800/80 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="inline-flex rounded-xl bg-obsidian-950/90 border border-slate-800 p-0.5 text-[11px]">
+                  <button type="button" onclick="setWeightChartMode('daily')" class="px-2.5 py-1 rounded-lg font-semibold transition ${weightChartMode === 'daily' ? 'bg-fuchsia-600/30 text-fuchsia-200 border border-fuchsia-400/50' : 'text-slate-400 hover:text-slate-200 border border-transparent'}">日＋週平均</button>
+                  <button type="button" onclick="setWeightChartMode('weekly')" class="px-2.5 py-1 rounded-lg font-semibold transition ${weightChartMode === 'weekly' ? 'bg-cyan-600/30 text-cyan-200 border border-cyan-400/50' : 'text-slate-400 hover:text-slate-200 border border-transparent'}">每週平均</button>
+                </div>
+                <span class="text-[10px] text-slate-500">${weightChartMode === 'daily' ? '近 30 筆紀錄・藍線為 7 日滾動週平均' : '依每週一至週日彙整週平均（最多近 12 週）'}</span>
+              </div>
+              ${totalCount === 0 ? `<div class="text-xs text-slate-500 text-center py-6">尚未記錄體重，輸入今日體重後即可查看趨勢圖表</div>` : `<div class="h-56 sm:h-64"><canvas id="${canvasId}"></canvas></div>`}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function renderWeightTrendChart(canvasId) {
+      if (typeof Chart === 'undefined') return;
+      const wCtx = document.getElementById(canvasId);
+      if (!wCtx) return;
+      const key = canvasId === 'chart-diet-weight' ? 'diet_weight' : 'health_weight';
+      if (chartInstances[key]) { try { chartInstances[key].destroy(); } catch (_) {} delete chartInstances[key]; }
+
+      const allSorted = [...(state.weights || [])].sort((a, b) => a.date.localeCompare(b.date));
+      if (allSorted.length === 0) return;
+
+      const gridCol = 'rgba(148,163,184,0.12)';
+      const tickCol = '#94a3b8';
+      const targetW = state.settings.targetWeight ? Number(state.settings.targetWeight) : null;
+
+      let labels = [];
+      let datasets = [];
+
+      if (weightChartMode === 'weekly') {
+        const weekMap = new Map();
+        allSorted.forEach(w => {
+          const wk = getISOWeekKey(w.date);
+          if (!weekMap.has(wk.key)) weekMap.set(wk.key, { label: wk.label, sum: 0, count: 0 });
+          const entry = weekMap.get(wk.key);
+          entry.sum += Number(w.kg || 0);
+          entry.count += 1;
+        });
+        const weeks = [...weekMap.entries()].sort((a, b) => a[0].localeCompare(b[0])).slice(-12);
+        labels = weeks.map(x => x[1].label);
+        const avgVals = weeks.map(x => +(x[1].sum / x[1].count).toFixed(2));
+        datasets = [{
+          label: '每週平均體重 (kg)',
+          data: avgVals,
+          borderColor: '#22d3ee',
+          backgroundColor: 'rgba(34,211,238,0.18)',
+          borderWidth: 2.5,
+          tension: 0.25,
+          fill: true,
+          pointRadius: 4,
+          pointBackgroundColor: '#67e8f9'
+        }];
+        if (targetW) {
+          datasets.push({ label: '目標體重', data: labels.map(() => targetW), borderColor: '#34d399', borderDash: [6, 4], borderWidth: 1.8, pointRadius: 0, fill: false });
+        }
+      } else {
+        const recent = allSorted.slice(-30);
+        labels = recent.map(w => w.date.slice(5));
+        const dailyVals = recent.map(w => Number(w.kg || 0));
+        const rolling7 = recent.map(w => {
+          const tEnd = new Date(w.date + 'T00:00:00Z').getTime();
+          const tStart = tEnd - 6 * 86400000;
+          const win = allSorted.filter(x => {
+            const tx = new Date(x.date + 'T00:00:00Z').getTime();
+            return tx >= tStart && tx <= tEnd;
+          });
+          if (!win.length) return Number(w.kg || 0);
+          return +(win.reduce((a, b) => a + Number(b.kg || 0), 0) / win.length).toFixed(2);
+        });
+        datasets = [
+          {
+            label: '日體重 (kg)',
+            data: dailyVals,
+            borderColor: 'rgba(232,121,249,0.85)',
+            backgroundColor: 'rgba(232,121,249,0.12)',
+            borderWidth: 2,
+            tension: 0.2,
+            fill: true,
+            pointRadius: 3.5,
+            pointBackgroundColor: '#f0abfc'
+          },
+          {
+            label: '週平均體重 (kg)',
+            data: rolling7,
+            borderColor: '#22d3ee',
+            backgroundColor: 'transparent',
+            borderWidth: 2.6,
+            tension: 0.3,
+            fill: false,
+            pointRadius: 2.5,
+            pointBackgroundColor: '#67e8f9'
+          }
+        ];
+        if (targetW) {
+          datasets.push({ label: '目標體重', data: labels.map(() => targetW), borderColor: '#34d399', borderDash: [6, 4], borderWidth: 1.8, pointRadius: 0, fill: false });
+        }
+      }
+
+      chartInstances[key] = new Chart(wCtx, {
+        type: 'line',
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: '#cbd5e1', font: { size: 11 } } },
+            tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y} kg` } }
+          },
+          scales: {
+            x: { ticks: { color: tickCol, font: { size: 10 }, maxRotation: 30 }, grid: { display: false } },
+            y: { ticks: { color: tickCol, font: { size: 10 } }, grid: { color: gridCol } }
+          }
+        }
+      });
     }
 
     function renderHealthAnalyticsCharts() {
@@ -12130,20 +12418,9 @@
         });
       }
 
-      // 4. Weight Trend Line
-      const wCtx = document.getElementById('chart-health-weight');
-      const sortedW = [...(state.weights || [])].sort((a, b) => a.date.localeCompare(b.date)).slice(-30);
-      if (wCtx && sortedW.length > 0) {
-        const targetW = state.settings.targetWeight ? Number(state.settings.targetWeight) : null;
-        const ds = [{ label: '體重 (kg)', data: sortedW.map(w => w.kg), borderColor: '#e879f9', backgroundColor: 'rgba(232,121,249,0.18)', borderWidth: 2.5, tension: 0.25, fill: true, pointRadius: 3.5, pointBackgroundColor: '#f0abfc' }];
-        if (targetW) {
-          ds.push({ label: '目標體重', data: sortedW.map(() => targetW), borderColor: '#34d399', borderDash: [6, 4], borderWidth: 2, pointRadius: 0, fill: false });
-        }
-        chartInstances.health_weight = new Chart(wCtx, {
-          type: 'line',
-          data: { labels: sortedW.map(w => w.date.slice(5)), datasets: ds },
-          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } }, scales: { x: { ticks: { color: tickCol, font: { size: 10 } }, grid: { display: false } }, y: { ticks: { color: tickCol, font: { size: 10 } }, grid: { color: gridCol } } } }
-        });
+      // 4. Weight Trend Line (Daily + Weekly Avg, collapsible)
+      if (weightChartExpanded) {
+        renderWeightTrendChart('chart-health-weight');
       }
     }
 
