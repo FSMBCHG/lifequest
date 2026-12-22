@@ -976,7 +976,7 @@
         desc2: '攻速 +0.15/s', desc4: '武士斬擊傷害額外 +35%' },
       { id: 'set_b_mech', tier: 'B', name: '新兵機甲', role: '英雄軍團',
         stats: [{ key: 'heroDmg', base: 10 }],
-        desc2: '英雄火力頻率 +15%', desc4: '全英雄 DPS 額外 +40%' },
+        desc2: '英雄攻速 +15%', desc4: '全英雄 DPS 額外 +40%' },
       { id: 'set_b_scav', tier: 'B', name: '暗巷拾荒', role: '金幣經濟',
         stats: [{ key: 'gold', base: 10 }],
         desc2: '升級費用 -5%', desc4: '擊殺 8% 機率觸發 5 倍金幣' },
@@ -998,7 +998,7 @@
         stats: [{ key: 'gold', base: 22 }, { key: 'costDown', base: 2.0 }],
         desc2: '暴富金幣(10x)機率 +5%', desc4: '【黃金駭客】持續時間 +10 秒' },
       { id: 'set_a_sniper', tier: 'A', name: '光學狙擊', role: '暴擊打王',
-        stats: [{ key: 'critChance', base: 3.0 }, { key: 'critDmg', base: 25 }],
+        stats: [{ key: 'critChance', base: 2.0 }, { key: 'critDmg', base: 25 }],
         desc2: '對 Boss 傷害 +35%', desc4: '暴擊附加目標 3% 當前血量傷害（Boss 減半）' },
       { id: 'set_a_walker', tier: 'A', name: '晨間行者', role: '生活放置',
         stats: [{ key: 'offline', base: 22 }, { key: 'lifeReward', base: 22 }],
@@ -1010,7 +1010,7 @@
         desc2: '暴擊傷害 +60%', desc4: '普攻 22% 觸發紫電連鎖閃電，擊殺減技能冷卻 0.8 秒' },
       { id: 'set_s_legion', tier: 'S', name: '重裝軍團', role: '軌道轟炸',
         stats: [{ key: 'heroDmg', base: 55 }, { key: 'heroRate', base: 14 }, { key: 'bossDmg', base: 32 }],
-        desc2: 'Boss 倒數時間 +8 秒', desc4: '每 5 秒發動全英雄軌道齊射（5 倍英雄總 DPS）' },
+        desc2: 'Boss 時間 +8 秒', desc4: '每 5 秒發動全英雄軌道齊射（5 倍英雄總 DPS）' },
       { id: 'set_s_vault', tier: 'S', name: '金庫掠奪者', role: '雙資源流',
         stats: [{ key: 'gold', base: 50 }, { key: 'jackpot', base: 2.5 }, { key: 'relicGain', base: 20 }],
         desc2: '升級費用 -10%', desc4: '每 10 關 Boss 雙倍掉寶箱機率 +25%' },
@@ -1023,7 +1023,7 @@
 
       // === SR TIER (4 stat lines, Stage 500+) ===
       { id: 'set_sr_asura', tier: 'SR', name: '血月修羅', role: '殘血處決',
-        stats: [{ key: 'samuraiDmg', base: 130 }, { key: 'aps', base: 0.24 }, { key: 'critChance', base: 5.5 }, { key: 'critDmg', base: 85 }],
+        stats: [{ key: 'samuraiDmg', base: 130 }, { key: 'aps', base: 0.24 }, { key: 'critChance', base: 3.5 }, { key: 'critDmg', base: 85 }],
         desc2: '二段殘影斬機率 +15%', desc4: '處決強化：對血量 35% 以下怪物造成 2.2 倍傷害' },
       { id: 'set_sr_quant', tier: 'SR', name: '量子統帥', role: '放置軍團',
         stats: [{ key: 'heroDmg', base: 135 }, { key: 'heroRate', base: 22 }, { key: 'costDown', base: 4.0 }, { key: 'offline', base: 75 }],
@@ -1040,7 +1040,7 @@
 
       // === SSR TIER (5 stat lines, Stage 2000+) ===
       { id: 'set_ssr_astral', tier: 'SSR', name: '星界永夜', role: '終極武士',
-        stats: [{ key: 'samuraiDmg', base: 320 }, { key: 'aps', base: 0.36 }, { key: 'critChance', base: 8.0 }, { key: 'critDmg', base: 160 }, { key: 'doubleSlash', base: 6.0 }],
+        stats: [{ key: 'samuraiDmg', base: 320 }, { key: 'aps', base: 0.36 }, { key: 'critChance', base: 5.0 }, { key: 'critDmg', base: 160 }, { key: 'doubleSlash', base: 6.0 }],
         desc2: '攻速上限突破至 10.0/s 且攻速 +45%', desc4: '普攻 40% 觸發星界雷暴＋殘血斬殺，擊殺減冷卻 1.5 秒' },
       { id: 'set_ssr_omega', tier: 'SSR', name: '零號機神', role: '終極軍團',
         stats: [{ key: 'heroDmg', base: 340 }, { key: 'heroRate', base: 34 }, { key: 'bossDmg', base: 150 }, { key: 'offline', base: 140 }, { key: 'costDown', base: 5.5 }],
@@ -1050,7 +1050,7 @@
         desc2: '暴富金幣升級為 25 倍', desc4: '轉生聖物點 +120%，每 10 關 Boss 必額外多掉 1 箱' },
       { id: 'set_ssr_chrono', tier: 'SSR', name: '時空織者', role: '終極速刷',
         stats: [{ key: 'cdr', base: 5.5 }, { key: 'mana', base: 65 }, { key: 'mobHpDown', base: 4.5 }, { key: 'bossTime', base: 4.0 }, { key: 'stageSkip', base: 6.0 }],
-        desc2: '主動技能冷卻再 -20%', desc4: '擊敗 Boss 50% 機率跳過 3 關，技能期間必暴擊' },
+        desc2: '技能冷卻再 -20%', desc4: '擊敗 Boss 50% 機率跳過 3 關，技能期間必暴擊' },
       { id: 'set_ssr_eternal', tier: 'SSR', name: '永恆自律者', role: '終極生活',
         stats: [{ key: 'lifeReward', base: 140 }, { key: 'streakSynergy', base: 2.5 }, { key: 'bonusChest', base: 10.0 }, { key: 'relicGain', base: 95 }, { key: 'offline', base: 130 }],
         desc2: '所有生活獎勵（金幣/聖物/魔力）翻倍', desc4: '四大自律連勝每累計 1 天全傷害 +5%（無上限）＋每日首登贈 1 寶箱' }
@@ -1119,22 +1119,22 @@
     const SAMURAI_MILESTONES = [
       { lv: 10,   name: '基礎拔刀術', desc: '武士斬擊傷害 ×2', selfMult: 2 },
       { lv: 25,   name: '神經反射',   desc: '武士攻速 +0.12 刀/秒', flatAps: 0.12 },
-      { lv: 50,   name: '高頻刃共振', desc: '武士斬擊傷害 ×3，暴擊率 +4%，+2% 英雄總 DPS', selfMult: 3, critChance: 0.04, heroResonance: 0.02 },
-      { lv: 100,  name: '殘影步法',   desc: '二段殘影斬機率 +8%，+2% 英雄總 DPS', doubleSlash: 0.08, heroResonance: 0.02 },
-      { lv: 200,  name: '居合宗師',   desc: '武士斬擊傷害 ×5，【居合必殺】倍率 +50%，+2% 英雄總 DPS', selfMult: 5, iaidoMult: 0.50, heroResonance: 0.02 },
-      { lv: 400,  name: '雷霆斷鋼',   desc: '暴擊時縮減全主動技能冷卻 0.3 秒，+3% 英雄總 DPS', critCdrSec: 0.3, heroResonance: 0.03 },
-      { lv: 800,  name: '修羅領域',   desc: '武士斬擊傷害 ×10，暴擊傷害 +120%，+3% 英雄總 DPS', selfMult: 10, critDmg: 1.20, heroResonance: 0.03 },
-      { lv: 1000, name: '星界劍聖',   desc: '每 10 刀免費小居合(8×)，+3% 英雄總 DPS', autoMiniIaido: true, heroResonance: 0.03 }
+      { lv: 50,   name: '高頻刃共振', desc: '武士斬擊傷害 ×3，暴擊率 +4%，武士單刀額外＋英雄總 DPS 的 2%', selfMult: 3, critChance: 0.04, heroResonance: 0.02 },
+      { lv: 100,  name: '殘影步法',   desc: '二段殘影斬機率 +8%，武士單刀額外＋英雄總 DPS 的 2%', doubleSlash: 0.08, heroResonance: 0.02 },
+      { lv: 200,  name: '居合宗師',   desc: '武士斬擊傷害 ×5，居合必殺倍率 +50%，武士單刀額外＋英雄總 DPS 的 2%', selfMult: 5, iaidoMult: 0.50, heroResonance: 0.02 },
+      { lv: 400,  name: '雷霆斷鋼',   desc: '暴擊時技能冷卻 -0.3 秒，武士單刀額外＋英雄總 DPS 的 3%', critCdrSec: 0.3, heroResonance: 0.03 },
+      { lv: 800,  name: '修羅領域',   desc: '武士斬擊傷害 ×10，暴擊傷害 +120%，武士單刀額外＋英雄總 DPS 的 3%', selfMult: 10, critDmg: 1.20, heroResonance: 0.03 },
+      { lv: 1000, name: '星界劍聖',   desc: '每 10 刀自動劈出 8× 武士斬擊傷害，武士單刀額外＋英雄總 DPS 的 3%', autoMiniIaido: true, heroResonance: 0.03 }
     ];
 
     const HERO_MILESTONES = {
       h_01: [
         { lv: 10, name: '苦無精通', desc: '自身 DPS ×2', selfMult: 2 },
-        { lv: 25, name: '疾風忍術', desc: '武士攻速 +0.08/s', flatAps: 0.08 },
+        { lv: 25, name: '疾風忍術', desc: '武士攻速 +0.08 刀/秒', flatAps: 0.08 },
         { lv: 50, name: '影襲連投', desc: '自身 DPS ×3', selfMult: 3 },
         { lv: 100, name: '雙影殘步', desc: '二段殘影斬機率 +5%', doubleSlash: 0.05 },
         { lv: 200, name: '超頻機忍', desc: '自身 DPS ×5', selfMult: 5 },
-        { lv: 400, name: '全軍加速', desc: '全英雄火力頻率 +15%', heroRate: 0.15 },
+        { lv: 400, name: '全軍加速', desc: '英雄攻速 +15%', heroRate: 0.15 },
         { lv: 800, name: '忍界極意', desc: '自身 DPS ×10', selfMult: 10 },
         { lv: 1000, name: '苦無風暴', desc: '每 8 秒發動苦無風暴（10 次武士單刀傷害）', kunaiStorm: true }
       ],
@@ -1142,7 +1142,7 @@
         { lv: 10, name: '電漿充能', desc: '自身 DPS ×2', selfMult: 2 },
         { lv: 25, name: '弱點鎖定', desc: '全隊暴擊率 +4%', critChance: 0.04 },
         { lv: 50, name: '雙重箭雨', desc: '自身 DPS ×3', selfMult: 3 },
-        { lv: 100, name: '穿透電弧', desc: '普通怪破甲削血 -5%', mobHpDown: 0.05 },
+        { lv: 100, name: '穿透電弧', desc: '破甲削血 -5%', mobHpDown: 0.05 },
         { lv: 200, name: '霓虹狙擊', desc: '自身 DPS ×5', selfMult: 5 },
         { lv: 400, name: '致命貫穿', desc: '全隊暴擊傷害 +60%', critDmg: 0.60 },
         { lv: 800, name: '天穹箭陣', desc: '自身 DPS ×10', selfMult: 10 },
@@ -1154,7 +1154,7 @@
         { lv: 50, name: '高壓數據流', desc: '自身 DPS ×3', selfMult: 3 },
         { lv: 100, name: '金庫滲透', desc: '金幣掉落 +25%', goldMult: 0.25 },
         { lv: 200, name: '核心覆寫', desc: '自身 DPS ×5', selfMult: 5 },
-        { lv: 400, name: '魔能駭入', desc: '魔力與回魔 +25%，暴富金幣率 +4%', mana: 0.25, jackpotChance: 0.04 },
+        { lv: 400, name: '魔能駭入', desc: '魔力與回魔 +25%，暴富金幣機率 +4%', mana: 0.25, jackpotChance: 0.04 },
         { lv: 800, name: '量子算力', desc: '自身 DPS ×10', selfMult: 10 },
         { lv: 1000, name: '技能提款', desc: '施放任一主動技立即獲得 15 倍關卡金幣', skillGoldBurst: true }
       ],
@@ -1164,7 +1164,7 @@
         { lv: 50, name: '動力裝甲', desc: '自身 DPS ×3', selfMult: 3 },
         { lv: 100, name: '破城衝鋒', desc: '對 Boss 傷害 +25%', bossDmg: 0.25 },
         { lv: 200, name: '泰坦衝擊', desc: '自身 DPS ×5', selfMult: 5 },
-        { lv: 400, name: '戰線牽制', desc: 'Boss 倒數時間 +6 秒', bossTime: 6 },
+        { lv: 400, name: '戰線牽制', desc: 'Boss 時間 +6 秒', bossTime: 6 },
         { lv: 800, name: '不屈聖騎', desc: '自身 DPS ×10', selfMult: 10 },
         { lv: 1000, name: '重擊破盾', desc: '挑戰 Boss 前 5 秒全隊傷害翻倍', bossOpeningDouble: true }
       ],
@@ -1182,9 +1182,9 @@
         { lv: 10, name: '緋紅利刃', desc: '自身 DPS ×2', selfMult: 2 },
         { lv: 25, name: '影刃共鳴', desc: '武士斬擊傷害 +35%', samuraiDmg: 0.35 },
         { lv: 50, name: '光學折躍', desc: '自身 DPS ×3', selfMult: 3 },
-        { lv: 100, name: '暗殺節奏', desc: '主動技能冷卻 -5%', cdr: 0.05 },
+        { lv: 100, name: '暗殺節奏', desc: '技能冷卻 -5%', cdr: 0.05 },
         { lv: 200, name: '血影瞬殺', desc: '自身 DPS ×5', selfMult: 5 },
-        { lv: 400, name: '收割加速', desc: '擊殺怪物縮減主動技能冷卻 0.4 秒', killCdrSec: 0.4 },
+        { lv: 400, name: '收割加速', desc: '擊殺怪物技能冷卻 -0.4 秒', killCdrSec: 0.4 },
         { lv: 800, name: '紅蓮幻影', desc: '自身 DPS ×10', selfMult: 10 },
         { lv: 1000, name: '超頻必殺', desc: '【超頻疾風】期間全隊暴擊率 +25%', overclockCrit: 0.25 }
       ],
@@ -1192,9 +1192,9 @@
         { lv: 10, name: '重裝火控', desc: '自身 DPS ×2', selfMult: 2 },
         { lv: 25, name: '機甲編隊', desc: '全英雄 DPS +35%', heroDmg: 0.35 },
         { lv: 50, name: '聚能光束', desc: '自身 DPS ×3', selfMult: 3 },
-        { lv: 100, name: '同步雷達', desc: '全英雄火力頻率 +20%', heroRate: 0.20 },
+        { lv: 100, name: '同步雷達', desc: '英雄攻速 +20%', heroRate: 0.20 },
         { lv: 200, name: '行星砲台', desc: '自身 DPS ×5', selfMult: 5 },
-        { lv: 400, name: '量產補給', desc: '升級費用折扣 -6%', costDown: 0.06 },
+        { lv: 400, name: '量產補給', desc: '升級折扣 -6%', costDown: 0.06 },
         { lv: 800, name: '鋼鐵要塞', desc: '自身 DPS ×10', selfMult: 10 },
         { lv: 1000, name: '軌道光束', desc: '每 10 秒啟動軌道光束（6 倍全英雄總 DPS）', titanBeam: true }
       ],
@@ -1202,9 +1202,9 @@
         { lv: 10, name: '量子催化', desc: '自身 DPS ×2', selfMult: 2 },
         { lv: 25, name: '反物質破防', desc: '對 Boss 傷害 +30%', bossDmg: 0.30 },
         { lv: 50, name: '連鎖反應', desc: '自身 DPS ×3', selfMult: 3 },
-        { lv: 100, name: '等價交換', desc: '升級費用折扣 -5%', costDown: 0.05 },
+        { lv: 100, name: '等價交換', desc: '升級折扣 -5%', costDown: 0.05 },
         { lv: 200, name: '賢者核心', desc: '自身 DPS ×5', selfMult: 5 },
-        { lv: 400, name: '黃金鍊成', desc: '金幣掉落 +50%，暴富倍率 +5 倍', goldMult: 0.50, jackpotMultAdd: 5 },
+        { lv: 400, name: '黃金鍊成', desc: '金幣掉落 +50%，暴富金幣倍率 +5 倍', goldMult: 0.50, jackpotMultAdd: 5 },
         { lv: 800, name: '真理之門', desc: '自身 DPS ×10', selfMult: 10 },
         { lv: 1000, name: '魔王提煉', desc: '擊殺 Boss 額外掉落 20 倍關卡金幣', bossExtraGold20: true }
       ],
@@ -1212,7 +1212,7 @@
         { lv: 10, name: '深淵凝視', desc: '自身 DPS ×2', selfMult: 2 },
         { lv: 25, name: '虛空暴擊', desc: '全隊暴擊傷害 +60%', critDmg: 0.60 },
         { lv: 50, name: '裂縫擴張', desc: '自身 DPS ×3', selfMult: 3 },
-        { lv: 100, name: '侵蝕領域', desc: '普通怪破甲削血 -6%', mobHpDown: 0.06 },
+        { lv: 100, name: '侵蝕領域', desc: '破甲削血 -6%', mobHpDown: 0.06 },
         { lv: 200, name: '審判降臨', desc: '自身 DPS ×5', selfMult: 5 },
         { lv: 400, name: '空間跳躍', desc: 'Boss 跳關機率 +10%', stageSkip: 0.10 },
         { lv: 800, name: '終末裁決', desc: '自身 DPS ×10', selfMult: 10 },
@@ -1220,11 +1220,11 @@
       ],
       h_10: [
         { lv: 10, name: '星核燃燒', desc: '自身 DPS ×2', selfMult: 2 },
-        { lv: 25, name: '龍威震懾', desc: '全隊最終傷害 +35%', allDmg: 0.35 },
+        { lv: 25, name: '龍威震懾', desc: '全隊傷害 +35%', allDmg: 0.35 },
         { lv: 50, name: '蒼穹吐息', desc: '自身 DPS ×3', selfMult: 3 },
         { lv: 100, name: '古龍遺產', desc: '轉生聖物點獲取 +20%', relicGain: 0.20 },
         { lv: 200, name: '星界俯衝', desc: '自身 DPS ×5', selfMult: 5 },
-        { lv: 400, name: '龍巢秘寶', desc: '轉生聖物點 +30%，里程碑 Boss 額外掉箱 +15%', relicGain: 0.30, bonusChest: 0.15 },
+        { lv: 400, name: '龍巢秘寶', desc: '轉生聖物點 +30%，額外寶箱率 +15%', relicGain: 0.30, bonusChest: 0.15 },
         { lv: 800, name: '銀河龍神', desc: '自身 DPS ×10', selfMult: 10 },
         { lv: 1000, name: '獵龍寶藏', desc: '每累積擊殺 500 隻怪物額外贈送 1 個裝備寶箱', kill500Chest: true }
       ],
@@ -1233,21 +1233,21 @@
         { lv: 10, name: '時序加速', desc: '自身 DPS ×2', selfMult: 2 },
         { lv: 25, name: '時間膨脹', desc: '全英雄 DPS +50%', heroDmg: 0.50 },
         { lv: 50, name: '因果重疊', desc: '自身 DPS ×3', selfMult: 3 },
-        { lv: 100, name: '光速齊射', desc: '全英雄火力頻率 +30%', heroRate: 0.30 },
+        { lv: 100, name: '光速齊射', desc: '英雄攻速 +30%', heroRate: 0.30 },
         { lv: 200, name: '平行斬擊', desc: '自身 DPS ×5', selfMult: 5 },
         { lv: 400, name: '時空崩壞', desc: '全隊暴擊傷害 +120%，對 Boss 傷害 +80%', critDmg: 1.20, bossDmg: 0.80 },
         { lv: 800, name: '永恆紀元', desc: '自身 DPS ×10', selfMult: 10 },
-        { lv: 1000, name: '因果加速', desc: '全隊攻速與英雄火力 +35%，每 6 秒因果崩解(10× 全英雄 DPS)', apsMult: 0.35, heroRate: 0.35, causalityBurst: true }
+        { lv: 1000, name: '因果加速', desc: '武士攻速與英雄攻速 +35%，每 6 秒因果崩解（10× 英雄總 DPS）', apsMult: 0.35, heroRate: 0.35, causalityBurst: true }
       ],
       h_12: [
         { lv: 10, name: '零號啟動', desc: '自身 DPS ×2', selfMult: 2 },
-        { lv: 25, name: '神格威壓', desc: '全隊最終傷害 +60%', allDmg: 0.60 },
+        { lv: 25, name: '神格威壓', desc: '全隊傷害 +60%', allDmg: 0.60 },
         { lv: 50, name: '星核過載', desc: '自身 DPS ×3', selfMult: 3 },
         { lv: 100, name: '雙極同步', desc: '全英雄 DPS +100%，武士斬擊傷害 +100%', heroDmg: 1.00, samuraiDmg: 1.00 },
         { lv: 200, name: '殲滅協議', desc: '自身 DPS ×5', selfMult: 5 },
         { lv: 400, name: '終末處決', desc: '對 40% 血以下敵人傷害 ×2.0，對 Boss 傷害 +120%', execute40: 2.0, bossDmg: 1.20 },
         { lv: 800, name: '創世機神', desc: '自身 DPS ×10', selfMult: 10 },
-        { lv: 1000, name: '終焉超新星', desc: '全隊最終傷害 +150%，每 12 秒核爆（20× 綜合 DPS）', allDmg: 1.50, omegaSupernova: true }
+        { lv: 1000, name: '終焉超新星', desc: '全隊傷害 +150%，每 12 秒核爆（20× 綜合推估總 DPS）', allDmg: 1.50, omegaSupernova: true }
       ]
     };
 
@@ -1256,12 +1256,12 @@
       // === Wave 1: 前期池 (100 關轉生後開放，12 件) ===
       { id: 'art_01', cat: '武士攻速', name: '超頻神經晶片', desc: '武士基礎攻速 +10% / 級', effect: 'aps', perLv: 0.10, maxLv: 40, baseCost: 3, icon: 'zap' },
       { id: 'art_02', cat: '武士攻速', name: '高頻振動刃核', desc: '武士斬擊傷害 +35% / 級', effect: 'samuraiDmg', perLv: 0.35, maxLv: 0, baseCost: 3, icon: 'sword' },
-      { id: 'art_05', cat: '武士攻速', name: '精準瞄準義眼', desc: '暴擊機率 +2.5% / 級', effect: 'critChance', perLv: 0.025, maxLv: 20, baseCost: 4, icon: 'crosshair' },
+      { id: 'art_05', cat: '武士攻速', name: '精準瞄準義眼', desc: '暴擊機率 +1.0% / 級', effect: 'critChance', perLv: 0.01, maxLv: 20, baseCost: 4, icon: 'crosshair' },
       { id: 'art_06', cat: '軍團放置', name: '遠古英雄號角', desc: '全英雄自動 DPS +35% / 級', effect: 'heroDmg', perLv: 0.35, maxLv: 0, baseCost: 3, icon: 'megaphone' },
       { id: 'art_08', cat: '軍團放置', name: '星界時光沙漏', desc: '離線放置收益 +45% / 級', effect: 'offline', perLv: 0.45, maxLv: 0, baseCost: 3, icon: 'hourglass' },
       { id: 'art_09', cat: '軍團放置', name: '招募折價憑證', desc: '武士與英雄升級費用 -3% / 級', effect: 'costDown', perLv: 0.03, maxLv: 18, baseCost: 5, icon: 'tag' },
       { id: 'art_10', cat: '技能魔力', name: '秘銀魔力反應爐', desc: '魔力上限與回魔速度 +25% / 級', effect: 'mana', perLv: 0.25, maxLv: 40, baseCost: 3, icon: 'battery-charging' },
-      { id: 'art_15', cat: '關卡討伐', name: '時空凝滯沙盤', desc: 'Boss 倒數時間 +3 秒 / 級', effect: 'bossTime', perLv: 3, maxLv: 15, baseCost: 4, icon: 'clock' },
+      { id: 'art_15', cat: '關卡討伐', name: '時空凝滯沙盤', desc: 'Boss 時間 +3 秒 / 級', effect: 'bossTime', perLv: 3, maxLv: 15, baseCost: 4, icon: 'clock' },
       { id: 'art_19', cat: '經濟聖物', name: '貪婪黃金聖杯', desc: '怪物金幣掉落 +35% / 級', effect: 'gold', perLv: 0.35, maxLv: 0, baseCost: 3, icon: 'coins' },
       { id: 'art_22', cat: '自律連動', name: '生命之泉淨化器', desc: '喝水獲得的金幣與回魔 +40% / 級', effect: 'waterSynergy', perLv: 0.40, maxLv: 30, baseCost: 3, icon: 'droplets' },
       { id: 'art_24', cat: '自律連動', name: '鋼鐵意志核心', desc: '運動與日記額外獲得聖物點 +25% / 級', effect: 'lifeRelicSynergy', perLv: 0.25, maxLv: 30, baseCost: 4, icon: 'dumbbell' },
@@ -1270,10 +1270,10 @@
       // === Wave 2: 中期池 (1,000 關解鎖，10 件) ===
       { id: 'art_03', cat: '武士攻速', name: '雙影殘像模組', desc: '觸發二段殘影斬機率 +4% / 級（第 1,000 關解鎖）', effect: 'doubleSlash', perLv: 0.04, maxLv: 20, baseCost: 4, unlockStage: 1000, icon: 'copy' },
       { id: 'art_04', cat: '武士攻速', name: '修羅暴擊稜鏡', desc: '暴擊傷害 +45% / 級（第 1,000 關解鎖）', effect: 'critDmg', perLv: 0.45, maxLv: 0, baseCost: 3, unlockStage: 1000, icon: 'eye' },
-      { id: 'art_07', cat: '軍團放置', name: '量子同步核心', desc: '英雄火力頻率 +12% / 級（第 1,000 關解鎖）', effect: 'heroRate', perLv: 0.12, maxLv: 40, baseCost: 4, unlockStage: 1000, icon: 'cpu' },
+      { id: 'art_07', cat: '軍團放置', name: '量子同步核心', desc: '英雄攻速 +12% / 級（第 1,000 關解鎖）', effect: 'heroRate', perLv: 0.12, maxLv: 40, baseCost: 4, unlockStage: 1000, icon: 'cpu' },
       { id: 'art_11', cat: '技能魔力', name: '居合過載電容', desc: '【居合必殺斬】倍率 +40% / 級（第 1,000 關解鎖）', effect: 'iaido', perLv: 0.40, maxLv: 0, baseCost: 3, unlockStage: 1000, icon: 'flame' },
       { id: 'art_12', cat: '技能魔力', name: '超頻時序核心', desc: '居合冷卻 -0.6秒、超頻＆駭客持續 +3秒 / 級（第 1,000 關解鎖）', effect: 'overclockDur', perLv: 3, maxLv: 20, baseCost: 4, unlockStage: 1000, icon: 'wind' },
-      { id: 'art_13', cat: '技能魔力', name: '冷卻壓縮晶片', desc: '主動技能冷卻 -4% / 級（第 1,000 關解鎖）', effect: 'cdr', perLv: 0.04, maxLv: 12, baseCost: 5, unlockStage: 1000, icon: 'timer' },
+      { id: 'art_13', cat: '技能魔力', name: '冷卻壓縮晶片', desc: '技能冷卻 -4% / 級（第 1,000 關解鎖）', effect: 'cdr', perLv: 0.04, maxLv: 12, baseCost: 5, unlockStage: 1000, icon: 'timer' },
       { id: 'art_14', cat: '關卡討伐', name: '屠龍王權徽章', desc: '對 Boss 傷害 +50% / 級（第 1,000 關解鎖）', effect: 'bossDmg', perLv: 0.50, maxLv: 0, baseCost: 3, unlockStage: 1000, icon: 'crown' },
       { id: 'art_16', cat: '關卡討伐', name: '破甲雷射矩陣', desc: '普通怪血量削弱 -3% / 級（第 1,000 關解鎖）', effect: 'mobHpDown', perLv: 0.03, maxLv: 15, baseCost: 5, unlockStage: 1000, icon: 'shield-off' },
       { id: 'art_20', cat: '經濟聖物', name: '暴富金箱雷達', desc: '擊殺觸發 10 倍金幣機率 +2.5% / 級（第 1,000 關解鎖）', effect: 'jackpot', perLv: 0.025, maxLv: 16, baseCost: 4, unlockStage: 1000, icon: 'radar' },
@@ -1287,7 +1287,7 @@
       { id: 'art_27', cat: '關卡討伐', name: '試煉破壞者核心', desc: '每週 Boss Rush 總傷害 +30% / 級（第 3,000 關解鎖）', effect: 'bossRushDmg', perLv: 0.30, maxLv: 0, baseCost: 5, unlockStage: 3000, icon: 'skull' },
       { id: 'art_28', cat: '軍團放置', name: '星界覺醒增幅器', desc: '每顆英雄覺醒星全隊共鳴額外 +5% / 級（第 3,000 關解鎖）', effect: 'ascendTeamBonus', perLv: 0.05, maxLv: 20, baseCost: 5, unlockStage: 3000, icon: 'star' },
       { id: 'art_29', cat: '經濟聖物', name: '黃金駭客超載器', desc: '【黃金駭客】額外金幣倍率 +25% / 級（第 3,000 關解鎖）', effect: 'hackerGold', perLv: 0.25, maxLv: 20, baseCost: 5, unlockStage: 3000, icon: 'badge-dollar-sign' },
-      { id: 'art_30', cat: '武士攻速', name: '終焉虛空核心', desc: '全隊最終傷害 +20% / 級（第 3,000 關解鎖）', effect: 'allFinalDmg', perLv: 0.20, maxLv: 0, baseCost: 6, unlockStage: 3000, icon: 'orbit' }
+      { id: 'art_30', cat: '武士攻速', name: '終焉虛空核心', desc: '全隊傷害（獨立乘區） +20% / 級（第 3,000 關解鎖）', effect: 'allFinalDmg', perLv: 0.20, maxLv: 0, baseCost: 6, unlockStage: 3000, icon: 'orbit' }
     ];
 
     // 3-Branch Neural Skill Tree (Unlocked after 1st Prestige — Free Reset anytime!)
@@ -1305,7 +1305,7 @@
       { id: 'sk_s1', branch: '武士疾風流', tier: 1, currency: 'sp', maxLv: 15, name: '神經加速',   effect: 'aps', base1: 0.14, perLv: 0.10, lateBonus: 0.04, fmt: v => `武士攻速 +${Math.round(v*100)}%` },
       { id: 'sk_s2', branch: '武士疾風流', tier: 1, currency: 'sp', maxLv: 15, name: '居合極意',   effect: 'samuraiDmg', base1: 0.55, perLv: 0.45, lateBonus: 0.25, fmt: v => `武士斬擊傷 +${Math.round(v*100)}%` },
       { id: 'sk_s3', branch: '武士疾風流', tier: 2, currency: 'sp', maxLv: 12, name: '致命脈衝',   effect: 'critChance', base1: 0.03, perLv: 0.02, lateBonus: 0.005, effect2: 'critDmg', base2: 0.35, perLv2: 0.28, lateBonus2: 0.15, fmt: (v,v2) => `暴擊率 +${Math.round(v*100)}% · 暴傷 +${Math.round(v2*100)}%` },
-      { id: 'sk_s4', branch: '武士疾風流', tier: 2, currency: 'sp', maxLv: 12, name: '影分身連斬', effect: 'doubleSlash', base1: 0.06, perLv: 0.04, lateBonus: 0.015, fmt: v => `二段殘影斬 +${Math.round(v*100)}%` },
+      { id: 'sk_s4', branch: '武士疾風流', tier: 2, currency: 'sp', maxLv: 12, name: '影分身連斬', effect: 'doubleSlash', base1: 0.06, perLv: 0.04, lateBonus: 0.015, fmt: v => `二段殘影斬 +${Math.round(v*100)}%`, milestones: [{ lv: 5, text: '殘影也能觸發 T4 暴擊劍氣' }, { lv: 12, text: '25% 機率再多砍 1 刀（三段）' }] },
       { id: 'sk_s5', branch: '武士疾風流', tier: 3, currency: 'sp', maxLv: 10, name: '斬鐵破軍',   effect: 'iaido', base1: 0.60, perLv: 0.50, lateBonus: 0.30, effect2: 'cdr', base2: 0.04, perLv2: 0.025, lateBonus2: 0.01, fmt: (v,v2) => `居合必殺 +${Math.round(v*100)}% · 技冷卻 -${Math.round(v2*100)}%` },
       { id: 'sk_s6', branch: '武士疾風流', tier: 4, currency: 'sp', maxLv: 10, name: '劍聖領域',   isKeystone: true, effect: 'swordSaintChance', base1: 0.16, perLv: 0.06, lateBonus: 0.02, effect2: 'swordSaintMult', base2: 2.0, perLv2: 0.65, lateBonus2: 0.35, fmt: (v,v2) => `暴擊 ${Math.round(v*100)}% 追加 ${v2.toFixed(1)}× 劍氣連斬` },
 
@@ -1313,20 +1313,20 @@
       { id: 'sk_h1', branch: '軍團統帥流', tier: 1, currency: 'sp', maxLv: 15, name: '戰術協同',   effect: 'heroDmg', base1: 0.60, perLv: 0.50, lateBonus: 0.30, fmt: v => `全體英雄 DPS +${Math.round(v*100)}%` },
       { id: 'sk_h2', branch: '軍團統帥流', tier: 1, currency: 'sp', maxLv: 15, name: '自動巡航 AI', effect: 'offline', base1: 0.50, perLv: 0.40, lateBonus: 0.25, fmt: v => `離線放置收益 +${Math.round(v*100)}%` },
       { id: 'sk_h3', branch: '軍團統帥流', tier: 2, currency: 'sp', maxLv: 12, name: '霓虹超載',   effect: 'heroRate', base1: 0.18, perLv: 0.14, lateBonus: 0.08, effect2: 'overclockPower', base2: 0.30, perLv2: 0.22, lateBonus2: 0.12, fmt: (v,v2) => `英雄攻速 +${Math.round(v*100)}% · 超頻 +${v2.toFixed(2)}×` },
-      { id: 'sk_h4', branch: '軍團統帥流', tier: 2, currency: 'sp', maxLv: 12, name: '星界紫雷',   effect: 'heroCritMult', base1: 0.40, perLv: 0.35, lateBonus: 0.20, fmt: v => `英雄紫色暴傷額外 +${Math.round(v*100)}%` },
+      { id: 'sk_h4', branch: '軍團統帥流', tier: 2, currency: 'sp', maxLv: 12, name: '星界紫雷',   effect: 'heroCritMult', base1: 0.40, perLv: 0.35, lateBonus: 0.20, fmt: v => `英雄紫色暴傷額外 +${Math.round(v*100)}%`, milestones: [{ lv: 5, text: '英雄暴擊率額外 +10%' }, { lv: 12, text: '英雄暴擊 20% 傷害再 ×2' }] },
       { id: 'sk_h5', branch: '軍團統帥流', tier: 3, currency: 'sp', maxLv: 10, name: '覺醒共鳴',   effect: 'ascendBoost', base1: 100, perLv: 75, lateBonus: 50, effect2: 'costDown', base2: 0.03, perLv2: 0.02, lateBonus2: 0.01, fmt: (v,v2) => `覺醒倍率改為 ×${Math.round(1000+v)} · 折扣 -${Math.round(v2*100)}%` },
       { id: 'sk_h6', branch: '軍團統帥流', tier: 4, currency: 'sp', maxLv: 10, name: '星界齊射',   isKeystone: true, effect: 'astralVolleyChance', base1: 0.18, perLv: 0.06, lateBonus: 0.02, effect2: 'astralVolleyMult', base2: 2.5, perLv2: 0.85, lateBonus2: 0.45, fmt: (v,v2) => `英雄攻擊 ${Math.round(v*100)}% 觸發 ${v2.toFixed(1)}× 協同光束` },
 
       // 3. 深淵掠奪流 (Neon Amber/Gold PCB · SP)
       { id: 'sk_l1', branch: '深淵掠奪流', tier: 1, currency: 'sp', maxLv: 15, name: '黃金駭客協議', effect: 'gold', base1: 0.55, perLv: 0.45, lateBonus: 0.25, fmt: v => `金幣掉落 +${Math.round(v*100)}%` },
       { id: 'sk_l2', branch: '深淵掠奪流', tier: 1, currency: 'sp', maxLv: 15, name: '成本優化',     effect: 'costDown', base1: 0.04, perLv: 0.025, lateBonus: 0.01, fmt: v => `武士／英雄升級折扣 -${Math.round(v*100)}%` },
-      { id: 'sk_l3', branch: '深淵掠奪流', tier: 2, currency: 'sp', maxLv: 12, name: '暴富演算法',   effect: 'jackpot', base1: 0.04, perLv: 0.025, lateBonus: 0.01, fmt: v => `暴富金幣機率 +${Math.round(v*100)}%` },
+      { id: 'sk_l3', branch: '深淵掠奪流', tier: 2, currency: 'sp', maxLv: 12, name: '暴富演算法',   effect: 'jackpot', base1: 0.04, perLv: 0.025, lateBonus: 0.01, fmt: v => `暴富金幣機率 +${Math.round(v*100)}%`, milestones: [{ lv: 5, text: '掉暴富金幣時主動技冷卻 -1.5s' }, { lv: 12, text: '暴富金幣倍率額外 ×1.5' }] },
       { id: 'sk_l4', branch: '深淵掠奪流', tier: 2, currency: 'sp', maxLv: 12, name: '聖物共鳴器',   effect: 'relicGain', base1: 0.35, perLv: 0.28, lateBonus: 0.18, fmt: v => `轉生聖物點倍率 +${Math.round(v*100)}%` },
-      { id: 'sk_l5', branch: '深淵掠奪流', tier: 3, currency: 'sp', maxLv: 10, name: 'Boss 破盾',    effect: 'bossDmg', base1: 0.70, perLv: 0.55, lateBonus: 0.35, effect2: 'bossTime', base2: 4, perLv2: 2.5, lateBonus2: 1.5, fmt: (v,v2) => `對 Boss 傷害 +${Math.round(v*100)}% · 時限 +${Math.round(v2)}秒` },
+      { id: 'sk_l5', branch: '深淵掠奪流', tier: 3, currency: 'sp', maxLv: 10, name: 'Boss 破盾',    effect: 'bossDmg', base1: 0.70, perLv: 0.55, lateBonus: 0.35, effect2: 'bossTime', base2: 4, perLv2: 2.5, lateBonus2: 1.5, fmt: (v,v2) => `對 Boss 傷害 +${Math.round(v*100)}% · 時限 +${Math.round(v2)}秒`, milestones: [{ lv: 5, text: 'Boss 戰前 8 秒全隊傷 +40%' }, { lv: 10, text: '擊殺 Boss 跳關率 +15%' }] },
       { id: 'sk_l6', branch: '深淵掠奪流', tier: 4, currency: 'sp', maxLv: 10, name: '深淵收割者',   isKeystone: true, effect: 'stageSkip', base1: 0.14, perLv: 0.06, lateBonus: 0.02, effect2: 'bonusChest', base2: 0.10, perLv2: 0.05, lateBonus2: 0.02, fmt: (v,v2) => `Boss 跳關 +${Math.round(v*100)}% · 額外寶箱 +${Math.round(v2*100)}%` },
 
       // 4. 自律覺醒流 (Neon Emerald PCB · 專屬自律點 AP)
-      { id: 'sk_d1', branch: '自律覺醒流', tier: 1, currency: 'ap', maxLv: 15, name: '生活增幅器',   effect: 'lifeReward', base1: 0.30, perLv: 0.22, lateBonus: 0.12, fmt: v => `生活打卡金幣／回魔 +${Math.round(v*100)}%` },
+      { id: 'sk_d1', branch: '自律覺醒流', tier: 1, currency: 'ap', maxLv: 15, name: '生活增幅器',   effect: 'lifeReward', base1: 0.30, perLv: 0.22, lateBonus: 0.12, fmt: v => `生活打卡金幣／回魔 +${Math.round(v*100)}%`, milestones: [{ lv: 5, text: '觸發生活 Buff 立刻回魔 20%' }, { lv: 15, text: '全隊傷害常駐 +35%' }] },
       { id: 'sk_d2', branch: '自律覺醒流', tier: 1, currency: 'ap', maxLv: 15, name: '超載續航',     effect: 'buffDur', base1: 0.25, perLv: 0.18, lateBonus: 0.10, fmt: v => `自律 Buff 持續時間 +${Math.round(v*100)}%` },
       { id: 'sk_d3', branch: '自律覺醒流', tier: 2, currency: 'ap', maxLv: 12, name: '連勝信念',     effect: 'streakSynergy', base1: 0.015, perLv: 0.01, lateBonus: 0.005, fmt: v => `每累積 1 天四大自律連勝額外 +${(v*100).toFixed(1)}% 傷` },
       { id: 'sk_d4', branch: '自律覺醒流', tier: 2, currency: 'ap', maxLv: 12, name: '寶箱獵手',     effect: 'bonusChest', base1: 0.05, perLv: 0.03, lateBonus: 0.015, effect2: 'gold', base2: 0.30, perLv2: 0.22, lateBonus2: 0.12, fmt: (v,v2) => `Boss 額外掉箱 +${Math.round(v*100)}% · 金幣 +${Math.round(v2*100)}%` },
@@ -3220,6 +3220,35 @@
       return s;
     }
 
+    function getSkillMilestoneFlags() {
+      const t = (state && state.game && state.game.skillsTree) ? state.game.skillsTree : {};
+      return {
+        s4_lv5:  (t.sk_s4 || 0) >= 5,
+        s4_lv12: (t.sk_s4 || 0) >= 12,
+        h4_lv5:  (t.sk_h4 || 0) >= 5,
+        h4_lv12: (t.sk_h4 || 0) >= 12,
+        l3_lv5:  (t.sk_l3 || 0) >= 5,
+        l3_lv12: (t.sk_l3 || 0) >= 12,
+        l5_lv5:  (t.sk_l5 || 0) >= 5,
+        l5_lv10: (t.sk_l5 || 0) >= 10,
+        d1_lv5:  (t.sk_d1 || 0) >= 5,
+        d1_lv15: (t.sk_d1 || 0) >= 15
+      };
+    }
+
+    function getSkillSynergyStatus() {
+      const sam = getBranchSpentPoints('武士疾風流');
+      const leg = getBranchSpentPoints('軍團統帥流');
+      const loot = getBranchSpentPoints('深淵掠奪流');
+      const life = getBranchSpentPoints('自律覺醒流');
+      return {
+        sam, leg, loot, life,
+        samLegion: sam >= 35 && leg >= 35,
+        samLooter: sam >= 18 && loot >= 18,
+        legionLife: leg >= 35 && life >= 20
+      };
+    }
+
     function getEquipItemObj(slot) {
       const id = state.game.equipped[slot];
       if (!id) return null;
@@ -3449,6 +3478,9 @@
         lb.furyMult = Math.max(Number(lb.furyMult) || 1.8, Number(furyMult) || 1.8);
       }
       if (goldRushMins > 0) lb.goldRushUntil = Math.max(now, lb.goldRushUntil || 0) + Math.round(goldRushMins * durMult) * 60000;
+      if ((overloadMins > 0 || furyMins > 0 || goldRushMins > 0) && getSkillMilestoneFlags().d1_lv5) {
+        state.game.mana = Math.min(getMaxMana(), (state.game.mana || 0) + Math.round(getMaxMana() * 0.20));
+      }
     }
 
     function calcIdleGoldPerMin() {
@@ -4096,11 +4128,14 @@
       const sb = getSetBonusSummary();
       const ms = getMilestoneSummary();
       const lb = getLifeBuffSummary();
-      const realRes = lb.overloadSec > 0 ? (1 + getSkillTreeSum('realityDmg')) : 1;
+      const synS = getSkillSynergyStatus();
+      const skMsS = getSkillMilestoneFlags();
+      const realResVal = getSkillTreeSum('realityDmg');
+      const realRes = lb.overloadSec > 0 ? (1 + realResVal) : (synS.legionLife ? (1 + realResVal * 0.35) : 1);
       const hb = getHealthStreakBuffs();
       const ovfS = getCombatOverflowSummary();
       const samOnlyMult = (1 + eqDmg + sb.samuraiDmg + ms.samuraiDmg) * (1 + getArtSum('samuraiDmg') + getSkillTreeSum('samuraiDmg') + ovfS.apsToSamuraiDmg);
-      const allGlobalMult = (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * (1 + getEquipCodexBonusSummary().allDmg) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg'));
+      const allGlobalMult = (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * (skMsS.d1_lv15 ? 1.35 : 1) * (1 + getEquipCodexBonusSummary().allDmg) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg'));
       const resRate = getSamuraiHeroResonanceRate();
       const resonance = resRate > 0 ? getTotalHeroDps() * resRate : 0;
       return Math.max(1, (base * allGlobalMult + resonance) * samOnlyMult);
@@ -4120,9 +4155,12 @@
       const ms = getMilestoneSummary();
       const lb = getLifeBuffSummary();
       const rateMult = 1 + getArtSum('heroRate') + getSkillTreeSum('heroRate') + eqRate + sb.heroRate + ms.heroRate;
-      const realRes = lb.overloadSec > 0 ? (1 + getSkillTreeSum('realityDmg')) : 1;
+      const synH = getSkillSynergyStatus();
+      const skMsH = getSkillMilestoneFlags();
+      const realResValH = getSkillTreeSum('realityDmg');
+      const realRes = lb.overloadSec > 0 ? (1 + realResValH) : (synH.legionLife ? (1 + realResValH * 0.35) : 1);
       const hb = getHealthStreakBuffs();
-      const dmgMult = (1 + eqHero + sb.heroDmg + ms.heroDmg) * (1 + getArtSum('heroDmg') + getSkillTreeSum('heroDmg')) * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * (1 + getEquipCodexBonusSummary().allDmg) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg'));
+      const dmgMult = (1 + eqHero + sb.heroDmg + ms.heroDmg) * (1 + getArtSum('heroDmg') + getSkillTreeSum('heroDmg')) * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * (skMsH.d1_lv15 ? 1.35 : 1) * (1 + getEquipCodexBonusSummary().allDmg) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg'));
       const overclock = Date.now() < (state.game.activeSkills.overclock.activeUntil || 0)
         ? (3.5 + getSkillTreeSum('overclockPower')) : 1.0;
       return rateMult * dmgMult * overclock;
@@ -4264,7 +4302,7 @@
     function calcPrestigeRelics() {
       if (state.game.stage < 100) return 0;
       const base = Math.floor(15 + Math.pow(state.game.stage - 99, 1.38) * 1.4);
-      const lbR = getLifeBuffSummary(); const realRelic = lbR.overloadSec > 0 ? (1 + getSkillTreeSum('realityRelic')) : 1; const mult = (1 + getArtSum('relicGain') + getSkillTreeSum('relicGain') + (getEquipStatSum('relicGain') / 100) + getSetBonusSummary().relicGain + getMilestoneSummary().relicGain + getEquipCodexBonusSummary().relicGain) * realRelic;
+      const lbR = getLifeBuffSummary(); const realRelicVal = getSkillTreeSum('realityRelic'); const realRelic = lbR.overloadSec > 0 ? (1 + realRelicVal) : (getSkillSynergyStatus().legionLife ? (1 + realRelicVal * 0.35) : 1); const mult = (1 + getArtSum('relicGain') + getSkillTreeSum('relicGain') + (getEquipStatSum('relicGain') / 100) + getSetBonusSummary().relicGain + getMilestoneSummary().relicGain + getEquipCodexBonusSummary().relicGain) * realRelic;
       return Math.round(base * mult);
     }
 
@@ -5140,6 +5178,36 @@
       showToast(`【${sk.name}】升至 Lv.${lv + 1}！`, 'success');
     }
 
+    function openSkillGlossaryModal() {
+      const syn = getSkillSynergyStatus();
+      openModal(`
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-white">天賦名詞與共鳴說明</h3>
+            <button onclick="closeModal()" class="text-slate-400 hover:text-white text-lg leading-none">×</button>
+          </div>
+          <div class="space-y-2 text-[11px] leading-relaxed max-h-[65vh] overflow-y-auto pr-1">
+            <div class="text-[10px] font-bold text-cyan-300 uppercase tracking-wider">T4 終極核心（各流派底部）</div>
+            <div class="rounded-lg p-2 bg-obsidian-900 border border-cyan-500/30"><strong class="text-cyan-300">劍聖領域</strong>（武士 T4）：武士每次暴擊時，有機率額外劈出一道高倍率劍氣斬擊（離線同算）。</div>
+            <div class="rounded-lg p-2 bg-obsidian-900 border border-purple-500/30"><strong class="text-purple-300">星界齊射</strong>（軍團 T4）：英雄每次攻擊時，有機率額外射出一道協同光束造成倍率傷害（離線同算）。</div>
+            <div class="rounded-lg p-2 bg-obsidian-900 border border-amber-500/30"><strong class="text-amber-300">深淵收割者</strong>（掠奪 T4）：擊殺 Boss 時有機率直接跳關，並提高額外掉落寶箱機率。</div>
+            <div class="text-[10px] font-bold text-emerald-300 uppercase tracking-wider pt-1">∞ 無上限溢出核心（點完主幹後持續投入）</div>
+            <div class="rounded-lg p-2 bg-obsidian-900 border border-slate-700">
+              <div><strong class="text-cyan-300">∞ 超限核心</strong>（武士 SP）：每級固定 5 SP，全隊傷害無上限 +20%。</div>
+              <div class="mt-1"><strong class="text-purple-300">∞ 現實共鳴</strong>（軍團 SP）：每級固定 5 SP，在「生活超載 Buff」期間放大全隊終傷與轉生聖物點。</div>
+              <div class="mt-1"><strong class="text-amber-300">∞ 深淵超限</strong>（掠奪 SP）：每級固定 5 SP，金幣掉落與轉生聖物點無上限累加。</div>
+              <div class="mt-1"><strong class="text-emerald-300">∞ 自律超限</strong>（自律 AP）：每級固定 3 AP，生活打卡獎勵與全隊傷害無上限累加。</div>
+            </div>
+            <div class="text-[10px] font-bold text-fuchsia-300 uppercase tracking-wider pt-1">3 組雙流派共鳴（達門檻自動點亮）</div>
+            <div class="rounded-lg p-2 bg-obsidian-900 border ${syn.samLegion ? 'border-purple-400/60' : 'border-slate-700'}"><strong class="text-purple-300">${syn.samLegion ? '⚡' : '🔒'} 人機合一</strong>（武士 ≥35 SP × 軍團 ≥35 SP）：武士每次暴擊，會縮短所有英雄 <strong>Lv.1000 獨特技能</strong>（苦無風暴／電磁貫穿／軌道光束／因果崩解／終焉超新星）冷卻 <strong>0.35 秒</strong>；離線則折算為週期技能 <strong>1.25×</strong> 期望傷害。</div>
+            <div class="rounded-lg p-2 bg-obsidian-900 border ${syn.samLooter ? 'border-amber-400/60' : 'border-slate-700'}"><strong class="text-amber-300">${syn.samLooter ? '⚡' : '🔒'} 一閃收割</strong>（武士 ≥18 SP × 掠奪 ≥18 SP）：單擊大幅超殺小怪（溢傷超過怪物 25% HP）時，該隻小怪金幣掉落額外 <strong>+50%</strong>。</div>
+            <div class="rounded-lg p-2 bg-obsidian-900 border ${syn.legionLife ? 'border-emerald-400/60' : 'border-slate-700'}"><strong class="text-emerald-300">${syn.legionLife ? '⚡' : '🔒'} 真實超載</strong>（軍團 ≥35 SP × 自律 ≥20 AP）：即使目前<strong>沒有</strong>開啟生活超載 Buff，也會常駐吃到 <strong>∞ 現實共鳴 35%</strong> 的終傷與聖物加成。</div>
+          </div>
+          <button onclick="closeModal()" class="w-full py-2 rounded-xl bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-xs font-bold">知道了</button>
+        </div>
+      `);
+    }
+
     function resetSkillTree(currency = 'all') {
       if (currency === 'all') {
         state.game.skillsTree = {};
@@ -5202,10 +5270,14 @@
             if (state.game.activeSkills[k].cdUntil > Date.now()) state.game.activeSkills[k].cdUntil -= ms.critCdrSec * 1000;
           });
         }
+        if (isCrit && getSkillSynergyStatus().samLegion) {
+          kunaiTimer += 0.35; railgunTimer += 0.35; titanBeamTimer += 0.35; causalityTimer += 0.35; supernovaTimer += 0.35;
+        }
       }
       if (window._bossRushActive || isBossWave()) {
         dmg *= (1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sb.bossDmg + ms.bossDmg + ovfP.mobHpToBossDmg + getEquipCodexBonusSummary().bossDmg);
         if (!window._bossRushActive && ms.bossOpeningDouble && (Date.now() - bossSpawnTs) <= 5000) dmg *= 2.0;
+        if (!window._bossRushActive && getSkillMilestoneFlags().l5_lv5 && (Date.now() - bossSpawnTs) <= 8000) dmg *= 1.4;
       }
       const hpRatio = monsterMaxHp > 0 ? (monsterHp / monsterMaxHp) : 1;
       if (sb.executeThreshold > 0 && hpRatio <= sb.executeThreshold) dmg *= sb.executeMult;
@@ -5397,7 +5469,7 @@
 
         // Keystone: 劍聖領域 (Samurai Crit Bonus Blade Wave!)
         const ssChance = getSkillTreeSum('swordSaintChance');
-        if (isCrit && ssChance > 0 && Math.random() < ssChance) {
+        if (isCrit && (!isBonusSlash || getSkillMilestoneFlags().s4_lv5) && ssChance > 0 && Math.random() < ssChance) {
           const ssMult = Math.max(1.5, getSkillTreeSum('swordSaintMult'));
           const ssDmg = dmg * ssMult;
           if (window._bossRushActive) {
@@ -5433,6 +5505,9 @@
         const dblChance = Math.min(0.90, getArtSum('doubleSlash') + getSkillTreeSum('doubleSlash') + (getEquipStatSum('doubleSlash') / 100) + sb.doubleSlash + ms.doubleSlash);
         if (dblChance > 0 && Math.random() < dblChance) {
           setTimeout(() => { if (monsterHp > 0 || window._bossRushActive) performSamuraiSlash(true); }, 95);
+          if (getSkillMilestoneFlags().s4_lv12 && Math.random() < 0.25) {
+            setTimeout(() => { if (monsterHp > 0 || window._bossRushActive) performSamuraiSlash(true); }, 185);
+          }
         }
       }
       updateBattleHudLive();
@@ -5444,6 +5519,7 @@
       if (window._bossRushActive || isBossWave()) {
         dmg *= (1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sbH.bossDmg + msH.bossDmg + getCombatOverflowSummary().mobHpToBossDmg + getEquipCodexBonusSummary().bossDmg);
         if (!window._bossRushActive && msH.bossOpeningDouble && (Date.now() - bossSpawnTs) <= 5000) dmg *= 2.0;
+        if (!window._bossRushActive && getSkillMilestoneFlags().l5_lv5 && (Date.now() - bossSpawnTs) <= 8000) dmg *= 1.4;
       }
       if (window._bossRushActive) {
         dmg *= (1 + getArtSum('bossRushDmg'));
@@ -5462,8 +5538,19 @@
       const ms = getMilestoneSummary();
       const jpChance = getArtSum('jackpot') + getSkillTreeSum('jackpot') + (getEquipStatSum('jackpot') / 100) + sb.jackpotChance + ms.jackpotChance;
       const isJackpot = Math.random() < jpChance;
-      const jpMult = sb.jackpotMult + ms.jackpotMultAdd;
-      if (isJackpot) goldDrop *= jpMult;
+      const skMsK = getSkillMilestoneFlags();
+      const jpMult = (sb.jackpotMult + ms.jackpotMultAdd) * (skMsK.l3_lv12 ? 1.5 : 1);
+      if (isJackpot) {
+        goldDrop *= jpMult;
+        if (skMsK.l3_lv5) {
+          ['iaido', 'overclock', 'hacker'].forEach(k => {
+            if (state.game.activeSkills[k].cdUntil > Date.now()) state.game.activeSkills[k].cdUntil -= 1500;
+          });
+        }
+      }
+      if (!boss && getSkillSynergyStatus().samLooter && monsterHp <= -calcMonsterMaxHp(state.game.stage, false) * 0.25) {
+        goldDrop *= 1.5;
+      }
       if (boss && ms.bossExtraGold20) goldDrop += calcMonsterGold(state.game.stage, false) * 20;
 
       // SR 深淵大亨 4pc: Boss kill drops extra 25x stage gold + 30% mana
@@ -5526,7 +5613,7 @@
       if (boss) {
         const clearedStage = state.game.stage;
         let skip = 1;
-        const baseSkipChance = getArtSum('stageSkip') + getSkillTreeSum('stageSkip') + (getEquipStatSum('stageSkip') / 100) + ms.stageSkip;
+        const baseSkipChance = getArtSum('stageSkip') + getSkillTreeSum('stageSkip') + (getEquipStatSum('stageSkip') / 100) + ms.stageSkip + (getSkillMilestoneFlags().l5_lv10 ? 0.15 : 0);
         if (sb.bossSkipChance > 0 && Math.random() < sb.bossSkipChance) {
           skip = 1 + sb.bossSkipAmt;
         } else if (Math.random() < baseSkipChance) {
@@ -5704,11 +5791,16 @@
               heroVisualTimer = 0;
               heroVisualDmgAcc = 0;
               if (displayDmg > 0) {
-                const heroCrit = Math.random() < getCritChance();
+                const skMsHC = getSkillMilestoneFlags();
+                const heroCrit = Math.random() < Math.min(0.95, getCritChance() + (skMsHC.h4_lv5 ? 0.10 : 0));
                 if (heroCrit) {
                   const cMult = getCritMult() * (1 + getSkillTreeSum('heroCritMult'));
                   const extraCritDmg = displayDmg * Math.max(0, cMult - 1);
                   if (extraCritDmg > 0) applyHeroDamage(extraCritDmg);
+                  if (skMsHC.h4_lv12 && Math.random() < 0.20) {
+                    applyHeroDamage(displayDmg * cMult);
+                    floatTexts.push({ x: bw * 0.62, y: bh * 0.34, text: `雙倍紫雷!`, color: '#E879F9', size: 15, life: 1.0, source: 'hero' });
+                  }
                   displayDmg *= cMult;
                   impactFlares.push({ x: bw * 0.70, y: bh * 0.50, size: 22, color: '#C084FC', life: 0.9 });
                   shockwaves.push({ x: bw * 0.70, y: bh * 0.50, r: 6, maxR: 46, color: '#C084FC', life: 0.9, lineWidth: 2.5 });
@@ -5889,22 +5981,25 @@
       const critChance = getCritChance();
       const critMult = getCritMult();
       const dblChance = Math.min(0.90, getArtSum('doubleSlash') + getSkillTreeSum('doubleSlash') + (getEquipStatSum('doubleSlash') / 100) + sbOff.doubleSlash + msOff.doubleSlash);
-      const samExpectedMult = 1 + dblChance * (1 + ovfOff.dblToCloneDmg);
-      // 劍聖領域 (T4): 暴擊追加劍氣期望倍率
+      const skMsOff = getSkillMilestoneFlags();
+      const synOff = getSkillSynergyStatus();
+      const samExpectedMult = 1 + dblChance * (1 + ovfOff.dblToCloneDmg + (skMsOff.s4_lv12 ? 0.25 : 0));
+      // 劍聖領域 (T4): 暴擊追加劍氣期望倍率（s4_lv5 殘影亦觸發）
       const ssChance = getSkillTreeSum('swordSaintChance');
       const ssMult = ssChance > 0 ? Math.max(1.5, getSkillTreeSum('swordSaintMult')) : 0;
       const samCritExpected = 1 + critChance * (critMult * (1 + ssChance * ssMult) - 1);
-      // 星界紫雷 (T2) + 星界齊射 (T4): 英雄暴傷與協同光束期望倍率
+      // 星界紫雷 (T2) + 星界齊射 (T4): 英雄暴率/暴傷/雙倍紫雷與協同光束期望倍率
+      const heroCritChance = Math.min(0.95, critChance + (skMsOff.h4_lv5 ? 0.10 : 0));
       const heroCritMult = critMult * (1 + getSkillTreeSum('heroCritMult'));
-      const heroCritExpected = 1 + critChance * (heroCritMult - 1);
+      const heroCritExpected = 1 + heroCritChance * (heroCritMult * (skMsOff.h4_lv12 ? 1.20 : 1) - 1);
       const avChance = getSkillTreeSum('astralVolleyChance');
       const avMult = avChance > 0 ? Math.max(2.0, getSkillTreeSum('astralVolleyMult')) : 0;
       const heroVolleyExpected = 1 + avChance * avMult;
-      // 英雄 Lv.1000 里程碑週期獨特技能折算每秒期望 DPS
-      const ultDps = (msOff.kunaiStorm ? (samSlash * 10) / 8.0 : 0)
+      // 英雄 Lv.1000 里程碑週期獨特技能折算每秒期望 DPS（samLegion 共鳴加速 1.25×）
+      const ultDps = ((msOff.kunaiStorm ? (samSlash * 10) / 8.0 : 0)
         + (msOff.titanBeam && heroDps > 0 ? (heroDps * 6) / 10.0 : 0)
         + (msOff.causalityBurst && heroDps > 0 ? (heroDps * 10) / 6.0 : 0)
-        + (msOff.omegaSupernova ? (getTotalCombinedDps() * 20) / 12.0 : 0);
+        + (msOff.omegaSupernova ? (getTotalCombinedDps() * 20) / 12.0 : 0)) * (synOff.samLegion ? 1.25 : 1);
       const dps = samSlash * samAps * samExpectedMult * samCritExpected
         + heroDps * heroCritExpected * heroVolleyExpected
         + ultDps;
@@ -5915,7 +6010,7 @@
         const bossDmgMult = 1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sbOff.bossDmg + msOff.bossDmg + ovfOff.mobHpToBossDmg + cxOff.bossDmg;
         const bossEffDps = effDps * bossDmgMult;
         const jpChance = Math.min(1, getArtSum('jackpot') + getSkillTreeSum('jackpot') + (getEquipStatSum('jackpot') / 100) + sbOff.jackpotChance + msOff.jackpotChance);
-        const jpMult = sbOff.jackpotMult + msOff.jackpotMultAdd;
+        const jpMult = (sbOff.jackpotMult + msOff.jackpotMultAdd) * (skMsOff.l3_lv12 ? 1.5 : 1);
         const jpExpected = 1 + jpChance * Math.max(0, jpMult - 1);
         const bossTimeCap = 30 + getArtSum('bossTime') + getSkillTreeSum('bossTime') + getEquipStatSum('bossTime') + sbOff.bossTime + msOff.bossTime;
 
@@ -7915,14 +8010,89 @@
     }
     function setCodexSubtab(sub) { codexSubtab = sub; renderCurrentView(); }
     let lastRenderedGuideSections = [];
+    let guideCategoryFilter = 'all';
+    let guideSearchQuery = '';
+    function setGuideCategory(cat) {
+      guideCategoryFilter = cat || 'all';
+      renderGuideFilteredResults();
+      document.querySelectorAll('[data-guide-cat-btn]').forEach(btn => {
+        const active = btn.getAttribute('data-guide-cat-btn') === guideCategoryFilter;
+        btn.className = active
+          ? 'px-3 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap shrink-0 bg-cyan-500 text-obsidian-950 border border-cyan-300 shadow-[0_0_10px_rgba(34,211,238,0.35)] transition'
+          : 'px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 bg-obsidian-900/80 text-slate-300 border border-slate-700/80 hover:border-cyan-400/50 hover:text-white transition';
+      });
+    }
+    function onGuideSearchInput(val) {
+      guideSearchQuery = (val || '').trim();
+      renderGuideFilteredResults();
+    }
+    function clearGuideFilters() {
+      guideCategoryFilter = 'all';
+      guideSearchQuery = '';
+      const inp = document.getElementById('guide-search-input');
+      if (inp) inp.value = '';
+      setGuideCategory('all');
+    }
+    function renderGuideFilteredResults() {
+      const box = document.getElementById('guide-results-box');
+      if (!box) return;
+      const q = guideSearchQuery.toLowerCase();
+      const filtered = lastRenderedGuideSections
+        .filter(sec => guideCategoryFilter === 'all' || sec.key === guideCategoryFilter)
+        .map((sec, _) => {
+          const origSi = lastRenderedGuideSections.indexOf(sec);
+          const cards = sec.cards
+            .map((c, ci) => ({ c, ci, origSi }))
+            .filter(({ c }) => {
+              if (!q) return true;
+              const hay = `${sec.secTitle} ${c.title} ${c.summary || ''} ${(c.points || []).join(' ')}`.toLowerCase();
+              return hay.includes(q);
+            });
+          return { sec, cards };
+        })
+        .filter(x => x.cards.length > 0);
+      if (filtered.length === 0) {
+        box.innerHTML = `<div class="glass-card rounded-2xl p-6 text-center space-y-2"><div class="text-sm font-bold text-slate-300">找不到符合「${esc(guideSearchQuery)}」的說明</div><button onclick="clearGuideFilters()" class="px-3 py-1.5 rounded-lg bg-cyan-600/25 border border-cyan-400/40 text-cyan-200 text-xs font-bold">清除篩選</button></div>`;
+        return;
+      }
+      box.innerHTML = filtered.map(({ sec, cards }) => `
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2 px-1 pt-1">
+            <div class="flex items-center gap-2 min-w-0">
+              <i data-lucide="${sec.secIcon}" class="w-4 h-4 ${sec.secColor} shrink-0"></i>
+              <h3 class="text-sm font-extrabold text-white truncate">${sec.secTitle}</h3>
+            </div>
+            <span class="text-[10px] font-mono text-slate-400 shrink-0">${cards.length} 則</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            ${cards.map(({ c, ci, origSi }) => `
+              <button onclick="openGuideDetailModal(${origSi}, ${ci})" class="glass-card rounded-xl p-3 flex flex-col gap-1.5 text-left hover:border-cyan-400/60 transition group">
+                <div class="flex items-center justify-between gap-2 w-full">
+                  <span class="flex items-center gap-2 font-extrabold text-xs sm:text-sm text-white min-w-0">
+                    <i data-lucide="${c.icon}" class="w-4 h-4 ${c.color} shrink-0"></i>
+                    <span class="truncate">${esc(c.title)}</span>
+                  </span>
+                  <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500 group-hover:text-cyan-300 shrink-0 transition"></i>
+                </div>
+                <div class="text-[11px] text-slate-400 leading-snug line-clamp-2">${colorizeStatText(c.summary || '')}</div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+      if (window.lucide) lucide.createIcons();
+    }
     function openGuideDetailModal(si, ci) {
       const sec = lastRenderedGuideSections[si];
       const item = sec && sec.cards[ci];
       if (!item) return;
+      const bodyHtml = Array.isArray(item.points) && item.points.length > 0
+        ? `<ul class="space-y-2 text-xs sm:text-sm text-slate-200 leading-relaxed">${item.points.map(pt => `<li class="flex items-start gap-2"><span class="text-cyan-400 font-bold shrink-0 mt-0.5">▸</span><span>${colorizeStatText(pt)}</span></li>`).join('')}</ul>`
+        : `<p class="text-xs sm:text-sm text-slate-200 leading-relaxed">${colorizeStatText(item.desc || '')}</p>`;
       openModal(`
         <div class="space-y-4">
           <div class="flex items-start justify-between gap-3">
-            <div class="space-y-1">
+            <div class="space-y-1 min-w-0">
               <div class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">${esc(sec.secTitle)}</div>
               <h3 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
                 <i data-lucide="${item.icon}" class="w-5 h-5 ${item.color} shrink-0"></i>
@@ -7931,9 +8101,7 @@
             </div>
             <button onclick="closeModal()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white shrink-0"><i data-lucide="x" class="w-4 h-4"></i></button>
           </div>
-          <div class="p-3.5 rounded-xl bg-obsidian-950/90 border border-cyan-500/25">
-            <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">${colorizeStatText(item.desc)}</p>
-          </div>
+          <div class="p-3.5 rounded-xl bg-obsidian-950/90 border border-cyan-500/25 max-h-[60vh] overflow-y-auto">${bodyHtml}</div>
           <button onclick="closeModal()" class="w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs sm:text-sm">了解，關閉說明</button>
         </div>
       `);
@@ -7942,6 +8110,49 @@
     function setCodexArtCatFilter(c) { codexArtCatFilter = c; renderCurrentView(); }
 
     const CHANGELOG_ENTRIES = [
+      {
+        ver: 'v6.47', date: '2026-12-22', title: '修正系統指南文字顯示（移除殘留 HTML 標籤）',
+        items: [
+          '<strong>修復指南純文字渲染</strong>：移除指南條目內被轉義顯示的 <code>&lt;strong&gt;</code> 標籤與 <code>&amp;gt;</code> 符號（共 73 處），恢復乾淨閱讀體驗'
+        ]
+      },
+      {
+        ver: 'v6.46', date: '2026-12-22', title: '系統指南全面重構：五大板塊分類、關鍵字搜尋與卡片重點預覽',
+        items: [
+          '<strong>分類與即時搜尋</strong>：指南拆分為「<strong>戰鬥與輸出</strong>／<strong>英雄與裝備</strong>／<strong>轉生與天賦</strong>／<strong>生活紀錄</strong>／<strong>獎勵與設定</strong>」五大板塊，新增分類篩選膠囊與即時關鍵字搜尋框',
+          '<strong>直覺預覽與條列詳情</strong>：每張卡片直接顯示一句重點摘要，點擊後改以條列式呈現，閱讀更清爽',
+          '<strong>全面同步最新機制</strong>：更新每日 AP 分階發放（一半 +1／全清 +2、飲水 70%、習慣／目標任 1 項）、20 步新手引導、天賦質變與 3 組雙流派共鳴、離線技能同步與統一詞條'
+        ]
+      },
+      {
+        ver: 'v6.45', date: '2026-12-22', title: '調整暴擊機率成長曲線（聖物與中後期裝備平衡）',
+        items: [
+          '<strong>聖物調整</strong>：「精準瞄準義眼」每級暴擊機率由 <strong>+2.5%</strong> 下修至 <strong>+1.0%</strong>（滿級 Lv.20 合計 <strong>+20%</strong>）',
+          '<strong>裝備詞條平衡</strong>：微調 S／SR／SSR 裝備的單件基礎暴擊機率（<strong>S 級 3.0% → 2.0%</strong>、<strong>SR 級 5.5% → 3.5%</strong>、<strong>SSR 級 8.0% → 5.0%</strong>），讓前中期暴擊成長更有層次，後期全滿仍能突破 95% 觸發溢出暴傷'
+        ]
+      },
+      {
+        ver: 'v6.44', date: '2026-12-22', title: '全站數值詞條統一、補齊總數值面板缺失列與修正顯示漏算',
+        items: [
+          '<strong>全站詞條統一</strong>：統一武士／英雄里程碑、裝備套裝、聖物與指南的相同數值名稱（<strong>英雄攻速</strong>、<strong>Boss 時間</strong>、<strong>升級折扣</strong>、<strong>破甲削血</strong>、<strong>暴富金幣機率／倍率</strong>、<strong>技能冷卻</strong>、<strong>額外寶箱率</strong>、<strong>全隊傷害</strong>），並將武士共振改寫為直覺的「武士單刀額外＋英雄總 DPS 的 X%」',
+          '<strong>補齊總數值面板與圖鑑說明</strong>：新增 <strong>英雄攻速</strong>、<strong>全隊傷害</strong>、<strong>處決傷害</strong>、<strong>暴擊／擊殺縮冷卻</strong>、<strong>居合必殺倍率</strong> 與武士共振標示',
+          '<strong>修正面板顯示漏算</strong>：補齊總數值面板中 <strong>Boss 時間</strong>（天賦加成）、<strong>Boss 跳關率</strong>（深淵收割者／Boss 破盾 Lv.10）與 <strong>暴富金幣倍率</strong>（暴富演算法 Lv.12 ×1.5）'
+        ]
+      },
+      {
+        ver: 'v6.43', date: '2026-12-22', title: '天賦質變白話化與「? 名詞說明」彈窗',
+        items: [
+          '<strong>白話化質變與共鳴說明</strong>：改寫節點 Lv.5／滿級質變與雙流派共鳴卡片文字，移除晦澀專有名詞',
+          '<strong>新增「? 名詞說明」按鈕</strong>：點擊天賦板右上角按鈕或任一共鳴膠囊，即可一覽所有 T4 終極核心、∞ 無上限核心與雙流派共鳴的完整效果'
+        ]
+      },
+      {
+        ver: 'v6.42', date: '2026-12-22', title: '天賦節點 Lv.5／滿級質變與 3 組雙流派共鳴上線',
+        items: [
+          '<strong>節點 Lv.5／滿級質變</strong>：為 <strong>影分身連斬</strong>、<strong>星界紫雷</strong>、<strong>暴富演算法</strong>、<strong>Boss 破盾</strong> 與 <strong>生活增幅器</strong> 新增階段質變效果（如三段殘影斬、英雄暴率／雙倍紫雷、暴富縮冷卻、Boss 開場增傷與跳關、Buff 回魔與全隊常駐增傷），並同步計入離線期望 DPS',
+          '<strong>3 組雙流派共鳴</strong>：於天賦面板上方新增 <strong>人機合一</strong>（武士×軍團）、<strong>一閃收割</strong>（武士×掠奪）、<strong>真實超載</strong>（軍團×自律），達成門檻自動點亮並與線上／離線完整連動'
+        ]
+      },
       {
         ver: 'v6.41', date: '2026-12-22', title: '四大流派 T4 無限核心補齊（∞ 現實共鳴／∞ 深淵超限）',
         items: [
@@ -9308,82 +9519,243 @@
       if (codexSubtab === 'guide') {
         const guideSections = [
           {
-            secTitle: '一、賽博戰場（核心戰鬥與養成）',
+            key: 'combat',
+            short: '戰鬥與輸出',
+            secTitle: '戰鬥與輸出',
             secIcon: 'swords',
             secColor: 'text-cyan-400',
             cards: [
-              { icon: 'crosshair', color: 'text-cyan-300', title: '自動戰鬥、主動技與雙重連攜', desc: '武士會依攻速自動揮刀斬擊，無需手動連點（武士攻速數值無上限，視覺揮刀動畫與音效頻率封頂於 8.0/s，超出部分會自動等比例換算進每刀傷害，兼顧流暢度與完整 DPS）。每關擊敗小怪後進入限時魔王戰，超時會自動切回農怪存錢（可隨時按「重戰 Boss」）。主動技消耗 MP 施放「居合必殺」（60× 爆發／基礎 60 秒）、「超頻疾風」（英雄 ×3.5＋武士攻速 +35%／基礎持續 30 秒、冷卻 6 分鐘）或「黃金駭客」（金幣 500%／基礎持續 30 秒、冷卻 6 分鐘）；搭配聖物「超頻時序核心」（上限 20 級）與滿 75% CDR 後，居合可壓至 3 秒一發、雙技達 90 秒無縫常駐。若於「超頻疾風」期間施放居合會觸發【超載極斬】（傷害額外 ×(1 + 50% × 連攜倍率)），「黃金駭客」期間觸發【掠奪居合】（額外掠奪 20 × 連攜倍率 的普通怪金幣），兩者同時啟動則觸發【雙重連攜・黃金極斬】！居合必殺以當下武士單刀傷害為基準，故完整吃進「+X% 英雄總 DPS」與所有武士專屬倍率（裝備、套裝、英雄里程碑、聖物 art_02、天賦 sk_s2）。戰場採 10 隻分層向量賽博小怪與 5 隻每 10 關輪替專屬大 Boss（卡王時血條下方會出現日常記錄提示）。' },
-              { icon: 'bar-chart-3', color: 'text-sky-300', title: '戰場數值列、跳字顏色與「總數值」面板', desc: '畫布下方即時顯示武士 DPS、英雄 DPS、暴擊率／暴擊傷害與金幣／離線倍率；點擊戰場右上角「總數值」可展開完整戰鬥屬性與溢出加成總表。跳字配色區分：武士暴擊為亮黃色、二段殘影斬統一顯示「殘影」（一般亮紫粉 15px／暴擊電光青 21px）、英雄普攻為淺藍色、英雄暴擊為紫色。' },
-              { icon: 'users', color: 'text-emerald-300', title: '武士、12 位英雄與精銳 4 席護衛', desc: '使用金幣升級武士與招募 12 位賽博英雄（紫色「英雄」框線區塊與主角清楚區隔；支援 x1 / x10 / 下階 / MAX 批量升級，「下階」自動對齊下一整數里程碑 Lv.X，金幣不足時維持暗色避免停在零碎等級）。戰場會自動派出 DPS 最高的 4 位精銳英雄以專屬機體與武器特效現身護衛（覺醒後進化金色光環），其餘英雄亦全額在線提供 DPS 並顯示於右下角小隊在線標記。點擊「里程碑」可檢視 Lv.10～1000 共 8 階能力（其中武士 Lv.50～1000 可額外將最高 +15% 英雄總 DPS 併入單刀傷害；所有「武士斬擊傷害」詞條——含裝備、套裝、英雄里程碑、聖物 art_02 與天賦 sk_s2——皆會一併放大「基礎刀傷＋英雄總 DPS 加成」，且英雄總 DPS 不含武士專屬詞條，零重複疊乘）。' },
-              { icon: 'star', color: 'text-amber-300', title: '英雄「滿等星界覺醒（Lv.1000 · ×1,000）」', desc: '英雄升至 Lv.1000 滿等後，升級按鈕將鎖定並解鎖「覺醒 ×1,000」（最高 ★5 巔峰）。每次覺醒重置回 Lv.1、升級花費 ×100,000 倍並進化同色外觀特效，獲得自身 DPS ×1,000 倍爆發與永久「全隊總傷害 +15%」共鳴加成（執行輪迴轉生時星等會一併重置）。' },
-              { icon: 'shield', color: 'text-orange-400', title: '裝備寶箱、一鍵換裝與 2+2 套裝混搭', desc: '擊敗每 10 關魔王、達成連勝月大獎、習慣連擊里程碑、≥15 天短期目標達標、每週 Boss Rush 與跨月守預算大獎皆可獲得寶箱（單抽／全開切換大按鈕＋蓄力開箱動畫）。支援「一鍵最佳裝備」自動配裝與稀有度篩選；穿戴同套裝 2 件／4 件會啟動專屬特效，自由支援 2+2 混搭；重複裝備自動升等，滿級 Lv.10 後移出抽池；已解鎖的低階裝備會保留在卡池內（點擊裝備寶箱旁的「i」小圖示可隨時檢視當下實際機率、滿級移出規則與 4 區間機率表）。每階裝備總等級達 50／100／150／200 級時，會永久解鎖「圖鑑節點強化」（全隊獨立總傷害、金幣、暴傷、Boss 傷害與聖物點，不穿在身上也生效）。' },
-              { icon: 'sparkles', color: 'text-fuchsia-300', title: '輪迴轉生與遠古聖物', desc: '推進至第 100 關後可執行「輪迴轉生」回到第 1 關重新出發，並換取「聖物點」與「天賦點 (SP)」（所有裝備、聖物、天賦、稱號與生活紀錄皆完整保留）。聖物可抽取 30 件不重複遠古遺物（100 / 1,000 / 3,000 關分波開放），並支援 x1 / x10 / x100 / MAX 批量強化。' },
-              { icon: 'git-branch', color: 'text-indigo-300', title: '四流派電路板天賦樹（SP／AP 雙軌＋∞ 核心）', desc: '共 4 大霓虹電路板流派（武士疾風／軍團統帥／深淵掠奪使用推關與轉生獲得的天賦點 (SP)；翠綠「自律覺醒流」使用每日全清「任務中心 → 每日任務」（+1 AP）、連勝週／月里程碑、48H 冷卻區決策、短期目標達標與跨月守預算大獎獲得的自律專屬點 (AP)，第 1 天即可開點）。每流派分 T1～T4 階層，隨時免費重置；四大流派 T4 底部均設有專屬無上限溢出核心：武士疾風「∞ 超限核心（SP）」、軍團統帥「∞ 現實共鳴（SP）」、深淵掠奪「∞ 深淵超限（SP）」與自律覺醒「∞ 自律超限（AP）」。' },
-              { icon: 'flame', color: 'text-rose-400', title: '每週 Boss Rush 極限試煉', desc: '點擊戰場內的 Boss Rush 按鈕即可接管主戰場展開 60 秒決戰（不影響主線關卡進度），挑戰 5 階進化的專屬巨型魔王。系統記錄本週與歷史最高總傷害，突破各階段可獲得裝備寶箱與聖物點，獎勵進度於每週自動重置。' },
-              { icon: 'infinity', color: 'text-violet-300', title: '溢出數值轉換計算公式', desc: '超過硬上限的戰鬥數值不會浪費，系統會自動依比例轉化為增傷與收益：二段殘影斬 >90% 每 +1% → 殘影傷害 +1.5%；暴擊率 >95% 每 +1% → 暴擊傷害 +2%；升級折扣 >75% 每 +1% → 金幣掉落 +1%；技能冷卻 >75% 每 +1% → 居合必殺爆發 +1%；普通怪破甲削血 >55% 每 +1% → 對 Boss 傷害 +1%。另外，當目前裝備卡池全數 Lv.10 滿級時，多餘寶箱會轉為「Boss 金幣 ×5」＋「目前轉生可得聖物點 ×1%（保底 10 點）」。' },
-              { icon: 'moon', color: 'text-blue-300', title: '離線自動推關巡航', desc: '關閉網頁或手機鎖屏後，隊伍會以 100% 完整期望 DPS（含攻速、暴擊率／暴傷期望值、二段殘影斬、對 Boss 傷害與暴富金幣期望值，再乘上離線加成）持續掛機並自動推關，沿途每 10 關自動收取魔王寶箱（套用額外寶箱率無上限多掉箱，每隻怪至少消耗 0.1 秒對齊在線刷新節奏，單次最多 24 小時／500 關）。離開超過 30 秒再回來即自動結算並彈出戰報。' }
+              {
+                icon: 'crosshair', color: 'text-cyan-300', title: '自動戰鬥與主動技能',
+                summary: '武士自動揮刀，主動技消耗魔力施放並支援雙重連攜爆發。',
+                points: [
+                  '純自動揮刀：武士攻速數值無上限；畫面動畫封頂 8.0 刀/秒，超過的部分自動折算進每刀傷害，完整保留總 DPS。',
+                  '限時 Boss 戰：擊敗小怪後自動挑戰魔王，超時自動退回農怪存錢，隨時可點「重戰 Boss」。',
+                  '三招主動技能：「居合必殺」（爆發斬擊）、「超頻疾風」（英雄總 DPS ×3.5＋武士攻速 +35%）與「黃金駭客」（金幣掉落 500%）。',
+                  '雙重連攜：超頻期間開居合觸發【超載極斬】；駭客期間開居合觸發【掠奪居合】；同時開啟觸發【雙重連攜・黃金極斬】。'
+                ]
+              },
+              {
+                icon: 'bar-chart-3', color: 'text-sky-300', title: '總數值面板與跳字顏色',
+                summary: '右上角「總數值」彙整全部詞條，不同跳字顏色區分來源。',
+                points: [
+                  '總數值面板：點擊戰場右上角「總數值」可檢視整合後的武士、英雄、套裝、聖物、天賦與自律加成（含英雄攻速、全隊傷害、處決傷害、暴擊／擊殺縮冷卻與居合必殺倍率）。',
+                  '跳字顏色區分：武士暴擊為亮黃色、二段殘影斬統一顯示「殘影」（一般亮紫粉／暴擊電光青）、英雄普攻為淺藍色、英雄暴擊為紫色。'
+                ]
+              },
+              {
+                icon: 'flame', color: 'text-rose-400', title: '每週 Boss Rush 試煉',
+                summary: '獨立 60 秒巨型魔王挑戰，依總傷害領取寶箱與聖物點。',
+                points: [
+                  '點擊戰場內 Boss Rush 按鈕即可展開 60 秒限時決戰，不影響主線關卡進度。',
+                  '突破 5 階傷害門檻可領取裝備寶箱與聖物點，獎勵進度於每週自動重置。'
+                ]
+              },
+              {
+                icon: 'moon', color: 'text-blue-300', title: '離線自動推關巡航',
+                summary: '關閉頁面後自動推關與開箱，並完整同步天賦與英雄大招。',
+                points: [
+                  '完整期望 DPS 同步：離線已同步計算暴擊期望、二段殘影斬、對 Boss 傷害、Boss 時間、暴富金幣，以及天賦（劍聖領域／星界紫雷／星界齊射）與 5 項英雄 Lv.1000 週期獨特技能。',
+                  '結算上限與寶箱：離開超過 30 秒自動彈出戰報（單次最多 24 小時／500 關），沿途每 10 關自動收取魔王寶箱（套用額外寶箱率）。'
+                ]
+              },
+              {
+                icon: 'infinity', color: 'text-violet-300', title: '上限與溢出轉換規則',
+                summary: '超過硬上限的戰鬥數值不會浪費，自動轉化為增傷或收益。',
+                points: [
+                  '二段殘影斬 > 90%：每溢出 +1% → 殘影傷害 +1.5%。',
+                  '暴擊機率 > 95%：每溢出 +1% → 暴擊傷害 +2%。',
+                  '升級折扣 > 75%：每溢出 +1% → 金幣掉落 +1%。',
+                  '技能冷卻 > 75%：每溢出 +1% → 居合必殺倍率 +1%。',
+                  '破甲削血 > 55%：每溢出 +1% → 對 Boss 傷害 +1%。'
+                ]
+              }
             ]
           },
           {
-            secTitle: '二、總覽監控與全自動自律獎勵',
-            secIcon: 'zap',
-            secColor: 'text-amber-400',
+            key: 'heroes',
+            short: '英雄與裝備',
+            secTitle: '英雄與裝備',
+            secIcon: 'shield',
+            secColor: 'text-orange-400',
             cards: [
-              { icon: 'gift', color: 'text-amber-300', title: '「任務中心」：每日任務與啟動協議', desc: '頂部狀態列與總覽皆提供「任務中心」入口，整合「每日任務」（原強化路徑：全清額外發放 +1 自律專屬點 AP，每日 00:00 刷新）與「啟動協議」（5 階段漸進式新手設定與板塊解鎖，舊存檔自動全部解鎖，隨時可跳過或於設定重看）。' },
-              { icon: 'award', color: 'text-cyan-300', title: '四大自律連勝充能（無上限 BUFF＋週／月獎）', desc: '總覽以 7 天滿格充能橫條直觀追蹤「飲水（攻速）」、「飲食（金幣倍率）」、「運動（全隊傷害）」與「日記（暴擊傷害）」，實際連勝天數與 BUFF 皆為無上限成長，點擊橫條可展開細項與快打卡。四項同步充能（中斷幾天只需補幾天，已解鎖層數不歸零）啟動「7 天翡翠條：金幣掉落 +10%/週（無上限）」與「21 天紫羅蘭條：暴擊傷害 +15%/21天（無上限）」共振；每滿 7 天自動發週小獎（20 分金幣＋1 AP），每滿 30 天自動發月大獎（90 分金幣＋3 AP＋2 寶箱）。' },
-              { icon: 'activity', color: 'text-emerald-300', title: '即時自律 Buff 與技能減冷卻', desc: '每次完成生活紀錄皆可即時領取掛機分鐘金幣：飲食統一 5 分鐘（每日上限 15 筆，不分健康／一般）、運動每 1 個動作 3 分鐘、日記 10 分鐘＋1 AP（每日限 1 次）、飲水／體重／記帳 4 分鐘、習慣／短期目標 6 分鐘；同時回魔、縮減主動技能剩餘冷卻 25%（至少 -45 秒）並疊加 10 分鐘「自律超載」（全隊傷害 ×1.5；連勝週／月里程碑另贈 30／60 分鐘）。' },
-              { icon: 'target', color: 'text-rose-300', title: '戰場「BUFF 來源」總覽面板', desc: '賽博戰場右側新增「BUFF 來源」分頁，集中即時顯示所有戰力加成來源：即時限時「自律超載」倒數、四大自律連勝常駐 BUFF 與共振，以及裝備套裝、天賦與聖物進度。' }
+              {
+                icon: 'users', color: 'text-emerald-300', title: '武士與 12 位賽博英雄',
+                summary: '最高 DPS 的 4 位英雄上陣護衛，其餘英雄仍全額提供傷害。',
+                points: [
+                  '支援 x1／x10／下階／MAX 批量升級，「下階」自動對齊下一里程碑等級。',
+                  '點擊「里程碑」可檢視 Lv.10～1000 共 8 階強化；武士 Lv.50～1000 可將最高 15% 英雄總 DPS 額外併入武士單刀傷害。',
+                  '12 位英雄升至 Lv.1000 可解鎖專屬獨特技能（苦無風暴、電磁貫穿砲、軌道光束、因果崩解、終焉超新星等）。'
+                ]
+              },
+              {
+                icon: 'star', color: 'text-amber-300', title: '英雄滿等星界覺醒',
+                summary: 'Lv.1000 滿等可覺醒（最高 ★5），自身 ×1,000 且全隊 +15%。',
+                points: [
+                  '英雄達 Lv.1000 後解鎖「覺醒 ×1,000」，重置回 Lv.1 並大幅提高升級花費與外觀特效。',
+                  '每次覺醒提供永久「全隊傷害 +15%」共鳴（輪迴轉生時星等一併重置）。'
+                ]
+              },
+              {
+                icon: 'package-open', color: 'text-orange-300', title: '裝備寶箱與 2+2 套裝',
+                summary: '支援一鍵最佳配裝、2+2 混搭與圖鑑節點永久加成。',
+                points: [
+                  '每 10 關魔王、連勝月大獎、習慣連擊、≥15 天短期目標、Boss Rush 與跨月守預算皆可取得寶箱。',
+                  '重複裝備自動升等，滿級 Lv.10 後移出抽池；全數滿級時多餘寶箱自動轉為金幣與聖物點。',
+                  '穿戴同套裝 2／4 件啟動特效（支援 2+2 混搭）；點擊寶箱旁「i」可查看即時機率。',
+                  '各階裝備總等級達 50／100／150／200 時，永久解鎖不需穿戴也生效的「圖鑑節點強化」。'
+                ]
+              }
             ]
           },
           {
-            secTitle: '三、人生管理紀錄板塊',
-            secIcon: 'layout-dashboard',
+            key: 'progression',
+            short: '轉生與天賦',
+            secTitle: '轉生與天賦',
+            secIcon: 'git-branch',
+            secColor: 'text-purple-400',
+            cards: [
+              {
+                icon: 'sparkles', color: 'text-fuchsia-300', title: '輪迴轉生與 30 件聖物',
+                summary: '第 100 關開放轉生，換取聖物點與天賦點 (SP) 永久變強。',
+                points: [
+                  '轉生會回到第 1 關，但完整保留裝備、聖物、天賦、稱號與全部生活紀錄。',
+                  '30 件不重複遠古聖物依 100／1,000／3,000 關分波開放抽取，支援 x1／x10／x100／MAX 強化。'
+                ]
+              },
+              {
+                icon: 'git-branch', color: 'text-indigo-300', title: '四流派天賦樹（SP／AP）',
+                summary: '3 個戰鬥流派用 SP，自律覺醒流用 AP，隨時免費重置。',
+                points: [
+                  '雙軌點數：武士疾風／軍團統帥／深淵掠奪使用轉生獲得的 SP；自律覺醒流使用生活紀錄獲得的 AP（第 1 天即可開點）。',
+                  '四顆 ∞ 無上限核心：武士「∞ 超限核心（SP）」、軍團「∞ 現實共鳴（SP）」、掠奪「∞ 深淵超限（SP）」、自律「∞ 自律超限（AP）」。',
+                  '點擊電路板右上角「? 名詞說明」可隨時查閱每個終極核心與無限核心的白話效果。'
+                ]
+              },
+              {
+                icon: 'zap', color: 'text-purple-300', title: '節點質變與雙流派共鳴',
+                summary: '關鍵節點在 Lv.5／滿級質變，跨流派達標自動點亮共鳴。',
+                points: [
+                  '階段質變：影分身連斬、星界紫雷、暴富演算法、Boss 破盾與生活增幅器在 Lv.5 與滿級時解鎖額外特效（晶片內以 ✦ 標示）。',
+                  '3 組雙流派共鳴：人機合一（武士×軍團：暴擊縮短英雄大招冷卻）、一閃收割（武士×掠奪：超殺小怪金幣 +50%）、真實超載（軍團×自律：沒開超載 Buff 也常駐吃 35% 現實共鳴）。'
+                ]
+              }
+            ]
+          },
+          {
+            key: 'life',
+            short: '生活紀錄',
+            secTitle: '生活紀錄',
+            secIcon: 'heart-pulse',
             secColor: 'text-emerald-400',
             cards: [
-              { icon: 'check-circle-2', color: 'text-teal-300', title: '習慣打卡與短期小目標', desc: '建立日常習慣並追蹤 7 日熱力圖與連擊天數（達 7／14／30 天自動發放專屬寶箱）；亦可設定 3～60 天量化短期小目標每日推進（每日首推自動給獎防刷），100% 達標時依天數自動發放掛機金幣、自律點（AP）與 ≥15 天專屬寶箱。為避免誤觸，習慣、短期小目標與個人專案的刪除功能皆已收納至「編輯（鉛筆）」視窗內並附二次確認。' },
-              { icon: 'droplets', color: 'text-sky-300', title: '飲水、飲食與體重追蹤', desc: '一鍵記錄喝水量（回魔並附 7 日達標點）、使用可新增／編輯／刪除的常用餐點快選記錄熱量與蛋白質，並追蹤每日體重變化；可透過右上目標按鈕自訂「每日喝水目標」、「熱量目標」與「目標體重」，搭配 14 日熱量與體重趨勢圖表。' },
-              { icon: 'dumbbell', color: 'text-emerald-300', title: '運動課表、動態欄位與訓練日曆', desc: '可自訂運動類別與細分「訓練部位」（如上胸／中胸／下胸，支援複選）；單個動作已精簡移除時長與消耗熱量，改為重量／次數／組數／距離／坡度／速度搭配備註與訓練部位標籤。健康分析採「大分類總覽 → 細項下鑽」兩層設計：先顯示自訂大分類總覽（預設胸部／背部／腿部／肩部／手臂／核心／有氧／伸展，無「其他」；可於「訓練部位 ⚙」隨時新增、改名或刪除分類，例如皮拉提斯或球類）與涵蓋率，點擊任一分類或長條即可展開細項分布並提示尚未訓練的細項。' },
-              { icon: 'wallet', color: 'text-amber-300', title: '收支記帳、預算按鈕與自動週期固定收支', desc: '支援常用模板快選、模板／分類管理、CSV 匯出、付款方式、月份切換、明細搜尋編輯與 3 張趨勢圖。每月總預算與各分類上限皆透過按鈕彈窗集中管理；固定收支可設定「每日／每週星期幾／每月幾號」到期自動填入帳本。每日最多前 5 筆發放基礎記帳金幣防刷，並支援跨月自動發放守預算大獎。' },
-              { icon: 'snowflake', color: 'text-cyan-300', title: '48H 衝動消費冷卻區', desc: '可於「分類與冷卻設定」自訂哪些支出類別顯示「加入 48H 冷卻區」按鈕。加入即自動領自律小獎（每日上限 2 次）並鎖定倒數 48 小時；倒數結束後無論選擇「忍住不買」（25 分金幣＋1 AP＋累計省錢統計）或「確認購買記帳」（15 分金幣＋1 AP）皆自動發放決策獎勵。' },
-              { icon: 'book-text', color: 'text-violet-300', title: '每日日記與互動月曆詳情', desc: '專注於每日書寫，包含選填的「五年內的願景」（可一鍵帶入上次願景）、「三個感恩的事情」與必填的「日記內容」。點擊互動月曆上有紀錄的日期即可彈出結構化「日記詳情視窗」回顧或編輯；持續撰寫可累積無上限「暴擊傷害」連勝 BUFF 與週／月里程碑獎勵。' }
+              {
+                icon: 'check-circle-2', color: 'text-teal-300', title: '習慣打卡與短期小目標',
+                summary: '追蹤 7 日熱力圖與連擊天數，達成里程碑領寶箱與 AP。',
+                points: [
+                  '習慣連擊達 7／14／30 天自動發放專屬寶箱；3～60 天短期目標 100% 達標發放金幣、AP（≥15 天再送寶箱）。',
+                  '刪除功能收納於各項目「編輯（鉛筆）」視窗內並附二次確認，避免誤觸。'
+                ]
+              },
+              {
+                icon: 'droplets', color: 'text-sky-300', title: '飲水、飲食與體重追蹤',
+                summary: '記錄飲水回魔與餐食營養，搭配 14 日熱量與體重趨勢圖。',
+                points: [
+                  '一鍵記錄飲水並回魔，飲食支援自訂餐別與常用餐點快選，體重紀錄自動繪製趨勢曲線。',
+                  '右上目標按鈕與設定頁皆可調整每日飲水、熱量與目標體重。'
+                ]
+              },
+              {
+                icon: 'dumbbell', color: 'text-emerald-300', title: '運動課表與部位分析',
+                summary: '自訂動作與訓練部位，支援大分類總覽 → 細項下鑽分析。',
+                points: [
+                  '單個動作記錄重量／次數／組數／距離／坡度／速度與備註，並可複選訓練部位標籤。',
+                  '健康分析點擊任一運動大分類即可展開細項分布與未訓練部位提醒。'
+                ]
+              },
+              {
+                icon: 'wallet', color: 'text-amber-300', title: '收支記帳與固定收支',
+                summary: '模板快選、預算管理、CSV 匯出與到期自動入帳。',
+                points: [
+                  '支援付款方式、月份切換、明細搜尋編輯與 3 張趨勢圖。',
+                  '固定收支可設每日／每週／每月到期自動入帳；每日最多前 5 筆發放記帳基礎金幣防刷，跨月守預算自動發大獎。'
+                ]
+              },
+              {
+                icon: 'snowflake', color: 'text-cyan-300', title: '48H 衝動消費冷卻區',
+                summary: '把想買的東西先鎖 48 小時，倒數後做決定即可領 AP。',
+                points: [
+                  '可於分類設定自訂哪些支出類別顯示「加入 48H 冷卻區」按鈕。',
+                  '加入即領自律小獎（每日限 2 次）；48 小時後選擇「忍住不買」（25 分金幣＋1 AP）或「確認購買」（15 分金幣＋1 AP）皆有獎勵。'
+                ]
+              },
+              {
+                icon: 'book-text', color: 'text-violet-300', title: '每日日記與互動月曆',
+                summary: '記錄願景、感恩與復盤，點月曆回顧並累積暴擊傷害連勝。',
+                points: [
+                  '包含選填「五年內的願景」、「三個感恩的事情」與必填日記內容。',
+                  '點擊互動月曆上有紀錄的日期可檢視或編輯；每日撰寫累積無上限暴擊傷害連勝。'
+                ]
+              }
             ]
           },
           {
-            secTitle: '四、個人化設定、微提示與跨裝置同步',
+            key: 'rewards',
+            short: '獎勵與設定',
+            secTitle: '獎勵與設定',
             secIcon: 'settings',
             secColor: 'text-slate-300',
             cards: [
-              { icon: 'info', color: 'text-cyan-300', title: '全站 ⓘ 輕量微提示設計', desc: '各板塊標題旁皆提供低調的圓形「i」微提示按鈕，平常不佔版面、點擊即彈出該區塊精簡規則並可一鍵跳轉本指南，兼顧介面清爽與隨時查閱。' },
-              { icon: 'sliders', color: 'text-cyan-300', title: '設定與個人化偏好', desc: '「設定」集中管理武士／英雄跳字、精簡跳字、畫面震動與閃光、省電戰鬥模式、8-bit 音效、煙火慶祝、角色暱稱與全部日常目標（飲水／熱量／目標體重／預算），並整合「本地備份 / 同步」與「指南與圖鑑」入口。' },
-              { icon: 'hard-drive-download', color: 'text-sky-300', title: '稱號炫耀卡、18 項成就與本地備份同步', desc: '內建 23 款 5 階榮譽稱號（C 見習／B 精銳／A 稀有／S 史詩／SSR 神話，支援分階篩選、排序與動態光效）並可下載 PNG 炫耀圖卡；「成就」分頁提供 18 項多階挑戰，達標後可手動一鍵領取（含慶祝視窗）並累積永久加成。所有資料完全儲存在本地裝置並啟用三層自動備援（主存檔防覆寫保護、每 5 分鐘自動滾動備份槽＋IndexedDB、異常原始字串保留隔離）；透過「設定 → 本地備份 / 同步」可一鍵還原滾動備份、匯出／匯入 JSON，並可將帳本與運動紀錄匯出 CSV。' }
+              {
+                icon: 'gift', color: 'text-amber-300', title: '任務中心與每日 AP 發放',
+                summary: '習慣／目標任 1 項與飲水 70% 即算達標，每日最高 +2 AP。',
+                points: [
+                  '放寬單項門檻：習慣打卡任 1 項、短期小目標推進任 1 項、飲水達目標 70% 即算該項完成。',
+                  '分階自動領 AP：完成達一半自動發放 +1 AP，全清再自動發放 +1 AP（每日合計 +2 AP，00:00 刷新）。',
+                  '新手任務引導：共 20 步逐一解鎖引導，隨時可在設定內重新查看。'
+                ]
+              },
+              {
+                icon: 'award', color: 'text-cyan-300', title: '四大自律連勝與即時 Buff',
+                summary: '飲水攻速、飲食金幣、運動全傷、日記暴傷，全部無上限成長。',
+                points: [
+                  '四大連勝常駐：飲水（武士攻速）、飲食（金幣掉落）、運動（全隊傷害）、日記（暴擊傷害），每滿 7 天發週獎、每滿 30 天發月大獎（金幣＋AP＋寶箱）。',
+                  '共振加成：四項同步推進啟動 7 天金幣 +10%/週、21 天暴傷 +15%/21天（無上限）。',
+                  '即時獎勵：每次紀錄即領掛機分鐘金幣、回魔、技能冷卻 -25%（至少 -45 秒）並疊加 10 分鐘「自律超載」（全隊傷害 ×1.5）。'
+                ]
+              },
+              {
+                icon: 'sliders', color: 'text-sky-300', title: '設定、稱號與本地備份',
+                summary: '管理視覺音效、18 項成就、23 款稱號卡與三層自動備援。',
+                points: [
+                  '設定頁集中管理跳字顯示、省電戰鬥模式、音效、暱稱與各項生活目標。',
+                  '內建 23 款 5 階稱號（可下載 PNG 炫耀卡）與 18 項多階成就。',
+                  '資料完全儲存在本地並啟用三層自動備援；可隨時匯出／匯入 JSON，或將帳本與運動紀錄匯出 CSV。'
+                ]
+              }
             ]
           }
         ];
         lastRenderedGuideSections = guideSections;
+        const cats = [{ key: 'all', short: '全部' }, ...guideSections.map(s => ({ key: s.key, short: s.short }))];
         contentHtml = `
-          <div class="space-y-4">
-            <div class="px-1 text-xs text-slate-400">點擊任一功能按鈕即可浮現詳細說明視窗（不影響其他條目排版）</div>
-            ${guideSections.map((sec, si) => `
-              <div class="space-y-2">
-                <div class="flex items-center gap-2 px-1">
-                  <i data-lucide="${sec.secIcon}" class="w-4 h-4 ${sec.secColor} shrink-0"></i>
-                  <h3 class="text-sm font-extrabold text-white">${sec.secTitle}</h3>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                  ${sec.cards.map((b, ci) => `
-                    <button onclick="openGuideDetailModal(${si}, ${ci})" class="glass-card rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:border-cyan-400/60">
-                      <span class="flex items-center gap-2 font-bold text-xs sm:text-sm text-white min-w-0">
-                        <i data-lucide="${b.icon}" class="w-4 h-4 ${b.color} shrink-0"></i>
-                        <span class="truncate">${b.title}</span>
-                      </span>
-                      <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-cyan-400/80 shrink-0"></i>
-                    </button>
-                  `).join('')}
-                </div>
+          <div class="space-y-3">
+            <div class="glass-card rounded-2xl p-2.5 space-y-2 border-cyan-500/25">
+              <div class="relative">
+                <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input id="guide-search-input" type="text" value="${esc(guideSearchQuery)}" oninput="onGuideSearchInput(this.value)" placeholder="搜尋說明關鍵字（例如：離線、暴擊、AP、寶箱、共鳴）" class="w-full pl-8 pr-3 py-2 rounded-xl bg-obsidian-950/90 border border-slate-700/80 focus:border-cyan-400 focus:outline-none text-xs text-white placeholder-slate-500" />
               </div>
-            `).join('')}
+              <div class="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+                ${cats.map(cat => {
+                  const act = guideCategoryFilter === cat.key;
+                  return `<button type="button" data-guide-cat-btn="${cat.key}" onclick="setGuideCategory('${cat.key}')" class="${act ? 'px-3 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap shrink-0 bg-cyan-500 text-obsidian-950 border border-cyan-300 shadow-[0_0_10px_rgba(34,211,238,0.35)] transition' : 'px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 bg-obsidian-900/80 text-slate-300 border border-slate-700/80 hover:border-cyan-400/50 hover:text-white transition'}">${cat.short}</button>`;
+                }).join('')}
+              </div>
+            </div>
+            <div id="guide-results-box" class="space-y-4"></div>
           </div>
         `;
+        setTimeout(renderGuideFilteredResults, 0);
       } else if (codexSubtab === 'stats') {
         const statGroups = [
           {
@@ -9409,6 +9781,7 @@
               { name: '對 Boss 傷害', desc: '攻擊魔王時傷害 × 加成' },
               { name: 'Boss 時間', desc: '挑戰魔王的額外倒數秒數' },
               { name: '破甲削血', desc: '普通怪物血量 -%' },
+              { name: '處決傷害', desc: '對低血量敵人（如 30%／40% 血以下）額外增傷' },
               { name: 'Boss 跳關率', desc: '擊敗魔王機率跳過多關' }
             ]
           },
@@ -9433,6 +9806,8 @@
             items: [
               { name: '魔力上限／回魔', desc: '施放主動技的能量上限與回復速度' },
               { name: '技能冷卻', desc: '主動技能等待時間 -%' },
+              { name: '暴擊／擊殺縮冷卻', desc: '武士暴擊或擊殺怪物時直接扣除主動技能剩餘秒數' },
+              { name: '居合必殺倍率', desc: '主動技【居合必殺】的額外傷害倍率加成' },
               { name: '轉生聖物點', desc: '轉生獲取聖物點 × 倍率' },
               { name: '額外寶箱率', desc: '每 10 關 Boss 多掉寶箱機率；每滿 100% 保底 +1 箱，溢出機率繼續抽再多 1 箱（無上限）' }
             ]
@@ -9755,13 +10130,23 @@
       const dblSlash = Math.min(90, (getArtSum('doubleSlash') + getSkillTreeSum('doubleSlash') + getEquipStatSum('doubleSlash') / 100 + sb.doubleSlash + ms.doubleSlash) * 100);
       const ovfUI = getCombatOverflowSummary();
       const bossDmg = (getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + getEquipStatSum('bossDmg') / 100 + sb.bossDmg + ms.bossDmg + ovfUI.mobHpToBossDmg + getEquipCodexBonusSummary().bossDmg) * 100;
-      const bossSec = 30 + getArtSum('bossTime') + getEquipStatSum('bossTime') + sb.bossTime + ms.bossTime;
+      const skMsModal = getSkillMilestoneFlags();
+      const bossSec = 30 + getArtSum('bossTime') + getSkillTreeSum('bossTime') + getEquipStatSum('bossTime') + sb.bossTime + ms.bossTime;
       const mobHpDown = Math.min(55, (getArtSum('mobHpDown') + getEquipStatSum('mobHpDown') / 100 + sb.mobHpDown + ms.mobHpDown) * 100);
-      const stageSkip = Math.max((getArtSum('stageSkip') + getEquipStatSum('stageSkip') / 100 + ms.stageSkip) * 100, sb.bossSkipChance * 100);
+      const stageSkip = Math.max((getArtSum('stageSkip') + getSkillTreeSum('stageSkip') + getEquipStatSum('stageSkip') / 100 + ms.stageSkip + (skMsModal.l5_lv10 ? 0.15 : 0)) * 100, sb.bossSkipChance * 100);
+      const heroRatePct = (getArtSum('heroRate') + getSkillTreeSum('heroRate') + getEquipStatSum('heroRate') / 100 + sb.heroRate + ms.heroRate) * 100;
+      const allDmgPct = ((1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * (skMsModal.d1_lv15 ? 1.35 : 1) * (1 + getEquipCodexBonusSummary().allDmg) * (1 + getArtSum('allFinalDmg')) - 1) * 100;
+      const resRatePct = Math.round(getSamuraiHeroResonanceRate() * 100);
+      const execParts = [];
+      if (ms.execute30 > 0) execParts.push(`30%血以下 +${Math.round(ms.execute30 * 100)}%`);
+      if (ms.execute40 > 0) execParts.push(`40%血以下 ×${ms.execute40.toFixed(1)}`);
+      const execLabel = execParts.length > 0 ? execParts.join(' · ') : '無';
+      const iaidoBonusPct = Math.round((getSkillTreeSum('iaido') + ms.iaidoMult + ovfUI.cdrToIaido) * 100);
+      const flatCdrLabel = `暴擊 -${(ms.critCdrSec || 0).toFixed(1)}s · 擊殺 -${(sb.killCdrSec + ms.killCdrSec).toFixed(1)}s`;
 
       const goldMult = getGoldMult();
       const jpChance = Math.min(1, getArtSum('jackpot') + getSkillTreeSum('jackpot') + getEquipStatSum('jackpot') / 100 + sb.jackpotChance + ms.jackpotChance) * 100;
-      const jpMult = sb.jackpotMult + ms.jackpotMultAdd;
+      const jpMult = (sb.jackpotMult + ms.jackpotMultAdd) * (skMsModal.l3_lv12 ? 1.5 : 1);
       const costDisc = (1 - getCostDiscount()) * 100;
       const offMult = 0.35 * (1 + getArtSum('offline') + getSkillTreeSum('offline') + getEquipStatSum('offline') / 100 + sb.offline) * 100;
       const relicMult = (1 + getArtSum('relicGain') + getSkillTreeSum('relicGain') + getEquipStatSum('relicGain') / 100 + sb.relicGain) * 100;
@@ -9797,10 +10182,12 @@
           <div class="space-y-1.5">
             <div class="text-[11px] font-bold text-cyan-300 uppercase tracking-wider">戰鬥與輸出</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-              ${row('武士斬擊傷害', fmtNum(slashDmg), 'text-cyan-300')}
+              ${row('武士斬擊傷害', fmtNum(slashDmg) + (resRatePct > 0 ? `（含英雄 ${resRatePct}%）` : ''), 'text-cyan-300')}
               ${row('武士攻擊速度', `${aps.toFixed(2)} 刀/秒`, 'text-cyan-300')}
               ${row('二段殘影斬', `${dblSlash.toFixed(1)}%${ovfUI.dblToCloneDmg > 0 ? ` (殘影傷 +${Math.round(ovfUI.dblToCloneDmg * 100)}%)` : ''}`, 'text-cyan-300')}
               ${row('英雄總 DPS', `${fmtNum(heroDps)} / 秒`, 'text-sky-300')}
+              ${row('英雄攻速', `+${Math.round(heroRatePct)}%`, 'text-sky-300')}
+              ${row('全隊傷害', `+${Math.round(allDmgPct)}%`, 'text-rose-300')}
               ${row('全隊覺醒共鳴', `+${getTotalAscensionCount() * 15}%（${getTotalAscensionCount()} ★）`, 'text-amber-300')}
               ${row('綜合推估總 DPS', `${fmtNum(getTotalCombinedDps())} / 秒`, 'text-white')}
               ${row('暴擊機率 / 暴擊傷害', `${critChance.toFixed(1)}% · ×${critMult.toFixed(2)}`, 'text-orange-300')}
@@ -9808,6 +10195,7 @@
               ${row('對 Boss 傷害', `+${Math.round(bossDmg)}%`, 'text-rose-300')}
               ${row('Boss 時間', `${Math.round(bossSec)} 秒`, 'text-rose-300')}
               ${row('破甲削血', `-${mobHpDown.toFixed(1)}%`, 'text-rose-300')}
+              ${row('處決傷害', execLabel, 'text-rose-300')}
               ${row('Boss 跳關率', `${stageSkip.toFixed(1)}%`, 'text-rose-300')}
             </div>
           </div>
@@ -9823,6 +10211,8 @@
               ${row('額外寶箱率', `${bonusChest.toFixed(1)}%` + (bonusChest >= 100 ? ` (保底+${Math.floor(bonusChest/100)})` : ''), 'text-violet-300')}
               ${row('魔力上限／回魔', `${maxMp} MP · ${mpRegen.toFixed(2)}/秒`, 'text-violet-300')}
               ${row('技能冷卻', `-${cdrPct.toFixed(1)}%`, 'text-violet-300')}
+              ${row('暴擊／擊殺縮冷卻', flatCdrLabel, 'text-violet-300')}
+              ${row('居合必殺倍率', `+${iaidoBonusPct}%`, 'text-violet-300')}
             </div>
           </div>
 
@@ -10500,6 +10890,14 @@
                 </button>
               </div>
               <div class="text-[10px] text-slate-300 mt-1.5 leading-snug">${colorizeStatText(effectText)}</div>
+              ${sk.milestones ? `
+                <div class="mt-1.5 pt-1.5 border-t border-slate-800/80 space-y-0.5">
+                  ${sk.milestones.map(msItem => {
+                    const hit = lv >= msItem.lv;
+                    return `<div class="text-[9.5px] flex items-center gap-1 ${hit ? 'font-bold' : 'text-slate-500'}" style="${hit ? `color:${meta.color}` : ''}">${hit ? '✦' : '🔒'} Lv.${msItem.lv}：${esc(msItem.text)}</div>`;
+                  }).join('')}
+                </div>
+              ` : ''}
             </div>
           `;
         };
@@ -10581,6 +10979,27 @@
             }).join('')}
           </div>
 
+          <!-- 3 Dual-Branch Resonance Synergies -->
+          ${(() => {
+            const syn = getSkillSynergyStatus();
+            const pills = [
+              { ok: syn.samLegion,  name: '人機合一', req: `武${syn.sam}/35 · 軍${syn.leg}/35`, desc: '暴擊縮英雄大招CD', col: '#A855F7' },
+              { ok: syn.samLooter,  name: '一閃收割', req: `武${syn.sam}/18 · 掠${syn.loot}/18`, desc: '超殺小怪金幣+50%', col: '#FBBF24' },
+              { ok: syn.legionLife, name: '真實超載', req: `軍${syn.leg}/35 · 律${syn.life}/20`, desc: '沒開Buff也吃35%', col: '#34D399' }
+            ];
+            return `
+              <div class="grid grid-cols-3 gap-1.5">
+                ${pills.map(p => `
+                  <div onclick="openSkillGlossaryModal()" class="cursor-pointer rounded-lg px-2 py-1.5 border text-center transition hover:brightness-110 ${p.ok ? 'bg-obsidian-950' : 'bg-obsidian-900/50 border-slate-800 opacity-75'}" style="${p.ok ? `border-color:${p.col}; box-shadow:0 0 8px ${p.col}44` : ''}" title="點擊查看完整說明">
+                    <div class="text-[10px] font-extrabold truncate" style="color:${p.ok ? p.col : '#94A3B8'}">${p.ok ? '⚡' : '🔒'}${p.name}</div>
+                    <div class="text-[8.5px] text-slate-400 font-mono truncate">${p.req}</div>
+                    <div class="text-[8.5px] text-slate-300 truncate">${p.desc}</div>
+                  </div>
+                `).join('')}
+              </div>
+            `;
+          })()}
+
           <!-- Cyberpunk Circuit Board (PCB) Pyramid -->
           <div data-scroll-keep="skills-pcb" class="pcb-board rounded-2xl p-3 border space-y-1 max-h-[430px] overflow-y-auto" style="border-color:${meta.color}55; background-color:#060A15">
             <div class="flex items-center justify-between gap-2 pb-2 mb-1 border-b border-slate-800/80">
@@ -10588,7 +11007,10 @@
                 <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${meta.color}; box-shadow:0 0 8px ${meta.color}"></span>
                 <span class="text-xs font-extrabold whitespace-nowrap shrink-0" style="color:${meta.color}">${selectedSkillBranch}</span>
               </div>
-              <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700 shrink-0" style="color:${meta.color}">已投入 ${brSpent} ${meta.currency.toUpperCase()}</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="openSkillGlossaryModal()" class="px-1.5 py-0.5 rounded-full bg-slate-800/90 hover:bg-slate-700 border border-slate-600/70 text-[9.5px] font-bold text-slate-200">? 名詞說明</button>
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700 shrink-0" style="color:${meta.color}">已投入 ${brSpent} ${meta.currency.toUpperCase()}</span>
+              </div>
             </div>
 
             ${isCombatLocked ? `
@@ -11363,7 +11785,7 @@
         // 健康管理 (7-12)
         {
           step: 7, group: '健康管理 → 飲食', title: '記錄第 1 筆飲水',
-          desc: '在「飲食」分頁新增飲水紀錄，生活紀錄會同步縮短主動技能冷卻。',
+          desc: '在「飲食」分頁新增飲水紀錄，生活紀錄會同步縮短技能冷卻。',
           rewardText: '魔力補滿',
           isDone: () => hasWater,
           grant: () => { state.game.mana = typeof getMaxMana === 'function' ? getMaxMana() : 100; },
