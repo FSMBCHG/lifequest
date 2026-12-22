@@ -626,6 +626,55 @@
       90% { transform: translate(2px, 0) rotate(2deg) scale(1.22); }
     }
     .chest-shake-anim { animation: chestShakeGlow 0.72s cubic-bezier(.36,.07,.19,.97) both; }
+      /* === Scheme A: Reusable Declarative Feature Lock === */
+    .lq-locked {
+      opacity: 0.36 !important;
+      filter: grayscale(1);
+      position: relative;
+      cursor: not-allowed !important;
+    }
+    .lq-locked::after {
+      content: '🔒';
+      position: absolute;
+      top: 2px;
+      right: 4px;
+      font-size: 9px;
+      line-height: 1;
+      opacity: 0.9;
+      pointer-events: none;
+    }
+    @keyframes lqCyberReticle {
+      0%, 100% {
+        box-shadow: inset 0 0 0 2px rgba(34, 211, 238, 0.95), inset 0 0 14px rgba(34, 211, 238, 0.28), 0 0 14px rgba(34, 211, 238, 0.38);
+      }
+      50% {
+        box-shadow: inset 0 0 0 2px rgba(251, 191, 36, 0.98), inset 0 0 18px rgba(251, 191, 36, 0.28), 0 0 20px rgba(251, 191, 36, 0.45);
+      }
+    }
+    .lq-focus-target {
+      animation: lqCyberReticle 1.25s ease-in-out infinite !important;
+      position: relative;
+      z-index: 20;
+      border-radius: 12px;
+      scroll-margin-top: 96px;
+      scroll-margin-bottom: 96px;
+    }
+    @keyframes lqPopSlide {
+      0% { opacity: 0; transform: translate(-50%, -18px) scale(0.95); }
+      12% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      88% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -14px) scale(0.97); }
+    }
+    #lq-step-complete-pop {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9990;
+      max-width: min(92vw, 440px);
+      width: max-content;
+      animation: lqPopSlide 4.8s ease forwards;
+    }
   </style>
 </head>
 <body class="font-sans antialiased selection:bg-cyan-500/30 selection:text-cyan-100">
@@ -737,6 +786,11 @@
           <div class="flex items-center justify-between md:justify-end gap-1.5 sm:gap-2 min-w-0 w-full md:w-auto">
             <div class="md:hidden text-[11px] text-amber-400 truncate max-w-[110px]" id="mobile-title-text">初入深淵者</div>
             <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar shrink-0">
+              <button onclick="openQuestCenterModal()" id="header-quests-btn" class="flex items-center gap-1 px-2 py-1 md:py-1.5 rounded-lg bg-cyan-500/15 border border-cyan-400/40 text-cyan-200 text-[11px] md:text-xs font-bold whitespace-nowrap hover:bg-cyan-500/25 transition" title="任務中心（每日任務／啟動協議）">
+                <i data-lucide="clipboard-list" class="w-3.5 h-3.5 shrink-0"></i>
+                <span id="header-quests-label" class="hidden sm:inline">任務</span>
+                <span id="header-quests-count" class="px-1 rounded bg-amber-500/25 text-amber-200 text-[10px] leading-tight">0</span>
+              </button>
               <button onclick="switchTab('battle'); setBattleDrawer('equip')" class="flex items-center gap-1 px-2 py-1 md:py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-300 text-[11px] md:text-xs font-bold whitespace-nowrap">
                 <i data-lucide="coins" class="w-3.5 h-3.5 shrink-0"></i>
                 <span id="header-gold">0</span>
@@ -780,12 +834,13 @@
         </div>
       </header>
 
+      <div id="onboarding-banner" class="hidden w-full max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 pt-3"></div>
       <main id="main-content" class="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 py-4 sm:py-5"></main>
     </div>
 
     <!-- Mobile / Z Fold Cover Bottom Nav -->
     <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-obsidian-900/95 backdrop-blur-lg border-t border-slate-800/90 safe-bottom">
-      <div class="grid grid-cols-6 gap-0.5 px-1 pt-1.5 pb-1">
+      <div id="mob-nav-grid" class="grid grid-cols-6 gap-0.5 px-1 pt-1.5 pb-1">
         <button data-tab="battle" onclick="switchTab('battle')" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-lg text-slate-400">
           <i data-lucide="swords" class="w-5 h-5"></i><span class="text-[10px] mt-0.5 font-medium">戰場</span>
         </button>
@@ -1276,10 +1331,11 @@
       { id: 'sk_d3', branch: '自律覺醒流', tier: 2, currency: 'ap', maxLv: 12, name: '連勝信念',     effect: 'streakSynergy', base1: 0.015, perLv: 0.01, lateBonus: 0.005, fmt: v => `每累積 1 天四大自律連勝額外 +${(v*100).toFixed(1)}% 傷` },
       { id: 'sk_d4', branch: '自律覺醒流', tier: 2, currency: 'ap', maxLv: 12, name: '寶箱獵手',     effect: 'bonusChest', base1: 0.05, perLv: 0.03, lateBonus: 0.015, effect2: 'gold', base2: 0.30, perLv2: 0.22, lateBonus2: 0.12, fmt: (v,v2) => `Boss 額外掉箱 +${Math.round(v*100)}% · 金幣 +${Math.round(v2*100)}%` },
       { id: 'sk_d5', branch: '自律覺醒流', tier: 3, currency: 'ap', maxLv: 10, name: '自律全傷',     effect: 'allDmg', base1: 0.30, perLv: 0.22, lateBonus: 0.15, fmt: v => `全隊傷害 +${Math.round(v*100)}%` },
-      { id: 'sk_d6', branch: '自律覺醒流', tier: 4, currency: 'ap', maxLv: 10, name: '現實共鳴',     isKeystone: true, effect: 'realityDmg', base1: 0.50, perLv: 0.40, lateBonus: 0.25, effect2: 'realityRelic', base2: 0.25, perLv2: 0.18, lateBonus2: 0.12, fmt: (v,v2) => `超載狀態下：全隊終傷 ×${(1+v).toFixed(2)} · 聖物點 +${Math.round(v2*100)}%` },
+      { id: 'sk_d6', branch: '軍團統帥流', tier: 4, currency: 'sp', maxLv: 0, isOverflow: true, fixedCost: 5, name: '∞ 現實共鳴', effect: 'realityDmg', base1: 0.25, perLv: 0.25, lateBonus: 0, effect2: 'realityRelic', base2: 0.15, perLv2: 0.15, lateBonus2: 0, fmt: (v,v2) => `超載狀態下：全隊終傷 ×${(1+v).toFixed(2)} · 聖物點 +${Math.round(v2*100)}%（無上限）` },
 
       // ∞ 溢出核心節點（無上限消化多餘 SP / AP）
-      { id: 'sk_inf_sp', branch: '深淵掠奪流', tier: 4, currency: 'sp', maxLv: 0, isOverflow: true, fixedCost: 5, name: '∞ 超限核心', effect: 'allDmg', base1: 0.20, perLv: 0.20, lateBonus: 0, fmt: v => `全隊傷害 +${Math.round(v*100)}%（無上限）` },
+      { id: 'sk_inf_sp', branch: '武士疾風流', tier: 4, currency: 'sp', maxLv: 0, isOverflow: true, fixedCost: 5, name: '∞ 超限核心', effect: 'allDmg', base1: 0.20, perLv: 0.20, lateBonus: 0, fmt: v => `全隊傷害 +${Math.round(v*100)}%（無上限）` },
+      { id: 'sk_inf_looter', branch: '深淵掠奪流', tier: 4, currency: 'sp', maxLv: 0, isOverflow: true, fixedCost: 5, name: '∞ 深淵超限', effect: 'gold', base1: 0.25, perLv: 0.25, lateBonus: 0, effect2: 'relicGain', base2: 0.15, perLv2: 0.15, lateBonus2: 0, fmt: (v,v2) => `金幣掉落 +${Math.round(v*100)}% · 轉生聖物點 +${Math.round(v2*100)}%（無上限）` },
       { id: 'sk_inf_ap', branch: '自律覺醒流', tier: 4, currency: 'ap', maxLv: 0, isOverflow: true, fixedCost: 3, name: '∞ 自律超限', effect: 'lifeReward', base1: 0.15, perLv: 0.15, lateBonus: 0, effect2: 'allDmg', base2: 0.15, perLv2: 0.15, lateBonus2: 0, fmt: (v,v2) => `生活獎勵 +${Math.round(v*100)}% · 全隊傷害 +${Math.round(v2*100)}%（無上限）` }
     ];
 
@@ -1997,18 +2053,12 @@
           { id: 'bg_2', title: '全天零含糖飲料且飲水達標', tier: 'rare', logs: {} },
           { id: 'bg_3', title: '專注進修或深度閱讀 45 分鐘', tier: 'rare', logs: {} }
         ],
-        projects: [
-          { id: 'proj_demo', title: '建立穩定自律生活節奏', size: 'small', completed: false, completedAt: null,
-            steps: [
-              { id: 'ps_1', text: '連續 3 天達成每日飲水目標', done: false },
-              { id: 'ps_2', text: '完成本週至少 2 次運動紀錄', done: false },
-              { id: 'ps_3', text: '週末用電腦完成 1 篇週復盤', done: false }
-            ]
-          }
-        ],
+        projects: [],
         dailySlamClaimed: {},
         dailyAllBountyChestClaimed: {},
+        dailyHalfClearedApClaimed: {},
         dailyAllClearedApClaimed: {},
+        onboarding: { skipped: false, mainStep: 1, claimedSteps: [], triggeredDone: {}, flags: {} },
         habits: [],
         shortGoals: [],
         waterLogs: {},
@@ -2054,16 +2104,8 @@
           income: ['薪資', '獎金', '投資收益', '副業/其他']
         },
         coolingEnabledCats: ['娛樂休閒', '購物血拼', '生活日用'],
-        txPresets: [
-          { id: 'tp_1', type: 'expense', category: '餐飲', amount: 85, pay: '行動支付', note: '早餐' },
-          { id: 'tp_2', type: 'expense', category: '餐飲', amount: 65, pay: '行動支付', note: '咖啡 / 飲料' },
-          { id: 'tp_3', type: 'expense', category: '交通', amount: 60, pay: '行動支付', note: '通勤交通' },
-          { id: 'tp_4', type: 'expense', category: '餐飲', amount: 130, pay: '現金', note: '午餐便當' }
-        ],
-        recurringTx: [
-          { id: 'rt_1', type: 'income', category: '薪資', amount: 50000, pay: '轉帳', note: '每月薪資' },
-          { id: 'rt_2', type: 'expense', category: '固定帳單', amount: 999, pay: '信用卡', note: '手機電信費' }
-        ],
+        txPresets: [],
+        recurringTx: [],
         recurringImported: {},
         categoryBudgets: {},
         coolingItems: [],
@@ -2087,23 +2129,14 @@
       base.game.equipped = { weapon: 'eq_b_ronin_weapon', helmet: null, armor: null, aura: 'eq_b_ronin_aura' };
       base.player.stats = { vit: 14, dis: 15, wea: 12, spi: 13, wis: 14 };
 
-      base.habits = [
-        { id: 'h_1', name: '早起喝溫水 300ml', stat: 'vit', gold: 35, logs: {} },
-        { id: 'h_2', name: '專注閱讀或學習 25 分鐘', stat: 'wis', gold: 45, logs: {} },
-        { id: 'h_3', name: '睡前遠離手機與伸展', stat: 'dis', gold: 35, logs: {} },
-        { id: 'h_4', name: '每日記帳不遺漏', stat: 'wea', gold: 30, logs: {} }
-      ];
+      // v6.33: Leave all life-record boards empty on fresh start so onboarding never auto-completes
+      base.habits = [];
       base.settings.targetWeight = 70;
-      base.shortGoals = [
-        { id: 'sg_1', title: '14 天讀完一本好書', target: 280, current: 40, unit: '頁', step: 20, durationDays: 14, createdDate: today, deadline: shiftDateStr(today, 14), completed: false, dailyRewarded: {}, rewardClaimed: false }
-      ];
-      base.waterLogs[today] = 750;
-      base.meals = [{ id: 'm_1', date: today, type: '早餐', content: '無糖豆漿 + 雞胸肉全麥吐司', calories: 420, protein: 32, healthy: true }];
-      base.workouts = [{ id: 'w_1', date: today, type: '跑步有氧', title: '跑步機爬坡有氧', distance: 2.3, incline: 12, speed: 4.5, parts: ['心肺有氧'], note: '狀態穩定' }];
-      base.transactions = [
-        { id: 'tx_1', date: today, type: 'expense', category: '餐飲', amount: 115, note: '健康早餐與咖啡' },
-        { id: 'tx_2', date: today, type: 'expense', category: '交通', amount: 60, note: '通勤捷運' }
-      ];
+      base.shortGoals = [];
+      base.waterLogs = {};
+      base.meals = [];
+      base.workouts = [];
+      base.transactions = [];
       base.notes = [{
         id: 'n_1',
         title: '賽博武士萬關養成指南',
@@ -2614,7 +2647,28 @@
       if (!Array.isArray(st.projects)) st.projects = [];
       if (!st.dailySlamClaimed) st.dailySlamClaimed = {};
       if (!st.dailyAllBountyChestClaimed) st.dailyAllBountyChestClaimed = {};
+      if (!st.dailyHalfClearedApClaimed) st.dailyHalfClearedApClaimed = {};
       if (!st.dailyAllClearedApClaimed) st.dailyAllClearedApClaimed = {};
+      if (!st.onboarding || typeof st.onboarding !== 'object') {
+        const g = st.game || {};
+        const isExisting = (Number(g.maxStage || 1) > 3) || (Number(g.samuraiLv || 1) > 1) ||
+          (Number(g.prestiges || 0) > 0) ||
+          (Array.isArray(st.meals) && st.meals.length > 0) ||
+          (Array.isArray(st.workouts) && st.workouts.length > 0) ||
+          (Array.isArray(st.transactions) && st.transactions.length > 0) ||
+          (Array.isArray(st.journals) && st.journals.length > 0) ||
+          (Array.isArray(st.weights) && st.weights.length > 0) ||
+          (Array.isArray(st.habits) && st.habits.length > 0);
+        st.onboarding = { skipped: isExisting, mainStep: isExisting ? 21 : 1, claimedSteps: [], triggeredDone: {}, flags: {} };
+      }
+      if (typeof st.onboarding.mainStep !== 'number' || Number.isNaN(st.onboarding.mainStep)) {
+        const oldPhase = Number(st.onboarding.phase || 1);
+        const phaseMap = { 1: 1, 2: 6, 3: 11, 4: 10, 5: 13 };
+        st.onboarding.mainStep = (st.onboarding.skipped || oldPhase >= 6) ? 21 : (phaseMap[oldPhase] || 1);
+      }
+      if (!Array.isArray(st.onboarding.claimedSteps)) st.onboarding.claimedSteps = [];
+      if (!st.onboarding.triggeredDone || typeof st.onboarding.triggeredDone !== 'object') st.onboarding.triggeredDone = {};
+      if (!st.onboarding.flags || typeof st.onboarding.flags !== 'object') st.onboarding.flags = {};
       if (st.settings && st.settings.targetWeight === undefined) st.settings.targetWeight = 70;
       if (st.settings && !st.settings.calorieTarget) st.settings.calorieTarget = 2000;
       if (!Array.isArray(st.shortGoals)) st.shortGoals = [];
@@ -2630,14 +2684,7 @@
         };
       }
       if (!Array.isArray(st.coolingEnabledCats)) st.coolingEnabledCats = ['娛樂休閒', '購物血拼', '生活日用'];
-      if (!Array.isArray(st.txPresets)) {
-        st.txPresets = [
-          { id: 'tp_1', type: 'expense', category: '餐飲', amount: 85, pay: '行動支付', note: '早餐' },
-          { id: 'tp_2', type: 'expense', category: '餐飲', amount: 65, pay: '行動支付', note: '咖啡 / 飲料' },
-          { id: 'tp_3', type: 'expense', category: '交通', amount: 60, pay: '行動支付', note: '通勤交通' },
-          { id: 'tp_4', type: 'expense', category: '餐飲', amount: 130, pay: '現金', note: '午餐便當' }
-        ];
-      }
+      if (!Array.isArray(st.txPresets)) st.txPresets = [];
       if (!Array.isArray(st.recurringTx)) st.recurringTx = [];
       if (!st.recurringImported) st.recurringImported = {};
       if (!st.categoryBudgets) st.categoryBudgets = {};
@@ -2981,6 +3028,9 @@
             db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).put(state, 'snapshot');
           } catch (_) {}
         });
+      }
+      if (typeof _onboardingChecking !== 'undefined' && !_onboardingChecking && typeof checkOnboardingProgress === 'function') {
+        checkOnboardingProgress(true);
       }
     }
 
@@ -3892,7 +3942,7 @@
       battle_ap: {
         title: '自律點 (AP) 取得來源',
         items: [
-          '每日將總覽「強化路徑」清單全數完成歸零，自動發放 +1 AP（每日上限 1 次）。',
+          '每日將「任務中心 → 每日任務」清單全數完成歸零，自動發放 +1 AP（每日上限 1 次）。',
           '自律連勝每 7 天週獎（+1 AP）與每 30 天月大獎（+3 AP）。',
           '48H 冷卻區滿期決策（+1 AP）、短期小目標 100% 達標（+1～2 AP）、跨月守預算大獎（+2 AP）。'
         ]
@@ -4605,6 +4655,7 @@
     }
 
     function openEquipCodexModal() {
+      if (typeof markOnboardingFlag === 'function') { markOnboardingFlag('openedEquipCodex'); if (getEquipCodexBonusSummary().totalLv >= 50) markOnboardingFlag('seenCodexMilestone50'); }
       const cx = getEquipCodexBonusSummary();
       const tierMeta = {
         B:   { name: 'B 級',   bar: 'from-slate-400 to-cyan-400',    badge: 'bg-slate-700/80 text-slate-200 border-slate-500/40' },
@@ -4737,7 +4788,8 @@
     function triggerChestDraw() {
       openChests(chestDrawMode === 'all' ? 'all' : 1);
     }
-    function openChest() { openChests(1); }
+    function openChest() {
+      if (typeof markOnboardingFlag === 'function') markOnboardingFlag('openedChest'); openChests(1); }
 
     function openChests(countOrAll = 1) {
       const available = state.game.chests || 0;
@@ -4911,6 +4963,7 @@
       const cat = EQUIPMENT_CATALOG.find(e => e.id === id);
       if (!cat || !state.game.ownedEquip[id]) return;
       state.game.equipped[cat.slot] = id;
+      if (typeof markOnboardingFlag === 'function') markOnboardingFlag('equippedOnce');
       saveState();
       showToast(`已換裝「${cat.name}」（${cat.setName}套）！`, 'success');
       renderCurrentView();
@@ -4925,6 +4978,7 @@
         return;
       }
       pieces.forEach(p => { state.game.equipped[p.slot] = p.id; });
+      if (typeof markOnboardingFlag === 'function') markOnboardingFlag('equippedOnce');
       saveState();
       showToast(`已一鍵換穿「${setObj.name}」套裝（${pieces.length}/4 部位）！`, 'gold');
       renderCurrentView();
@@ -5517,6 +5571,7 @@
     }
 
     function castActiveSkill(key) {
+      if (typeof markOnboardingFlag === 'function') markOnboardingFlag('castActiveSkill');
       const unlockMap = { iaido: 1, overclock: 20, hacker: 50 };
       if (state.game.maxStage < unlockMap[key]) {
         showToast(`推進至第 ${unlockMap[key]} 關即可解鎖此技能！`, 'info');
@@ -5828,10 +5883,31 @@
       const msOff = getMilestoneSummary();
       const ovfOff = getCombatOverflowSummary();
       const cxOff = getEquipCodexBonusSummary();
-      const critExpected = 1 + getCritChance() * (getCritMult() - 1);
+      const samSlash = getSamuraiSlashDamage();
+      const samAps = getSamuraiAps();
+      const heroDps = getTotalHeroDps();
+      const critChance = getCritChance();
+      const critMult = getCritMult();
       const dblChance = Math.min(0.90, getArtSum('doubleSlash') + getSkillTreeSum('doubleSlash') + (getEquipStatSum('doubleSlash') / 100) + sbOff.doubleSlash + msOff.doubleSlash);
       const samExpectedMult = 1 + dblChance * (1 + ovfOff.dblToCloneDmg);
-      const dps = (getSamuraiSlashDamage() * getSamuraiAps() * samExpectedMult + getTotalHeroDps()) * critExpected;
+      // 劍聖領域 (T4): 暴擊追加劍氣期望倍率
+      const ssChance = getSkillTreeSum('swordSaintChance');
+      const ssMult = ssChance > 0 ? Math.max(1.5, getSkillTreeSum('swordSaintMult')) : 0;
+      const samCritExpected = 1 + critChance * (critMult * (1 + ssChance * ssMult) - 1);
+      // 星界紫雷 (T2) + 星界齊射 (T4): 英雄暴傷與協同光束期望倍率
+      const heroCritMult = critMult * (1 + getSkillTreeSum('heroCritMult'));
+      const heroCritExpected = 1 + critChance * (heroCritMult - 1);
+      const avChance = getSkillTreeSum('astralVolleyChance');
+      const avMult = avChance > 0 ? Math.max(2.0, getSkillTreeSum('astralVolleyMult')) : 0;
+      const heroVolleyExpected = 1 + avChance * avMult;
+      // 英雄 Lv.1000 里程碑週期獨特技能折算每秒期望 DPS
+      const ultDps = (msOff.kunaiStorm ? (samSlash * 10) / 8.0 : 0)
+        + (msOff.titanBeam && heroDps > 0 ? (heroDps * 6) / 10.0 : 0)
+        + (msOff.causalityBurst && heroDps > 0 ? (heroDps * 10) / 6.0 : 0)
+        + (msOff.omegaSupernova ? (getTotalCombinedDps() * 20) / 12.0 : 0);
+      const dps = samSlash * samAps * samExpectedMult * samCritExpected
+        + heroDps * heroCritExpected * heroVolleyExpected
+        + ultDps;
       if (diffSec >= 30 && dps > 0) {
         const capped = Math.min(diffSec, 86400);
         const offMult = 1 + getArtSum('offline') + getSkillTreeSum('offline') + (getEquipStatSum('offline') / 100) + sbOff.offline;
@@ -5841,7 +5917,7 @@
         const jpChance = Math.min(1, getArtSum('jackpot') + getSkillTreeSum('jackpot') + (getEquipStatSum('jackpot') / 100) + sbOff.jackpotChance + msOff.jackpotChance);
         const jpMult = sbOff.jackpotMult + msOff.jackpotMultAdd;
         const jpExpected = 1 + jpChance * Math.max(0, jpMult - 1);
-        const bossTimeCap = 30 + getArtSum('bossTime') + getEquipStatSum('bossTime') + sbOff.bossTime + msOff.bossTime;
+        const bossTimeCap = 30 + getArtSum('bossTime') + getSkillTreeSum('bossTime') + getEquipStatSum('bossTime') + sbOff.bossTime + msOff.bossTime;
 
         const startStage = state.game.stage;
         let remSec = capped;
@@ -5855,8 +5931,11 @@
         while (remSec > 0 && stagesCleared < maxOfflineAdvance) {
           const mobHp = calcMonsterMaxHp(state.game.stage, false);
           const bossHp = calcMonsterMaxHp(state.game.stage, true);
-          const timeToKillMob = Math.max(minKillSec, mobHp / Math.max(1, effDps));
-          const timeToKillBoss = Math.max(minKillSec, bossHp / Math.max(1, bossEffDps));
+          // 電磁貫穿 (Lv.1000 百分比扣血，保守以平均剩餘 50% HP 折算每秒期望 DPS)
+          const mobRailgunDps = msOff.railgunSalvo ? (mobHp * 0.5 * 0.15) / 12.0 : 0;
+          const bossRailgunDps = msOff.railgunSalvo ? (bossHp * 0.5 * 0.05) / 12.0 : 0;
+          const timeToKillMob = Math.max(minKillSec, mobHp / Math.max(1, effDps + mobRailgunDps));
+          const timeToKillBoss = Math.max(minKillSec, bossHp / Math.max(1, bossEffDps + bossRailgunDps));
           const timeToClearStage = timeToKillMob * 9 + timeToKillBoss;
 
           if (timeToKillBoss <= bossTimeCap && remSec >= timeToClearStage) {
@@ -6025,8 +6104,16 @@
       ctx.strokeStyle = ghostColor || (aTier >= 2 ? aCol : '#38BDF8');
       ctx.lineWidth = 6;
       ctx.lineCap = 'round';
-      ctx.shadowColor = ghostColor || aCol;
-      ctx.shadowBlur = isMain ? 10 : 0;
+      if (isMain) {
+        ctx.save();
+        ctx.globalAlpha *= 0.24;
+        ctx.lineWidth = 11;
+        ctx.beginPath();
+        ctx.moveTo(x + 14, y + 23);
+        ctx.quadraticCurveTo(x - 4, y + 20 + sWave1, x - scarfLen, y + 28 + sWave2);
+        ctx.stroke();
+        ctx.restore();
+      }
       ctx.beginPath();
       ctx.moveTo(x + 14, y + 23);
       ctx.quadraticCurveTo(x - 4, y + 20 + sWave1, x - scarfLen, y + 28 + sWave2);
@@ -6097,9 +6184,16 @@
 
       // Glowing chest core diamond
       ctx.save();
+      if (isMain) {
+        ctx.save();
+        ctx.globalAlpha *= 0.28;
+        ctx.fillStyle = aCol;
+        ctx.beginPath();
+        ctx.arc(x + 22, y + 31, 8.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
       ctx.fillStyle = aCol;
-      ctx.shadowColor = aCol;
-      ctx.shadowBlur = isMain ? 10 : 0;
       ctx.beginPath();
       ctx.moveTo(x + 22, y + 25);
       ctx.lineTo(x + 27, y + 31);
@@ -6125,9 +6219,14 @@
       ctx.fill();
       // Neon glowing visor slit
       ctx.save();
+      if (isMain) {
+        ctx.save();
+        ctx.globalAlpha *= 0.3;
+        ctx.fillStyle = hCol;
+        ctx.fillRect(x + 17, y + 7.5, 16, 7.5);
+        ctx.restore();
+      }
       ctx.fillStyle = hCol;
-      ctx.shadowColor = hCol;
-      ctx.shadowBlur = isMain ? 12 : 0;
       ctx.beginPath();
       ctx.moveTo(x + 19, y + 9); ctx.lineTo(x + 31, y + 10);
       ctx.lineTo(x + 29, y + 13.5); ctx.lineTo(x + 19, y + 12.5);
@@ -6162,9 +6261,16 @@
       }
       if (hTier >= 4) {
         // SSR Floating Cyber Halo Crown
+        ctx.save();
+        ctx.globalAlpha *= 0.26;
+        ctx.strokeStyle = '#FDE047';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.ellipse(x + 21, y - 12 + Math.sin(now * 6) * 2, 13, 3.5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
         ctx.strokeStyle = '#FDE047';
         ctx.lineWidth = 2;
-        ctx.shadowColor = '#FDE047'; ctx.shadowBlur = 10;
         ctx.beginPath();
         ctx.ellipse(x + 21, y - 12 + Math.sin(now * 6) * 2, 13, 3.5, 0, 0, Math.PI * 2);
         ctx.stroke();
@@ -6186,9 +6292,19 @@
       ctx.fillStyle = '#FBBF24';
       ctx.fillRect(0, -5, 3.5, 10);
 
-      // Glowing Energy Blade with outer neon bloom + white core
-      ctx.shadowColor = wCol;
-      ctx.shadowBlur = isMain ? (14 + wTier * 3) : 4;
+      // Glowing Energy Blade with outer neon bloom + white core (zero shadowBlur)
+      if (isMain) {
+        ctx.save();
+        ctx.globalAlpha *= 0.24;
+        ctx.fillStyle = wCol;
+        ctx.beginPath();
+        ctx.moveTo(2, -(5.5 + wTier * 0.6));
+        ctx.lineTo(3 + bladeLen + 10, 0.5);
+        ctx.lineTo(2, (5.5 + wTier * 0.6));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
       ctx.fillStyle = wCol;
       ctx.beginPath();
       ctx.moveTo(3, -3.2);
@@ -6679,10 +6795,14 @@
       }
       // Glowing Horizon Laser Line
       ctx.globalAlpha = 0.85;
+      ctx.save();
+      ctx.globalAlpha *= 0.24;
+      ctx.strokeStyle = accentMain;
+      ctx.lineWidth = buffTheme ? 7 : 5;
+      ctx.beginPath(); ctx.moveTo(0, floorY); ctx.lineTo(w, floorY); ctx.stroke();
+      ctx.restore();
       ctx.strokeStyle = accentMain;
       ctx.lineWidth = buffTheme ? 2.5 : 2;
-      ctx.shadowColor = accentMain;
-      ctx.shadowBlur = 10;
       ctx.beginPath(); ctx.moveTo(0, floorY); ctx.lineTo(w, floorY); ctx.stroke();
       ctx.restore();
 
@@ -7084,7 +7204,12 @@
       document.getElementById('modal-root').classList.remove('hidden');
       if (window.lucide) lucide.createIcons();
     }
-    function closeModal() { document.getElementById('modal-root').classList.add('hidden'); }
+    function closeModal() {
+      document.getElementById('modal-root').classList.add('hidden');
+      if (typeof _pendingGuideModal !== 'undefined' && _pendingGuideModal && typeof flushPendingGuideModal === 'function') {
+        setTimeout(flushPendingGuideModal, 90);
+      }
+    }
     document.getElementById('modal-root').addEventListener('click', (e) => { if (e.target.id === 'modal-root') closeModal(); });
 
     function updateHUD() {
@@ -7477,7 +7602,7 @@
 
         // Tier 1: Life tabs (red dot, cleared immediately once visited today)
         const habitsPending = (state.habits || []).some(h => !(h.logs && h.logs[today])) ||
-          (state.shortGoals || []).some(sg => !sg.completed && (!sg.dailyRewardDates || !sg.dailyRewardDates.includes(today)));
+          (state.shortGoals || []).some(sg => !sg.completed && !(sg.dailyRewarded && sg.dailyRewarded[today]));
         const dotHabits = habitsPending && !seen['habits_habits'] && !seen['habits_goals'] && !seen['health_habits'];
 
         const waterNow = (state.waterLogs && state.waterLogs[today]) || 0;
@@ -7551,6 +7676,11 @@
     }
 
     function switchTab(tab) {
+      if (typeof isFeatureLocked === 'function' && isFeatureLocked(tab)) {
+        const gate = FEATURE_GATES[tab];
+        showToast(`🔒 完成主線引導第 ${gate.step} 步即可解鎖「${gate.label}」（或點上方全部解鎖）`, 'info');
+        return;
+      }
       currentTab = tab;
       if (tab === 'habits') markTabSeenToday(`habits_${currentHabitsSubtab || 'habits'}`);
       else if (tab === 'health') markTabSeenToday(`health_${currentHealthSubtab || 'water_diet'}`);
@@ -7579,6 +7709,11 @@
       else if (currentTab === 'finance') renderFinance(root);
       else if (currentTab === 'review') renderReview(root);
       else if (currentTab === 'codex') renderCodex(root);
+      if (typeof checkOnboardingProgress === 'function') checkOnboardingProgress(true);
+      if (typeof updateOnboardingUI === 'function') updateOnboardingUI();
+      if (typeof isMainGuideActive === 'function' && isMainGuideActive() && Number(state.onboarding.mainStep || 1) === 1 && !((state.onboarding.flags || {}).welcomed)) {
+        setTimeout(() => { if (typeof openWelcomeOnboardingModal === 'function') openWelcomeOnboardingModal(); }, 180);
+      }
       if (window.lucide) lucide.createIcons();
       if (typeof updateNavBadges === 'function') updateNavBadges();
     }
@@ -7680,6 +7815,7 @@
     let bestEquipPreferSet = true;
 
     function openBestEquipModal(modeOverride = null, preferSetOverride = null) {
+      if (typeof markOnboardingFlag === 'function') markOnboardingFlag('openedBestEquip');
       if (modeOverride !== null) bestEquipMode = modeOverride;
       else if (equipCatFilter) bestEquipMode = equipCatFilter;
       if (preferSetOverride !== null) bestEquipPreferSet = preferSetOverride;
@@ -7806,6 +7942,102 @@
     function setCodexArtCatFilter(c) { codexArtCatFilter = c; renderCurrentView(); }
 
     const CHANGELOG_ENTRIES = [
+      {
+        ver: 'v6.41', date: '2026-12-22', title: '四大流派 T4 無限核心補齊（∞ 現實共鳴／∞ 深淵超限）',
+        items: [
+          '<strong>∞ 現實共鳴（軍團統帥流）</strong>：改為與其他無限節點相同的<strong>無上限溢出核心</strong>（固定 <strong>5 SP／級</strong>，線性成長）',
+          '<strong>∞ 深淵超限（深淵掠奪流）</strong>：新增專屬無上限溢出核心（固定 <strong>5 SP／級</strong>，強化<strong>金幣掉落</strong>與<strong>轉生聖物點</strong>）'
+        ]
+      },
+      {
+        ver: 'v6.40', date: '2026-12-22', title: '離線傷害與天賦／英雄里程碑技能同步、調整天賦節點配置',
+        items: [
+          '<strong>離線傷害完整同步</strong>：補齊天賦樹 <strong>劍聖領域</strong>、<strong>星界紫雷</strong>、<strong>星界齊射</strong> 與 <strong>Boss 破盾時限</strong>，以及英雄 <strong>Lv.1000 里程碑獨特週期技能</strong>（苦無風暴／電磁貫穿／軌道光束／因果崩解／終焉超新星）的離線期望 DPS 折算',
+          '<strong>天賦樹節點位置調整</strong>：將 <strong>∞ 超限核心（SP）</strong> 移入<strong>武士疾風流</strong> T4、將 <strong>現實共鳴</strong> 移入<strong>軍團統帥流</strong> T4 並改消耗 <strong>SP</strong>；優化雙 T4 節點排版間距'
+        ]
+      },
+      {
+        ver: 'v6.39', date: '2026-12-22', title: '調整每日任務門檻並改為 AP 分階發放（一半 +1 / 全清 +2）',
+        items: [
+          '<strong>放寬每日任務單項門檻</strong>：習慣打卡改為<strong>任 1 項</strong>即過關、短期小目標改為<strong>推進任 1 項</strong>即過關、飲水目標改為達 <strong>70%</strong> 即過關',
+          '<strong>AP 分階自動發放</strong>：每日任務完成達<strong>一半</strong>即自動發放 <strong>+1 自律專屬點 (AP)</strong>，<strong>全清</strong>再自動發放 <strong>+1 AP</strong>（每日合計 <strong>+2 AP</strong>）'
+        ]
+      },
+      {
+        ver: 'v6.38', date: '2026-12-21', title: '拆分裝備切換與一鍵最強教學、精簡第 2 步名稱',
+        items: [
+          '<strong>精簡任務名稱</strong>：第 1 步分類改為「武士」、第 2 步簡化為<strong>「英雄：招募英雄」</strong>（移除冗餘「武士英雄」字樣）',
+          '<strong>拆分裝備教學（共 20 步）</strong>：將「認識裝備切換」（第 4 步，打開任一裝備格確認即可）與「認識『一鍵最強』按鈕」（第 5 步）拆為兩個獨立步驟，維持開箱純粹隨機性不干擾掉落'
+        ]
+      },
+      {
+        ver: 'v6.37', date: '2026-12-21', title: '賽博龐克內嵌高亮框、修正分析頁遮擋與穩定自動彈出任務面板',
+        items: [
+          '<strong>賽博龐克純視覺高亮框</strong>：移除「這裡填寫」「點這裡」文字與手勢圖示，改為<strong>內嵌式青金雙色霓虹脈衝框線</strong>（零文字、零外凸），解決「飲食分析」卡片因 <code>overflow-hidden</code> 遮擋指示的問題',
+          '<strong>修正任務面板偶發未自動彈出</strong>：將 <code>renderCurrentView()</code> 改為預設即時觸發完成判定，確保任何操作完成時都能穩定彈出下一步面板',
+          '<strong>條件解鎖教學支援自動串接</strong>：主線結束後完成任一條件解鎖教學時，自動抓取下一項排隊中的解鎖教學並顯示「前往下一步 ▸」'
+        ]
+      },
+      {
+        ver: 'v6.36', date: '2026-12-21', title: '全面校對新手教學定位，直達實際區塊與填寫表單',
+        items: [
+          '<strong>全步驟區塊精準定位</strong>：盤點全部 19 步主線引導，將飲水、飲食紀錄、體重追蹤、運動紀錄、分析圖表、新增習慣、新增短期目標、收支記帳與每日日記從「僅框選子分頁」升級為<strong>自動捲動並框選實際操作區塊／表單／按鈕</strong>，並為表單加上「👇 這裡填寫」提示標籤'
+        ]
+      },
+      {
+        ver: 'v6.35', date: '2026-12-21', title: '修正開箱自動穿裝跳過主線第 4 步的問題',
+        items: [
+          '<strong>重設計主線第 4 步</strong>：不再因開箱自動穿裝而跳過；改為依序框選<strong>任一裝備格</strong>（認識手動切換）與<strong>「一鍵最強」按鈕</strong>（認識自動配裝），兩者皆點開看過後才完成並進入下一步'
+        ]
+      },
+      {
+        ver: 'v6.34', date: '2026-12-21', title: '精準按鈕框選、完成自動跳出下一站面板與清空記帳預設資料',
+        items: [
+          '<strong>精準目標框選</strong>：強化武士直接框選 <strong>「+1 級」強化按鈕</strong>，招募英雄直接框選第一隻英雄「見習機忍 艾倫」的 <strong>「招募」按鈕</strong>，開箱與裝備亦精準框選實際按鈕',
+          '<strong>清空記帳預設資料</strong>：一併清空新存檔預填的 <code>txPresets</code>（常用模板）、<code>recurringTx</code>（固定收支）與示範專案，避免干擾新手體驗',
+          '<strong>完成即自動跳出下一站任務面板</strong>：每次達成任務後自動跳出說明面板顯示獎勵與下一步要做什麼（若當下正開啟設定視窗，將於關閉該視窗後立即自動彈出）',
+          '<strong>補齊常用設定模塊導覽＋校對用詞</strong>：新增運動「課表／動作／類別」、記帳「模板／分類／CSV」與「預算」介紹（共 19 步），所有名稱嚴格與實際按鈕文字一致'
+        ]
+      },
+      {
+        ver: 'v6.33', date: '2026-12-21', title: '新手引導自動定位捲動、即時完成彈窗與清空預設範例紀錄',
+        items: [
+          '<strong>自動捲動定位＋指標提示</strong>：點擊引導「前往 ▸」後自動平滑捲動至目標按鈕置中，並在高亮按鈕上方加上<strong>「👆 點這裡」</strong>浮動指標，手機小螢幕也能一眼找到',
+          '<strong>即時完成偵測＋醒目完成彈窗</strong>：改為在狀態變動當下立即偵測任務完成（免重新打開任務中心），完成即於畫面上方跳出醒目慶祝橫幅顯示獎勵與下一步「前往 ▸」按鈕',
+          '<strong>清空預設範例紀錄</strong>：移除新存檔內預填的飲水、飲食、運動、習慣、短期目標與收支範例紀錄，避免未操作就自動完成新手任務（保留快捷範本與初始戰鬥裝備）'
+        ]
+      },
+      {
+        ver: 'v6.32', date: '2026-12-21', title: '兩層式一步步新手引導（主線 16 步＋條件解鎖 6 項）與單一佇列防重疊',
+        items: [
+          '<strong>兩層式引導架構</strong>：將啟動協議升級為 <strong>16 步「一步一任務」主線引導</strong>（戰場核心 → 健康管理 → 習慣與目標 → 收支與日記 → 任務中心收尾），搭配 <strong>6 項條件解鎖教學</strong>（主動技能、首個 SP、首個 AP、首次轉生、聖物、裝備圖鑑里程碑）',
+          '<strong>單一佇列防重疊規則</strong>：任何時刻畫面最多只顯示 1 個教學任務（優先順序：主線 ＞ 條件解鎖）；條件解鎖若於主線進行中達成會靜默排隊，輪到前若已完成則自動領獎略過，絕不跳多個視窗干擾',
+          '<strong>焦點高亮與反灰鎖定並存</strong>：保留方案 A 所有主分頁固定在原位反灰鎖定，並為當前步驟對應按鈕加上微光脈衝提示（<code>.lq-focus-target</code>）'
+        ]
+      },
+      {
+        ver: 'v6.31', date: '2026-12-21', title: '啟動協議改為「反灰鎖定＋設定表」並新增首次進入引導卡',
+        items: [
+          '<strong>方案 A：反灰鎖定（不再隱藏按鈕）</strong>：所有主分頁固定在原位不跳動，未解鎖時呈反灰＋小鎖頭（點擊提示解鎖階段）；鎖定條件集中於單一 <code>FEATURE_GATES</code> 設定表，未來新增功能只需補 1 行即可套用',
+          '<strong>強化初始任務能見度</strong>：全新開始（或從設定重看啟動協議）時自動跳出一次精簡歡迎卡顯示 Phase 1 三個任務，頂部任務橫條升級為高對比霓虹樣式，且頂部「任務」按鈕於引導期間微光提示'
+        ]
+      },
+      {
+        ver: 'v6.30', date: '2026-12-20', title: '獨立「任務中心」與啟動協議、修復紅點與確認視窗、清除殘留 shadowBlur',
+        items: [
+          '<strong>新增獨立「任務中心」</strong>：頂部狀態列新增任務入口，整合<strong>「每日任務」</strong>（原強化路徑，全清額外 +1 AP）與<strong>「啟動協議」</strong>（5 階段初始設定引導，<strong>依階段漸進解鎖主分頁，隨時可點擊「收起／全部解鎖」或於舊存檔自動略過</strong>，並於設定提供重看入口）',
+          '<strong>修復短期目標紅點錯誤</strong>：修正 <code>dailyRewardDates</code> 誤寫為實際欄位 <code>dailyRewarded</code>',
+          '<strong>統一站內雙步確認視窗</strong>：移除最後 3 處原生 <code>confirm()</code> 與 5 處外露 <code>✕</code> 快刪，改由共用確認視窗處理',
+          '<strong>戰鬥效能優化</strong>：清除主畫布殘留的 6 處每幀 <code>ctx.shadowBlur</code>'
+        ]
+      },
+      {
+        ver: 'v6.28', date: '2026-12-20', title: '修正「強化路徑」習慣與目標跳轉指向',
+        items: [
+          '<strong>修正導覽指向</strong>：「強化路徑」內的「每日習慣打卡」改為直達<strong>習慣與目標 → 習慣</strong>，「推進短期小目標」改為直達<strong>習慣與目標 → 目標</strong>',
+          '<strong>標籤同步</strong>：同步將飲水／飲食／體重／運動項目分類標籤更新為「健康管理」，習慣與目標更新為「習慣與目標」'
+        ]
+      },
       {
         ver: 'v6.27', date: '2026-12-20', title: '健康分析全部 4 張圖表統一為預設收合設計',
         items: [
@@ -9086,7 +9318,7 @@
               { icon: 'star', color: 'text-amber-300', title: '英雄「滿等星界覺醒（Lv.1000 · ×1,000）」', desc: '英雄升至 Lv.1000 滿等後，升級按鈕將鎖定並解鎖「覺醒 ×1,000」（最高 ★5 巔峰）。每次覺醒重置回 Lv.1、升級花費 ×100,000 倍並進化同色外觀特效，獲得自身 DPS ×1,000 倍爆發與永久「全隊總傷害 +15%」共鳴加成（執行輪迴轉生時星等會一併重置）。' },
               { icon: 'shield', color: 'text-orange-400', title: '裝備寶箱、一鍵換裝與 2+2 套裝混搭', desc: '擊敗每 10 關魔王、達成連勝月大獎、習慣連擊里程碑、≥15 天短期目標達標、每週 Boss Rush 與跨月守預算大獎皆可獲得寶箱（單抽／全開切換大按鈕＋蓄力開箱動畫）。支援「一鍵最佳裝備」自動配裝與稀有度篩選；穿戴同套裝 2 件／4 件會啟動專屬特效，自由支援 2+2 混搭；重複裝備自動升等，滿級 Lv.10 後移出抽池；已解鎖的低階裝備會保留在卡池內（點擊裝備寶箱旁的「i」小圖示可隨時檢視當下實際機率、滿級移出規則與 4 區間機率表）。每階裝備總等級達 50／100／150／200 級時，會永久解鎖「圖鑑節點強化」（全隊獨立總傷害、金幣、暴傷、Boss 傷害與聖物點，不穿在身上也生效）。' },
               { icon: 'sparkles', color: 'text-fuchsia-300', title: '輪迴轉生與遠古聖物', desc: '推進至第 100 關後可執行「輪迴轉生」回到第 1 關重新出發，並換取「聖物點」與「天賦點 (SP)」（所有裝備、聖物、天賦、稱號與生活紀錄皆完整保留）。聖物可抽取 30 件不重複遠古遺物（100 / 1,000 / 3,000 關分波開放），並支援 x1 / x10 / x100 / MAX 批量強化。' },
-              { icon: 'git-branch', color: 'text-indigo-300', title: '四流派電路板天賦樹（SP／AP 雙軌＋∞ 核心）', desc: '共 4 大霓虹電路板流派（武士疾風／軍團統帥／深淵掠奪使用推關與轉生獲得的天賦點 (SP)；翠綠「自律覺醒流」使用每日全清「強化路徑」（+1 AP）、連勝週／月里程碑、48H 冷卻區決策、短期目標達標與跨月守預算大獎獲得的自律專屬點 (AP)，第 1 天即可開點）。每流派分 T1～T4 階層，隨時免費重置；深淵掠奪流與自律覺醒流底部各設有「∞ 超限核心（SP）」與「∞ 自律超限（AP）」，可無上限消化多餘點數。' },
+              { icon: 'git-branch', color: 'text-indigo-300', title: '四流派電路板天賦樹（SP／AP 雙軌＋∞ 核心）', desc: '共 4 大霓虹電路板流派（武士疾風／軍團統帥／深淵掠奪使用推關與轉生獲得的天賦點 (SP)；翠綠「自律覺醒流」使用每日全清「任務中心 → 每日任務」（+1 AP）、連勝週／月里程碑、48H 冷卻區決策、短期目標達標與跨月守預算大獎獲得的自律專屬點 (AP)，第 1 天即可開點）。每流派分 T1～T4 階層，隨時免費重置；四大流派 T4 底部均設有專屬無上限溢出核心：武士疾風「∞ 超限核心（SP）」、軍團統帥「∞ 現實共鳴（SP）」、深淵掠奪「∞ 深淵超限（SP）」與自律覺醒「∞ 自律超限（AP）」。' },
               { icon: 'flame', color: 'text-rose-400', title: '每週 Boss Rush 極限試煉', desc: '點擊戰場內的 Boss Rush 按鈕即可接管主戰場展開 60 秒決戰（不影響主線關卡進度），挑戰 5 階進化的專屬巨型魔王。系統記錄本週與歷史最高總傷害，突破各階段可獲得裝備寶箱與聖物點，獎勵進度於每週自動重置。' },
               { icon: 'infinity', color: 'text-violet-300', title: '溢出數值轉換計算公式', desc: '超過硬上限的戰鬥數值不會浪費，系統會自動依比例轉化為增傷與收益：二段殘影斬 >90% 每 +1% → 殘影傷害 +1.5%；暴擊率 >95% 每 +1% → 暴擊傷害 +2%；升級折扣 >75% 每 +1% → 金幣掉落 +1%；技能冷卻 >75% 每 +1% → 居合必殺爆發 +1%；普通怪破甲削血 >55% 每 +1% → 對 Boss 傷害 +1%。另外，當目前裝備卡池全數 Lv.10 滿級時，多餘寶箱會轉為「Boss 金幣 ×5」＋「目前轉生可得聖物點 ×1%（保底 10 點）」。' },
               { icon: 'moon', color: 'text-blue-300', title: '離線自動推關巡航', desc: '關閉網頁或手機鎖屏後，隊伍會以 100% 完整期望 DPS（含攻速、暴擊率／暴傷期望值、二段殘影斬、對 Boss 傷害與暴富金幣期望值，再乘上離線加成）持續掛機並自動推關，沿途每 10 關自動收取魔王寶箱（套用額外寶箱率無上限多掉箱，每隻怪至少消耗 0.1 秒對齊在線刷新節奏，單次最多 24 小時／500 關）。離開超過 30 秒再回來即自動結算並彈出戰報。' }
@@ -9097,7 +9329,7 @@
             secIcon: 'zap',
             secColor: 'text-amber-400',
             cards: [
-              { icon: 'gift', color: 'text-amber-300', title: '「強化路徑」引導中樞與全自動發獎', desc: '總覽頂部提供高亮「強化路徑」按鈕，點開即可一覽今日尚未完成且可拿獎的所有項目（含習慣、飲水、飲食、體重、運動、短期目標、記帳與日記；48H 冷卻區僅保留於收支記帳內不另提醒），點擊任一項直達對應分頁。全站獎勵皆採達標自動直接發放，完成後自動從清單移除；每日將清單全數完成歸零時，會額外自動發放 +1 自律專屬點（AP）（每日上限 1 次），每日 00:00 自動刷新。' },
+              { icon: 'gift', color: 'text-amber-300', title: '「任務中心」：每日任務與啟動協議', desc: '頂部狀態列與總覽皆提供「任務中心」入口，整合「每日任務」（原強化路徑：全清額外發放 +1 自律專屬點 AP，每日 00:00 刷新）與「啟動協議」（5 階段漸進式新手設定與板塊解鎖，舊存檔自動全部解鎖，隨時可跳過或於設定重看）。' },
               { icon: 'award', color: 'text-cyan-300', title: '四大自律連勝充能（無上限 BUFF＋週／月獎）', desc: '總覽以 7 天滿格充能橫條直觀追蹤「飲水（攻速）」、「飲食（金幣倍率）」、「運動（全隊傷害）」與「日記（暴擊傷害）」，實際連勝天數與 BUFF 皆為無上限成長，點擊橫條可展開細項與快打卡。四項同步充能（中斷幾天只需補幾天，已解鎖層數不歸零）啟動「7 天翡翠條：金幣掉落 +10%/週（無上限）」與「21 天紫羅蘭條：暴擊傷害 +15%/21天（無上限）」共振；每滿 7 天自動發週小獎（20 分金幣＋1 AP），每滿 30 天自動發月大獎（90 分金幣＋3 AP＋2 寶箱）。' },
               { icon: 'activity', color: 'text-emerald-300', title: '即時自律 Buff 與技能減冷卻', desc: '每次完成生活紀錄皆可即時領取掛機分鐘金幣：飲食統一 5 分鐘（每日上限 15 筆，不分健康／一般）、運動每 1 個動作 3 分鐘、日記 10 分鐘＋1 AP（每日限 1 次）、飲水／體重／記帳 4 分鐘、習慣／短期目標 6 分鐘；同時回魔、縮減主動技能剩餘冷卻 25%（至少 -45 秒）並疊加 10 分鐘「自律超載」（全隊傷害 ×1.5；連勝週／月里程碑另贈 30／60 分鐘）。' },
               { icon: 'target', color: 'text-rose-300', title: '戰場「BUFF 來源」總覽面板', desc: '賽博戰場右側新增「BUFF 來源」分頁，集中即時顯示所有戰力加成來源：即時限時「自律超載」倒數、四大自律連勝常駐 BUFF 與共振，以及裝備套裝、天賦與聖物進度。' }
@@ -9435,6 +9667,7 @@
       `;
     }
     function openEquipSlotModal(slot, catFilter = 'ALL') {
+      if (typeof markOnboardingFlag === 'function') markOnboardingFlag('openedEquipSlot');
       const sInfo = EQUIP_SLOTS[slot];
       if (!sInfo) return;
       const g = state.game;
@@ -9985,7 +10218,7 @@
                 ${chestDrawMode === 'all' ? '全開 ⇄ 單抽' : '單抽 ⇄ 全開'}
               </button>
             </div>
-            <button onclick="triggerChestDraw()" class="w-full py-3.5 px-4 rounded-2xl font-extrabold text-sm tracking-wide transition active:scale-[0.98] ${
+            <button id="btn-open-chest" onclick="triggerChestDraw()" class="w-full py-3.5 px-4 rounded-2xl font-extrabold text-sm tracking-wide transition active:scale-[0.98] ${
               (g.chests || 0) <= 0
                 ? 'bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed'
                 : chestDrawMode === 'all'
@@ -10054,8 +10287,8 @@
                 `).join('')}
               </div>
               <div class="flex items-center gap-1.5">
-                <button onclick="openEquipCodexModal()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-500/15 border border-cyan-400/40 text-cyan-200 hover:bg-cyan-500/25 transition">圖鑑加成 ${getEquipCodexBonusSummary().totalLv}/1000</button>
-                <button onclick="openBestEquipModal()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/20 border border-amber-400/45 text-amber-200 hover:bg-amber-500/30 transition">一鍵最強</button>
+                <button id="btn-open-equip-codex" onclick="openEquipCodexModal()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-500/15 border border-cyan-400/40 text-cyan-200 hover:bg-cyan-500/25 transition">圖鑑加成 ${getEquipCodexBonusSummary().totalLv}/1000</button>
+                <button id="btn-best-equip" onclick="openBestEquipModal()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/20 border border-amber-400/45 text-amber-200 hover:bg-amber-500/30 transition">一鍵最強</button>
                 <button onclick="switchTab('codex'); setCodexSubtab('equip')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25">圖鑑 (${totalOwnedCount}/100)</button>
               </div>
             </div>
@@ -10385,8 +10618,8 @@
 
             ${traceBus(3, 4, '1to1')}
 
-            <!-- Row 4: Tier 4 (1 Keystone Chip) -->
-            <div>
+            <!-- Row 4: Tier 4 (Keystone / Overflow Chips) -->
+            <div class="space-y-2">
               ${t4.map(n => renderChip(n, true)).join('')}
             </div>
           </div>
@@ -10669,19 +10902,34 @@
           }
         });
 
-        // Auto-claim daily +1 AP when all items in「強化路徑」are completed (max 1/day)
+        // Auto-claim daily AP tiers: 50% (+1 AP) + 100% (+1 AP more, total +2 AP/day)
+        if (!state.dailyHalfClearedApClaimed) state.dailyHalfClearedApClaimed = {};
         if (!state.dailyAllClearedApClaimed) state.dailyAllClearedApClaimed = {};
-        if (!state.dailyAllClearedApClaimed[today] && getUnclaimedDailyRewards().length === 0) {
+        const dqSum = getDailyQuestProgressSummary();
+        if (!state.dailyHalfClearedApClaimed[today] && dqSum.halfDone) {
+          state.dailyHalfClearedApClaimed[today] = true;
+          state.game.apEarned = (state.game.apEarned || 0) + 1;
+          state.activityLog.unshift({
+            id: uid('act'),
+            date: today,
+            time: new Date().toTimeString().slice(0, 5),
+            reason: `📋 今日每日任務達成一半 ${dqSum.done}/${dqSum.total}（+1 AP）`,
+            gold: 0, chests: 0, relics: 0
+          });
+          if (state.activityLog.length > 80) state.activityLog.pop();
+          saveState();
+          updateHUD();
+          showToast(`📋 每日任務完成一半（${dqSum.done}/${dqSum.total}）！自動發放 +1 自律專屬點 (AP)！`, 'gold');
+        }
+        if (!state.dailyAllClearedApClaimed[today] && dqSum.allDone) {
           state.dailyAllClearedApClaimed[today] = true;
           state.game.apEarned = (state.game.apEarned || 0) + 1;
           state.activityLog.unshift({
             id: uid('act'),
             date: today,
             time: new Date().toTimeString().slice(0, 5),
-            reason: '🧭 今日強化路徑全數達成（+1 AP）',
-            gold: 0,
-            chests: 0,
-            relics: 0
+            reason: '📋 今日每日任務全數達成（+1 AP，本日合計 +2 AP）',
+            gold: 0, chests: 0, relics: 0
           });
           if (state.activityLog.length > 80) state.activityLog.pop();
           saveState();
@@ -10689,7 +10937,7 @@
           if (state.settings.confettiEnabled && typeof confetti === 'function') {
             try { confetti({ particleCount: 70, spread: 70, origin: { y: 0.45 } }); } catch (_) {}
           }
-          showToast('🧭 今日強化路徑全數完成！自動發放 +1 自律專屬點 (AP)！', 'gold');
+          showToast('📋 今日每日任務全數完成！再發放 +1 自律專屬點 (AP)（本日合計 +2 AP）！', 'gold');
         }
       } finally {
         _isAutoClaiming = false;
@@ -10764,31 +11012,32 @@
       // 1. Daily Habits (48H Cooling Zone intentionally excluded from Overview)
       const totalHabits = (state.habits || []).length;
       const doneHabits = (state.habits || []).filter(h => h.logs && h.logs[today]).length;
-      if (totalHabits > 0 && doneHabits < totalHabits) {
+      if (totalHabits > 0 && doneHabits < 1) {
         items.push({
           id: 'habits',
           icon: '✅',
-          badge: '習慣與健康',
-          badgeCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
-          title: `完成今日習慣打卡（剩 ${totalHabits - doneHabits} 項）`,
-          sub: `目前進度 ${doneHabits} / ${totalHabits} 項`,
+          badge: '習慣與目標',
+          badgeCls: 'bg-teal-500/20 text-teal-300 border-teal-500/30',
+          title: '完成今日任 1 項習慣打卡',
+          sub: `目前進度 ${doneHabits} / ${totalHabits} 項（完成任 1 項即過關）`,
           reward: '自動發放：每項金幣 ＋ 魔力',
-          tab: 'health',
+          tab: 'habits',
           subtab: 'habits'
         });
       }
 
       // 3. Water Goal
       const waterGoal = state.settings.waterGoal || 2000;
+      const waterPassTarget = Math.ceil(waterGoal * 0.7);
       const waterNow = state.waterLogs[today] || 0;
-      if (waterNow < waterGoal) {
+      if (waterNow < waterPassTarget) {
         items.push({
           id: 'water',
           icon: '💧',
-          badge: '習慣與健康',
+          badge: '健康管理',
           badgeCls: 'bg-sky-500/20 text-sky-300 border-sky-500/30',
-          title: `今日飲水達標（還差 ${waterGoal - waterNow} ml）`,
-          sub: `目前 ${waterNow} / ${waterGoal} ml`,
+          title: `今日飲水達 70%（還差 ${waterPassTarget - waterNow} ml）`,
+          sub: `目前 ${waterNow} / ${waterGoal} ml（喝滿 70% = ${waterPassTarget} ml 即過關）`,
           reward: '自動發放：金幣 ＋ 魔力 ＋ 飲水連勝攻速 Buff',
           tab: 'health',
           subtab: 'water_diet'
@@ -10801,7 +11050,7 @@
         items.push({
           id: 'diet',
           icon: '🍱',
-          badge: '習慣與健康',
+          badge: '健康管理',
           badgeCls: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
           title: '記錄今日飲食餐點',
           sub: '今日尚未記錄任何餐點或常用餐點快選',
@@ -10817,7 +11066,7 @@
         items.push({
           id: 'weight',
           icon: '⚖️',
-          badge: '習慣與健康',
+          badge: '健康管理',
           badgeCls: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30',
           title: '記錄今日體重',
           sub: '每日記錄一次體重追蹤變化趨勢',
@@ -10833,7 +11082,7 @@
         items.push({
           id: 'workout',
           icon: '🔥',
-          badge: '習慣與健康',
+          badge: '健康管理',
           badgeCls: 'bg-rose-500/20 text-rose-300 border-rose-500/30',
           title: '完成今日運動訓練',
           sub: '加入自訂課表或任一運動紀錄',
@@ -10845,18 +11094,18 @@
 
       // 7. Short-Term Goals Daily Progress
       const activeGoals = (state.shortGoals || []).filter(g => !g.completed);
-      const pendingGoals = activeGoals.filter(g => !(g.dailyRewarded && g.dailyRewarded[today]));
-      if (pendingGoals.length > 0) {
+      const doneGoalsToday = activeGoals.filter(g => !!(g.dailyRewarded && g.dailyRewarded[today])).length;
+      if (activeGoals.length > 0 && doneGoalsToday < 1) {
         items.push({
           id: 'short_goals',
           icon: '🎯',
-          badge: '習慣與健康',
-          badgeCls: 'bg-purple-500/20 text-purple-300 border-purple-500/30',
-          title: `推進短期小目標（剩 ${pendingGoals.length} 項可領每日獎）`,
-          sub: pendingGoals.slice(0, 2).map(g => g.title).join('、') + (pendingGoals.length > 2 ? '…' : ''),
+          badge: '習慣與目標',
+          badgeCls: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30',
+          title: '推進任 1 項短期小目標',
+          sub: `進行中 ${activeGoals.length} 項（推進任 1 項即過關）`,
           reward: '自動發放：每項每日一次金幣 ＋ 魔力',
-          tab: 'health',
-          subtab: 'habits'
+          tab: 'habits',
+          subtab: 'goals'
         });
       }
 
@@ -10895,81 +11144,874 @@
       return items;
     }
 
+    function getDailyQuestProgressSummary() {
+      const total = 6
+        + ((state.habits || []).length > 0 ? 1 : 0)
+        + ((state.shortGoals || []).filter(g => !g.completed).length > 0 ? 1 : 0);
+      const remaining = getUnclaimedDailyRewards().length;
+      const done = Math.max(0, total - remaining);
+      const halfTarget = Math.ceil(total / 2);
+      return { total, remaining, done, halfTarget, halfDone: done >= halfTarget, allDone: remaining === 0 };
+    }
+
     function goToRewardTarget(tab, subtab) {
       closeModal();
+      if (tab === 'habits' && subtab) currentHabitsSubtab = subtab;
       if (tab === 'health' && subtab) currentHealthSubtab = subtab;
       if (tab === 'finance' && subtab) currentFinanceSubtab = subtab;
       switchTab(tab);
     }
 
-    function openUnclaimedRewardsModal() {
-      const today = getTodayStr();
-      const items = getUnclaimedDailyRewards();
-      const apClaimed = !!(state.dailyAllClearedApClaimed && state.dailyAllClearedApClaimed[today]);
+    // =========================================================================
+    // QUEST CENTER (任務中心：每日任務 + 兩層式一步步新手引導：主線 16 步 + 條件解鎖 6 項)
+    // =========================================================================
+    let currentQuestCenterTab = 'daily';
+    let _onboardingChecking = false;
 
-      openModal(`
-        <div class="space-y-3">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <h3 class="text-base font-extrabold text-white flex items-center gap-2">
-                <span>🧭 今日強化路徑</span>
-                <span class="px-2 py-0.5 rounded-full text-[11px] font-mono ${items.length > 0 ? 'bg-amber-500/20 text-amber-300 border border-amber-400/40' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'}">${items.length > 0 ? `今日剩 ${items.length} 項` : '全數達成'}</span>
-              </h3>
-              <p class="text-[11px] text-slate-400 mt-0.5">點擊直達 · 完成自動發獎 · 每日刷新</p>
+    const MAIN_GUIDE_TOTAL = 20;
+    let _pendingGuideModal = null;
+
+    function isMainGuideActive() {
+      if (!state || !state.onboarding) return false;
+      return !state.onboarding.skipped && Number(state.onboarding.mainStep || 1) <= MAIN_GUIDE_TOTAL;
+    }
+
+    function isOnboardingActive() {
+      return isMainGuideActive();
+    }
+
+    // Single source of truth for feature locks — add 1 line here for future features!
+    const FEATURE_GATES = {
+      health:    { step: 7,  label: '健康管理' },
+      habits:    { step: 13, label: '習慣與目標' },
+      finance:   { step: 15, label: '收支記帳' },
+      review:    { step: 19, label: '每日日記' },
+      dashboard: { step: 20, label: '總覽' },
+      codex:     { step: 20, label: '指南與圖鑑' }
+    };
+
+    function isFeatureLocked(key) {
+      const gate = FEATURE_GATES[key];
+      if (!gate || !isMainGuideActive()) return false;
+      return Number(state.onboarding.mainStep || 1) < gate.step;
+    }
+
+    let _guidePopTimer = null;
+    function showGuideCompletePopup(title, rewardText, nextLabel) {
+      try {
+        const old = document.getElementById('lq-step-complete-pop');
+        if (old) old.remove();
+        if (_guidePopTimer) clearTimeout(_guidePopTimer);
+        const pop = document.createElement('div');
+        pop.id = 'lq-step-complete-pop';
+        pop.className = 'rounded-2xl px-4 py-3 border-2 border-emerald-400/90 bg-gradient-to-r from-emerald-950/95 via-obsidian-900/98 to-cyan-950/95 shadow-[0_8px_30px_rgba(16,185,129,0.4)] flex items-center gap-3';
+        pop.innerHTML = `
+          <div class="text-2xl shrink-0">🎉</div>
+          <div class="min-w-0 flex-1">
+            <div class="text-xs sm:text-sm font-black text-emerald-300 leading-tight">${esc(title)}</div>
+            <div class="text-[11px] text-amber-300 font-bold mt-0.5">獲得獎勵：${esc(rewardText)}</div>
+            ${nextLabel ? `<div class="text-[10px] text-cyan-200 mt-0.5 truncate">下一站：${esc(nextLabel)}</div>` : ''}
+          </div>
+          ${nextLabel ? `<button type="button" onclick="this.closest('#lq-step-complete-pop')?.remove(); goToActiveGuideTarget();" class="px-2.5 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-obsidian-950 text-[11px] font-black shrink-0 transition">前往 ▸</button>` : ''}
+        `;
+        document.body.appendChild(pop);
+        _guidePopTimer = setTimeout(() => { try { pop.remove(); } catch (_) {} }, 5000);
+      } catch (_) {}
+    }
+
+    function openGuideStepCompleteModal(doneTitle, rewardText, nextObj, isAllDone = false) {
+      const overlay = document.getElementById('modal-root');
+      const modalIsOpen = overlay && !overlay.classList.contains('hidden');
+      if (modalIsOpen) {
+        _pendingGuideModal = { doneTitle, rewardText, nextObj, isAllDone };
+        return;
+      }
+      _pendingGuideModal = null;
+      if (isAllDone) {
+        openModal(`
+          <div class="space-y-4 text-center">
+            <div class="text-4xl">🏆</div>
+            <h3 class="text-xl font-black text-emerald-300">新手引導 ${MAIN_GUIDE_TOTAL} 步全數完成！</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              所有主分頁皆已解鎖！之後只要照著頂部<strong>「任務 → 每日任務」</strong>完成日常紀錄即可穩定變強，後續進階功能（主動技能、天賦、轉生、聖物等）解鎖時會自動排隊教學。
+            </p>
+            <div class="flex gap-2">
+              <button type="button" onclick="closeModal(); openQuestCenterModal('daily');" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-obsidian-950 text-sm font-black transition">開啟每日任務</button>
+              <button type="button" onclick="closeModal();" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">開始遊玩</button>
             </div>
           </div>
-
-          ${items.length === 0 ? `
-            <div class="rounded-2xl p-6 text-center bg-emerald-500/10 border border-emerald-500/30 space-y-2">
-              <div class="text-3xl">🎉</div>
-              <div class="text-sm font-extrabold text-emerald-300">今日所有可達成獎勵皆已完成！</div>
-              <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-xs font-extrabold text-emerald-200">
-                <span>🌿 今日全清獎勵 +1 自律專屬點 (AP) 已自動入帳</span>
+        `);
+        return;
+      }
+      openModal(`
+        <div class="space-y-3.5">
+          <div class="rounded-xl p-3 bg-emerald-950/30 border border-emerald-500/45 flex items-start gap-2.5">
+            <span class="text-xl leading-none">✅</span>
+            <div class="min-w-0">
+              <div class="text-sm font-black text-emerald-300">${esc(doneTitle)}</div>
+              <div class="text-xs text-amber-300 font-bold mt-0.5">獲得獎勵：${esc(rewardText)}</div>
+            </div>
+          </div>
+          ${nextObj ? `
+            <div class="rounded-xl p-3.5 bg-cyan-950/30 border border-cyan-400/55 space-y-1.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="px-2 py-0.5 rounded bg-cyan-500/25 border border-cyan-400/50 text-cyan-100 text-[10px] font-extrabold">${nextObj.isTriggered ? '✨ 下一項解鎖教學' : `下一步 ${nextObj.step}/${MAIN_GUIDE_TOTAL}`}</span>
+                <span class="text-[11px] text-amber-300 font-bold">${esc(nextObj.rewardText)}</span>
               </div>
-              <p class="text-xs text-slate-400">明天 00:00 會自動刷新全新清單。</p>
+              <div class="text-sm font-black text-white">${esc(nextObj.group)}：${esc(nextObj.title)}</div>
+              <p class="text-xs text-slate-300 leading-relaxed">${esc(nextObj.desc)}</p>
+            </div>
+          ` : ''}
+          <div class="flex flex-col sm:flex-row gap-2">
+            ${nextObj ? `<button type="button" onclick="closeModal(); ${nextObj.isTriggered ? 'goToActiveGuideTarget()' : `goToOnboardingStep(${nextObj.step})`};" class="flex-1 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-obsidian-950 text-sm font-black transition">前往下一步 ▸</button>` : ''}
+            <button type="button" onclick="closeModal(); openQuestCenterModal('onboarding');" class="py-2.5 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">查看清單</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function flushPendingGuideModal() {
+      if (!_pendingGuideModal) return;
+      const p = _pendingGuideModal;
+      _pendingGuideModal = null;
+      openGuideStepCompleteModal(p.doneTitle, p.rewardText, p.nextObj, p.isAllDone);
+    }
+
+    function markOnboardingFlag(flagKey) {
+      if (!state || !state.onboarding) return;
+      if (!state.onboarding.flags) state.onboarding.flags = {};
+      if (!state.onboarding.flags[flagKey]) {
+        state.onboarding.flags[flagKey] = true;
+        saveState();
+        if (typeof checkOnboardingProgress === 'function') checkOnboardingProgress(true);
+      }
+    }
+
+    function getMainGuideSteps() {
+      const flags = (state.onboarding && state.onboarding.flags) || {};
+      const g = state.game || {};
+      const heroCount = Object.values(g.heroes || {}).filter(lv => Number(lv || 0) > 0).length;
+      const totalEquipLv = Object.values(g.ownedEquip || {}).reduce((a, b) => a + Number(b || 0), 0);
+      const equippedCount = Object.values(g.equipped || {}).filter(Boolean).length;
+      const samLv = Number(g.samuraiLv || 1);
+      const hasWater = Object.values(state.waterLogs || {}).some(v => Number(v || 0) > 0);
+      const hasMeals = (state.meals || []).length > 0;
+      const hasWeight = (state.weights || []).length > 0;
+      const hasWorkout = (state.workouts || []).length > 0;
+      const totalHabits = (state.habits || []).length;
+      const anyHabitLogged = (state.habits || []).some(h => h.logs && Object.keys(h.logs).length > 0);
+      const totalGoals = (state.shortGoals || []).length;
+      const hasTx = (state.transactions || []).length > 0;
+      const hasJournal = (state.journals || []).length > 0;
+
+      return [
+        // 戰場核心 (1-6)
+        {
+          step: 1, group: '武士', title: '升級武士達 Lv.5',
+          desc: '點擊「賽博龐克武士」右側的強化按鈕升級武士至 Lv.5，提升主斬擊戰力。',
+          rewardText: '300 金幣',
+          isDone: () => samLv >= 5,
+          grant: () => { state.game.gold = Number(state.game.gold || 0) + 300; },
+          target: { tab: 'battle', sub: 'heroes' },
+          focusSelector: '#btn-upgrade-samurai'
+        },
+        {
+          step: 2, group: '英雄', title: '招募英雄',
+          desc: '點擊第一隻「見習機忍 艾倫」右側的「招募」按鈕，夥伴會自動協戰輸出。',
+          rewardText: '寶箱 ×2',
+          isDone: () => heroCount >= 1,
+          grant: () => { state.game.chests = Number(state.game.chests || 0) + 2; },
+          target: { tab: 'battle', sub: 'heroes' },
+          focusSelector: '#btn-upgrade-hero-h_01'
+        },
+        {
+          step: 3, group: '裝備', title: '開啟 1 個裝備寶箱',
+          desc: '在「裝備」分頁點擊「開啟 1 個裝備寶箱」按鈕（右上可切換「單抽 ⇄ 全開」）。',
+          rewardText: '200 金幣',
+          isDone: () => totalEquipLv > 2 || !!flags.openedChest,
+          grant: () => { state.game.gold = Number(state.game.gold || 0) + 200; },
+          target: { tab: 'battle', sub: 'equip' },
+          focusSelector: '#btn-open-chest'
+        },
+        {
+          step: 4, group: '裝備', title: '認識裝備切換',
+          desc: '點擊任一裝備格打開手動切換介面（只需打開確認位置即可，有新裝備時可在這裡替換）。',
+          rewardText: '100 金幣',
+          isDone: () => !!flags.openedEquipSlot,
+          grant: () => { state.game.gold = Number(state.game.gold || 0) + 100; },
+          target: { tab: 'battle', sub: 'equip' },
+          focusSelector: 'button[onclick^="openEquipSlotModal("]'
+        },
+        {
+          step: 5, group: '裝備', title: '認識「一鍵最強」按鈕',
+          desc: '點擊「一鍵最強」查看自動篩選並套用最佳裝備的功能（不必替換，打開看過即完成）。',
+          rewardText: '寶箱 ×1',
+          isDone: () => !!flags.openedBestEquip,
+          grant: () => { state.game.chests = Number(state.game.chests || 0) + 1; },
+          target: { tab: 'battle', sub: 'equip' },
+          focusSelector: '#btn-best-equip'
+        },
+        {
+          step: 6, group: '裝備', title: '點擊「圖鑑加成」認識套裝與累積加成',
+          desc: '點擊「圖鑑加成」查看裝備等級累積加成與套裝說明，完成即解鎖「健康管理」。',
+          rewardText: '解鎖：健康管理',
+          isDone: () => !!flags.openedEquipCodex,
+          grant: () => {},
+          target: { tab: 'battle', sub: 'equip' },
+          focusSelector: '#btn-open-equip-codex'
+        },
+        // 健康管理 (7-12)
+        {
+          step: 7, group: '健康管理 → 飲食', title: '記錄第 1 筆飲水',
+          desc: '在「飲食」分頁新增飲水紀錄，生活紀錄會同步縮短主動技能冷卻。',
+          rewardText: '魔力補滿',
+          isDone: () => hasWater,
+          grant: () => { state.game.mana = typeof getMaxMana === 'function' ? getMaxMana() : 100; },
+          target: { tab: 'health', hsub: 'water_diet' },
+          focusSelector: 'button[onclick="addWater(250)"]'
+        },
+        {
+          step: 8, group: '健康管理 → 飲食', title: '點擊「餐別設定 ⚙」',
+          desc: '打開「餐別設定 ⚙」了解如何自訂新增、重新命名、排序或刪除餐別（不必修改，看過即完成）。',
+          rewardText: '100 金幣',
+          isDone: () => !!flags.openedMealTypes,
+          grant: () => { state.game.gold = Number(state.game.gold || 0) + 100; },
+          target: { tab: 'health', hsub: 'water_diet' },
+          focusSelector: '#btn-open-meal-types'
+        },
+        {
+          step: 9, group: '健康管理 → 飲食', title: '記錄第 1 筆今日飲食',
+          desc: '填寫餐點內容與熱量，累積飲食連勝可提升金幣掉落與戰力。',
+          rewardText: '寶箱 ×1',
+          isDone: () => hasMeals,
+          grant: () => { state.game.chests = Number(state.game.chests || 0) + 1; },
+          target: { tab: 'health', hsub: 'water_diet' },
+          focusSelector: 'form[onsubmit="addMeal(event)"]'
+        },
+        {
+          step: 10, group: '健康管理 → 飲食', title: '記錄第 1 次體重',
+          desc: '紀錄後會顯示最新體重與週平均體重，長期觀察趨勢更準確。',
+          rewardText: '100 金幣',
+          isDone: () => hasWeight,
+          grant: () => { state.game.gold = Number(state.game.gold || 0) + 100; },
+          target: { tab: 'health', hsub: 'water_diet' },
+          focusSelector: 'form[onsubmit="addWeight(event)"]'
+        },
+        {
+          step: 11, group: '健康管理 → 運動', title: '認識上方「課表／動作／類別」設定',
+          desc: '點開右上角「類別」（或「課表」「動作」）查看如何管理運動種類與輸入欄位（不必修改，看過即完成）。',
+          rewardText: '100 金幣',
+          isDone: () => !!flags.openedWorkoutTools,
+          grant: () => { state.game.gold = Number(state.game.gold || 0) + 100; },
+          target: { tab: 'health', hsub: 'workout' },
+          focusSelector: '#btn-health-workout-cat'
+        },
+        {
+          step: 12, group: '健康管理 → 運動／分析', title: '記錄 1 筆運動並展開「分析」圖表',
+          desc: '新增 1 筆運動後，切到「分析」展開任一張趨勢圖表即可解鎖「習慣與目標」。',
+          rewardText: '寶箱 ×1 · 解鎖：習慣與目標',
+          isDone: () => hasWorkout && !!flags.openedAnalyticsChart,
+          grant: () => { state.game.chests = Number(state.game.chests || 0) + 1; },
+          target: { tab: 'health', hsub: hasWorkout ? 'analytics' : 'workout' },
+          focusSelector: hasWorkout ? 'button[onclick="toggleHealthAnalyticsCard(\'diet\')"]' : 'form[onsubmit="addWorkout(event)"]'
+        },
+        // 習慣與目標 (13-14)
+        {
+          step: 13, group: '習慣與目標 → 習慣', title: '新增 1 個習慣並完成打卡',
+          desc: '建立想穩定執行的日常習慣，點擊打卡即可即時獲得金幣與屬性回饋。',
+          rewardText: '寶箱 ×1',
+          isDone: () => totalHabits >= 1 && anyHabitLogged,
+          grant: () => { state.game.chests = Number(state.game.chests || 0) + 1; },
+          target: { tab: 'habits', habsub: 'habits' },
+          focusSelector: totalHabits === 0 ? 'button[onclick="openNewHabitModal()"]' : '[data-habsub="habits"]'
+        },
+        {
+          step: 14, group: '習慣與目標 → 目標', title: '新增 1 個短期目標',
+          desc: '設定近期想達成的具體進度目標，完成即解鎖「收支記帳」。',
+          rewardText: '解鎖：收支記帳',
+          isDone: () => totalGoals >= 1,
+          grant: () => {},
+          target: { tab: 'habits', habsub: 'goals' },
+          focusSelector: 'button[onclick="openShortGoalModal()"]'
+        },
+        // 收支記帳 (15-18)
+        {
+          step: 15, group: '收支記帳 → 記帳', title: '記下第 1 筆收支紀錄',
+          desc: '在「記帳」新增一筆收入或支出，掌握日常金流。',
+          rewardText: '200 金幣',
+          isDone: () => hasTx,
+          grant: () => { state.game.gold = Number(state.game.gold || 0) + 200; },
+          target: { tab: 'finance', fsub: 'record' },
+          focusSelector: 'form[onsubmit="addTransaction(event)"]'
+        },
+        {
+          step: 16, group: '收支記帳 → 記帳', title: '認識上方「模板／分類／CSV」設定',
+          desc: '點擊右上角「分類」（或「模板」「CSV」）了解自訂收支分類、常用模板與匯出功能（不必修改，看過即完成）。',
+          rewardText: '100 金幣',
+          isDone: () => !!flags.openedFinanceTools,
+          grant: () => { state.game.gold = Number(state.game.gold || 0) + 100; },
+          target: { tab: 'finance', fsub: 'record' },
+          focusSelector: '#btn-fin-cats'
+        },
+        {
+          step: 17, group: '收支記帳 → 冷卻', title: '打開「冷卻」分頁',
+          desc: '切換到「冷卻」分頁認識 48H 冷卻功能，想買非必要小物先放著思考再決定。',
+          rewardText: '100 金幣',
+          isDone: () => !!flags.openedCooling,
+          grant: () => { state.game.gold = Number(state.game.gold || 0) + 100; },
+          target: { tab: 'finance', fsub: 'cooling' },
+          focusSelector: '[data-fsub="cooling"]'
+        },
+        {
+          step: 18, group: '收支記帳 → 預算', title: '打開「預算」分頁',
+          desc: '切換到「預算」分頁了解每月預算與「固定收支（自動填入）」功能，完成即解鎖「每日日記」。',
+          rewardText: '解鎖：每日日記',
+          isDone: () => !!flags.openedBudget,
+          grant: () => {},
+          target: { tab: 'finance', fsub: 'budget' },
+          focusSelector: '[data-fsub="budget"]'
+        },
+        // 每日日記與任務中心收尾 (19-20)
+        {
+          step: 19, group: '每日日記', title: '寫下第 1 篇每日日記',
+          desc: '簡短記錄今天的收穫與明天要調整的重點。',
+          rewardText: '寶箱 ×2',
+          isDone: () => hasJournal,
+          grant: () => { state.game.chests = Number(state.game.chests || 0) + 2; },
+          target: { tab: 'review' },
+          focusSelector: 'form[onsubmit="saveJournal(event)"]'
+        },
+        {
+          step: 20, group: '任務中心', title: '打開頂部「任務 → 每日任務」',
+          desc: '之後每天只要照著「每日任務」清單全數完成就能獲得 +1 自律專屬點 (AP)，全部主分頁同步解鎖！',
+          rewardText: '+1 自律專屬點 (AP) · 解鎖全部',
+          isDone: () => !!flags.seenDailyQuests,
+          grant: () => { state.game.apEarned = Number(state.game.apEarned || 0) + 1; },
+          target: { action: 'daily_quests' },
+          focusSelector: '#header-quests-btn'
+        }
+      ];
+    }
+
+    function getTriggeredGuides() {
+      const flags = (state.onboarding && state.onboarding.flags) || {};
+      const g = state.game || {};
+      const spInfo = typeof getAvailableSkillPoints === 'function' ? getAvailableSkillPoints() : { total: 0, spent: 0, apTotal: 0, apSpent: 0 };
+      const eqCx = typeof getEquipCodexBonusSummary === 'function' ? getEquipCodexBonusSummary() : { totalLv: 0 };
+      const hasArt = Object.values(g.artifacts || {}).some(v => Number(v || 0) > 0);
+
+      return [
+        {
+          id: 'trig_skills',
+          title: '主動技能教學',
+          desc: '點擊戰場上方任一主動技能體驗爆發（生活紀錄會縮短冷卻）。',
+          rewardText: '魔力補滿',
+          isUnlocked: () => Number(g.samuraiLv || 1) >= 3 || Number(g.maxStage || 1) >= 2,
+          isDone: () => !!flags.castActiveSkill,
+          grant: () => { state.game.mana = typeof getMaxMana === 'function' ? getMaxMana() : 100; },
+          target: { tab: 'battle' },
+          focusSelector: '#skill-btn-iaido'
+        },
+        {
+          id: 'trig_sp',
+          title: '天賦點 (SP) 教學',
+          desc: '已取得天賦點 (SP)，前往「天賦」分頁投資第 1 個節點。',
+          rewardText: '寶箱 ×2',
+          isUnlocked: () => Number(spInfo.total || 0) >= 1,
+          isDone: () => Number(spInfo.spent || 0) >= 1,
+          grant: () => { state.game.chests = Number(state.game.chests || 0) + 2; },
+          target: { tab: 'battle', sub: 'skills' },
+          focusSelector: '.bd-tab[data-sub="skills"]'
+        },
+        {
+          id: 'trig_ap',
+          title: '自律專屬點 (AP) 教學',
+          desc: '每日任務全清可獲得 AP，前往「天賦」投資自律專屬節點。',
+          rewardText: '寶箱 ×2',
+          isUnlocked: () => Number(spInfo.apTotal || 0) >= 1,
+          isDone: () => Number(spInfo.apSpent || 0) >= 1,
+          grant: () => { state.game.chests = Number(state.game.chests || 0) + 2; },
+          target: { tab: 'battle', sub: 'skills' },
+          focusSelector: '.bd-tab[data-sub="skills"]'
+        },
+        {
+          id: 'trig_prestige',
+          title: '首次轉生教學',
+          desc: '達成轉生條件！轉生會重置關卡與金幣，換取永久聖物點與成長倍率。',
+          rewardText: '15 聖物點',
+          isUnlocked: () => Number(g.stage || 1) >= 100 || Number(g.maxStage || 1) >= 100 || Number(g.prestiges || 0) >= 1,
+          isDone: () => Number(g.prestiges || 0) >= 1,
+          grant: () => { state.game.relics = Number(state.game.relics || 0) + 15; },
+          target: { tab: 'battle', sub: 'artifacts' },
+          focusSelector: '.bd-tab[data-sub="artifacts"]'
+        },
+        {
+          id: 'trig_artifacts',
+          title: '聖物系統教學',
+          desc: '已取得聖物點！前往「聖物」分頁抽取或強化第 1 件聖物。',
+          rewardText: '寶箱 ×3',
+          isUnlocked: () => Number(g.relics || 0) > 0 || hasArt,
+          isDone: () => hasArt,
+          grant: () => { state.game.chests = Number(state.game.chests || 0) + 3; },
+          target: { tab: 'battle', sub: 'artifacts' },
+          focusSelector: '.bd-tab[data-sub="artifacts"]'
+        },
+        {
+          id: 'trig_codex_eq',
+          title: '裝備圖鑑里程碑',
+          desc: '裝備圖鑑總等級突破 Lv.50！點擊「圖鑑加成」查看已解鎖的永久加成。',
+          rewardText: '寶箱 ×2',
+          isUnlocked: () => Number(eqCx.totalLv || 0) >= 50,
+          isDone: () => !!flags.seenCodexMilestone50,
+          grant: () => { state.game.chests = Number(state.game.chests || 0) + 2; },
+          target: { tab: 'battle', sub: 'equip' },
+          focusSelector: '#btn-open-equip-codex'
+        }
+      ];
+    }
+
+    // Single-slot queue rule: at most 1 guide active at any time.
+    // Strict priority: MAIN_GUIDE_STEPS > TRIGGERED_GUIDES.
+    function getActiveGuideSlot() {
+      if (!state || !state.onboarding) return null;
+      if (isMainGuideActive()) {
+        const cur = Number(state.onboarding.mainStep || 1);
+        const sObj = getMainGuideSteps().find(x => x.step === cur);
+        if (sObj) return { layer: 'main', item: sObj };
+      }
+      const tDone = state.onboarding.triggeredDone || {};
+      const nextTrig = getTriggeredGuides().find(t => t.isUnlocked() && !tDone[t.id]);
+      if (nextTrig) return { layer: 'triggered', item: nextTrig };
+      return null;
+    }
+
+    function openWelcomeOnboardingModal() {
+      if (!isMainGuideActive()) return;
+      const s1 = getMainGuideSteps()[0];
+      markOnboardingFlag('welcomed');
+      openModal(`
+        <div class="space-y-4">
+          <div class="text-center space-y-1.5">
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-cyan-200 text-[11px] font-bold">
+              <span>🧭 兩層式新手引導</span><span>·</span><span>共 ${MAIN_GUIDE_TOTAL} 步</span>
+            </div>
+            <h3 class="text-xl font-black text-white">歡迎來到 LifeQuest OS</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              這是一款結合<strong class="text-cyan-300">「生活紀錄 → 武士變強」</strong>的自律放置 RPG。<br/>
+              未用到的分頁暫時反灰鎖定，一次只引導 1 個小功能，不重疊、不干擾！
+            </p>
+          </div>
+          <div class="rounded-xl p-3 bg-cyan-950/25 border border-cyan-400/40 space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-white">第 1/${MAIN_GUIDE_TOTAL} 步：${esc(s1.title)}</span>
+              <span class="text-amber-300 font-bold">${esc(s1.rewardText)}</span>
+            </div>
+            <p class="text-[11px] text-slate-300">${esc(s1.desc)}</p>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <button type="button" onclick="closeModal(); goToActiveGuideTarget();" class="flex-1 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-bold transition">開始第 1 步 ▸</button>
+            <button type="button" onclick="closeModal(); skipOnboardingAll();" class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">全部解鎖直接玩</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function checkOnboardingProgress(fromLive = true) {
+      if (_onboardingChecking || !state || !state.onboarding) return;
+      _onboardingChecking = true;
+      let changed = false;
+      let lastCompleted = null;
+      let nextStepObj = null;
+      let allMainDoneNow = false;
+      try {
+        // 1. Advance MAIN_GUIDE_STEPS sequentially
+        if (isMainGuideActive()) {
+          const steps = getMainGuideSteps();
+          let cur = Number(state.onboarding.mainStep || 1);
+          while (cur <= MAIN_GUIDE_TOTAL) {
+            const sObj = steps.find(x => x.step === cur);
+            if (!sObj || !sObj.isDone()) break;
+            if (!state.onboarding.claimedSteps.includes(cur)) {
+              state.onboarding.claimedSteps.push(cur);
+              try { sObj.grant(); } catch (_) {}
+              lastCompleted = { title: `主線 ${cur}/${MAIN_GUIDE_TOTAL}「${sObj.title}」完成`, rewardText: sObj.rewardText };
+              showToast(`🎉 主線 ${cur}/${MAIN_GUIDE_TOTAL}「${sObj.title}」完成！獲得 ${sObj.rewardText}`, 'gold');
+            }
+            cur += 1;
+            state.onboarding.mainStep = cur;
+            changed = true;
+          }
+          if (cur > MAIN_GUIDE_TOTAL && changed) {
+            allMainDoneNow = true;
+            showToast(`🏆 ${MAIN_GUIDE_TOTAL} 步主線引導全數完成！所有系統已解鎖。`, 'gold');
+          } else if (changed) {
+            nextStepObj = steps.find(x => x.step === cur) || null;
+          }
+        }
+        // 2. When main is finished (or skipped), auto-complete any unlocked triggered guides that are already done
+        if (!isMainGuideActive()) {
+          if (!state.onboarding.triggeredDone || typeof state.onboarding.triggeredDone !== 'object') {
+            state.onboarding.triggeredDone = {};
+          }
+          const trigs = getTriggeredGuides();
+          for (const t of trigs) {
+            if (!state.onboarding.triggeredDone[t.id] && t.isUnlocked() && t.isDone()) {
+              state.onboarding.triggeredDone[t.id] = true;
+              try { t.grant(); } catch (_) {}
+              lastCompleted = { title: `條件教學「${t.title}」完成`, rewardText: t.rewardText };
+              showToast(`✅ 條件教學「${t.title}」已完成！獲得 ${t.rewardText}`, 'gold');
+              changed = true;
+            }
+          }
+          if (changed && !nextStepObj) {
+            const nextTrig = trigs.find(x => x.isUnlocked() && !state.onboarding.triggeredDone[x.id]);
+            if (nextTrig) {
+              nextStepObj = {
+                isTriggered: true,
+                step: '★',
+                group: '解鎖教學',
+                title: nextTrig.title,
+                desc: nextTrig.desc,
+                rewardText: nextTrig.rewardText,
+                target: nextTrig.target
+              };
+            }
+          }
+        }
+        if (changed) {
+          saveState();
+          if (typeof updateOnboardingUI === 'function') updateOnboardingUI();
+          if (lastCompleted) {
+            showGuideCompletePopup(
+              lastCompleted.title,
+              lastCompleted.rewardText,
+              nextStepObj ? (nextStepObj.isTriggered ? nextStepObj.title : `第 ${nextStepObj.step} 步：${nextStepObj.title}`) : ''
+            );
+            if (fromLive) {
+              openGuideStepCompleteModal(lastCompleted.title, lastCompleted.rewardText, nextStepObj, allMainDoneNow);
+            }
+          }
+        }
+      } finally {
+        _onboardingChecking = false;
+      }
+    }
+
+    function skipOnboardingAll() {
+      openConfirmModal({
+        title: '全部解鎖／略過主線引導',
+        desc: `確定要跳過主線 ${MAIN_GUIDE_TOTAL} 步引導並解鎖全部主分頁嗎？隨時可在「任務中心」或「設定」重看。`,
+        confirmLabel: '確定全部解鎖',
+        onConfirm: () => {
+          state.onboarding.skipped = true;
+          state.onboarding.mainStep = MAIN_GUIDE_TOTAL + 1;
+          saveState();
+          renderCurrentView();
+          updateOnboardingUI();
+          showToast('已全部解鎖並收起主線引導（隨時可於設定重看）', 'info');
+        }
+      });
+    }
+
+    function dismissActiveTriggeredGuide(id) {
+      if (!state || !state.onboarding) return;
+      if (!state.onboarding.triggeredDone) state.onboarding.triggeredDone = {};
+      state.onboarding.triggeredDone[id] = true;
+      saveState();
+      updateOnboardingUI();
+      showToast('已略過此項條件教學', 'info');
+    }
+
+    function resetOnboardingGuide() {
+      state.onboarding = {
+        skipped: false,
+        mainStep: 1,
+        claimedSteps: (state.onboarding && state.onboarding.claimedSteps) || [],
+        triggeredDone: {},
+        flags: {}
+      };
+      _pendingGuideModal = null;
+      saveState();
+      closeModal();
+      renderCurrentView();
+      updateOnboardingUI();
+      showToast('已重新開啟兩層式新手引導（所有存檔與進度皆完整保留）', 'info');
+    }
+
+    function scrollToActiveGuideFocus() {
+      const slot = getActiveGuideSlot();
+      if (!slot || !slot.item.focusSelector) return;
+      try {
+        const el = document.querySelector(slot.item.focusSelector);
+        if (el) {
+          el.classList.add('lq-focus-target');
+          el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+        }
+      } catch (_) {}
+    }
+
+    function goToGuideTarget(t) {
+      if (!t) return;
+      closeModal();
+      if (t.action === 'settings') { markOnboardingFlag('visitedSettings'); openSettingsModal(); return; }
+      if (t.action === 'daily_quests') { openQuestCenterModal('daily'); return; }
+      if (t.sub) setBattleDrawer(t.sub);
+      if (t.hsub) currentHealthSubtab = t.hsub;
+      if (t.habsub) currentHabitsSubtab = t.habsub;
+      if (t.fsub) currentFinanceSubtab = t.fsub;
+      if (t.tab) switchTab(t.tab);
+      setTimeout(scrollToActiveGuideFocus, 160);
+    }
+
+    function goToActiveGuideTarget() {
+      const slot = getActiveGuideSlot();
+      if (!slot) return;
+      goToGuideTarget(slot.item.target);
+    }
+
+    function goToOnboardingStep(stepNum) {
+      const sObj = getMainGuideSteps().find(x => x.step === stepNum);
+      if (!sObj) return;
+      goToGuideTarget(sObj.target);
+    }
+
+    function updateOnboardingUI() {
+      // Clear previous focus highlights
+      document.querySelectorAll('.lq-focus-target').forEach(el => el.classList.remove('lq-focus-target'));
+
+      // 1. Scheme A: Keep ALL nav buttons in place — dim & lock via .lq-locked
+      document.querySelectorAll('.nav-btn, .mob-nav-btn').forEach(btn => {
+        const tab = btn.dataset.tab;
+        btn.classList.remove('hidden');
+        if (!tab) return;
+        const locked = isFeatureLocked(tab);
+        btn.classList.toggle('lq-locked', locked);
+        if (locked && FEATURE_GATES[tab]) {
+          btn.title = `完成主線引導第 ${FEATURE_GATES[tab].step} 步解鎖「${FEATURE_GATES[tab].label}」`;
+        } else {
+          btn.title = '';
+        }
+      });
+      const mobGrid = document.getElementById('mob-nav-grid');
+      if (mobGrid) mobGrid.className = 'grid grid-cols-6 gap-0.5 px-1 pt-1.5 pb-1';
+
+      const slot = getActiveGuideSlot();
+      const activeMain = isMainGuideActive();
+      const dailyRemaining = getUnclaimedDailyRewards().length;
+
+      // Apply focus highlight ONLY to the single active slot's target
+      if (slot && slot.item.focusSelector) {
+        try {
+          const el = document.querySelector(slot.item.focusSelector);
+          if (el && !el.classList.contains('lq-locked')) el.classList.add('lq-focus-target');
+        } catch (_) {}
+      }
+
+      // 2. Update top-bar quest center pill
+      const qBtnEl = document.getElementById('header-quests-btn');
+      const qCountEl = document.getElementById('header-quests-count');
+      if (qBtnEl) {
+        qBtnEl.classList.toggle('ring-2', !!slot);
+        qBtnEl.classList.toggle('ring-cyan-400/70', activeMain);
+        qBtnEl.classList.toggle('ring-amber-400/70', !activeMain && !!slot);
+        qBtnEl.classList.toggle('animate-pulse', activeMain);
+      }
+      if (qCountEl) {
+        if (activeMain) {
+          qCountEl.textContent = `${Number(state.onboarding.mainStep || 1)}/${MAIN_GUIDE_TOTAL}`;
+          qCountEl.className = 'px-1 rounded bg-cyan-500/30 text-cyan-100 text-[10px] leading-tight font-extrabold';
+        } else if (slot && slot.layer === 'triggered') {
+          qCountEl.textContent = '★';
+          qCountEl.className = 'px-1 rounded bg-amber-500/35 text-amber-100 text-[10px] leading-tight font-extrabold';
+        } else {
+          qCountEl.textContent = dailyRemaining > 0 ? String(dailyRemaining) : '✓';
+          qCountEl.className = dailyRemaining > 0
+            ? 'px-1 rounded bg-amber-500/25 text-amber-200 text-[10px] leading-tight'
+            : 'px-1 rounded bg-emerald-500/25 text-emerald-200 text-[10px] leading-tight';
+        }
+      }
+
+      // 3. Slim non-blocking single-slot banner above main-content
+      const banner = document.getElementById('onboarding-banner');
+      if (!banner) return;
+      if (!slot) {
+        banner.classList.add('hidden');
+        banner.innerHTML = '';
+        return;
+      }
+      banner.classList.remove('hidden');
+      if (slot.layer === 'main') {
+        const s = slot.item;
+        banner.innerHTML = `
+          <div class="rounded-2xl px-3.5 py-2.5 border border-cyan-400/70 bg-gradient-to-r from-cyan-950/85 via-obsidian-900/95 to-indigo-950/85 shadow-[0_0_20px_rgba(34,211,238,0.18)] flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="px-2 py-0.5 rounded-lg bg-cyan-500/25 border border-cyan-400/60 text-cyan-100 text-[10px] font-extrabold shrink-0">🎯 主線 ${s.step}/${MAIN_GUIDE_TOTAL}</span>
+              <span class="text-xs sm:text-sm font-bold text-white truncate">${esc(s.group)}：${esc(s.title)}</span>
+              <span class="text-[10px] text-amber-300 font-bold shrink-0 hidden sm:inline">(${esc(s.rewardText)})</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="goToActiveGuideTarget()" class="px-3 py-1 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-obsidian-950 text-[11px] font-black transition">前往 ▸</button>
+              <button onclick="openQuestCenterModal('onboarding')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-[11px] font-semibold transition">總覽</button>
+              <button onclick="skipOnboardingAll()" class="px-2 py-1 rounded-lg text-slate-400 hover:text-amber-300 text-[10px] transition">全部解鎖</button>
+            </div>
+          </div>
+        `;
+      } else {
+        const t = slot.item;
+        banner.innerHTML = `
+          <div class="rounded-2xl px-3.5 py-2.5 border border-amber-400/70 bg-gradient-to-r from-amber-950/80 via-obsidian-900/95 to-indigo-950/80 shadow-[0_0_18px_rgba(251,191,36,0.18)] flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="px-2 py-0.5 rounded-lg bg-amber-500/25 border border-amber-400/60 text-amber-100 text-[10px] font-extrabold shrink-0">✨ 解鎖教學</span>
+              <span class="text-xs sm:text-sm font-bold text-white truncate">${esc(t.title)}：${esc(t.desc)}</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="goToActiveGuideTarget()" class="px-3 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-obsidian-950 text-[11px] font-black transition">前往 ▸</button>
+              <button onclick="dismissActiveTriggeredGuide('${t.id}')" class="px-2 py-1 rounded-lg text-slate-400 hover:text-slate-200 text-[10px] transition">略過</button>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function openQuestCenterModal(tab) {
+      if (tab === 'daily' || tab === 'onboarding') {
+        currentQuestCenterTab = tab;
+      } else if (isMainGuideActive()) {
+        currentQuestCenterTab = 'onboarding';
+      } else {
+        currentQuestCenterTab = 'daily';
+      }
+      if (currentQuestCenterTab === 'daily') markOnboardingFlag('seenDailyQuests');
+      checkOnboardingProgress(false);
+      updateOnboardingUI();
+
+      const today = getTodayStr();
+      const items = getUnclaimedDailyRewards();
+      const dqSum = getDailyQuestProgressSummary();
+      const halfApClaimed = !!(state.dailyHalfClearedApClaimed && state.dailyHalfClearedApClaimed[today]);
+      const apClaimed = !!(state.dailyAllClearedApClaimed && state.dailyAllClearedApClaimed[today]);
+      const steps = getMainGuideSteps();
+      const trigs = getTriggeredGuides();
+      const curStep = Number((state.onboarding && state.onboarding.mainStep) || 1);
+      const tDone = (state.onboarding && state.onboarding.triggeredDone) || {};
+      const activeMain = isMainGuideActive();
+
+      const dailyHtml = `
+        <div class="space-y-2.5">
+          ${items.length === 0 ? `
+            <div class="rounded-2xl p-6 text-center bg-emerald-950/25 border border-emerald-500/35 space-y-2">
+              <div class="text-3xl">🎉</div>
+              <div class="text-base font-extrabold text-emerald-300">今日每日任務已全數完成！</div>
+              <div class="text-xs text-slate-300">${apClaimed ? '已自動發放今日全部 AP 獎勵：共 +2 自律專屬點 (AP)！' : '明日 00:00 自動刷新。'}</div>
             </div>
           ` : `
-            <div class="rounded-xl px-3 py-2 bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-2">
-              <div class="text-[11px] font-bold text-emerald-300 flex items-center gap-1.5">
-                <span>🏆</span>
-                <span>全數完成額外獎勵：<strong class="text-emerald-200">+1 自律專屬點 (AP)</strong></span>
-              </div>
-              <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-mono ${apClaimed ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/40' : 'bg-obsidian-950/90 text-slate-300 border border-slate-700'}">${apClaimed ? '今日已領 ✓' : '歸零自動發放'}</span>
-            </div>
-            <div class="space-y-2 max-h-[54vh] overflow-y-auto pr-1">
+            <div class="text-xs text-slate-300">今日進度 <strong class="text-cyan-300">${dqSum.done}/${dqSum.total}</strong>（剩 <strong class="text-amber-300">${items.length} 項</strong>）。完成一半（${dqSum.halfTarget} 項）<strong class="${halfApClaimed ? 'text-emerald-300' : 'text-amber-300'}">${halfApClaimed ? '✓ 已領 +1 AP' : '+1 AP'}</strong>，全清再 <strong class="text-emerald-300">+1 AP</strong>（合計 +2 AP）。</div>
+            <div class="space-y-2 max-h-[55vh] overflow-y-auto pr-1">
               ${items.map(it => `
                 <button onclick="goToRewardTarget('${it.tab}', ${it.subtab ? `'${it.subtab}'` : 'null'})" class="w-full text-left rounded-xl p-3 bg-obsidian-950/85 hover:bg-slate-800/80 border border-slate-700/70 hover:border-amber-400/50 transition flex items-center justify-between gap-3 group">
                   <div class="flex items-start gap-2.5 min-w-0">
-                    <span class="text-lg leading-none mt-0.5 shrink-0">${it.icon}</span>
+                    <span class="text-xl leading-none mt-0.5 shrink-0">${it.icon}</span>
                     <div class="min-w-0">
                       <div class="flex items-center gap-1.5 flex-wrap">
-                        <span class="text-xs font-extrabold text-white group-hover:text-amber-200 transition">${esc(it.title)}</span>
-                        <span class="px-1.5 py-0.5 rounded text-[10px] border ${it.badgeCls}">${it.badge}</span>
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded border ${it.badgeCls}">${it.badge}</span>
+                        <span class="text-sm font-bold text-white truncate">${esc(it.title)}</span>
                       </div>
-                      <div class="text-[11px] text-slate-400 mt-0.5">${esc(it.sub)}</div>
-                      <div class="text-[10px] text-amber-300/90 mt-1 font-medium">${esc(it.reward)}</div>
+                      <div class="text-[11px] text-slate-400 mt-0.5 truncate">${esc(it.sub)}</div>
+                      <div class="text-[11px] font-semibold text-amber-300 mt-1">${esc(it.reward)}</div>
                     </div>
                   </div>
-                  <span class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-400/40 text-amber-300 text-[11px] font-bold group-hover:bg-amber-400 group-hover:text-obsidian-950 transition">前往 →</span>
+                  <span class="text-xs font-bold text-cyan-300 group-hover:translate-x-0.5 transition shrink-0">前往 ›</span>
                 </button>
               `).join('')}
             </div>
           `}
         </div>
+      `;
+
+      const onboardingHtml = `
+        <div class="space-y-3 max-h-[58vh] overflow-y-auto pr-1">
+          <div class="flex items-center justify-between gap-2 text-xs text-slate-300">
+            <span>${activeMain ? `主線進度：<strong class="text-cyan-300">第 ${curStep} / ${MAIN_GUIDE_TOTAL} 步</strong>` : '<strong class="text-emerald-300">✅ 主線已完成或已全部解鎖</strong>'}</span>
+            ${activeMain ? `<button onclick="skipOnboardingAll()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-[11px] font-semibold">全部解鎖</button>` : ''}
+          </div>
+          <div class="space-y-1.5">
+            ${steps.map(s => {
+              const done = !activeMain || s.step < curStep;
+              const isCur = activeMain && s.step === curStep;
+              return `
+                <div class="rounded-xl px-3 py-2 border ${done ? 'bg-emerald-950/20 border-emerald-500/30 opacity-80' : (isCur ? 'bg-cyan-950/30 border-cyan-400/60' : 'bg-obsidian-950/60 border-slate-800 opacity-60')} flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${done ? 'bg-emerald-500/20 text-emerald-300' : (isCur ? 'bg-cyan-500/25 text-cyan-100' : 'bg-slate-800 text-slate-400')}">${s.step}</span>
+                      <span class="text-[10px] text-slate-400">${esc(s.group)}</span>
+                      <span class="text-xs font-bold ${done ? 'text-emerald-300 line-through' : 'text-white'} truncate">${esc(s.title)}</span>
+                    </div>
+                    ${isCur ? `<div class="text-[11px] text-slate-300 mt-0.5">${esc(s.desc)}</div>` : ''}
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <span class="text-[10px] font-bold ${done ? 'text-emerald-300' : 'text-amber-300'}">${done ? '已完成' : esc(s.rewardText)}</span>
+                    ${isCur ? `<button onclick="goToOnboardingStep(${s.step})" class="px-2 py-0.5 rounded bg-cyan-500 text-obsidian-950 text-[10px] font-black">前往</button>` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <div class="pt-2 border-t border-slate-800 space-y-1.5">
+            <div class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+              <span>✨ 條件解鎖教學（主線完成後單一排隊）</span>
+            </div>
+            ${trigs.map(t => {
+              const done = !!tDone[t.id];
+              const unlocked = t.isUnlocked();
+              const statusTxt = done ? '已完成' : (unlocked ? (activeMain ? '排隊中' : '進行中') : '未解鎖');
+              const statusCls = done ? 'bg-emerald-500/20 text-emerald-300' : (unlocked ? 'bg-amber-500/20 text-amber-200' : 'bg-slate-800 text-slate-400');
+              return `
+                <div class="rounded-xl px-3 py-2 border border-slate-800/90 bg-obsidian-950/70 flex items-center justify-between gap-2 text-xs">
+                  <div class="min-w-0">
+                    <span class="font-bold ${done ? 'text-emerald-300 line-through' : 'text-slate-200'}">${esc(t.title)}</span>
+                    <span class="text-[10px] text-slate-400 ml-1.5">${esc(t.rewardText)}</span>
+                  </div>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${statusCls}">${statusTxt}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      openModal(`
+        <div class="space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-lg font-black text-white flex items-center gap-2">
+              <i data-lucide="clipboard-list" class="w-5 h-5 text-cyan-300"></i>
+              <span>任務中心</span>
+            </h3>
+            <div class="inline-flex rounded-xl bg-obsidian-950/90 border border-slate-800 p-0.5 text-xs">
+              <button type="button" onclick="openQuestCenterModal('daily')" class="px-3 py-1 rounded-lg font-bold transition ${currentQuestCenterTab === 'daily' ? 'bg-amber-500/25 text-amber-200 border border-amber-400/40' : 'text-slate-400 hover:text-slate-200 border border-transparent'}">每日任務 (${items.length})</button>
+              <button type="button" onclick="openQuestCenterModal('onboarding')" class="px-3 py-1 rounded-lg font-bold transition ${currentQuestCenterTab === 'onboarding' ? 'bg-cyan-500/25 text-cyan-200 border border-cyan-400/40' : 'text-slate-400 hover:text-slate-200 border border-transparent'}">新手引導</button>
+            </div>
+          </div>
+          ${currentQuestCenterTab === 'daily' ? dailyHtml : onboardingHtml}
+          <div class="flex justify-end pt-1">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">關閉</button>
+          </div>
+        </div>
       `);
     }
+
+    function openUnclaimedRewardsModal() { openQuestCenterModal('daily'); }
 
     function renderDailySlamCardHtml() {
       const unclaimedCount = getUnclaimedDailyRewards().length;
       return `
         <div class="flex items-center justify-between gap-2">
           <span class="text-xs font-bold text-slate-400 font-mono">${getTodayStr()}</span>
-          <button onclick="openUnclaimedRewardsModal()" class="px-3 py-1.5 rounded-full text-xs font-extrabold flex items-center gap-1.5 transition shrink-0 ${
+          <button onclick="openQuestCenterModal('daily')" class="px-3 py-1.5 rounded-full text-xs font-extrabold flex items-center gap-1.5 transition shrink-0 ${
             unclaimedCount > 0
               ? 'bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-obsidian-950 shadow-[0_0_14px_rgba(251,191,36,0.6)] hover:brightness-110 active:scale-95 slam-float'
               : 'bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 hover:bg-emerald-500/25'
           }">
-            <span>${unclaimedCount > 0 ? '🧭 強化路徑' : '✅ 路徑全清 (+1 AP)'}</span>
+            <span>${unclaimedCount > 0 ? '📋 每日任務' : '✅ 任務全清 (+1 AP)'}</span>
             ${unclaimedCount > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-obsidian-950/90 text-amber-300 font-mono text-[10px]">${unclaimedCount}</span>` : ''}
           </button>
         </div>
@@ -11105,13 +12147,46 @@
       }
       closeModal();
     }
+    let _pendingConfirmCallback = null;
+    function openConfirmModal(opts) {
+      _pendingConfirmCallback = typeof opts.onConfirm === 'function' ? opts.onConfirm : null;
+      const title = esc(opts.title || '確認操作');
+      const desc = esc(opts.desc || '確定要執行這個操作嗎？此操作無法復原。');
+      const confirmLabel = esc(opts.confirmLabel || '確定刪除');
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center shrink-0">
+              <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-300"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-white">${title}</h3>
+              <p class="text-xs text-slate-400 mt-0.5">${desc}</p>
+            </div>
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button type="button" onclick="_pendingConfirmCallback = null; closeModal();" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold transition">取消</button>
+            <button type="button" onclick="executePendingConfirm()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold transition">${confirmLabel}</button>
+          </div>
+        </div>
+      `);
+    }
+    function executePendingConfirm() {
+      const fn = _pendingConfirmCallback;
+      _pendingConfirmCallback = null;
+      closeModal();
+      if (typeof fn === 'function') fn();
+    }
+
     function confirmDeleteProject(projId) {
       const p = (state.projects || []).find(x => x.id === projId);
       if (!p) return;
-      if (!confirm(`確定要刪除個人專案「${p.title}」嗎？`)) return;
-      deleteProject(projId);
-      closeModal();
-      showToast('已刪除個人專案', 'info');
+      openConfirmModal({
+        title: '刪除個人專案',
+        desc: `確定要刪除「${p.title}」嗎？`,
+        confirmLabel: '確定刪除',
+        onConfirm: () => { deleteProject(projId); showToast('已刪除個人專案', 'info'); }
+      });
     }
 
     function renderProjectsListHtml(compact = false) {
@@ -11555,7 +12630,7 @@
                   <i data-lucide="dumbbell" class="w-3.5 h-3.5 shrink-0 ${currentHealthSubtab === 'workout' ? 'text-emerald-300' : 'text-slate-500'}"></i>
                   <span>運動</span>
                 </button>
-                <button onclick="setHealthSubtab('analytics')" class="relative px-2 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${currentHealthSubtab === 'analytics' ? 'bg-violet-600/25 border-violet-400/80 text-violet-100 shadow-[0_0_14px_rgba(167,139,250,0.28)]' : 'bg-obsidian-950/85 border-slate-700/80 text-slate-400 hover:border-violet-400/45 hover:text-slate-200'}">
+                <button data-hsub="analytics" onclick="setHealthSubtab('analytics')" class="relative px-2 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${currentHealthSubtab === 'analytics' ? 'bg-violet-600/25 border-violet-400/80 text-violet-100 shadow-[0_0_14px_rgba(167,139,250,0.28)]' : 'bg-obsidian-950/85 border-slate-700/80 text-slate-400 hover:border-violet-400/45 hover:text-slate-200'}">
                   <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 shrink-0 ${currentHealthSubtab === 'analytics' ? 'text-violet-300' : 'text-slate-500'}"></i>
                   <span>分析</span>
                 </button>
@@ -11570,7 +12645,7 @@
                     <i data-lucide="bookmark" class="w-3 h-3 text-cyan-300"></i>
                     <span>動作</span>
                   </button>
-                  <button onclick="openWorkoutCategoryModal()" title="類別與欄位管理" class="px-2.5 py-1.5 rounded-lg bg-obsidian-900/90 hover:bg-slate-800 border border-slate-700/75 text-slate-300 hover:text-slate-100 text-[11px] font-semibold flex items-center gap-1 transition">
+                  <button id="btn-health-workout-cat" onclick="openWorkoutCategoryModal()" title="類別與欄位管理" class="px-2.5 py-1.5 rounded-lg bg-obsidian-900/90 hover:bg-slate-800 border border-slate-700/75 text-slate-300 hover:text-slate-100 text-[11px] font-semibold flex items-center gap-1 transition">
                     <i data-lucide="sliders-horizontal" class="w-3 h-3 text-slate-400"></i>
                     <span>類別</span>
                   </button>
@@ -11649,7 +12724,7 @@
                   ${sortedWeights.length === 0 ? `<div class="text-xs text-slate-500 text-center py-3">尚未記錄體重，輸入今日體重開始追蹤曲線</div>` : sortedWeights.slice(0, 7).map(w => `
                     <div class="flex justify-between items-center px-2.5 py-1.5 rounded-lg bg-obsidian-950/75 border border-slate-800 text-xs">
                       <span><strong class="text-fuchsia-300">${w.kg} kg</strong> · <span class="text-slate-400">${esc(w.date)}</span> ${w.note ? `<span class="text-slate-500">(${esc(w.note)})</span>` : ''}</span>
-                      <button onclick="deleteWeight('${w.id}')" class="text-slate-500 hover:text-rose-400">✕</button>
+                      <button onclick="askDeleteWeight('${w.id}')" class="text-slate-500 hover:text-rose-400 p-1" title="刪除">✕</button>
                     </div>
                   `).join('')}
                 </div>
@@ -11670,7 +12745,7 @@
                   </div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                  <button onclick="openMealTypesModal(true)" class="px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 hover:border-emerald-400/50 text-xs font-semibold">餐別設定 ⚙</button>
+                  <button id="btn-open-meal-types" onclick="openMealTypesModal(true)" class="px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 hover:border-emerald-400/50 text-xs font-semibold">餐別設定 ⚙</button>
                   <button onclick="openMealPresetModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600/80 text-white text-xs font-semibold">+ 新增常用餐點</button>
                 </div>
               </div>
@@ -11810,7 +12885,7 @@
                             ${w.note ? `<div class="text-[11px] text-slate-300 leading-relaxed">備註：${esc(String(w.note).replace(/[()（）\[\]]/g, ' ').replace(/\s+/g, ' ').trim())}</div>` : ''}
                           `}
                         </div>
-                        <button onclick="deleteWorkout('${w.id}')" class="text-slate-500 hover:text-rose-400 shrink-0 p-1">✕</button>
+                        <button onclick="askDeleteWorkout('${w.id}')" class="text-slate-500 hover:text-rose-400 shrink-0 p-1" title="刪除">✕</button>
                       </div>
                     `).join('')}
                   </div>
@@ -12104,12 +13179,14 @@
 
     function toggleWeightChart() {
       weightChartExpanded = !weightChartExpanded;
+      if (weightChartExpanded && currentHealthSubtab === 'analytics') markOnboardingFlag('openedAnalyticsChart');
       renderCurrentView();
     }
 
     function toggleHealthAnalyticsCard(key) {
       if (healthAnalyticsExpanded && key in healthAnalyticsExpanded) {
         healthAnalyticsExpanded[key] = !healthAnalyticsExpanded[key];
+        if (healthAnalyticsExpanded[key]) markOnboardingFlag('openedAnalyticsChart');
         renderCurrentView();
       }
     }
@@ -12475,10 +13552,12 @@
     function confirmDeleteHabit(id) {
       const h = (state.habits || []).find(x => x.id === id);
       if (!h) return;
-      if (!confirm(`確定要刪除習慣「${h.name}」嗎？連續紀錄也會一併移除。`)) return;
-      deleteHabit(id);
-      closeModal();
-      showToast('已刪除習慣', 'info');
+      openConfirmModal({
+        title: '刪除每日習慣',
+        desc: `確定要刪除「${h.name}」嗎？連續紀錄也會一併移除。`,
+        confirmLabel: '確定刪除',
+        onConfirm: () => { deleteHabit(id); showToast('已刪除習慣', 'info'); }
+      });
     }
 
     function openShortGoalModal(editId = null) {
@@ -12591,10 +13670,57 @@
     function confirmDeleteShortGoal(id) {
       const g = (state.shortGoals || []).find(x => x.id === id);
       if (!g) return;
-      if (!confirm(`確定要刪除短期小目標「${g.title}」嗎？`)) return;
-      deleteShortGoal(id);
-      closeModal();
-      showToast('已刪除短期小目標', 'info');
+      openConfirmModal({
+        title: '刪除短期目標',
+        desc: `確定要刪除「${g.title}」嗎？`,
+        confirmLabel: '確定刪除',
+        onConfirm: () => { deleteShortGoal(id); showToast('已刪除短期目標', 'info'); }
+      });
+    }
+    function askDeleteWeight(id) {
+      const w = (state.weights || []).find(x => x.id === id);
+      if (!w) return;
+      openConfirmModal({
+        title: '刪除體重紀錄',
+        desc: `確定要刪除 ${w.date} 的體重紀錄（${w.kg} kg）嗎？`,
+        onConfirm: () => { deleteWeight(id); showToast('已刪除體重紀錄', 'info'); }
+      });
+    }
+    function askDeleteWorkout(id) {
+      const w = (state.workouts || []).find(x => x.id === id);
+      if (!w) return;
+      openConfirmModal({
+        title: '刪除運動紀錄',
+        desc: `確定要刪除 ${w.date} 的「${w.name || w.type || '運動'}」紀錄嗎？`,
+        onConfirm: () => { deleteWorkout(id); showToast('已刪除運動紀錄', 'info'); }
+      });
+    }
+    function askDeleteTransaction(id) {
+      const t = (state.transactions || []).find(x => x.id === id);
+      if (!t) return;
+      openConfirmModal({
+        title: '刪除收支紀錄',
+        desc: `確定要刪除「${t.note || t.category || '紀錄'}」（NT$ ${Number(t.amount || 0).toLocaleString()}）嗎？`,
+        onConfirm: () => { deleteTransaction(id); showToast('已刪除收支紀錄', 'info'); }
+      });
+    }
+    function askDeleteCoolingItem(id) {
+      const it = (state.coolingItems || []).find(x => x.id === id);
+      if (!it) return;
+      openConfirmModal({
+        title: '移除冷卻項目',
+        desc: `確定要移除「${it.name || '項目'}」（NT$ ${Number(it.amount || 0).toLocaleString()}）嗎？`,
+        onConfirm: () => { deleteCoolingItem(id); showToast('已移除冷卻項目', 'info'); }
+      });
+    }
+    function askDeleteRecurringTx(id) {
+      const r = (state.recurringTxs || []).find(x => x.id === id);
+      if (!r) return;
+      openConfirmModal({
+        title: '刪除固定收支規則',
+        desc: `確定要刪除「${r.title || r.category || '規則'}」（NT$ ${Number(r.amount || 0).toLocaleString()}）嗎？`,
+        onConfirm: () => { deleteRecurringTx(id); showToast('已刪除固定收支規則', 'info'); }
+      });
     }
 
     // ---- Water, Weight & Diet Handlers ----
@@ -12654,6 +13780,7 @@
     let _mtConfirmDelIdx = -1;
 
     function openMealTypesModal(resetUi = false) {
+      if (resetUi && typeof markOnboardingFlag === 'function') markOnboardingFlag('openedMealTypes');
       if (resetUi) { _mtRenameIdx = -1; _mtConfirmDelIdx = -1; }
       const types = getMealTypes();
       const rowsHtml = types.map((t, idx) => {
@@ -12911,6 +14038,7 @@
     }
 
     function openManageWorkoutGroupsModal() {
+      if (typeof markOnboardingFlag === 'function') markOnboardingFlag('openedWorkoutTools');
       const groups = state.workoutGroups || [];
       const presets = state.workoutPresets || [];
       openModal(`
@@ -13002,6 +14130,7 @@
     }
 
     function openWorkoutCategoryModal(editingCat = null) {
+      if (typeof markOnboardingFlag === 'function') markOnboardingFlag('openedWorkoutTools');
       const cats = state.workoutCategories || [];
       openModal(`
         <h3 class="text-lg font-bold text-white mb-1.5">管理運動類別與專屬欄位</h3>
@@ -13295,7 +14424,8 @@
     }
     function deleteWorkout(id) { state.workouts = state.workouts.filter(w => w.id !== id); saveState(); renderCurrentView(); }
 
-    function setFinanceSubtab(s) { currentFinanceSubtab = s; renderCurrentView(); }
+    function setFinanceSubtab(s) { currentFinanceSubtab = s; if (s === 'cooling' && typeof markOnboardingFlag === 'function') markOnboardingFlag('openedCooling');
+      if (s === 'budget' && typeof markOnboardingFlag === 'function') markOnboardingFlag('openedBudget'); renderCurrentView(); }
     function shiftFinanceMonth(delta) {
       const cur = selectedFinanceMonth || getMonthStr(getTodayStr());
       const [y, m] = cur.split('-').map(Number);
@@ -13434,16 +14564,16 @@
           <div class="space-y-2">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <div class="grid grid-cols-4 gap-1.5 sm:gap-2 w-full sm:w-auto sm:min-w-[360px]">
-                <button onclick="setFinanceSubtab('record')" class="relative px-2 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${currentFinanceSubtab === 'record' ? 'bg-indigo-600/25 border-indigo-400/80 text-indigo-100 shadow-[0_0_14px_rgba(99,102,241,0.3)]' : 'bg-obsidian-950/85 border-slate-700/80 text-slate-400 hover:border-indigo-400/45 hover:text-slate-200'}">
+                <button data-fsub="record" onclick="setFinanceSubtab('record')" class="relative px-2 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${currentFinanceSubtab === 'record' ? 'bg-indigo-600/25 border-indigo-400/80 text-indigo-100 shadow-[0_0_14px_rgba(99,102,241,0.3)]' : 'bg-obsidian-950/85 border-slate-700/80 text-slate-400 hover:border-indigo-400/45 hover:text-slate-200'}">
                   <i data-lucide="receipt" class="w-3.5 h-3.5 shrink-0 ${currentFinanceSubtab === 'record' ? 'text-indigo-300' : 'text-slate-500'}"></i>
                   <span>記帳</span>
                 </button>
-                <button onclick="setFinanceSubtab('cooling')" class="relative px-2 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${currentFinanceSubtab === 'cooling' ? 'bg-cyan-600/25 border-cyan-400/80 text-cyan-100 shadow-[0_0_14px_rgba(34,211,238,0.28)]' : 'bg-obsidian-950/85 border-slate-700/80 text-slate-400 hover:border-cyan-400/45 hover:text-slate-200'}">
+                <button data-fsub="cooling" onclick="setFinanceSubtab('cooling')" class="relative px-2 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${currentFinanceSubtab === 'cooling' ? 'bg-cyan-600/25 border-cyan-400/80 text-cyan-100 shadow-[0_0_14px_rgba(34,211,238,0.28)]' : 'bg-obsidian-950/85 border-slate-700/80 text-slate-400 hover:border-cyan-400/45 hover:text-slate-200'}">
                   <i data-lucide="snowflake" class="w-3.5 h-3.5 shrink-0 ${currentFinanceSubtab === 'cooling' ? 'text-cyan-300' : 'text-slate-500'}"></i>
                   <span>冷卻</span>
                   ${activeCooling.length > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold leading-tight ${readyCooling.length > 0 ? 'bg-amber-400 text-obsidian-950' : 'bg-cyan-500/30 text-cyan-100 border border-cyan-400/40'}">${activeCooling.length}</span>` : ''}
                 </button>
-                <button onclick="setFinanceSubtab('budget')" class="relative px-2 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${currentFinanceSubtab === 'budget' ? 'bg-amber-600/25 border-amber-400/80 text-amber-100 shadow-[0_0_14px_rgba(251,191,36,0.25)]' : 'bg-obsidian-950/85 border-slate-700/80 text-slate-400 hover:border-amber-400/45 hover:text-slate-200'}">
+                <button data-fsub="budget" onclick="setFinanceSubtab('budget')" class="relative px-2 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${currentFinanceSubtab === 'budget' ? 'bg-amber-600/25 border-amber-400/80 text-amber-100 shadow-[0_0_14px_rgba(251,191,36,0.25)]' : 'bg-obsidian-950/85 border-slate-700/80 text-slate-400 hover:border-amber-400/45 hover:text-slate-200'}">
                   <i data-lucide="wallet" class="w-3.5 h-3.5 shrink-0 ${currentFinanceSubtab === 'budget' ? 'text-amber-300' : 'text-slate-500'}"></i>
                   <span>預算</span>
                 </button>
@@ -13457,7 +14587,7 @@
                   <i data-lucide="bookmark" class="w-3 h-3 text-indigo-300"></i>
                   <span>模板</span>
                 </button>
-                <button onclick="openManageFinanceCatsModal()" title="分類與冷卻設定" class="px-2.5 py-1.5 rounded-lg bg-obsidian-900/90 hover:bg-slate-800 border border-slate-700/75 text-slate-300 hover:text-cyan-200 text-[11px] font-semibold flex items-center gap-1 transition">
+                <button id="btn-fin-cats" onclick="openManageFinanceCatsModal()" title="分類與冷卻設定" class="px-2.5 py-1.5 rounded-lg bg-obsidian-900/90 hover:bg-slate-800 border border-slate-700/75 text-slate-300 hover:text-cyan-200 text-[11px] font-semibold flex items-center gap-1 transition">
                   <i data-lucide="tags" class="w-3 h-3 text-cyan-300"></i>
                   <span>分類</span>
                 </button>
@@ -13603,7 +14733,7 @@
                       <div class="flex items-center gap-2 shrink-0">
                         <span class="font-bold text-sm ${t.type === 'income' ? 'text-emerald-400' : 'text-rose-300'}">${t.type === 'income' ? '+' : '-'}${Number(t.amount).toLocaleString()}</span>
                         <button onclick="openEditTxModal('${t.id}')" class="text-slate-400 hover:text-cyan-300" title="編輯">✎</button>
-                        <button onclick="deleteTransaction('${t.id}')" class="text-slate-500 hover:text-rose-400" title="刪除">✕</button>
+                        <button onclick="askDeleteTransaction('${t.id}')" class="text-slate-500 hover:text-rose-400 p-1" title="刪除">✕</button>
                       </div>
                     </div>
                   `).join('')}
@@ -13668,7 +14798,7 @@
                             </div>
                             <div class="text-base font-extrabold text-cyan-300 mt-0.5">NT$ ${Number(item.amount).toLocaleString()}</div>
                           </div>
-                          <button onclick="deleteCoolingItem('${item.id}')" class="text-slate-500 hover:text-rose-400 text-xs">✕</button>
+                          <button onclick="askDeleteCoolingItem('${item.id}')" class="text-slate-500 hover:text-rose-400 text-xs p-1" title="移除">✕</button>
                         </div>
                         <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
                           <div class="h-full rounded-full ${unlocked ? 'bg-amber-400' : 'bg-gradient-to-r from-cyan-500 to-sky-300'}" style="width:${elapsedPct}%"></div>
@@ -13782,7 +14912,7 @@
                       <div class="flex items-center gap-2 shrink-0">
                         <span class="font-bold font-mono ${r.type === 'income' ? 'text-emerald-400' : 'text-rose-300'}">${r.type === 'income' ? '+' : '-'}${Number(r.amount).toLocaleString()}</span>
                         <button onclick="openRecurringTxModal('${r.id}')" class="text-slate-400 hover:text-cyan-300">✎</button>
-                        <button onclick="deleteRecurringTx('${r.id}')" class="text-slate-500 hover:text-rose-400">✕</button>
+                        <button onclick="askDeleteRecurringTx('${r.id}')" class="text-slate-500 hover:text-rose-400 p-1" title="刪除">✕</button>
                       </div>
                     </div>
                   `).join('')}
@@ -14065,6 +15195,7 @@
 
     // ---- Finance Presets, Categories, Budgets & Recurring Handlers ----
     function openManageTxPresetsModal() {
+      if (typeof markOnboardingFlag === 'function') markOnboardingFlag('openedFinanceTools');
       const presets = state.txPresets || [];
       openModal(`
         <div class="flex items-center justify-between mb-3">
@@ -14140,6 +15271,7 @@
     }
 
     function openManageFinanceCatsModal() {
+      if (typeof markOnboardingFlag === 'function') markOnboardingFlag('openedFinanceTools');
       const expCats = (state.financeCategories && state.financeCategories.expense) || [];
       const incCats = (state.financeCategories && state.financeCategories.income) || [];
       const coolSet = new Set(state.coolingEnabledCats || []);
@@ -15245,6 +16377,7 @@
                 <button type="button" onclick="openBackupModal()" class="py-2.5 px-3 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-sky-200 text-xs font-bold flex items-center justify-center gap-1.5 transition"><i data-lucide="hard-drive-download" class="w-3.5 h-3.5"></i>本地備份 / 同步</button>
                 <button type="button" onclick="closeModal(); switchTab('codex');" class="py-2.5 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center justify-center gap-1.5 transition"><i data-lucide="book-open" class="w-3.5 h-3.5"></i>指南與圖鑑</button>
               </div>
+              <button type="button" onclick="resetOnboardingGuide()" class="w-full py-2 px-3 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition"><i data-lucide="compass" class="w-3.5 h-3.5"></i>重看啟動協議（新手引導，不清除任何存檔）</button>
             </div>
 
             <div class="flex gap-2 pt-2">
@@ -15568,7 +16701,8 @@
       showToast('已重置遊戲進度至第 1 關（生活紀錄已完整保留）！', 'gold');
     }
     function downloadBlob(blob, fn) { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = fn; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(u); a.remove(); }, 200); }
-    function exportFinanceCSV() { const h = '\uFEFF日期,類型,分類,金額,備註\n'; const rows = state.transactions.map(t => `${t.date},${t.type === 'income' ? '收入' : '支出'},"${(t.category || '').replace(/"/g, '""')}",${t.amount},"${(t.note || '').replace(/"/g, '""')}"`).join('\n'); downloadBlob(new Blob([h + rows], { type: 'text/csv;charset=utf-8;' }), `LifeQuest_Finance_${getTodayStr()}.csv`); }
+    function exportFinanceCSV() {
+      if (typeof markOnboardingFlag === 'function') markOnboardingFlag('openedFinanceTools'); const h = '\uFEFF日期,類型,分類,金額,備註\n'; const rows = state.transactions.map(t => `${t.date},${t.type === 'income' ? '收入' : '支出'},"${(t.category || '').replace(/"/g, '""')}",${t.amount},"${(t.note || '').replace(/"/g, '""')}"`).join('\n'); downloadBlob(new Blob([h + rows], { type: 'text/csv;charset=utf-8;' }), `LifeQuest_Finance_${getTodayStr()}.csv`); }
     function exportWorkoutsCSV() { const h = '\uFEFF日期,運動類型,訓練部位,重量(kg),次數,組數,距離(km),坡度(%),速度(km/h),備註\n'; const rows = state.workouts.map(w => `${w.date},"${(w.type || '').replace(/"/g, '""')}","${(Array.isArray(w.parts) ? w.parts.join(' / ') : '').replace(/"/g, '""')}",${w.weight ?? ''},${w.reps ?? ''},${w.sets ?? ''},${w.distance ?? ''},${w.incline ?? ''},${w.speed ?? ''},"${(w.note || '').replace(/"/g, '""')}"`).join('\n'); downloadBlob(new Blob([h + rows], { type: 'text/csv;charset=utf-8;' }), `LifeQuest_Workouts_${getTodayStr()}.csv`); }
 
     // =========================================================================
