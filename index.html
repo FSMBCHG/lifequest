@@ -8111,6 +8111,13 @@
 
     const CHANGELOG_ENTRIES = [
       {
+        ver: 'v6.48', date: '2026-12-22', title: '飲食紀錄整合「★ 存為常用」共用輸入框與單鍵收藏',
+        items: [
+          '<strong>共用輸入框更順手</strong>：移除右上角重複的「+ 新增常用餐點」彈窗按鈕，將 <strong>★ 存為常用</strong> 整合到「記錄飲食」旁共用同一組輸入欄位（存完仍保留輸入內容，可順手按下記錄）',
+          '<strong>已記錄餐點一鍵存常用</strong>：「今日飲食紀錄」每筆明細右側新增 <strong>★</strong> 按鈕（已存在常用清單會亮起琥珀色，再次點擊可同步更新熱量與蛋白質）'
+        ]
+      },
+      {
         ver: 'v6.47', date: '2026-12-22', title: '修正系統指南文字顯示（移除殘留 HTML 標籤）',
         items: [
           '<strong>修復指南純文字渲染</strong>：移除指南條目內被轉義顯示的 <code>&lt;strong&gt;</code> 標籤與 <code>&amp;gt;</code> 符號（共 73 處），恢復乾淨閱讀體驗'
@@ -13168,7 +13175,6 @@
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
                   <button id="btn-open-meal-types" onclick="openMealTypesModal(true)" class="px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 hover:border-emerald-400/50 text-xs font-semibold">餐別設定 ⚙</button>
-                  <button onclick="openMealPresetModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600/80 text-white text-xs font-semibold">+ 新增常用餐點</button>
                 </div>
               </div>
               <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
@@ -13200,9 +13206,10 @@
                   <input id="meal-cal" type="number" min="0" placeholder="熱量 kcal" class="px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white" />
                   <input id="meal-protein" type="number" min="0" placeholder="蛋白質 g (選填)" class="px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white" />
                 </div>
-                <div class="flex gap-2">
-                  <input id="meal-content" type="text" required placeholder="吃了什麼？" class="flex-1 px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white" />
-                  <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">記錄飲食</button>
+                <div class="flex gap-1.5 flex-wrap sm:flex-nowrap">
+                  <input id="meal-content" type="text" required placeholder="吃了什麼？" class="flex-1 min-w-[140px] px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white" />
+                  <button type="button" onclick="saveCurrentMealAsPreset()" class="px-2.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 text-xs font-semibold whitespace-nowrap shrink-0" title="將目前輸入的餐點存成常用快選">★ 存為常用</button>
+                  <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold whitespace-nowrap shrink-0">記錄飲食</button>
                 </div>
               </form>
 
@@ -13215,7 +13222,10 @@
                       ${m.calories ? `<span class="text-amber-300">${m.calories}kcal</span>` : ''}
                       ${m.protein ? `<span class="text-cyan-300">${m.protein}g蛋</span>` : ''}
                     </div>
-                    <button onclick="openEditMealModal('${m.id}')" class="p-1 text-slate-500 hover:text-cyan-300 shrink-0" title="編輯">✎</button>
+                    <div class="flex items-center gap-0.5 shrink-0">
+                      <button onclick="saveMealLogAsPreset('${m.id}')" class="p-1 ${(mealPresets || []).some(p => p.name === m.content) ? 'text-amber-300' : 'text-slate-500 hover:text-amber-300'}" title="${(mealPresets || []).some(p => p.name === m.content) ? '已存為常用（點擊更新數值）' : '存為常用餐點'}">★</button>
+                      <button onclick="openEditMealModal('${m.id}')" class="p-1 text-slate-500 hover:text-cyan-300" title="編輯">✎</button>
+                    </div>
                   </div>
                 `).join('')}
               </div>
@@ -14419,6 +14429,64 @@
         if (idx >= 0) state.mealPresets[idx] = obj;
       } else state.mealPresets.push(obj);
       saveState(); closeModal(); renderCurrentView();
+    }
+    function _upsertMealPreset({ name, type, calories, protein }) {
+      const cleanName = String(name || '').trim();
+      if (!cleanName) return { ok: false };
+      if (!Array.isArray(state.mealPresets)) state.mealPresets = [];
+      const existing = state.mealPresets.find(x => x.name === cleanName);
+      if (existing) {
+        existing.type = type;
+        existing.calories = Number(calories) || 0;
+        existing.protein = Number(protein) || 0;
+        return { ok: true, updated: true, name: cleanName };
+      }
+      state.mealPresets.push({
+        id: uid('mp'),
+        name: cleanName,
+        type,
+        calories: Number(calories) || 0,
+        protein: Number(protein) || 0
+      });
+      return { ok: true, updated: false, name: cleanName };
+    }
+    function saveCurrentMealAsPreset() {
+      const cEl = document.getElementById('meal-content');
+      const tEl = document.getElementById('meal-type');
+      const calEl = document.getElementById('meal-cal');
+      const pEl = document.getElementById('meal-protein');
+      const name = cEl ? cEl.value.trim() : '';
+      if (!name) {
+        showToast('請先輸入「吃了什麼？」再存為常用餐點', 'info');
+        if (cEl) cEl.focus();
+        return;
+      }
+      const type = tEl ? tEl.value : getMealTypes()[0];
+      const calories = calEl ? (Number(calEl.value) || 0) : 0;
+      const protein = pEl ? (Number(pEl.value) || 0) : 0;
+      const res = _upsertMealPreset({ name, type, calories, protein });
+      if (!res.ok) return;
+      saveState();
+      renderCurrentView();
+      // Keep current inputs populated so user can still tap 記錄飲食 right away
+      const nc = document.getElementById('meal-content');
+      const nt = document.getElementById('meal-type');
+      const ncal = document.getElementById('meal-cal');
+      const np = document.getElementById('meal-protein');
+      if (nc) nc.value = name;
+      if (nt) nt.value = type;
+      if (ncal && calories > 0) ncal.value = String(calories);
+      if (np && protein > 0) np.value = String(protein);
+      showToast(res.updated ? `已更新常用餐點「${res.name}」` : `已加入常用餐點「${res.name}」`, 'success');
+    }
+    function saveMealLogAsPreset(mealId) {
+      const m = (state.meals || []).find(x => x.id === mealId);
+      if (!m) return;
+      const res = _upsertMealPreset({ name: m.content, type: m.type, calories: m.calories || 0, protein: m.protein || 0 });
+      if (!res.ok) return;
+      saveState();
+      renderCurrentView();
+      showToast(res.updated ? `已更新常用餐點「${res.name}」` : `已將「${res.name}」存為常用餐點`, 'success');
     }
     function deleteMealPreset(id) { state.mealPresets = (state.mealPresets || []).filter(x => x.id !== id); saveState(); renderCurrentView(); }
     function quickLogMealPreset(id) {
