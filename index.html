@@ -4299,11 +4299,19 @@
     }
 
     // Prestige unlocked at Stage 100!
+    function calcPrestigeRelicsForStage(targetStage) {
+      const stg = Math.max(100, Number(targetStage) || 100);
+      const base = Math.floor(15 + Math.pow(stg - 99, 1.38) * 1.4);
+      const lbR = getLifeBuffSummary();
+      const realRelicVal = getSkillTreeSum('realityRelic');
+      const realRelic = lbR.overloadSec > 0 ? (1 + realRelicVal) : (getSkillSynergyStatus().legionLife ? (1 + realRelicVal * 0.35) : 1);
+      const mult = (1 + getArtSum('relicGain') + getSkillTreeSum('relicGain') + (getEquipStatSum('relicGain') / 100) + getSetBonusSummary().relicGain + getMilestoneSummary().relicGain + getEquipCodexBonusSummary().relicGain) * realRelic;
+      return Math.max(1, Math.round(base * mult));
+    }
+
     function calcPrestigeRelics() {
       if (state.game.stage < 100) return 0;
-      const base = Math.floor(15 + Math.pow(state.game.stage - 99, 1.38) * 1.4);
-      const lbR = getLifeBuffSummary(); const realRelicVal = getSkillTreeSum('realityRelic'); const realRelic = lbR.overloadSec > 0 ? (1 + realRelicVal) : (getSkillSynergyStatus().legionLife ? (1 + realRelicVal * 0.35) : 1); const mult = (1 + getArtSum('relicGain') + getSkillTreeSum('relicGain') + (getEquipStatSum('relicGain') / 100) + getSetBonusSummary().relicGain + getMilestoneSummary().relicGain + getEquipCodexBonusSummary().relicGain) * realRelic;
-      return Math.round(base * mult);
+      return calcPrestigeRelicsForStage(state.game.stage);
     }
 
     function calcPrestigeSp(stage = state.game.stage, prestiges = state.game.prestiges) {
@@ -8111,6 +8119,20 @@
 
     const CHANGELOG_ENTRIES = [
       {
+        ver: 'v6.50', date: '2026-12-23', title: '測試員面板新增「修改最大關卡數」控制項',
+        items: [
+          '<strong>測試員工具強化</strong>：面板上方同步顯示「目前／最高關卡」，並新增 <strong>修改最大關卡數</strong> 輸入框與套用按鈕（零原生彈窗），方便測試每週試煉王動態轉生倍率獎勵'
+        ]
+      },
+      {
+        ver: 'v6.49', date: '2026-12-22', title: '每週試煉王改為「最高關卡轉生倍率」動態大獎',
+        items: [
+          '<strong>動態轉生倍率獎勵</strong>：將固定聖物點改為依歷史最高關卡計算的單次轉生聖物點倍率（<strong>T1 3×／T2 7×／T3 12×／T4 20×／T5 35×</strong>，五階合計 <strong>77× 最高關卡轉生聖物點</strong>）',
+          '<strong>每週額外 SP 獎勵</strong>：五階分別加碼 <strong>+1／+2／+3／+4／+6 SP</strong>（全通合計 <strong>+16 SP／週</strong>）＋ <strong>59 裝備寶箱</strong>；不發放 AP，維持自律專屬點純粹性',
+          '<strong>即時預估顯示</strong>：試煉王面板直接顯示基準關卡與當下換算的實際聖物點數值'
+        ]
+      },
+      {
         ver: 'v6.48', date: '2026-12-22', title: '飲食紀錄整合「★ 存為常用」共用輸入框與單鍵收藏',
         items: [
           '<strong>共用輸入框更順手</strong>：移除右上角重複的「+ 新增常用餐點」彈窗按鈕，將 <strong>★ 存為常用</strong> 整合到「記錄飲食」旁共用同一組輸入欄位（存完仍保留輸入內容，可順手按下記錄）',
@@ -9555,7 +9577,7 @@
                 summary: '獨立 60 秒巨型魔王挑戰，依總傷害領取寶箱與聖物點。',
                 points: [
                   '點擊戰場內 Boss Rush 按鈕即可展開 60 秒限時決戰，不影響主線關卡進度。',
-                  '突破 5 階傷害門檻可領取裝備寶箱與聖物點，獎勵進度於每週自動重置。'
+                  '獎勵依歷史最高關卡的單次轉生聖物點動態放大（T1～T5 分別為 3×／7×／12×／20×／35× 轉生，合計 77× 聖物點、59 寶箱與 +16 SP），每週自動重置。'
                 ]
               },
               {
@@ -16493,7 +16515,7 @@
     }
     const BOSS_RUSH_TIERS = [
       {
-        tier: 1, dmg: 7e9, chests: 3, relics: 100, label: 'T1 新星處刑者',
+        tier: 1, dmg: 7e9, chests: 3, prestigeMult: 3, sp: 1, label: 'T1 新星處刑者',
         color: '#22D3EE', glow: 'rgba(34,211,238,0.34)',
         sprite: {
           name: '新星處刑者・零式',
@@ -16517,7 +16539,7 @@
         }
       },
       {
-        tier: 2, dmg: 1e22, chests: 6, relics: 3000, label: 'T2 深淵影刃・夜叉',
+        tier: 2, dmg: 1e22, chests: 6, prestigeMult: 7, sp: 2, label: 'T2 深淵影刃・夜叉',
         color: '#F43F5E', glow: 'rgba(244,63,94,0.38)',
         sprite: {
           name: '深淵影刃・夜叉',
@@ -16541,7 +16563,7 @@
         }
       },
       {
-        tier: 3, dmg: 1e37, chests: 10, relics: 10000, label: 'T3 修羅炎核・阿修羅',
+        tier: 3, dmg: 1e37, chests: 10, prestigeMult: 12, sp: 3, label: 'T3 修羅炎核・阿修羅',
         color: '#F97316', glow: 'rgba(249,115,22,0.40)',
         sprite: {
           name: '修羅炎核・阿修羅',
@@ -16565,7 +16587,7 @@
         }
       },
       {
-        tier: 4, dmg: 1e42, chests: 15, relics: 28000, label: 'T4 星界審判・熾天使',
+        tier: 4, dmg: 1e42, chests: 15, prestigeMult: 20, sp: 4, label: 'T4 星界審判・熾天使',
         color: '#C084FC', glow: 'rgba(192,132,252,0.40)',
         sprite: {
           name: '星界審判・熾天使',
@@ -16589,7 +16611,7 @@
         }
       },
       {
-        tier: 5, dmg: 5e66, chests: 25, relics: 180000, label: 'T5 終焉吞星者・歐米茄',
+        tier: 5, dmg: 5e66, chests: 25, prestigeMult: 35, sp: 6, label: 'T5 終焉吞星者・歐米茄',
         color: '#FBBF24', glow: 'rgba(251,191,36,0.45)',
         sprite: {
           name: '終焉吞星者・歐米茄',
@@ -16647,6 +16669,19 @@
       }
     }
 
+    function getBossRushTierReward(t) {
+      const refStage = Math.max(100, (state.game && state.game.maxStage) || 100);
+      const onePrestige = calcPrestigeRelicsForStage(refStage);
+      const mult = t.prestigeMult || 1;
+      return {
+        chests: t.chests || 0,
+        relics: Math.round(onePrestige * mult),
+        sp: t.sp || 0,
+        prestigeMult: mult,
+        refStage
+      };
+    }
+
     function openBossRushModal() {
       const br = ensureBossRushState();
       openModal(`
@@ -16659,11 +16694,13 @@
             <div class="flex justify-between"><span class="text-slate-400">本週期數</span><span class="font-mono text-rose-300 font-bold">${br.weekKey}</span></div>
             <div class="flex justify-between"><span class="text-slate-400">本週最高輸出</span><span class="font-mono text-amber-300 font-bold">${fmtNum(br.bestDamage || 0)}</span></div>
             <div class="flex justify-between"><span class="text-slate-400">歷史巔峰輸出</span><span class="font-mono text-cyan-300 font-bold">${fmtNum(br.allTimeBestDamage || 0)}</span></div>
+            <div class="flex justify-between pt-1 border-t border-slate-800/80"><span class="text-slate-400">獎勵基準關卡</span><span class="font-mono text-emerald-300 font-bold">最高第 ${fmtNum(Math.max(100, state.game.maxStage || 100))} 關（1× = ${fmtNum(calcPrestigeRelicsForStage(state.game.maxStage || 100))} 聖物點）</span></div>
           </div>
           <div class="space-y-1.5 max-h-[45vh] overflow-y-auto pr-0.5">
             ${BOSS_RUSH_TIERS.map(t => {
               const hit = (br.bestTier || 0) >= t.tier;
               const claimed = (br.claimedTier || 0) >= t.tier;
+              const rw = getBossRushTierReward(t);
               return `<div class="p-2.5 rounded-xl border flex items-center justify-between gap-2 text-xs ${claimed ? 'bg-emerald-500/10 border-emerald-400/40' : hit ? 'bg-amber-500/10 border-amber-400/50' : 'bg-obsidian-950/60 border-slate-800'}">
                 <div class="flex items-center gap-2.5 min-w-0">
                   <span class="w-2.5 h-8 rounded-full shrink-0" style="background:${t.color};box-shadow:0 0 8px ${t.glow}"></span>
@@ -16672,7 +16709,7 @@
                     <div class="text-[10px] text-slate-400 font-mono">門檻 ${fmtNum(t.dmg)} 總傷</div>
                   </div>
                 </div>
-                <div class="text-right text-[10px] font-bold shrink-0">${claimed ? '<span class="text-emerald-300">本週已領</span>' : `<span class="text-orange-400">${t.chests} 寶箱</span> · <span class="text-violet-300">${fmtNum(t.relics)} 聖物點</span>`}</div>
+                <div class="text-right text-[10px] font-bold shrink-0 leading-snug">${claimed ? '<span class="text-emerald-300">本週已領</span>' : `<div class="text-violet-300">${rw.prestigeMult}× 轉生（${fmtNum(rw.relics)} 聖物）</div><div class="text-orange-400">${rw.chests} 寶箱 · <span class="text-indigo-300">+${rw.sp} SP</span></div>`}</div>
               </div>`;
             }).join('')}
           </div>
@@ -16711,13 +16748,15 @@
       const isNewRecord = total > prevAllTime && total > 0;
       if (total > (br.bestDamage || 0)) br.bestDamage = total;
       if (total > prevAllTime) br.allTimeBestDamage = total;
-      let reachedTier = 0, addChests = 0, addRelics = 0;
+      let reachedTier = 0, addChests = 0, addRelics = 0, addSp = 0;
       BOSS_RUSH_TIERS.forEach(t => {
         if (total >= t.dmg) {
           reachedTier = t.tier;
           if (t.tier > (br.claimedTier || 0)) {
-            addChests += t.chests;
-            addRelics += t.relics;
+            const rw = getBossRushTierReward(t);
+            addChests += rw.chests;
+            addRelics += rw.relics;
+            addSp += rw.sp;
             br.claimedTier = t.tier;
           }
         }
@@ -16725,6 +16764,7 @@
       if (reachedTier > (br.bestTier || 0)) br.bestTier = reachedTier;
       if (addChests > 0) state.game.chests = (state.game.chests || 0) + addChests;
       if (addRelics > 0) state.game.relics = (state.game.relics || 0) + addRelics;
+      if (addSp > 0) state.game.skillPointsEarned = (state.game.skillPointsEarned || 0) + addSp;
       saveState();
       if (wasActive && currentTab === 'battle') renderCurrentView();
       updateHUD();
@@ -16744,7 +16784,7 @@
             <div class="text-xs font-bold mt-1" style="color:${reachedObj ? reachedObj.color : '#94A3B8'}">${reachedObj ? `突破 ${reachedObj.label}！` : '再強化武士與英雄即可突破 T1！'}</div>
             <div class="text-[10px] text-slate-500 pt-1">本週最高 ${fmtNum(br.bestDamage || 0)} · 歷史巔峰 ${fmtNum(br.allTimeBestDamage || 0)}</div>
           </div>
-          ${(addChests > 0 || addRelics > 0) ? `<div class="flex justify-center gap-2 text-xs font-bold"><span class="px-3 py-1 rounded-full bg-orange-500/20 border border-orange-500/50 text-orange-200">+${addChests} 裝備寶箱</span><span class="px-3 py-1 rounded-full bg-violet-500/20 border border-violet-400/50 text-violet-300">+${fmtNum(addRelics)} 聖物點</span></div>` : ''}
+          ${(addChests > 0 || addRelics > 0 || addSp > 0) ? `<div class="flex flex-wrap justify-center gap-2 text-xs font-bold"><span class="px-3 py-1 rounded-full bg-orange-500/20 border border-orange-500/50 text-orange-200">+${addChests} 裝備寶箱</span><span class="px-3 py-1 rounded-full bg-violet-500/20 border border-violet-400/50 text-violet-300">+${fmtNum(addRelics)} 聖物點</span>${addSp > 0 ? `<span class="px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/50 text-indigo-200">+${addSp} SP</span>` : ''}</div>` : ''}
           <div class="grid grid-cols-2 gap-2">
             <button onclick="openTitlesAndFlexModal()" class="py-2.5 rounded-xl bg-cyan-600/25 hover:bg-cyan-600/40 border border-cyan-400/50 text-cyan-200 font-bold text-xs">炫耀卡</button>
             <button onclick="openBossRushModal()" class="py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-obsidian-950 font-extrabold text-xs">返回試煉</button>
@@ -16947,7 +16987,7 @@
           </div>
 
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-            <div class="p-2 rounded-xl bg-obsidian-950 border border-slate-800"><div class="text-[10px] text-slate-400">目前關卡</div><div class="text-xs font-extrabold text-white">第 ${g.stage} 關</div></div>
+            <div class="p-2 rounded-xl bg-obsidian-950 border border-slate-800"><div class="text-[10px] text-slate-400">目前 / 最高關卡</div><div class="text-xs font-extrabold text-white">${g.stage} / ${g.maxStage || 1}</div></div>
             <div class="p-2 rounded-xl bg-obsidian-950 border border-slate-800"><div class="text-[10px] text-slate-400">金幣</div><div class="text-xs font-extrabold text-amber-300">${fmtNum(g.gold)} G</div></div>
             <div class="p-2 rounded-xl bg-obsidian-950 border border-slate-800"><div class="text-[10px] text-slate-400">聖物 / 寶箱</div><div class="text-xs font-extrabold text-purple-300">${fmtNum(g.relics)} / ${g.chests}</div></div>
             <div class="p-2 rounded-xl bg-obsidian-950 border border-slate-800"><div class="text-[10px] text-slate-400">天賦 SP / 自律 AP</div><div class="text-xs font-extrabold text-cyan-300">${getAvailableSkillPoints().free} SP / ${getAvailableSkillPoints().apFree} AP</div></div>
@@ -16970,6 +17010,10 @@
               <button onclick="testerAction('stage_set', 250)" class="py-2 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold">直達 250 關</button>
               <button onclick="testerAction('stage_set', 500)" class="py-2 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold">直達 500 關</button>
               <button onclick="testerAction('unlock_prestige')" class="py-2 px-2 rounded-lg bg-purple-500/20 border border-purple-500/40 text-purple-200 hover:bg-purple-500/30 text-xs font-bold">解鎖轉生/聖物/天賦</button>
+            </div>
+            <div class="flex gap-2 pt-1">
+              <input id="tester-max-stage-input" type="number" min="1" value="${g.maxStage || 1}" placeholder="輸入最大關卡數" class="flex-1 px-3 py-1.5 rounded-lg bg-obsidian-950 border border-slate-700 text-xs text-white font-mono" />
+              <button onclick="testerSetMaxStage()" class="px-3 py-1.5 rounded-lg bg-emerald-600/85 hover:bg-emerald-500 text-white text-xs font-bold whitespace-nowrap shrink-0">修改最大關卡數</button>
             </div>
           </div>
 
@@ -17012,6 +17056,18 @@
         showToast('已建立測試前完整存檔快照！', 'success');
         openTesterModal();
       } catch (e) { showToast('建立快照失敗', 'danger'); }
+    }
+
+    function testerSetMaxStage() {
+      const inp = document.getElementById('tester-max-stage-input');
+      const v = Math.max(1, Math.floor(Number(inp ? inp.value : 0) || 0));
+      if (!v) return showToast('請輸入有效的關卡數（≥ 1）', 'info');
+      state.game.maxStage = v;
+      saveState();
+      updateHUD();
+      renderCurrentView();
+      showToast(`已將最大關卡數設為第 ${fmtNum(v)} 關`, 'success');
+      openTesterModal();
     }
 
     function testerRestoreSnapshot() {
