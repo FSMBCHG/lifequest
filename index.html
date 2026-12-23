@@ -2550,7 +2550,7 @@
     let financeTypeInput = 'expense';
     let currentFinanceSubtab = 'record'; // record | cooling | budget | analytics
     let selectedFinanceMonth = null; // YYYY-MM
-    let financeListScope = 'month'; // today | month
+    let financeListScope = 'today'; // today | month
     let financeFilterType = 'all'; // all | expense | income
     let financeFilterCat = '全部';
     let financeSearchQuery = '';
@@ -2590,6 +2590,7 @@
     let tickIntervalId = null;
     let audioCtx = null;
     let equipTierFilter = 'ALL';
+    let equipSlotsExpanded = false;
     let equipCatFilter = 'ALL';
     let codexSubtab = 'guide';
     let codexEquipTierFilter = 'ALL';
@@ -7801,6 +7802,42 @@
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
 
+    function quickJumpRecord(target) {
+      const cfgMap = {
+        water:   { tab: 'health', sub: 'water_diet', sel: 'button[onclick="addWater(250)"]' },
+        diet:    { tab: 'health', sub: 'water_diet', sel: 'form[onsubmit="addMeal(event)"]', focus: '#meal-content' },
+        weight:  { tab: 'health', sub: 'water_diet', sel: 'form[onsubmit="addWeight(event)"]', focus: '#weight-kg' },
+        workout: { tab: 'health', sub: 'workout',    sel: 'form[onsubmit="addWorkout(event)"]' },
+        habits:  { tab: 'habits' },
+        finance: { tab: 'finance',                   sel: 'form[onsubmit="addTransaction(event)"]' }
+      };
+      const cfg = cfgMap[target];
+      if (!cfg) return;
+      if (typeof isFeatureLocked === 'function' && isFeatureLocked(cfg.tab)) {
+        const gate = FEATURE_GATES[cfg.tab];
+        showToast(`🔒 完成主線引導第 ${gate.step} 步即可解鎖「${gate.label}」（或點上方全部解鎖）`, 'info');
+        return;
+      }
+      if (cfg.tab === 'health' && cfg.sub) currentHealthSubtab = cfg.sub;
+      switchTab(cfg.tab);
+      if (cfg.sel) {
+        setTimeout(() => {
+          const el = document.querySelector(cfg.sel);
+          if (!el) return;
+          const card = el.closest('.glass-card') || el;
+          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          card.classList.add('ring-2', 'ring-cyan-400/70', 'transition');
+          setTimeout(() => card.classList.remove('ring-2', 'ring-cyan-400/70'), 1400);
+          if (cfg.focus) {
+            const inp = document.querySelector(cfg.focus);
+            if (inp && typeof inp.focus === 'function') {
+              try { inp.focus({ preventScroll: true }); } catch (_) { inp.focus(); }
+            }
+          }
+        }, 60);
+      }
+    }
+
     function renderCurrentView() {
       checkAutoClaimRewards();
       destroyCharts();
@@ -7851,6 +7888,7 @@
     function setArtBuyMult(m) { artBuyMult = m; renderBattleDrawer(); refreshIcons(document.getElementById('battle-drawer-content')); }
     function toggleMilestonePanel(id) { expandedMilestoneIds[id] = !expandedMilestoneIds[id]; renderBattleDrawer(); refreshIcons(document.getElementById('battle-drawer-content')); }
     function setEquipTierFilter(t) { equipTierFilter = t; renderBattleDrawer(); refreshIcons(document.getElementById('battle-drawer-content')); }
+    function toggleEquipSlotsPanel() { equipSlotsExpanded = !equipSlotsExpanded; renderBattleDrawer(); refreshIcons(document.getElementById('battle-drawer-content')); }
     function setEquipCatFilter(c) { equipCatFilter = c; renderBattleDrawer(); refreshIcons(document.getElementById('battle-drawer-content')); }
     function scoreEquipItem(item, lv, mode = 'ALL') {
       const tierIdx = TIER_ORDER.indexOf(item.tier);
@@ -8118,6 +8156,32 @@
     function setCodexArtCatFilter(c) { codexArtCatFilter = c; renderCurrentView(); }
 
     const CHANGELOG_ENTRIES = [
+      {
+        ver: 'v6.54', date: '2026-12-23', title: '總覽新增「快速紀錄」快捷列並設為預設首頁',
+        items: [
+          '<strong>總覽一鍵直達紀錄</strong>：最上方新增 6 顆精簡快捷按鈕（飲水／飲食／體重／運動／習慣／記帳），點擊後自動切到對應分頁並捲動高亮輸入區塊；今日已紀錄的項目會亮起小綠點',
+          '<strong>啟動分流</strong>：完成（或跳過）新手主線引導後，每次開啟 App 將預設進入 <strong>總覽</strong>；引導進行中仍維持開在戰鬥頁以利完成第一步教學'
+        ]
+      },
+      {
+        ver: 'v6.53', date: '2026-12-23', title: '體重紀錄改為編輯按鈕，刪除移至編輯視窗內',
+        items: [
+          '<strong>防誤觸優化</strong>：體重紀錄右側改為 <strong>✎ 編輯</strong> 按鈕，可在彈窗內修改日期、體重與備註，並將 <strong>刪除紀錄</strong>（兩段式確認）移入編輯視窗底部'
+        ]
+      },
+      {
+        ver: 'v6.52', date: '2026-12-23', title: '記帳板塊預設顯示「今日」明細',
+        items: [
+          '<strong>記帳檢視調整</strong>：進入記帳板塊時，明細列表預設改為顯示 <strong>今日</strong>（仍可隨時點擊切換為 <strong>本月明細</strong>）'
+        ]
+      },
+      {
+        ver: 'v6.51', date: '2026-12-23', title: '裝備分頁「單件裝備更換」改為可收合板塊',
+        items: [
+          '<strong>介面更清爽聚焦套裝</strong>：4 個單件裝備切換格改為預設收合的 <strong>單件裝備更換</strong> 板塊，摺疊時仍會顯示目前已穿戴的件數與等級摘要，讓上方套裝特效與下方套裝切換更直覺',
+          '<strong>新手引導相容</strong>：需要認識裝備切換時，該板塊會自動展開方便直接操作'
+        ]
+      },
       {
         ver: 'v6.50', date: '2026-12-23', title: '測試員面板新增「修改最大關卡數」控制項',
         items: [
@@ -10675,27 +10739,58 @@
                 }).join('')}
           </div>
 
-          <!-- Equipped 4 Slots (Clickable Slot Switchers) -->
-          <div class="grid grid-cols-2 gap-2">
-            ${Object.entries(EQUIP_SLOTS).map(([slot, info]) => {
-              const item = getEquipItemObj(slot);
-              const tInfo = item ? TIER_INFO[item.tier] : null;
-              const ownedSlotCount = EQUIPMENT_CATALOG.filter(e => e.slot === slot && (g.ownedEquip[e.id] || 0) > 0).length;
-              return `
-                <button type="button" onclick="openEquipSlotModal('${slot}')" class="glass-card rounded-xl p-2.5 border ${tInfo ? tInfo.cls : 'border-slate-800'} text-left w-full hover:border-indigo-400/70 hover:bg-slate-800/50 active:scale-[0.98] transition cursor-pointer">
-                  <div class="flex items-center justify-between gap-1 text-[10px] text-slate-400">
-                    <span class="flex items-center gap-1 min-w-0 truncate"><i data-lucide="${info.icon}" class="w-3 h-3 shrink-0"></i>${info.label}</span>
-                    <span class="flex items-center gap-1 shrink-0">
-                      ${tInfo ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${tInfo.badge}">${item.tier} Lv.${item.lv}</span>` : ''}
-                      <span class="text-indigo-300 text-[10px] leading-none" title="點擊切換${info.label}">⇄</span>
-                    </span>
+          <!-- Equipped 4 Slots (Collapsible Switchers) -->
+          ${(() => {
+            const slotEntries = Object.entries(EQUIP_SLOTS);
+            const forceOpen = (typeof isMainGuideActive === 'function' && isMainGuideActive() && Number(state.onboarding?.mainStep) === 4);
+            const isOpen = equipSlotsExpanded || forceOpen;
+            const equippedCount = slotEntries.filter(([slot]) => !!getEquipItemObj(slot)).length;
+            const equippedSummary = slotEntries.map(([slot, info]) => {
+              const it = getEquipItemObj(slot);
+              return it ? `${info.label} ${it.tier} Lv.${it.lv}` : `${info.label} 未裝`;
+            }).join(' · ');
+            return `
+              <div class="glass-card rounded-2xl p-3 border border-slate-800/80">
+                <button type="button" onclick="toggleEquipSlotsPanel()" aria-expanded="${isOpen}" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer group">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 text-xs font-bold text-slate-200 group-hover:text-white transition">
+                      <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-indigo-300 shrink-0"></i>
+                      <span>單件裝備更換</span>
+                      <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-slate-300">${equippedCount}/4</span>
+                      ${forceOpen && !equipSlotsExpanded ? `<span class="px-1.5 py-0.5 rounded bg-cyan-500/20 text-[10px] text-cyan-200">引導展開</span>` : ''}
+                    </div>
+                    <div class="text-[10px] text-slate-400 mt-0.5 truncate">${equippedSummary}</div>
                   </div>
-                  <div class="font-bold text-xs text-white mt-1 truncate">${item ? esc(item.name) : '未裝備'}</div>
-                  <div class="mt-1 flex flex-wrap">${item ? formatItemStatsHtml(item, item.lv) : `<span class="text-[10px] text-slate-500">${ownedSlotCount > 0 ? `點擊選擇（${ownedSlotCount} 件）` : '開箱解鎖造型'}</span>`}</div>
+                  <span class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-800/90 border border-slate-700/70 text-[10px] font-semibold text-slate-300 group-hover:border-indigo-400/60 group-hover:text-white transition">
+                    ${isOpen ? '收合' : '展開'}
+                    <i data-lucide="${isOpen ? 'chevron-up' : 'chevron-down'}" class="w-3 h-3"></i>
+                  </span>
                 </button>
-              `;
-            }).join('')}
-          </div>
+                ${isOpen ? `
+                  <div class="grid grid-cols-2 gap-2 mt-2.5 pt-2.5 border-t border-slate-800/70">
+                    ${slotEntries.map(([slot, info]) => {
+                      const item = getEquipItemObj(slot);
+                      const tInfo = item ? TIER_INFO[item.tier] : null;
+                      const ownedSlotCount = EQUIPMENT_CATALOG.filter(e => e.slot === slot && (g.ownedEquip[e.id] || 0) > 0).length;
+                      return `
+                        <button type="button" onclick="openEquipSlotModal('${slot}')" class="glass-card rounded-xl p-2.5 border ${tInfo ? tInfo.cls : 'border-slate-800'} text-left w-full hover:border-indigo-400/70 hover:bg-slate-800/50 active:scale-[0.98] transition cursor-pointer">
+                          <div class="flex items-center justify-between gap-1 text-[10px] text-slate-400">
+                            <span class="flex items-center gap-1 min-w-0 truncate"><i data-lucide="${info.icon}" class="w-3 h-3 shrink-0"></i>${info.label}</span>
+                            <span class="flex items-center gap-1 shrink-0">
+                              ${tInfo ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${tInfo.badge}">${item.tier} Lv.${item.lv}</span>` : ''}
+                              <span class="text-indigo-300 text-[10px] leading-none" title="點擊切換${info.label}">⇄</span>
+                            </span>
+                          </div>
+                          <div class="font-bold text-xs text-white mt-1 truncate">${item ? esc(item.name) : '未裝備'}</div>
+                          <div class="mt-1 flex flex-wrap">${item ? formatItemStatsHtml(item, item.lv) : `<span class="text-[10px] text-slate-500">${ownedSlotCount > 0 ? `點擊選擇（${ownedSlotCount} 件）` : '開箱解鎖造型'}</span>`}</div>
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          })()}
 
           <!-- Set-Based Armory (Only shows sets with at least 1 owned piece) -->
           <div class="glass-card rounded-2xl p-3.5 space-y-2.5">
@@ -12724,8 +12819,30 @@
       const budgetPct = Math.min(100, Math.round((monthExpense / (budget || 1)) * 100));
       const apAvail = typeof getAvailableAp === 'function' ? getAvailableAp() : 0;
 
+      const hasWeightToday = sortedWeights.some(w => w.date === today);
+      const todayTxCount = (state.transactions || []).filter(t => t.date === today).length;
+      const quickBtns = [
+        { key: 'water',   label: '飲水', icon: 'droplets',  done: waterNow > 0,           cls: 'text-sky-300 border-sky-500/25 hover:border-sky-400/60' },
+        { key: 'diet',    label: '飲食', icon: 'utensils',  done: todayMeals.length > 0,  cls: 'text-emerald-300 border-emerald-500/25 hover:border-emerald-400/60' },
+        { key: 'weight',  label: '體重', icon: 'scale',     done: hasWeightToday,         cls: 'text-fuchsia-300 border-fuchsia-500/25 hover:border-fuchsia-400/60' },
+        { key: 'workout', label: '運動', icon: 'dumbbell',  done: todayWorkoutCount > 0,  cls: 'text-rose-300 border-rose-500/25 hover:border-rose-400/60' },
+        { key: 'habits',  label: '習慣', icon: 'check-square', done: habitsDoneToday > 0, cls: 'text-amber-300 border-amber-500/25 hover:border-amber-400/60' },
+        { key: 'finance', label: '記帳', icon: 'wallet',    done: todayTxCount > 0,       cls: 'text-cyan-300 border-cyan-500/25 hover:border-cyan-400/60' }
+      ];
+
       root.innerHTML = `
         <div class="space-y-4">
+          <!-- 0. Quick Record Jump Strip -->
+          <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+            ${quickBtns.map(b => `
+              <button type="button" onclick="quickJumpRecord('${b.key}')" class="relative flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl bg-obsidian-900/90 border ${b.cls} hover:bg-slate-800/70 active:scale-[0.97] transition cursor-pointer">
+                <i data-lucide="${b.icon}" class="w-3.5 h-3.5 shrink-0"></i>
+                <span class="text-xs font-bold text-slate-100">${b.label}</span>
+                ${b.done ? `<span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-emerald-400" title="今日已紀錄"></span>` : ''}
+              </button>
+            `).join('')}
+          </div>
+
           <!-- 1. Daily Self-Discipline Grand Slam -->
           ${renderDailySlamCardHtml()}
 
@@ -13175,7 +13292,7 @@
                   ${sortedWeights.length === 0 ? `<div class="text-xs text-slate-500 text-center py-3">尚未記錄體重，輸入今日體重開始追蹤曲線</div>` : sortedWeights.slice(0, 7).map(w => `
                     <div class="flex justify-between items-center px-2.5 py-1.5 rounded-lg bg-obsidian-950/75 border border-slate-800 text-xs">
                       <span><strong class="text-fuchsia-300">${w.kg} kg</strong> · <span class="text-slate-400">${esc(w.date)}</span> ${w.note ? `<span class="text-slate-500">(${esc(w.note)})</span>` : ''}</span>
-                      <button onclick="askDeleteWeight('${w.id}')" class="text-slate-500 hover:text-rose-400 p-1" title="刪除">✕</button>
+                      <button onclick="openEditWeightModal('${w.id}')" class="p-1 text-slate-500 hover:text-fuchsia-300" title="編輯">✎</button>
                     </div>
                   `).join('')}
                 </div>
@@ -14221,6 +14338,55 @@
       renderCurrentView();
     }
     function deleteWeight(id) { state.weights = (state.weights || []).filter(w => w.id !== id); saveState(); renderCurrentView(); }
+    function openEditWeightModal(id) {
+      const w = (state.weights || []).find(x => x.id === id);
+      if (!w) return;
+      openModal(`
+        <h3 class="text-lg font-bold text-white mb-3">編輯體重紀錄</h3>
+        <form onsubmit="saveEditedWeight(event, '${id}')" class="space-y-3">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">日期</label>
+              <input id="ew-date" type="date" required value="${esc(w.date)}" class="w-full px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">體重 (kg)</label>
+              <input id="ew-kg" type="number" step="0.01" min="20" max="250" required value="${w.kg}" class="w-full px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">備註</label>
+            <input id="ew-note" type="text" value="${esc(w.note || '')}" placeholder="備註（如：空腹）" class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white" />
+          </div>
+          <div class="flex gap-2">
+            <button type="submit" class="flex-1 py-2.5 rounded-xl bg-fuchsia-600 text-white font-semibold text-sm">儲存變更</button>
+            <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-sm">取消</button>
+          </div>
+        </form>
+        <div class="mt-3 pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
+          <span class="text-[11px] text-slate-500">需移除這筆體重紀錄？</span>
+          <div id="ew-del-wrap">
+            <button type="button" onclick="document.getElementById('ew-del-wrap').innerHTML = '<button type=&quot;button&quot; onclick=&quot;confirmDeleteWeightFromModal(\'' + '${id}' + '\')&quot; class=&quot;px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold&quot;>確定刪除</button> <button type=&quot;button&quot; onclick=&quot;openEditWeightModal(\'' + '${id}' + '\')&quot; class=&quot;px-2 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px]&quot;>取消</button>'" class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-300 hover:bg-rose-500/25 text-[11px] font-bold">刪除紀錄</button>
+          </div>
+        </div>
+      `);
+    }
+    function confirmDeleteWeightFromModal(id) { deleteWeight(id); closeModal(); showToast('已刪除體重紀錄', 'info'); }
+    function saveEditedWeight(e, id) {
+      e.preventDefault();
+      const w = (state.weights || []).find(x => x.id === id);
+      if (!w) return;
+      const date = (document.getElementById('ew-date').value || '').trim();
+      const kg = +(Number(document.getElementById('ew-kg').value) || 0).toFixed(2);
+      if (!date || kg < 20 || kg > 250) return;
+      w.date = date;
+      w.kg = kg;
+      w.note = (document.getElementById('ew-note').value || '').trim();
+      saveState();
+      closeModal();
+      showToast('已更新體重紀錄');
+      renderCurrentView();
+    }
 
     const DEFAULT_MEAL_TYPES = ['早餐', '午餐', '晚餐', '點心'];
     function getMealTypes() {
@@ -17260,7 +17426,8 @@
       spawnMonster();
       updateHUD();
       startIdleEngine();
-      switchTab('battle');
+      const startTab = (typeof isMainGuideActive === 'function' && isMainGuideActive()) ? 'battle' : 'dashboard';
+      switchTab(startTab);
       tryRestoreFromIDB();
     });
   </script>
