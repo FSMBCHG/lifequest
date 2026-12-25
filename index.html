@@ -2017,6 +2017,7 @@
           compactDamageNumbers: false,
           screenEffectsEnabled: true,
           lowPowerBattle: false,
+          autoMilestone: false,
           testerMode: false
         },
         game: {
@@ -4273,11 +4274,140 @@
       return Math.max(1, Math.round(hero.baseCost * exp * ascMult * d));
     }
 
+    function calcPrestigeStartGold(stageAtPrestige) {
+      const stg = Math.max(1, Number(stageAtPrestige) || 1);
+      const refStage = Math.max(1, Math.floor(stg * 0.35));
+      return Math.max(150, Math.round(calcMonsterGold(refStage, false) * 10));
+    }
+
     function getNextMilestoneLv(currentLv, milestones, isSamurai = false) {
       const nextMs = (milestones || []).find(m => currentLv < m.lv);
       if (nextMs) return nextMs.lv;
       if (isSamurai) return (Math.floor(currentLv / 500) + 1) * 500;
       return null;
+    }
+
+    function getHighestAffordableMilestone(costFn, currentLv, milestones, maxGold, maxLv = Infinity, disc = null, isSamurai = false) {
+      if (currentLv >= maxLv || maxGold <= 0) return null;
+      const d = disc !== null ? disc : getCostDiscount();
+      const candidates = [];
+      (milestones || []).forEach(m => {
+        if (m.lv > currentLv && m.lv <= maxLv) candidates.push(m.lv);
+      });
+      if (isSamurai) {
+        const startLoop = Math.max(1000, (Math.floor(currentLv / 500) + 1) * 500);
+        const capLoop = currentLv + 1000;
+        for (let lv = startLoop; lv <= capLoop && lv <= maxLv; lv += 500) {
+          if (!candidates.includes(lv)) candidates.push(lv);
+        }
+      }
+      candidates.sort((a, b) => a - b);
+      let cursor = currentLv;
+      let spent = 0;
+      let best = null;
+      let steps = 0;
+      for (let i = 0; i < candidates.length; i++) {
+        const target = candidates[i];
+        if (target - currentLv > 1000) break;
+        let seg = 0;
+        let affordable = true;
+        for (let lv = cursor; lv < target; lv++) {
+          seg += costFn(lv, d);
+          if (spent + seg > maxGold) { affordable = false; break; }
+        }
+        if (!affordable) break;
+        spent += seg;
+        cursor = target;
+        steps++;
+        best = { targetLv: target, levels: target - currentLv, cost: spent, steps };
+      }
+      return best;
+    }
+
+    function getMilestoneTargetForBulk(costFn, currentLv, milestones, maxGold, maxLv = Infinity, disc = null, isSamurai = false) {
+      const best = getHighestAffordableMilestone(costFn, currentLv, milestones, maxGold, maxLv, disc, isSamurai);
+      if (best) return best.targetLv;
+      return getNextMilestoneLv(currentLv, milestones, isSamurai);
+    }
+
+    function previewMilestoneUpgradePass(goldPool = null, discOverride = null) {
+      const d = discOverride !== null ? discOverride : getCostDiscount();
+      let remGold = goldPool !== null ? goldPool : (state.game.gold || 0);
+      let totalSteps = 0;
+      let totalSpent = 0;
+      let samuraiTarget = null;
+      const heroTargets = [];
+
+      // Priority 1: Samurai
+      const sLv = state.game.samuraiLv || 1;
+      const sBest = getHighestAffordableMilestone(getSamuraiCost, sLv, SAMURAI_MILESTONES, remGold, Infinity, d, true);
+      if (sBest) {
+        remGold -= sBest.cost;
+        totalSpent += sBest.cost;
+        totalSteps += sBest.steps;
+        samuraiTarget = sBest.targetLv;
+      }
+
+      // Priority 2: Heroes from bottom of HERO_CATALOG upwards (NEVER auto-ascend!)
+      for (let i = HERO_CATALOG.length - 1; i >= 0; i--) {
+        const h = HERO_CATALOG[i];
+        const lv = state.game.heroes[h.id] || 0;
+        if (lv >= HERO_MAX_LV) continue;
+        const hBest = getHighestAffordableMilestone((l, dd) => getHeroCost(h, l, dd), lv, HERO_MILESTONES[h.id] || [], remGold, HERO_MAX_LV, d, false);
+        if (hBest) {
+          remGold -= hBest.cost;
+          totalSpent += hBest.cost;
+          totalSteps += hBest.steps;
+          heroTargets.push({ id: h.id, name: h.name, targetLv: hBest.targetLv, steps: hBest.steps });
+        }
+      }
+      return { totalSteps, totalSpent, samuraiTarget, heroTargets };
+    }
+
+    function runMilestoneUpgradePass(silent = false) {
+      const plan = previewMilestoneUpgradePass();
+      if (plan.totalSteps <= 0) {
+        if (!silent) showToast('目前金幣暫無可開啟的里程碑', 'info');
+        return plan;
+      }
+      state.game.gold = Math.max(0, state.game.gold - plan.totalSpent);
+      if (plan.samuraiTarget !== null) {
+        state.game.samuraiLv = plan.samuraiTarget;
+      }
+      plan.heroTargets.forEach(t => {
+        state.game.heroes[t.id] = Math.min(HERO_MAX_LV, t.targetLv);
+      });
+      if (!silent) {
+        const parts = [];
+        if (plan.samuraiTarget !== null) parts.push(`武士 Lv.${plan.samuraiTarget}`);
+        if (plan.heroTargets.length > 0) parts.push(`${plan.heroTargets.length} 位英雄`);
+        showToast(`⚡ 已開階：${parts.join(' ＋ ')}（共 ${plan.totalSteps} 階，耗 ${fmtNum(plan.totalSpent)} G）`, 'gold');
+        playSfx('levelup');
+      }
+      saveState();
+      updateHUD();
+      if (currentTab === 'battle' && battleDrawerTab === 'heroes') renderBattleDrawer();
+      updateBattleHudLive();
+      return plan;
+    }
+
+    function toggleAutoMilestone() {
+      state.settings.autoMilestone = !state.settings.autoMilestone;
+      saveState();
+      if (state.settings.autoMilestone) {
+        const res = runMilestoneUpgradePass(true);
+        if (res.totalSteps > 0) {
+          const parts = [];
+          if (res.samuraiTarget !== null) parts.push(`武士 Lv.${res.samuraiTarget}`);
+          if (res.heroTargets.length > 0) parts.push(`${res.heroTargets.length} 位英雄`);
+          showToast(`已開啟自動開階，立即升級：${parts.join(' ＋ ')}（共 ${res.totalSteps} 階）`, 'gold');
+        } else {
+          showToast('已開啟「自動開階」（不會自動覺醒）', 'info');
+        }
+      } else {
+        showToast('已關閉「自動開階」', 'info');
+      }
+      renderBattleDrawer();
     }
 
     function calcBulkCost(costFn, currentLv, mult, maxGold, maxLv = Infinity, disc = null, targetLv = null) {
@@ -5251,18 +5381,30 @@
       const gain = calcPrestigeRelics();
       if (gain <= 0) { showToast('需推進至第 100 關才能執行轉生！', 'danger'); return; }
       const isFirst = state.game.prestiges === 0;
-      const spGain = calcPrestigeSp(state.game.stage, state.game.prestiges);
+      const prestigeFromStage = state.game.stage;
+      const spGain = calcPrestigeSp(prestigeFromStage, state.game.prestiges);
+      const startGold = calcPrestigeStartGold(prestigeFromStage);
       state.game.relics += gain;
       state.game.skillPointsEarned = (state.game.skillPointsEarned || 0) + spGain;
       state.game.prestiges += 1;
       state.game.stage = 1;
       state.game.wave = 1;
       state.game.bossFailed = false;
-      state.game.gold = 150;
+      state.game.gold = startGold;
       state.game.samuraiLv = 1;
       state.game.heroes = { h_01: 1 };
       state.game.heroAscension = {};
       spawnMonster();
+      let autoNote = '';
+      if (state.settings.autoMilestone) {
+        const res = runMilestoneUpgradePass(true);
+        if (res.totalSteps > 0) {
+          const parts = [];
+          if (res.samuraiTarget !== null) parts.push(`武士 Lv.${res.samuraiTarget}`);
+          if (res.heroTargets.length > 0) parts.push(`${res.heroTargets.length} 位英雄`);
+          autoNote = `；自動開階：${parts.join(' ＋ ')}（${res.totalSteps} 階）`;
+        }
+      }
       checkTitleUnlocks();
       saveState();
       updateHUD();
@@ -5270,7 +5412,7 @@
       if (state.settings.confettiEnabled && typeof confetti === 'function') {
         try { confetti({ particleCount: 90, spread: 80, origin: { y: 0.55 } }); } catch (_) {}
       }
-      showToast(isFirst ? `首次轉生成功！已解鎖【30件聖物系統】（100 / 1,000 / 3,000 關分波開放）與【天賦樹】，獲得 +${gain} 聖物點、+${spGain} 天賦點 (SP)！` : `轉生成功！獲得 +${gain} 聖物點、+${spGain} 天賦點 (SP)`, 'gold');
+      showToast(isFirst ? `首次轉生成功！起始金幣 ${fmtNum(startGold)} G，獲得 +${gain} 聖物點、+${spGain} 天賦點 (SP)！已解鎖聖物與天賦樹${autoNote}` : `轉生成功！起始金幣 ${fmtNum(startGold)} G，獲得 +${gain} 聖物點、+${spGain} SP${autoNote}`, 'gold');
       battleDrawerTab = 'artifacts';
       renderCurrentView();
     }
@@ -5768,6 +5910,7 @@
       updateBattleHudLive();
     }
 
+    let _autoMilestoneTickAcc = 0;
     function startIdleEngine() {
       if (tickIntervalId) clearInterval(tickIntervalId);
       tickIntervalId = setInterval(() => {
@@ -5987,6 +6130,13 @@
             spawnMonster();
             showToast('Boss 超時，自動切換為農怪累積金幣（隨時可點擊重戰 Boss）', 'info');
             if (currentTab === 'battle') renderCurrentView();
+          }
+        }
+        _autoMilestoneTickAcc += dt;
+        if (_autoMilestoneTickAcc >= 1.0) {
+          _autoMilestoneTickAcc = 0;
+          if (state.game.prestiges >= 1 && state.settings.autoMilestone && !window._bossRushActive) {
+            runMilestoneUpgradePass(true);
           }
         }
         updateBattleHudLive();
@@ -7544,7 +7694,7 @@
       const disc = getCostDiscount();
       const sBtn = document.getElementById('btn-upgrade-samurai');
       if (sBtn) {
-        const sTargetLv = getNextMilestoneLv(g.samuraiLv, SAMURAI_MILESTONES, true);
+        const sTargetLv = buyMult === 'MS' ? getMilestoneTargetForBulk(getSamuraiCost, g.samuraiLv, SAMURAI_MILESTONES, g.gold, Infinity, disc, true) : getNextMilestoneLv(g.samuraiLv, SAMURAI_MILESTONES, true);
         const sBulk = calcBulkCost(getSamuraiCost, g.samuraiLv, buyMult, g.gold, Infinity, disc, sTargetLv);
         const ok = g.gold >= sBulk.cost ? '1' : '0';
         if (sBtn.dataset.canAfford !== ok) {
@@ -7573,7 +7723,7 @@
           if (hCostEl && hCostEl.textContent !== `Lv.${HERO_MAX_LV}`) hCostEl.textContent = `Lv.${HERO_MAX_LV}`;
           return;
         }
-        const hTargetLv = getNextMilestoneLv(lv, HERO_MILESTONES[h.id] || [], false);
+        const hTargetLv = buyMult === 'MS' ? getMilestoneTargetForBulk((l, d) => getHeroCost(h, l, d), lv, HERO_MILESTONES[h.id] || [], g.gold, HERO_MAX_LV, disc, false) : getNextMilestoneLv(lv, HERO_MILESTONES[h.id] || [], false);
         const bulk = calcBulkCost((l, d) => getHeroCost(h, l, d), lv, buyMult, g.gold, HERO_MAX_LV, disc, hTargetLv);
         const ok = g.gold >= bulk.cost ? '1' : '0';
         if (hBtn.dataset.canAfford !== ok) {
@@ -7588,6 +7738,17 @@
         if (hCostEl && hCostEl.textContent !== nextCostTxt) hCostEl.textContent = nextCostTxt;
       });
 
+      const msBtn = document.getElementById('btn-auto-ms-once');
+      if (msBtn) {
+        const plan = previewMilestoneUpgradePass(g.gold, disc);
+        const cntTxt = plan.totalSteps > 0 ? `一鍵開階 (${plan.totalSteps})` : '一鍵開階';
+        if (msBtn.textContent !== cntTxt) msBtn.textContent = cntTxt;
+        const canRun = plan.totalSteps > 0 ? '1' : '0';
+        if (msBtn.dataset.canRun !== canRun) {
+          msBtn.dataset.canRun = canRun;
+          msBtn.className = `px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${canRun === '1' ? 'bg-gradient-to-r from-emerald-500 to-cyan-400 text-obsidian-950 shadow-[0_0_10px_rgba(16,185,129,0.4)] hover:brightness-110' : 'bg-slate-800/80 text-slate-500 cursor-default'}`;
+        }
+      }
       const now = Date.now();
       const unlockMap = { iaido: 1, overclock: 20, hacker: 50 };
       const costMap = { iaido: '18 MP', overclock: '25 MP', hacker: '22 MP' };
@@ -8173,6 +8334,14 @@
     function setCodexArtCatFilter(c) { codexArtCatFilter = c; renderCurrentView(); }
 
     const CHANGELOG_ENTRIES = [
+      {
+        ver: 'v6.59', date: '2026-12-25', title: '轉生起始金幣與「自動開階」智慧里程碑升級',
+        items: [
+          '<strong>轉生起始金幣隨進度縮放</strong>：轉生後不再只給固定 150 G，改為依據當次轉生關卡給予一筆起始資金，省去前期慢速起步',
+          '<strong>新增「一鍵開階」與「自動開階」開關</strong>：轉生解鎖後，可一鍵或自動依 <strong>「武士 → 英雄清單由下而上」</strong> 順序把金幣夠開的里程碑一次升到位（<strong>不會自動觸發星界覺醒</strong>，覺醒永遠保留手動確認）',
+          '<strong>「下階」模式直達最高可買里程碑</strong>：單點英雄或武士的 <code>下階</code> 按鈕現在會直接跳到目前金幣夠買的最高里程碑，不必再連點多次'
+        ]
+      },
       {
         ver: 'v6.58', date: '2026-12-25', title: '聖物抽取節奏調整與聖物點套裝加成收斂',
         items: [
@@ -10606,22 +10775,30 @@
       const g = state.game;
 
       if (battleDrawerTab === 'heroes') {
-        const sTargetLv = getNextMilestoneLv(g.samuraiLv, SAMURAI_MILESTONES, true);
+        const sTargetLv = buyMult === 'MS' ? getMilestoneTargetForBulk(getSamuraiCost, g.samuraiLv, SAMURAI_MILESTONES, g.gold, Infinity, null, true) : getNextMilestoneLv(g.samuraiLv, SAMURAI_MILESTONES, true);
         const sBulk = calcBulkCost(getSamuraiCost, g.samuraiLv, buyMult, g.gold, Infinity, null, sTargetLv);
         const sNextMs = SAMURAI_MILESTONES.find(m => g.samuraiLv < m.lv);
         const sOpen = !!expandedMilestoneIds['samurai'];
+        const msPlan = g.prestiges >= 1 ? previewMilestoneUpgradePass() : { totalSteps: 0 };
+        const autoMsOn = !!state.settings.autoMilestone;
         box.innerHTML = `
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
             <span class="text-xs text-slate-400">批量升級</span>
-            <div class="inline-flex gap-1 bg-obsidian-900 p-0.5 rounded-lg border border-slate-800">
-              ${[1, 10, 'MS', 'MAX'].map(m => {
-                const active = buyMult === m;
-                const cls = active
-                  ? (m === 'MS' ? 'bg-gradient-to-r from-purple-500 to-amber-400 text-obsidian-950 shadow-[0_0_8px_rgba(168,85,247,0.4)]' : 'bg-amber-500 text-obsidian-950')
-                  : 'text-slate-400 hover:text-slate-200';
-                const label = m === 'MAX' ? 'MAX' : (m === 'MS' ? '下階' : `x${m}`);
-                return `<button onclick="setBuyMult(${typeof m === 'string' ? `'${m}'` : m})" class="px-2.5 py-1 rounded text-[11px] font-bold transition ${cls}">${label}</button>`;
-              }).join('')}
+            <div class="flex items-center gap-1.5 flex-wrap">
+              ${g.prestiges >= 1 ? `
+                <button id="btn-auto-ms-once" data-can-run="${msPlan.totalSteps > 0 ? '1' : '0'}" onclick="runMilestoneUpgradePass(false)" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${msPlan.totalSteps > 0 ? 'bg-gradient-to-r from-emerald-500 to-cyan-400 text-obsidian-950 shadow-[0_0_10px_rgba(16,185,129,0.4)] hover:brightness-110' : 'bg-slate-800/80 text-slate-500 cursor-default'}">${msPlan.totalSteps > 0 ? `一鍵開階 (${msPlan.totalSteps})` : '一鍵開階'}</button>
+                <button onclick="toggleAutoMilestone()" title="轉生後與推關時，依「武士 → 英雄由下而上」自動開里程碑（不會自動覺醒）" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${autoMsOn ? 'bg-purple-500/25 border-purple-400/70 text-purple-200 shadow-[0_0_8px_rgba(168,85,247,0.35)]' : 'bg-obsidian-900 border-slate-700 text-slate-400 hover:text-slate-200'}">自動開階 ${autoMsOn ? 'ON' : 'OFF'}</button>
+              ` : ''}
+              <div class="inline-flex gap-1 bg-obsidian-900 p-0.5 rounded-lg border border-slate-800">
+                ${[1, 10, 'MS', 'MAX'].map(m => {
+                  const active = buyMult === m;
+                  const cls = active
+                    ? (m === 'MS' ? 'bg-gradient-to-r from-purple-500 to-amber-400 text-obsidian-950 shadow-[0_0_8px_rgba(168,85,247,0.4)]' : 'bg-amber-500 text-obsidian-950')
+                    : 'text-slate-400 hover:text-slate-200';
+                  const label = m === 'MAX' ? 'MAX' : (m === 'MS' ? '下階' : `x${m}`);
+                  return `<button onclick="setBuyMult(${typeof m === 'string' ? `'${m}'` : m})" class="px-2.5 py-1 rounded text-[11px] font-bold transition ${cls}">${label}</button>`;
+                }).join('')}
+              </div>
             </div>
           </div>
 
@@ -10671,7 +10848,7 @@
               const asc = g.heroAscension[h.id] || 0;
               const isMaxed = lv >= HERO_MAX_LV;
               const hMs = HERO_MILESTONES[h.id] || [];
-              const hTargetLv = getNextMilestoneLv(lv, hMs, false);
+              const hTargetLv = buyMult === 'MS' ? getMilestoneTargetForBulk((l, d) => getHeroCost(h, l, d), lv, hMs, g.gold, HERO_MAX_LV, null, false) : getNextMilestoneLv(lv, hMs, false);
               const bulk = calcBulkCost((l, d) => getHeroCost(h, l, d), lv, buyMult, g.gold, HERO_MAX_LV, null, hTargetLv);
               const canAsc = isMaxed && asc < HERO_MAX_ASC;
               const isPinnacle = isMaxed && asc >= HERO_MAX_ASC;
@@ -11310,7 +11487,7 @@
     }
 
     function upgradeSamurai() {
-      const sTargetLv = getNextMilestoneLv(state.game.samuraiLv, SAMURAI_MILESTONES, true);
+      const sTargetLv = buyMult === 'MS' ? getMilestoneTargetForBulk(getSamuraiCost, state.game.samuraiLv, SAMURAI_MILESTONES, state.game.gold, Infinity, null, true) : getNextMilestoneLv(state.game.samuraiLv, SAMURAI_MILESTONES, true);
       const bulk = calcBulkCost(getSamuraiCost, state.game.samuraiLv, buyMult, state.game.gold, Infinity, null, sTargetLv);
       if (state.game.gold < bulk.cost) { showToast(buyMult === 'MS' && bulk.targetLv ? `金幣不足以直達 Lv.${bulk.targetLv}（需 ${fmtNum(bulk.cost)} G）` : '金幣不足！', 'danger'); return; }
       state.game.gold -= bulk.cost;
@@ -11324,8 +11501,8 @@
       if (!h) return;
       const lv = state.game.heroes[heroId] || 0;
       if (lv >= HERO_MAX_LV) { showToast(`【${h.name}】已達 Lv.${HERO_MAX_LV} 滿等，可執行星界覺醒！`, 'info'); return; }
-      const hTargetLv = getNextMilestoneLv(lv, HERO_MILESTONES[heroId] || [], false);
-      const bulk = calcBulkCost((l) => getHeroCost(h, l), lv, buyMult, state.game.gold, HERO_MAX_LV, null, hTargetLv);
+      const hTargetLv = buyMult === 'MS' ? getMilestoneTargetForBulk((l, d) => getHeroCost(h, l, d), lv, HERO_MILESTONES[heroId] || [], state.game.gold, HERO_MAX_LV, null, false) : getNextMilestoneLv(lv, HERO_MILESTONES[heroId] || [], false);
+      const bulk = calcBulkCost((l, d) => getHeroCost(h, l, d), lv, buyMult, state.game.gold, HERO_MAX_LV, null, hTargetLv);
       if (state.game.gold < bulk.cost) { showToast(buyMult === 'MS' && bulk.targetLv ? `金幣不足以直達 Lv.${bulk.targetLv}（需 ${fmtNum(bulk.cost)} G）` : '金幣不足！', 'danger'); return; }
       state.game.gold -= bulk.cost;
       state.game.heroes[heroId] = Math.min(HERO_MAX_LV, lv + bulk.levels);
