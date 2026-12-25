@@ -1031,14 +1031,14 @@
         stats: [{ key: 'heroDmg', base: 135 }, { key: 'heroRate', base: 22 }, { key: 'costDown', base: 4.0 }, { key: 'offline', base: 75 }],
         desc2: '全英雄 DPS 額外 +120%', desc4: '【超頻疾風】期間英雄火力額外翻倍＋擊殺減冷卻 1 秒' },
       { id: 'set_sr_tycoon', tier: 'SR', name: '深淵大亨', role: '財富聖物',
-        stats: [{ key: 'gold', base: 120 }, { key: 'jackpot', base: 4.0 }, { key: 'relicGain', base: 42 }, { key: 'bonusChest', base: 2.5 }],
+        stats: [{ key: 'gold', base: 120 }, { key: 'jackpot', base: 4.0 }, { key: 'relicGain', base: 25 }, { key: 'bonusChest', base: 2.5 }],
         desc2: '怪物與生活金幣 +100%', desc4: '擊殺 Boss 額外掉落 25 倍金幣並回復 30% 魔力' },
       { id: 'set_sr_hunter', tier: 'SR', name: '破界獵殺者', role: '速刷跳關',
         stats: [{ key: 'bossDmg', base: 85 }, { key: 'bossTime', base: 2.5 }, { key: 'mobHpDown', base: 3.0 }, { key: 'stageSkip', base: 3.5 }],
         desc2: '普通怪血量額外削弱 12%', desc4: '擊敗 Boss 35% 機率直接跳過 2 關' },
       { id: 'set_sr_will', tier: 'SR', name: '意志超載', role: '自律聖物',
-        stats: [{ key: 'lifeReward', base: 75 }, { key: 'streakSynergy', base: 1.5 }, { key: 'relicGain', base: 45 }, { key: 'bonusChest', base: 3.0 }],
-        desc2: '轉生聖物點 +50%', desc4: '運動／日記額外贈聖物點＋主動技延長 10 秒' },
+        stats: [{ key: 'lifeReward', base: 75 }, { key: 'streakSynergy', base: 1.5 }, { key: 'relicGain', base: 28 }, { key: 'bonusChest', base: 3.0 }],
+        desc2: '轉生聖物點 +30%', desc4: '運動／日記額外贈聖物點＋主動技延長 10 秒' },
 
       // === SSR TIER (5 stat lines, Stage 800+) ===
       { id: 'set_ssr_astral', tier: 'SSR', name: '星界永夜', role: '終極武士',
@@ -1048,13 +1048,13 @@
         stats: [{ key: 'heroDmg', base: 340 }, { key: 'heroRate', base: 34 }, { key: 'bossDmg', base: 150 }, { key: 'offline', base: 140 }, { key: 'costDown', base: 5.5 }],
         desc2: '全英雄 DPS 額外 +250%', desc4: '浮游軌道砲常駐自動轟炸，離線推關效率突破 100%' },
       { id: 'set_ssr_gold', tier: 'SSR', name: '黃金奇點', role: '終極掠奪',
-        stats: [{ key: 'gold', base: 290 }, { key: 'jackpot', base: 6.0 }, { key: 'relicGain', base: 90 }, { key: 'bonusChest', base: 4.0 }, { key: 'costDown', base: 5.0 }],
-        desc2: '暴富金幣升級為 25 倍', desc4: '轉生聖物點 +120%，每 100 關 Boss 額外寶箱率 +40%' },
+        stats: [{ key: 'gold', base: 290 }, { key: 'jackpot', base: 6.0 }, { key: 'relicGain', base: 55 }, { key: 'bonusChest', base: 4.0 }, { key: 'costDown', base: 5.0 }],
+        desc2: '暴富金幣升級為 25 倍', desc4: '轉生聖物點 +70%，每 100 關 Boss 額外寶箱率 +40%' },
       { id: 'set_ssr_chrono', tier: 'SSR', name: '時空織者', role: '終極速刷',
         stats: [{ key: 'cdr', base: 5.5 }, { key: 'mana', base: 65 }, { key: 'mobHpDown', base: 4.5 }, { key: 'bossTime', base: 4.0 }, { key: 'stageSkip', base: 6.0 }],
         desc2: '技能冷卻再 -20%', desc4: '擊敗 Boss 50% 機率跳過 3 關，技能期間必暴擊' },
       { id: 'set_ssr_eternal', tier: 'SSR', name: '永恆自律者', role: '終極生活',
-        stats: [{ key: 'lifeReward', base: 140 }, { key: 'streakSynergy', base: 2.5 }, { key: 'bonusChest', base: 5.0 }, { key: 'relicGain', base: 95 }, { key: 'offline', base: 130 }],
+        stats: [{ key: 'lifeReward', base: 140 }, { key: 'streakSynergy', base: 2.5 }, { key: 'bonusChest', base: 5.0 }, { key: 'relicGain', base: 60 }, { key: 'offline', base: 130 }],
         desc2: '所有生活獎勵（金幣/聖物/魔力）翻倍', desc4: '四大自律連勝每累計 1 天全傷害 +5%（無上限）＋每日首登贈 1 寶箱' }
     ];
 
@@ -3395,7 +3395,7 @@
       if (hasSetBonus('set_sr_tycoon', 2)) res.goldMult += 1.00;
       if (hasSetBonus('set_sr_hunter', 2)) res.mobHpDown += 0.12;
       if (hasSetBonus('set_sr_hunter', 4)) { res.bossSkipChance = Math.max(res.bossSkipChance, 0.35); res.bossSkipAmt = Math.max(res.bossSkipAmt, 2); }
-      if (hasSetBonus('set_sr_will', 2)) res.relicGain += 0.50;
+      if (hasSetBonus('set_sr_will', 2)) res.relicGain += 0.30;
       if (hasSetBonus('set_sr_will', 4)) res.activeSkillExtraSec += 10;
 
       // SSR Tier
@@ -3404,7 +3404,7 @@
       if (hasSetBonus('set_ssr_omega', 2)) res.heroDmg += 2.50;
       if (hasSetBonus('set_ssr_omega', 4)) { res.omegaCannon = true; res.offline += 2.0; }
       if (hasSetBonus('set_ssr_gold', 2)) res.jackpotMult = 25;
-      if (hasSetBonus('set_ssr_gold', 4)) { res.relicGain += 1.20; res.bonusChest += 0.40; }
+      if (hasSetBonus('set_ssr_gold', 4)) { res.relicGain += 0.70; res.bonusChest += 0.40; }
       if (hasSetBonus('set_ssr_chrono', 2)) res.cdr += 0.20;
       if (hasSetBonus('set_ssr_chrono', 4)) { res.bossSkipChance = Math.max(res.bossSkipChance, 0.50); res.bossSkipAmt = Math.max(res.bossSkipAmt, 3); }
       if (hasSetBonus('set_ssr_eternal', 2)) res.lifeRewardMult *= 2.0;
@@ -5052,7 +5052,11 @@
 
     function getDiscoverArtifactCost() {
       const owned = getOwnedArtifactCount();
-      return Math.round(6 * Math.pow(1.56, owned));
+      if (owned < 12) return Math.round(6 * Math.pow(1.80, owned));
+      const base12 = Math.round(6 * Math.pow(1.80, 12));
+      if (owned < 22) return Math.round(base12 * Math.pow(1.62, owned - 12));
+      const base22 = Math.round(base12 * Math.pow(1.62, 10));
+      return Math.round(base22 * Math.pow(1.48, owned - 22));
     }
 
     function getUpgradeArtifactCost(art, lv) {
@@ -8169,6 +8173,13 @@
     function setCodexArtCatFilter(c) { codexArtCatFilter = c; renderCurrentView(); }
 
     const CHANGELOG_ENTRIES = [
+      {
+        ver: 'v6.58', date: '2026-12-25', title: '聖物抽取節奏調整與聖物點套裝加成收斂',
+        items: [
+          '<strong>聖物探索門檻優化</strong>：依波次分階段拉高新聖物探索消耗，讓突破 1,000／3,000 關後保有逐步解鎖聖物的節奏，不再單次轉生直接抽空整個聖物池',
+          '<strong>聖物點套裝加成微調</strong>：適度下修 SR／SSR 財富與自律套裝的轉生聖物點加成（含兩件套與四件套效果），讓聖物點獲取曲線與升級成長更均衡'
+        ]
+      },
       {
         ver: 'v6.57', date: '2026-12-24', title: '寶箱掉落節奏調整（每 100 關掉箱）與重複圖示瘦身',
         items: [
