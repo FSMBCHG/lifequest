@@ -14,10 +14,52 @@
   <script>
     (function() {
       try {
-        var svgAny = "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%20512%20512%22%20width%3D%22512%22%20height%3D%22512%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22bgGlow%22%20cx%3D%2250%25%22%20cy%3D%2242%25%22%20r%3D%2268%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%231a264d%22/%3E%3Cstop%20offset%3D%2250%25%22%20stop-color%3D%22%230b1024%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%2304060d%22/%3E%3C/radialGradient%3E%3CradialGradient%20id%3D%22cyanAura%22%20cx%3D%2240%25%22%20cy%3D%2246%25%22%20r%3D%2244%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2322d3ee%22%20stop-opacity%3D%220.42%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%2304060d%22%20stop-opacity%3D%220%22/%3E%3C/radialGradient%3E%3CradialGradient%20id%3D%22purpleAura%22%20cx%3D%2268%25%22%20cy%3D%2242%25%22%20r%3D%2242%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23a855f7%22%20stop-opacity%3D%220.38%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%2304060d%22%20stop-opacity%3D%220%22/%3E%3C/radialGradient%3E%3ClinearGradient%20id%3D%22rimGrad%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2322d3ee%22/%3E%3Cstop%20offset%3D%2250%25%22%20stop-color%3D%22%23a855f7%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23fbbf24%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22goldCrest%22%20x1%3D%2250%25%22%20y1%3D%220%25%22%20x2%3D%2250%25%22%20y2%3D%22100%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23fef08a%22/%3E%3Cstop%20offset%3D%2248%25%22%20stop-color%3D%22%23fbbf24%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23d97706%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22armorDark%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23334155%22/%3E%3Cstop%20offset%3D%2246%25%22%20stop-color%3D%22%23111827%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23090d1a%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22armorChest%22%20x1%3D%2250%25%22%20y1%3D%220%25%22%20x2%3D%2250%25%22%20y2%3D%22100%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%231e293b%22/%3E%3Cstop%20offset%3D%2255%25%22%20stop-color%3D%22%230f172a%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23050814%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22bladeCyan%22%20x1%3D%220%25%22%20y1%3D%22100%25%22%20x2%3D%22100%25%22%20y2%3D%220%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230284c7%22%20stop-opacity%3D%220.1%22/%3E%3Cstop%20offset%3D%2235%25%22%20stop-color%3D%22%2322d3ee%22/%3E%3Cstop%20offset%3D%2276%25%22%20stop-color%3D%22%23e0f2fe%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23ffffff%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22visorGrad%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%220%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2367e8f9%22/%3E%3Cstop%20offset%3D%2250%25%22%20stop-color%3D%22%23ffffff%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23f472b6%22/%3E%3C/linearGradient%3E%3CclipPath%20id%3D%22clipBg%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22112%22/%3E%3C/clipPath%3E%3Cfilter%20id%3D%22neonGlow%22%20x%3D%22-30%25%22%20y%3D%22-30%25%22%20width%3D%22160%25%22%20height%3D%22160%25%22%3E%3CfeGaussianBlur%20stdDeviation%3D%227%22%20result%3D%22b%22/%3E%3CfeMerge%3E%3CfeMergeNode%20in%3D%22b%22/%3E%3CfeMergeNode%20in%3D%22SourceGraphic%22/%3E%3C/feMerge%3E%3C/filter%3E%3Cfilter%20id%3D%22softGlow%22%20x%3D%22-30%25%22%20y%3D%22-30%25%22%20width%3D%22160%25%22%20height%3D%22160%25%22%3E%3CfeGaussianBlur%20stdDeviation%3D%223.5%22%20result%3D%22b%22/%3E%3CfeMerge%3E%3CfeMergeNode%20in%3D%22b%22/%3E%3CfeMergeNode%20in%3D%22SourceGraphic%22/%3E%3C/feMerge%3E%3C/filter%3E%3C/defs%3E%3Cg%20clip-path%3D%22url(%23clipBg)%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22url(%23bgGlow)%22/%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22url(%23cyanAura)%22/%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22url(%23purpleAura)%22/%3E%3Cg%20opacity%3D%220.14%22%3E%3Cpolygon%20points%3D%220,140%20210,0%20265,0%200,175%22%20fill%3D%22%2322d3ee%22/%3E%3Cpolygon%20points%3D%22512,330%20300,512%20240,512%20512,280%22%20fill%3D%22%23c084fc%22/%3E%3C/g%3E%3Cg%20stroke%3D%22%23000000%22%20stroke-opacity%3D%220.18%22%20stroke-width%3D%222%22%3E%3Cline%20x1%3D%220%22%20y1%3D%2264%22%20x2%3D%22512%22%20y2%3D%2264%22/%3E%3Cline%20x1%3D%220%22%20y1%3D%22128%22%20x2%3D%22512%22%20y2%3D%22128%22/%3E%3Cline%20x1%3D%220%22%20y1%3D%22192%22%20x2%3D%22512%22%20y2%3D%22192%22/%3E%3Cline%20x1%3D%220%22%20y1%3D%22256%22%20x2%3D%22512%22%20y2%3D%22256%22/%3E%3Cline%20x1%3D%220%22%20y1%3D%22320%22%20x2%3D%22512%22%20y2%3D%22320%22/%3E%3Cline%20x1%3D%220%22%20y1%3D%22384%22%20x2%3D%22512%22%20y2%3D%22384%22/%3E%3Cline%20x1%3D%220%22%20y1%3D%22448%22%20x2%3D%22512%22%20y2%3D%22448%22/%3E%3C/g%3E%3Crect%20x%3D%2214%22%20y%3D%2214%22%20width%3D%22484%22%20height%3D%22484%22%20rx%3D%22100%22%20fill%3D%22none%22%20stroke%3D%22url(%23rimGrad)%22%20stroke-width%3D%228%22%20stroke-opacity%3D%220.92%22/%3E%3Crect%20x%3D%2230%22%20y%3D%2230%22%20width%3D%22452%22%20height%3D%22452%22%20rx%3D%2286%22%20fill%3D%22none%22%20stroke%3D%22%2322d3ee%22%20stroke-width%3D%222%22%20stroke-opacity%3D%220.28%22/%3E%3Cpath%20d%3D%22M58%20118%20V76%20Q58%2058%2076%2058%20H118%22%20fill%3D%22none%22%20stroke%3D%22%2322d3ee%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20stroke-opacity%3D%220.82%22/%3E%3Cpath%20d%3D%22M394%2058%20H436%20Q454%2058%20454%2076%20V118%22%20fill%3D%22none%22%20stroke%3D%22%23c084fc%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20stroke-opacity%3D%220.82%22/%3E%3Cpath%20d%3D%22M58%20394%20V436%20Q58%20454%2076%20454%20H118%22%20fill%3D%22none%22%20stroke%3D%22%23c084fc%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20stroke-opacity%3D%220.82%22/%3E%3Cpath%20d%3D%22M394%20454%20H436%20Q454%20454%20454%20436%20V394%22%20fill%3D%22none%22%20stroke%3D%22%23fbbf24%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20stroke-opacity%3D%220.85%22/%3E%3Cg%20transform%3D%22%22%3E%3Ccircle%20cx%3D%22256%22%20cy%3D%22212%22%20r%3D%22144%22%20fill%3D%22none%22%20stroke%3D%22%2322d3ee%22%20stroke-opacity%3D%220.22%22%20stroke-width%3D%223%22%20stroke-dasharray%3D%2234%2014%208%2014%22/%3E%3Ccircle%20cx%3D%22256%22%20cy%3D%22212%22%20r%3D%22122%22%20fill%3D%22none%22%20stroke%3D%22%23c084fc%22%20stroke-opacity%3D%220.24%22%20stroke-width%3D%222%22/%3E%3Cg%20filter%3D%22url(%23softGlow)%22%3E%3Cpolygon%20points%3D%22104,358%20418,70%20438,62%20428,84%20116,374%22%20fill%3D%22url(%23bladeCyan)%22/%3E%3Cline%20x1%3D%22364%22%20y1%3D%22118%22%20x2%3D%22394%22%20y2%3D%22148%22%20stroke%3D%22%23fbbf24%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.0%22/%3E%3C/g%3E%3Cpath%20d%3D%22M124%20316%20L186%20286%20L326%20286%20L388%20316%20L418%20468%20L94%20468%20Z%22%20fill%3D%22%230b1120%22%20stroke%3D%22%231e293b%22%20stroke-width%3D%223%22/%3E%3Cg%3E%3Cpath%20d%3D%22M174%20304%20L88%20326%20L66%20392%20L134%20406%20L178%20364%20Z%22%20fill%3D%22url(%23armorDark)%22%20stroke%3D%22%2322d3ee%22%20stroke-width%3D%223.5%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M84%20352%20L166%20334%22%20stroke%3D%22%2322d3ee%22%20stroke-width%3D%223%22%20stroke-opacity%3D%220.85%22/%3E%3Cpath%20d%3D%22M76%20374%20L154%20356%22%20stroke%3D%22%2338bdf8%22%20stroke-width%3D%222.5%22%20stroke-opacity%3D%220.65%22/%3E%3Cpath%20d%3D%22M70%20398%20L138%20412%20L128%20456%20L58%20446%20Z%22%20fill%3D%22%230f172a%22%20stroke%3D%22%2322d3ee%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22/%3E%3C/g%3E%3Cg%3E%3Cpath%20d%3D%22M338%20304%20L424%20326%20L446%20392%20L378%20406%20L334%20364%20Z%22%20fill%3D%22url(%23armorDark)%22%20stroke%3D%22%23c084fc%22%20stroke-width%3D%223.5%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M428%20352%20L346%20334%22%20stroke%3D%22%23c084fc%22%20stroke-width%3D%223%22%20stroke-opacity%3D%220.85%22/%3E%3Cpath%20d%3D%22M436%20374%20L358%20356%22%20stroke%3D%22%23e879f9%22%20stroke-width%3D%222.5%22%20stroke-opacity%3D%220.65%22/%3E%3Cpath%20d%3D%22M442%20398%20L374%20412%20L384%20456%20L454%20446%20Z%22%20fill%3D%22%230f172a%22%20stroke%3D%22%23c084fc%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22/%3E%3C/g%3E%3Cpath%20d%3D%22M170%20314%20L256%20340%20L342%20314%20L364%20468%20L148%20468%20Z%22%20fill%3D%22url(%23armorChest)%22%20stroke%3D%22%23475569%22%20stroke-width%3D%223.5%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M172%20332%20L256%20364%20L340%20332%22%20fill%3D%22none%22%20stroke%3D%22%2322d3ee%22%20stroke-width%3D%223%22%20stroke-opacity%3D%220.75%22/%3E%3Cpath%20d%3D%22M162%20392%20L256%20422%20L350%20392%22%20fill%3D%22none%22%20stroke%3D%22%23c084fc%22%20stroke-width%3D%222.5%22%20stroke-opacity%3D%220.65%22/%3E%3Cpath%20d%3D%22M156%20436%20L256%20462%20L356%20436%22%20fill%3D%22none%22%20stroke%3D%22%23475569%22%20stroke-width%3D%222.5%22%20stroke-opacity%3D%220.7%22/%3E%3Cpath%20d%3D%22M256%20338%20L256%20466%22%20stroke%3D%22%2322d3ee%22%20stroke-width%3D%222%22%20stroke-opacity%3D%220.45%22/%3E%3Cg%20filter%3D%22url(%23softGlow)%22%3E%3Cpolygon%20points%3D%22256,368%20282,394%20256,420%20230,394%22%20fill%3D%22%230f172a%22%20stroke%3D%22%2322d3ee%22%20stroke-width%3D%223%22/%3E%3Cpolygon%20points%3D%22256,378%20272,394%20256,410%20240,394%22%20fill%3D%22%2322d3ee%22/%3E%3Cpolygon%20points%3D%22256,385%20265,394%20256,403%20247,394%22%20fill%3D%22%23ffffff%22/%3E%3C/g%3E%3Cpath%20d%3D%22M196%20290%20L256%20322%20L316%20290%20L328%20318%20L256%20346%20L184%20318%20Z%22%20fill%3D%22%230f172a%22%20stroke%3D%22%2338bdf8%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M162%20214%20L132%20278%20L170%20292%20L188%20232%20Z%22%20fill%3D%22%230f172a%22%20stroke%3D%22%2322d3ee%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M350%20214%20L380%20278%20L342%20292%20L324%20232%20Z%22%20fill%3D%22%230f172a%22%20stroke%3D%22%23c084fc%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M164%20218%20C164%20134%20204%20110%20256%20110%20C308%20110%20348%20134%20348%20218%20L336%20238%20L176%20238%20Z%22%20fill%3D%22url(%23armorDark)%22%20stroke%3D%22%2364748b%22%20stroke-width%3D%223.5%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M256%20110%20L256%20210%22%20stroke%3D%22%2322d3ee%22%20stroke-width%3D%222.5%22%20stroke-opacity%3D%220.65%22/%3E%3Cpath%20d%3D%22M166%20210%20C168%20158%20194%20126%20226%20116%22%20fill%3D%22none%22%20stroke%3D%22%2322d3ee%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-opacity%3D%220.8%22/%3E%3Cpath%20d%3D%22M346%20210%20C344%20158%20318%20126%20286%20116%22%20fill%3D%22none%22%20stroke%3D%22%23c084fc%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-opacity%3D%220.8%22/%3E%3Cpath%20d%3D%22M170%20218%20Q256%20192%20342%20218%20L334%20238%20Q256%20214%20178%20238%20Z%22%20fill%3D%22%230b1120%22%20stroke%3D%22%2394a3b8%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22/%3E%3Cg%20filter%3D%22url(%23softGlow)%22%3E%3Cpath%20d%3D%22M246%20188%20C222%20152%20182%20118%20144%2082%20C178%2092%20218%20120%20252%20158%20Z%22%20fill%3D%22url(%23goldCrest)%22%20stroke%3D%22%23fef9c3%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M266%20188%20C290%20152%20330%20118%20368%2082%20C334%2092%20294%20120%20260%20158%20Z%22%20fill%3D%22url(%23goldCrest)%22%20stroke%3D%22%23fef9c3%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22/%3E%3Cpolygon%20points%3D%22256,148%20270,178%20256,204%20242,178%22%20fill%3D%22%23fef08a%22%20stroke%3D%22%23f59e0b%22%20stroke-width%3D%222.5%22/%3E%3Cpolygon%20points%3D%22256,160%20263,178%20256,192%20249,178%22%20fill%3D%22%2322d3ee%22/%3E%3C/g%3E%3Cpath%20d%3D%22M188%20232%20L324%20232%20L316%20286%20L256%20320%20L196%20286%20Z%22%20fill%3D%22%23040712%22%20stroke%3D%22%231e293b%22%20stroke-width%3D%222.5%22/%3E%3Cg%20filter%3D%22url(%23neonGlow)%22%3E%3Cpolygon%20points%3D%22196,242%20246,254%20242,268%20202,258%22%20fill%3D%22url(%23visorGrad)%22/%3E%3Cpolygon%20points%3D%22316,242%20266,254%20270,268%20310,258%22%20fill%3D%22url(%23visorGrad)%22/%3E%3Cpolygon%20points%3D%22256,248%20262,258%20256,264%20250,258%22%20fill%3D%22%23ffffff%22/%3E%3C/g%3E%3Cpath%20d%3D%22M196%20272%20L228%20282%20L256%20276%20L284%20282%20L316%20272%20L306%20308%20L256%20332%20L206%20308%20Z%22%20fill%3D%22%23111827%22%20stroke%3D%22%2338bdf8%22%20stroke-width%3D%222.5%22%20stroke-linejoin%3D%22round%22/%3E%3Cpolygon%20points%3D%22256,284%20278,296%20268,320%20256,328%20244,320%20234,296%22%20fill%3D%22%230f172a%22%20stroke%3D%22%23a855f7%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22/%3E%3Cg%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%3E%3Cline%20x1%3D%22212%22%20y1%3D%22290%22%20x2%3D%22226%22%20y2%3D%22296%22%20stroke%3D%22%2322d3ee%22/%3E%3Cline%20x1%3D%22216%22%20y1%3D%22301%22%20x2%3D%22230%22%20y2%3D%22306%22%20stroke%3D%22%2322d3ee%22/%3E%3Cline%20x1%3D%22300%22%20y1%3D%22290%22%20x2%3D%22286%22%20y2%3D%22296%22%20stroke%3D%22%23f472b6%22/%3E%3Cline%20x1%3D%22296%22%20y1%3D%22301%22%20x2%3D%22282%22%20y2%3D%22306%22%20stroke%3D%22%23f472b6%22/%3E%3C/g%3E%3Ccircle%20cx%3D%22408%22%20cy%3D%22144%22%20r%3D%224%22%20fill%3D%22%23e0f2fe%22/%3E%3Ccircle%20cx%3D%22112%22%20cy%3D%22176%22%20r%3D%223.5%22%20fill%3D%22%2322d3ee%22/%3E%3Cpath%20d%3D%22M432%20162%20L436%20171%20L445%20175%20L436%20179%20L432%20188%20L428%20179%20L419%20175%20L428%20171%20Z%22%20fill%3D%22%23fef08a%22/%3E%3Cpath%20d%3D%22M92%20248%20L95%20255%20L102%20258%20L95%20261%20L92%20268%20L89%20261%20L82%20258%20L89%20255%20Z%22%20fill%3D%22%2322d3ee%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E";
+        function buildCyberRoninSvg(rx) {
+          var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">'
+            + '<defs>'
+            + '<radialGradient id="bg" cx="50%" cy="44%" r="68%"><stop offset="0%" stop-color="#132248"/><stop offset="55%" stop-color="#080d1e"/><stop offset="100%" stop-color="#03050c"/></radialGradient>'
+            + '<radialGradient id="aura" cx="50%" cy="48%" r="48%"><stop offset="0%" stop-color="#22d3ee" stop-opacity="0.52"/><stop offset="55%" stop-color="#a855f7" stop-opacity="0.22"/><stop offset="100%" stop-color="#03050c" stop-opacity="0"/></radialGradient>'
+            + '<linearGradient id="rim" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#22d3ee"/><stop offset="50%" stop-color="#c084fc"/><stop offset="100%" stop-color="#fbbf24"/></linearGradient>'
+            + '<linearGradient id="kasa" x1="50%" y1="0%" x2="50%" y2="100%"><stop offset="0%" stop-color="#334155"/><stop offset="48%" stop-color="#111a30"/><stop offset="100%" stop-color="#060a16"/></linearGradient>'
+            + '<linearGradient id="blade" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#0284c7"/><stop offset="45%" stop-color="#22d3ee"/><stop offset="82%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#ffffff"/></linearGradient>'
+            + '<linearGradient id="gold" x1="50%" y1="0%" x2="50%" y2="100%"><stop offset="0%" stop-color="#fef08a"/><stop offset="55%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#d97706"/></linearGradient>'
+            + '<clipPath id="cp"><rect width="512" height="512" rx="' + rx + '"/></clipPath>'
+            + '</defs>'
+            + '<g clip-path="url(#cp)">'
+            + '<rect width="512" height="512" fill="url(#bg)"/>'
+            + '<rect width="512" height="512" fill="url(#aura)"/>'
+            + (rx > 0 ? '<rect x="14" y="14" width="484" height="484" rx="' + Math.max(0, rx - 14) + '" fill="none" stroke="url(#rim)" stroke-width="12"/>' : '')
+            // Glowing orbital ring
+            + '<circle cx="256" cy="256" r="174" fill="none" stroke="#22d3ee" stroke-opacity="0.28" stroke-width="5" stroke-dasharray="48 18 12 18"/>'
+            // Curved Diagonal Plasma Katana behind Ronin
+            + '<path d="M84 416 Q246 254 434 74 L444 96 Q266 276 106 432 Z" fill="url(#blade)"/>'
+            + '<path d="M98 424 Q256 266 438 84" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>'
+            // Layered Ronin Shoulders & Menpo Silhouette
+            + '<path d="M126 426 L168 332 L256 352 L344 332 L386 426 Z" fill="#0b1224" stroke="#38bdf8" stroke-width="6" stroke-linejoin="round"/>'
+            + '<polygon points="256,364 278,392 256,420 234,392" fill="#22d3ee" stroke="#e0f2fe" stroke-width="4"/>'
+            + '<path d="M188 262 L324 262 L310 326 L256 354 L202 326 Z" fill="#060a16" stroke="#475569" stroke-width="5"/>'
+            // Fierce Glowing Cyber Visor Eyes
+            + '<polygon points="196,274 248,284 244,300 202,292" fill="#22d3ee"/>'
+            + '<polygon points="316,274 264,284 268,300 310,292" fill="#22d3ee"/>'
+            + '<polygon points="204,280 244,288 242,294 206,288" fill="#ffffff"/>'
+            + '<polygon points="308,280 268,288 270,294 306,288" fill="#ffffff"/>'
+            // Menpo Steel Jaw Lines
+            + '<path d="M214 316 L256 334 L298 316" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>'
+            // Signature Wide Concave Cyber Ronin Kasa (Hat)
+            + '<path d="M62 256 Q160 198 256 118 Q352 198 450 256 Q352 232 256 232 Q160 232 62 256 Z" fill="url(#kasa)" stroke="#94a3b8" stroke-width="6" stroke-linejoin="round"/>'
+            + '<path d="M68 254 Q162 230 256 230 Q350 230 444 254" fill="none" stroke="#22d3ee" stroke-width="8" stroke-linecap="round"/>'
+            // Radial Kasa Ribs
+            + '<path d="M256 122 L152 240 M256 122 L256 230 M256 122 L360 240" stroke="#64748b" stroke-width="4" stroke-opacity="0.7"/>'
+            // Golden Crescent Maedate Forehead Crest
+            + '<path d="M256 174 C228 142 204 106 184 74 C214 96 238 118 256 146 C274 118 298 96 328 74 C308 106 284 142 256 174 Z" fill="url(#gold)" stroke="#fef9c3" stroke-width="3" stroke-linejoin="round"/>'
+            + '<polygon points="256,142 268,168 256,192 244,168" fill="#fef08a"/>'
+            + '</g></svg>';
+          return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s);
+        }
+        var svgAny = buildCyberRoninSvg(112);
         var _fav = document.getElementById("lq-favicon"); if (_fav) _fav.href = svgAny;
         var _app = document.getElementById("lq-apple-icon"); if (_app) _app.href = svgAny;
-        var svgMask = "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%20512%20512%22%20width%3D%22512%22%20height%3D%22512%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22bgGlow%22%20cx%3D%2250%25%22%20cy%3D%2242%25%22%20r%3D%2268%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%231a264d%22/%3E%3Cstop%20offset%3D%2250%25%22%20stop-color%3D%22%230b1024%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%2304060d%22/%3E%3C/radialGradient%3E%3CradialGradient%20id%3D%22cyanAura%22%20cx%3D%2240%25%22%20cy%3D%2246%25%22%20r%3D%2244%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2322d3ee%22%20stop-opacity%3D%220.42%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%2304060d%22%20stop-opacity%3D%220%22/%3E%3C/radialGradient%3E%3CradialGradient%20id%3D%22purpleAura%22%20cx%3D%2268%25%22%20cy%3D%2242%25%22%20r%3D%2242%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23a855f7%22%20stop-opacity%3D%220.38%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%2304060d%22%20stop-opacity%3D%220%22/%3E%3C/radialGradient%3E%3ClinearGradient%20id%3D%22rimGrad%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2322d3ee%22/%3E%3Cstop%20offset%3D%2250%25%22%20stop-color%3D%22%23a855f7%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23fbbf24%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22goldCrest%22%20x1%3D%2250%25%22%20y1%3D%220%25%22%20x2%3D%2250%25%22%20y2%3D%22100%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23fef08a%22/%3E%3Cstop%20offset%3D%2248%25%22%20stop-color%3D%22%23fbbf24%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23d97706%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22armorDark%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23334155%22/%3E%3Cstop%20offset%3D%2246%25%22%20stop-color%3D%22%23111827%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23090d1a%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22armorChest%22%20x1%3D%2250%25%22%20y1%3D%220%25%22%20x2%3D%2250%25%22%20y2%3D%22100%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%231e293b%22/%3E%3Cstop%20offset%3D%2255%25%22%20stop-color%3D%22%230f172a%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23050814%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22bladeCyan%22%20x1%3D%220%25%22%20y1%3D%22100%25%22%20x2%3D%22100%25%22%20y2%3D%220%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230284c7%22%20stop-opacity%3D%220.1%22/%3E%3Cstop%20offset%3D%2235%25%22%20stop-color%3D%22%2322d3ee%22/%3E%3Cstop%20offset%3D%2276%25%22%20stop-color%3D%22%23e0f2fe%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23ffffff%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22visorGrad%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%220%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2367e8f9%22/%3E%3Cstop%20offset%3D%2250%25%22%20stop-color%3D%22%23ffffff%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23f472b6%22/%3E%3C/linearGradient%3E%3CclipPath%20id%3D%22clipBg%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%220%22/%3E%3C/clipPath%3E%3Cfilter%20id%3D%22neonGlow%22%20x%3D%22-30%25%22%20y%3D%22-30%25%22%20width%3D%22160%25%22%20height%3D%22160%25%22%3E%3CfeGaussianBlur%20stdDeviation%3D%227%22%20result%3D%22b%22/%3E%3CfeMerge%3E%3CfeMergeNode%20in%3D%22b%22/%3E%3CfeMergeNode%20in%3D%22SourceGraphic%22/%3E%3C/feMerge%3E%3C/filter%3E%3Cfilter%20id%3D%22softGlow%22%20x%3D%22-30%25%22%20y%3D%22-30%25%22%20width%3D%22160%25%22%20height%3D%22160%25%22%3E%3CfeGaussianBlur%20stdDeviation%3D%223.5%22%20result%3D%22b%22/%3E%3CfeMerge%3E%3CfeMergeNode%20in%3D%22b%22/%3E%3CfeMergeNode%20in%3D%22SourceGraphic%22/%3E%3C/feMerge%3E%3C/filter%3E%3C/defs%3E%3Cg%20clip-path%3D%22url(%23clipBg)%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22url(%23bgGlow)%22/%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22url(%23cyanAura)%22/%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22url(%23purpleAura)%22/%3E%3Cg%20opacity%3D%220.14%22%3E%3Cpolygon%20points%3D%220,140%20210,0%20265,0%200,175%22%20fill%3D%22%2322d3ee%22/%3E%3Cpolygon%20points%3D%22512,330%20300,512%20240,512%20512,280%22%20fill%3D%22%23c084fc%22/%3E%3C/g%3E%3Cg%20stroke%3D%22%23000000%22%20stroke-opacity%3D%220.18%22%20stroke-width%3D%222%22%3E%3Cline%20x1%3D%220%22%20y1%3D%2264%22%20x2%3D%22512%22%20y2%3D%2264%22/%3E%3Cline%20x1%3D%220%22%20y1%3D%22128%22%20x2%3D%22512%22%20y2%3D%22128%22/%3E%3Cline%20x1%3D%220%22%20y1%3D%22192%22%20x2%3D%22512%22%20y2%3D%22192%22/%3E%3Cline%20x1%3D%220%22%20y1%3D%22256%22%20x2%3D%22512%22%20y2%3D%22256%22/%3E%3Cline%20x1%3D%220%22%20y1%3D%22320%22%20x2%3D%22512%22%20y2%3D%22320%22/%3E%3Cline%20x1%3D%220%22%20y1%3D%22384%22%20x2%3D%22512%22%20y2%3D%22384%22/%3E%3Cline%20x1%3D%220%22%20y1%3D%22448%22%20x2%3D%22512%22%20y2%3D%22448%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate(256,266)%20scale(0.84)%20translate(-256,-256)%22%3E%3Ccircle%20cx%3D%22256%22%20cy%3D%22212%22%20r%3D%22144%22%20fill%3D%22none%22%20stroke%3D%22%2322d3ee%22%20stroke-opacity%3D%220.22%22%20stroke-width%3D%223%22%20stroke-dasharray%3D%2234%2014%208%2014%22/%3E%3Ccircle%20cx%3D%22256%22%20cy%3D%22212%22%20r%3D%22122%22%20fill%3D%22none%22%20stroke%3D%22%23c084fc%22%20stroke-opacity%3D%220.24%22%20stroke-width%3D%222%22/%3E%3Cg%20filter%3D%22url(%23softGlow)%22%3E%3Cpolygon%20points%3D%22104,358%20418,70%20438,62%20428,84%20116,374%22%20fill%3D%22url(%23bladeCyan)%22/%3E%3Cline%20x1%3D%22364%22%20y1%3D%22118%22%20x2%3D%22394%22%20y2%3D%22148%22%20stroke%3D%22%23fbbf24%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.0%22/%3E%3C/g%3E%3Cpath%20d%3D%22M124%20316%20L186%20286%20L326%20286%20L388%20316%20L418%20468%20L94%20468%20Z%22%20fill%3D%22%230b1120%22%20stroke%3D%22%231e293b%22%20stroke-width%3D%223%22/%3E%3Cg%3E%3Cpath%20d%3D%22M174%20304%20L88%20326%20L66%20392%20L134%20406%20L178%20364%20Z%22%20fill%3D%22url(%23armorDark)%22%20stroke%3D%22%2322d3ee%22%20stroke-width%3D%223.5%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M84%20352%20L166%20334%22%20stroke%3D%22%2322d3ee%22%20stroke-width%3D%223%22%20stroke-opacity%3D%220.85%22/%3E%3Cpath%20d%3D%22M76%20374%20L154%20356%22%20stroke%3D%22%2338bdf8%22%20stroke-width%3D%222.5%22%20stroke-opacity%3D%220.65%22/%3E%3Cpath%20d%3D%22M70%20398%20L138%20412%20L128%20456%20L58%20446%20Z%22%20fill%3D%22%230f172a%22%20stroke%3D%22%2322d3ee%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22/%3E%3C/g%3E%3Cg%3E%3Cpath%20d%3D%22M338%20304%20L424%20326%20L446%20392%20L378%20406%20L334%20364%20Z%22%20fill%3D%22url(%23armorDark)%22%20stroke%3D%22%23c084fc%22%20stroke-width%3D%223.5%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M428%20352%20L346%20334%22%20stroke%3D%22%23c084fc%22%20stroke-width%3D%223%22%20stroke-opacity%3D%220.85%22/%3E%3Cpath%20d%3D%22M436%20374%20L358%20356%22%20stroke%3D%22%23e879f9%22%20stroke-width%3D%222.5%22%20stroke-opacity%3D%220.65%22/%3E%3Cpath%20d%3D%22M442%20398%20L374%20412%20L384%20456%20L454%20446%20Z%22%20fill%3D%22%230f172a%22%20stroke%3D%22%23c084fc%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22/%3E%3C/g%3E%3Cpath%20d%3D%22M170%20314%20L256%20340%20L342%20314%20L364%20468%20L148%20468%20Z%22%20fill%3D%22url(%23armorChest)%22%20stroke%3D%22%23475569%22%20stroke-width%3D%223.5%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M172%20332%20L256%20364%20L340%20332%22%20fill%3D%22none%22%20stroke%3D%22%2322d3ee%22%20stroke-width%3D%223%22%20stroke-opacity%3D%220.75%22/%3E%3Cpath%20d%3D%22M162%20392%20L256%20422%20L350%20392%22%20fill%3D%22none%22%20stroke%3D%22%23c084fc%22%20stroke-width%3D%222.5%22%20stroke-opacity%3D%220.65%22/%3E%3Cpath%20d%3D%22M156%20436%20L256%20462%20L356%20436%22%20fill%3D%22none%22%20stroke%3D%22%23475569%22%20stroke-width%3D%222.5%22%20stroke-opacity%3D%220.7%22/%3E%3Cpath%20d%3D%22M256%20338%20L256%20466%22%20stroke%3D%22%2322d3ee%22%20stroke-width%3D%222%22%20stroke-opacity%3D%220.45%22/%3E%3Cg%20filter%3D%22url(%23softGlow)%22%3E%3Cpolygon%20points%3D%22256,368%20282,394%20256,420%20230,394%22%20fill%3D%22%230f172a%22%20stroke%3D%22%2322d3ee%22%20stroke-width%3D%223%22/%3E%3Cpolygon%20points%3D%22256,378%20272,394%20256,410%20240,394%22%20fill%3D%22%2322d3ee%22/%3E%3Cpolygon%20points%3D%22256,385%20265,394%20256,403%20247,394%22%20fill%3D%22%23ffffff%22/%3E%3C/g%3E%3Cpath%20d%3D%22M196%20290%20L256%20322%20L316%20290%20L328%20318%20L256%20346%20L184%20318%20Z%22%20fill%3D%22%230f172a%22%20stroke%3D%22%2338bdf8%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M162%20214%20L132%20278%20L170%20292%20L188%20232%20Z%22%20fill%3D%22%230f172a%22%20stroke%3D%22%2322d3ee%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M350%20214%20L380%20278%20L342%20292%20L324%20232%20Z%22%20fill%3D%22%230f172a%22%20stroke%3D%22%23c084fc%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M164%20218%20C164%20134%20204%20110%20256%20110%20C308%20110%20348%20134%20348%20218%20L336%20238%20L176%20238%20Z%22%20fill%3D%22url(%23armorDark)%22%20stroke%3D%22%2364748b%22%20stroke-width%3D%223.5%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M256%20110%20L256%20210%22%20stroke%3D%22%2322d3ee%22%20stroke-width%3D%222.5%22%20stroke-opacity%3D%220.65%22/%3E%3Cpath%20d%3D%22M166%20210%20C168%20158%20194%20126%20226%20116%22%20fill%3D%22none%22%20stroke%3D%22%2322d3ee%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-opacity%3D%220.8%22/%3E%3Cpath%20d%3D%22M346%20210%20C344%20158%20318%20126%20286%20116%22%20fill%3D%22none%22%20stroke%3D%22%23c084fc%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-opacity%3D%220.8%22/%3E%3Cpath%20d%3D%22M170%20218%20Q256%20192%20342%20218%20L334%20238%20Q256%20214%20178%20238%20Z%22%20fill%3D%22%230b1120%22%20stroke%3D%22%2394a3b8%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22/%3E%3Cg%20filter%3D%22url(%23softGlow)%22%3E%3Cpath%20d%3D%22M246%20188%20C222%20152%20182%20118%20144%2082%20C178%2092%20218%20120%20252%20158%20Z%22%20fill%3D%22url(%23goldCrest)%22%20stroke%3D%22%23fef9c3%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M266%20188%20C290%20152%20330%20118%20368%2082%20C334%2092%20294%20120%20260%20158%20Z%22%20fill%3D%22url(%23goldCrest)%22%20stroke%3D%22%23fef9c3%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22/%3E%3Cpolygon%20points%3D%22256,148%20270,178%20256,204%20242,178%22%20fill%3D%22%23fef08a%22%20stroke%3D%22%23f59e0b%22%20stroke-width%3D%222.5%22/%3E%3Cpolygon%20points%3D%22256,160%20263,178%20256,192%20249,178%22%20fill%3D%22%2322d3ee%22/%3E%3C/g%3E%3Cpath%20d%3D%22M188%20232%20L324%20232%20L316%20286%20L256%20320%20L196%20286%20Z%22%20fill%3D%22%23040712%22%20stroke%3D%22%231e293b%22%20stroke-width%3D%222.5%22/%3E%3Cg%20filter%3D%22url(%23neonGlow)%22%3E%3Cpolygon%20points%3D%22196,242%20246,254%20242,268%20202,258%22%20fill%3D%22url(%23visorGrad)%22/%3E%3Cpolygon%20points%3D%22316,242%20266,254%20270,268%20310,258%22%20fill%3D%22url(%23visorGrad)%22/%3E%3Cpolygon%20points%3D%22256,248%20262,258%20256,264%20250,258%22%20fill%3D%22%23ffffff%22/%3E%3C/g%3E%3Cpath%20d%3D%22M196%20272%20L228%20282%20L256%20276%20L284%20282%20L316%20272%20L306%20308%20L256%20332%20L206%20308%20Z%22%20fill%3D%22%23111827%22%20stroke%3D%22%2338bdf8%22%20stroke-width%3D%222.5%22%20stroke-linejoin%3D%22round%22/%3E%3Cpolygon%20points%3D%22256,284%20278,296%20268,320%20256,328%20244,320%20234,296%22%20fill%3D%22%230f172a%22%20stroke%3D%22%23a855f7%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22/%3E%3Cg%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%3E%3Cline%20x1%3D%22212%22%20y1%3D%22290%22%20x2%3D%22226%22%20y2%3D%22296%22%20stroke%3D%22%2322d3ee%22/%3E%3Cline%20x1%3D%22216%22%20y1%3D%22301%22%20x2%3D%22230%22%20y2%3D%22306%22%20stroke%3D%22%2322d3ee%22/%3E%3Cline%20x1%3D%22300%22%20y1%3D%22290%22%20x2%3D%22286%22%20y2%3D%22296%22%20stroke%3D%22%23f472b6%22/%3E%3Cline%20x1%3D%22296%22%20y1%3D%22301%22%20x2%3D%22282%22%20y2%3D%22306%22%20stroke%3D%22%23f472b6%22/%3E%3C/g%3E%3Ccircle%20cx%3D%22408%22%20cy%3D%22144%22%20r%3D%224%22%20fill%3D%22%23e0f2fe%22/%3E%3Ccircle%20cx%3D%22112%22%20cy%3D%22176%22%20r%3D%223.5%22%20fill%3D%22%2322d3ee%22/%3E%3Cpath%20d%3D%22M432%20162%20L436%20171%20L445%20175%20L436%20179%20L432%20188%20L428%20179%20L419%20175%20L428%20171%20Z%22%20fill%3D%22%23fef08a%22/%3E%3Cpath%20d%3D%22M92%20248%20L95%20255%20L102%20258%20L95%20261%20L92%20268%20L89%20261%20L82%20258%20L89%20255%20Z%22%20fill%3D%22%2322d3ee%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E";
+        var svgMask = buildCyberRoninSvg(0);
         function attachManifest(icons) {
           try {
             var prev = document.querySelector('link[rel="manifest"]');
@@ -678,9 +720,109 @@
       width: max-content;
       animation: lqPopSlide 4.8s ease forwards;
     }
+    /* Cyber Ronin Startup Loading Splash (0ms zero-dependency render) */
+    #lq-splash {
+      position: fixed; inset: 0; z-index: 9999;
+      background: radial-gradient(circle at 50% 42%, #0d1a3a 0%, #050814 58%, #02040a 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      overflow: hidden; transition: opacity 0.42s ease, transform 0.42s ease;
+    }
+    #lq-splash.lq-splash-out { opacity: 0; transform: scale(1.04); pointer-events: none; }
+    .lq-sp-grid {
+      position: absolute; inset: 0; opacity: 0.16; pointer-events: none;
+      background-image: linear-gradient(rgba(34,211,238,0.22) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,0.22) 1px, transparent 1px);
+      background-size: 40px 40px;
+      mask-image: radial-gradient(circle at 50% 46%, #000 18%, transparent 72%);
+    }
+    .lq-sp-emblem { position: relative; width: 144px; height: 144px; display: flex; align-items: center; justify-content: center; }
+    .lq-sp-ring1 {
+      position: absolute; inset: 0; border-radius: 9999px;
+      border: 2px dashed rgba(34,211,238,0.62); animation: lqSpin 9s linear infinite;
+    }
+    .lq-sp-ring2 {
+      position: absolute; inset: 12px; border-radius: 9999px;
+      border: 2px solid transparent; border-top-color: #c084fc; border-bottom-color: #fbbf24;
+      animation: lqSpinRev 4.5s linear infinite;
+    }
+    .lq-sp-glow {
+      position: absolute; inset: -24px; border-radius: 9999px;
+      background: radial-gradient(circle, rgba(34,211,238,0.34) 0%, rgba(168,85,247,0.16) 45%, transparent 72%);
+      animation: lqPulse 2.2s ease-in-out infinite;
+    }
+    .lq-sp-title {
+      margin-top: 22px; font-family: 'Orbitron', system-ui, sans-serif;
+      font-size: 22px; font-weight: 800; letter-spacing: 0.22em; color: #f8fafc;
+      text-shadow: 0 0 18px rgba(34,211,238,0.55);
+    }
+    .lq-sp-sub {
+      margin-top: 6px; font-size: 11px; letter-spacing: 0.28em; color: #38bdf8;
+      text-transform: uppercase; opacity: 0.85;
+    }
+    .lq-sp-bar {
+      margin-top: 22px; width: 186px; height: 4px; border-radius: 9999px;
+      background: rgba(30,41,59,0.85); overflow: hidden; border: 1px solid rgba(34,211,238,0.28);
+    }
+    .lq-sp-fill {
+      height: 100%; width: 0%; border-radius: 9999px;
+      background: linear-gradient(90deg, #06b6d4, #22d3ee, #e0f2fe, #fbbf24);
+      animation: lqCharge 0.72s cubic-bezier(0.22,1,0.36,1) forwards;
+    }
+    .lq-sp-slash {
+      position: absolute; width: 150vw; height: 3px; background: linear-gradient(90deg, transparent, #22d3ee, #ffffff, #fbbf24, transparent);
+      transform: rotate(-18deg) scaleX(0); opacity: 0; pointer-events: none;
+    }
+    #lq-splash.lq-splash-out .lq-sp-slash { animation: lqSlashOut 0.36s ease-out forwards; }
+    @keyframes lqSpin { to { transform: rotate(360deg); } }
+    @keyframes lqSpinRev { to { transform: rotate(-360deg); } }
+    @keyframes lqPulse { 0%,100% { transform: scale(0.92); opacity: 0.75; } 50% { transform: scale(1.08); opacity: 1; } }
+    @keyframes lqCharge { 0% { width: 8%; } 65% { width: 82%; } 100% { width: 100%; } }
+    @keyframes lqSlashOut { 0% { opacity: 1; transform: rotate(-18deg) scaleX(0.2); } 45% { opacity: 1; transform: rotate(-18deg) scaleX(1.1); } 100% { opacity: 0; transform: rotate(-18deg) scaleX(1.3); } }
   </style>
 </head>
 <body class="font-sans antialiased selection:bg-cyan-500/30 selection:text-cyan-100">
+  <!-- Cyber Ronin Animated Startup Splash -->
+  <div id="lq-splash" aria-hidden="true">
+    <div class="lq-sp-grid"></div>
+    <div class="lq-sp-emblem">
+      <div class="lq-sp-glow"></div>
+      <div class="lq-sp-ring1"></div>
+      <div class="lq-sp-ring2"></div>
+      <svg viewBox="0 0 120 120" width="92" height="92" style="position:relative;z-index:2;">
+        <defs>
+          <linearGradient id="spBld" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#0284c7"/><stop offset="55%" stop-color="#22d3ee"/><stop offset="100%" stop-color="#ffffff"/></linearGradient>
+          <linearGradient id="spGld" x1="50%" y1="0%" x2="50%" y2="100%"><stop offset="0%" stop-color="#fef08a"/><stop offset="100%" stop-color="#d97706"/></linearGradient>
+        </defs>
+        <path d="M18 102 Q58 60 104 16 L108 22 Q64 66 24 106 Z" fill="url(#spBld)"/>
+        <path d="M32 98 L42 78 L60 83 L78 78 L88 98 Z" fill="#0b1224" stroke="#38bdf8" stroke-width="2"/>
+        <path d="M44 62 L76 62 L72 78 L60 85 L48 78 Z" fill="#060a16" stroke="#475569" stroke-width="1.8"/>
+        <polygon points="46,66 58,69 57,73 47,71" fill="#22d3ee"/>
+        <polygon points="74,66 62,69 63,73 73,71" fill="#22d3ee"/>
+        <path d="M14 60 Q38 46 60 26 Q82 46 106 60 Q82 54 60 54 Q38 54 14 60 Z" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/>
+        <path d="M16 59 Q38 53 60 53 Q82 53 104 59" fill="none" stroke="#22d3ee" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M60 40 C53 32 47 23 42 16 C49 21 55 27 60 34 C65 27 71 21 78 16 C73 23 67 32 60 40 Z" fill="url(#spGld)"/>
+      </svg>
+    </div>
+    <div class="lq-sp-title">LIFEQUEST OS</div>
+    <div class="lq-sp-sub">CYBER SAMURAI // NEURAL LINK</div>
+    <div class="lq-sp-bar"><div class="lq-sp-fill"></div></div>
+    <div class="lq-sp-slash"></div>
+  </div>
+  <script>
+    (function() {
+      var dismissed = false;
+      function dismissSplash() {
+        if (dismissed) return;
+        dismissed = true;
+        var el = document.getElementById('lq-splash');
+        if (!el) return;
+        el.classList.add('lq-splash-out');
+        setTimeout(function() { if (el && el.parentNode) el.parentNode.removeChild(el); }, 440);
+      }
+      window.__hideLqSplash = dismissSplash;
+      window.addEventListener('DOMContentLoaded', function() { setTimeout(dismissSplash, 680); });
+      setTimeout(dismissSplash, 1900);
+    })();
+  </script>
   <div id="app" class="min-h-screen flex flex-col md:flex-row">
     <!-- Left Sidebar (Z Fold 7 Unfolded Rail + PC Sidebar) -->
     <aside class="hidden md:flex md:flex-col md:w-20 lg:w-64 shrink-0 bg-obsidian-900 border-r border-slate-800/80 sticky top-0 h-screen z-30">
@@ -12260,6 +12402,15 @@
 
     const CHANGELOG_ENTRIES = [
       {
+        ver: 'v6.67', date: '2026-12-26', title: '武士與 12 英雄頭像金屬重繪、啟動動畫、分頁圖示翻新與指南全面校對',
+        items: [
+          '<strong>武士與 12 位英雄頭像全面重繪</strong>：對齊現有 3D 寫實金屬與柔和光暈風格，為賽博武士（曲面斗笠＋黃金前立＋電漿太刀，隨裝備武器階級變色）與 12 位英雄打造專屬拉絲金屬質感與柔和光暈頭像（覺醒後額外呈現黃金星耀光環與 ★ 徽章）',
+          '<strong>全新賽博浪人啟動動畫（Splash Screen）</strong>：開啟 App 時呈現雙環全息旋轉、電漿充能條、賽博浪人徽章與居合光斬退場特效，零外部依賴且秒開流暢',
+          '<strong>Chrome 分頁縮圖與 PWA 圖示翻新</strong>：全面重繪高對比賽博浪人斗笠＋黃金新月＋斜劈電漿太刀專屬徽章，並同步套用於瀏覽器分頁與桌面安裝圖示',
+          '<strong>遊戲指南全面校對補齊</strong>：補上真 2.5D 3D 戰場與 5 大區域氣象、超巨型 3D 試煉王進場、一鍵／自動開階（不自動覺醒）、轉生初始金幣動態放大、總覽原地快捷條、日記折疊面板與頂部一鍵音效開關說明'
+        ]
+      },
+      {
         ver: 'v6.66', date: '2026-12-26', title: '全站介面直覺化與去冗餘升級：戰鬥快捷動線、一鍵音效開關與總覽原地打卡',
         items: [
           '<strong>戰鬥頁動線精簡與黏性升級條</strong>：將 MP 條與 3 招主動技能移至 3D 戰場正下方，開招更就手；同時將 DPS 與 4 項戰術數據整合為緊湊雙行資訊條，大幅縮短手機滑動距離；英雄清單的批量倍率與「一鍵開階」控制列升級為捲動置頂（Sticky）',
@@ -13819,10 +13970,10 @@
                 icon: 'crosshair', color: 'text-cyan-300', title: '自動戰鬥與主動技能',
                 summary: '武士自動揮刀，主動技消耗魔力施放並支援雙重連攜爆發。',
                 points: [
+                  '真 2.5D 賽博 3D 戰場：支援 5 大區域專屬立體場景與動態氣象（離線或開啟「省電戰鬥模式」會自動切換為輕量 2D 畫面）；魔力條與三招主動技配置於戰場正下方，方便即時開招。',
                   '純自動揮刀：武士攻速數值無上限；畫面動畫封頂 8.0 刀/秒，超過的部分自動折算進每刀傷害，完整保留總 DPS。',
                   '限時 Boss 戰：擊敗小怪後自動挑戰魔王，超時自動退回農怪存錢，隨時可點「重戰 Boss」。',
-                  '三招主動技能：「居合必殺」（爆發斬擊）、「超頻疾風」（英雄總 DPS ×3.5＋武士攻速 +35%）與「黃金駭客」（金幣掉落 500%）。',
-                  '雙重連攜：超頻期間開居合觸發【超載極斬】；駭客期間開居合觸發【掠奪居合】；同時開啟觸發【雙重連攜・黃金極斬】。'
+                  '三招主動技能：「居合必殺」（爆發斬擊）、「超頻疾風」（英雄總 DPS ×3.5＋武士攻速 +35%）與「黃金駭客」（金幣掉落 500%）；超頻或駭客期間開居合可觸發【超載極斬】／【掠奪居合】／【雙重連攜・黃金極斬】。'
                 ]
               },
               {
@@ -13835,9 +13986,9 @@
               },
               {
                 icon: 'flame', color: 'text-rose-400', title: '每週 Boss Rush 試煉',
-                summary: '獨立 60 秒巨型魔王挑戰，依總傷害領取寶箱與聖物點。',
+                summary: '獨立 60 秒超巨型 3D 試煉王決戰，依總傷害領取寶箱與聖物點。',
                 points: [
-                  '點擊戰場內 Boss Rush 按鈕即可展開 60 秒限時決戰，不影響主線關卡進度。',
+                  '點擊戰場內 Boss Rush 按鈕即可展開 60 秒限時決戰，不影響主線關卡進度；5 階試煉王皆為獨立超巨型 3D 魔王並附帶降臨進場演出與廣角運鏡。',
                   '獎勵依歷史最高關卡的單次轉生聖物點動態放大（T1～T5 分別為 3×／7×／12×／20×／35× 轉生，合計 77× 聖物點、59 寶箱與 +16 SP），每週自動重置。'
                 ]
               },
@@ -13873,7 +14024,8 @@
                 icon: 'users', color: 'text-emerald-300', title: '武士與 12 位賽博英雄',
                 summary: '最高 DPS 的 4 位英雄上陣護衛，其餘英雄仍全額提供傷害。',
                 points: [
-                  '支援 x1／x10／下階／MAX 批量升級，「下階」自動對齊下一里程碑等級。',
+                  '支援 x1／x10／下階／MAX 批量升級（捲動時固定於頂部）；「下階」會自動對齊目前金幣買得起的最高里程碑。',
+                  '轉生 1 次後解鎖「一鍵開階」與「自動開階」，會依「武士 → 英雄由下而上」自動開通已負擔得起的里程碑，且永遠不會自動觸發星界覺醒。',
                   '點擊「里程碑」可檢視 Lv.10～1000 共 8 階強化；武士 Lv.50～1000 可將最高 15% 英雄總 DPS 額外併入武士單刀傷害。',
                   '12 位英雄升至 Lv.1000 可解鎖專屬獨特技能（苦無風暴、電磁貫穿砲、軌道光束、因果崩解、終焉超新星等）。'
                 ]
@@ -13909,7 +14061,7 @@
                 icon: 'sparkles', color: 'text-fuchsia-300', title: '輪迴轉生與 30 件聖物',
                 summary: '第 100 關開放轉生，換取聖物點與天賦點 (SP) 永久變強。',
                 points: [
-                  '轉生會回到第 1 關，但完整保留裝備、聖物、天賦、稱號與全部生活紀錄。',
+                  '轉生會回到第 1 關，但完整保留裝備、聖物、天賦、稱號與全部生活紀錄；轉生後的初始金幣也會依歷史最高關卡動態提升，大幅加快前期重建節奏。',
                   '30 件不重複遠古聖物依 100／1,000／3,000 關分波開放抽取，支援 x1／x10／x100／MAX 強化。'
                 ]
               },
@@ -13940,9 +14092,10 @@
             secColor: 'text-emerald-400',
             cards: [
               {
-                icon: 'check-circle-2', color: 'text-teal-300', title: '習慣打卡與短期小目標',
-                summary: '追蹤 7 日熱力圖與連擊天數，達成里程碑領寶箱與 AP。',
+                icon: 'check-circle-2', color: 'text-teal-300', title: '總覽原地打卡、習慣與小目標',
+                summary: '總覽頁可一鍵飲水與打卡，習慣連擊與小目標再領寶箱與 AP。',
                 points: [
+                  '總覽頁快捷動作：不用切換分頁就能原地「飲水 +250ml」、「一鍵打卡下一個未完成習慣」或快速記一筆收支。',
                   '習慣連擊達 7／14／30 天自動發放專屬寶箱；3～60 天短期目標 100% 達標發放金幣、AP（≥15 天再送寶箱）。',
                   '刪除功能收納於各項目「編輯（鉛筆）」視窗內並附二次確認，避免誤觸。'
                 ]
@@ -13981,9 +14134,9 @@
               },
               {
                 icon: 'book-text', color: 'text-violet-300', title: '每日日記與互動月曆',
-                summary: '記錄願景、感恩與復盤，點月曆回顧並累積暴擊傷害連勝。',
+                summary: '主日記區直覺開寫，願景與感恩可折疊展開，累積暴傷連勝。',
                 points: [
-                  '包含選填「五年內的願景」、「三個感恩的事情」與必填日記內容。',
+                  '主日記內容欄置於最上方方便立即輸入；選填的「五年內的願景」與「三個感恩的事情」收納於可展開折疊面板中。',
                   '點擊互動月曆上有紀錄的日期可檢視或編輯；每日撰寫累積無上限暴擊傷害連勝。'
                 ]
               }
@@ -14015,10 +14168,10 @@
                 ]
               },
               {
-                icon: 'sliders', color: 'text-sky-300', title: '設定、稱號與本地備份',
-                summary: '管理視覺音效、18 項成就、23 款稱號卡與三層自動備援。',
+                icon: 'sliders', color: 'text-sky-300', title: '設定、音效、稱號與本地備份',
+                summary: '頂部一鍵開關音效，並管理 18 項成就、23 款稱號卡與自動備援。',
                 points: [
-                  '設定頁集中管理跳字顯示、省電戰鬥模式、音效、暱稱與各項生活目標。',
+                  '頂部列內建「一鍵音效開關」喇叭按鈕（支援金屬刀劍碰撞與電影級戰場音效），設定頁另可管理跳字顯示、省電戰鬥模式、暱稱與各項生活目標。',
                   '內建 23 款 5 階稱號（可下載 PNG 炫耀卡）與 18 項多階成就。',
                   '資料完全儲存在本地並啟用三層自動備援；可隨時匯出／匯入 JSON，或將帳本與運動紀錄匯出 CSV。'
                 ]
@@ -14679,31 +14832,65 @@
     }
 
     function drawThumbCyberFrame(ctx, S, color, accent, isAscended) {
-      // Deep metallic gradient base
-      const bg = ctx.createRadialGradient(S * 0.5, S * 0.42, S * 0.08, S * 0.5, S * 0.5, S * 0.72);
-      bg.addColorStop(0, `${color}48`);
-      bg.addColorStop(0.55, '#090F1E');
-      bg.addColorStop(1, '#04070F');
+      // Deep studio metallic base
+      const bg = ctx.createRadialGradient(S * 0.5, S * 0.44, S * 0.04, S * 0.5, S * 0.5, S * 0.78);
+      bg.addColorStop(0, isAscended ? 'rgba(251,191,36,0.34)' : `${color}44`);
+      bg.addColorStop(0.52, '#0B1222');
+      bg.addColorStop(1, '#03060E');
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, S, S);
-      // Subtle cyber scanlines
-      ctx.fillStyle = 'rgba(255,255,255,0.03)';
-      for (let y = 4; y < S; y += 6) ctx.fillRect(0, y, S, 1.5);
-      // Diagonal accent slash backdrop
+
+      // Soft volumetric studio bloom (zero shadowBlur)
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = `${accent}44`;
-      ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(S * 0.1, S * 0.88); ctx.lineTo(S * 0.9, S * 0.12); ctx.stroke();
-      ctx.strokeStyle = isAscended ? 'rgba(251,191,36,0.55)' : `${color}55`;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(S * 0.5, S * 0.5, S * 0.39, 0, Math.PI * 2); ctx.stroke();
+      const bloom = ctx.createRadialGradient(S * 0.5, S * 0.48, 0, S * 0.5, S * 0.48, S * 0.46);
+      bloom.addColorStop(0, isAscended ? 'rgba(254,240,138,0.28)' : `${accent}30`);
+      bloom.addColorStop(0.55, isAscended ? 'rgba(245,158,11,0.12)' : `${color}14`);
+      bloom.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = bloom;
+      ctx.fillRect(0, 0, S, S);
+
+      // Subtle diagonal metallic studio sheen
+      const sheen = ctx.createLinearGradient(0, 0, S, S);
+      sheen.addColorStop(0, 'rgba(255,255,255,0.08)');
+      sheen.addColorStop(0.35, 'rgba(255,255,255,0.0)');
+      sheen.addColorStop(0.7, 'rgba(255,255,255,0.0)');
+      sheen.addColorStop(1, isAscended ? 'rgba(251,191,36,0.14)' : `${color}18`);
+      ctx.fillStyle = sheen;
+      ctx.fillRect(0, 0, S, S);
+
+      // Subtle cyber scanlines & micro-ring
+      ctx.fillStyle = 'rgba(255,255,255,0.025)';
+      for (let y = 3; y < S; y += 5) ctx.fillRect(0, y, S, 1);
+
+      ctx.strokeStyle = isAscended ? 'rgba(251,191,36,0.42)' : `${color}3A`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(S * 0.5, S * 0.5, S * 0.41, 0, Math.PI * 2);
+      ctx.stroke();
+
+      if (isAscended) {
+        // Golden soft aura burst & 4-point star sparkles
+        ctx.strokeStyle = 'rgba(254,240,138,0.5)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(S * 0.5, S * 0.5, S * 0.35, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
       ctx.restore();
+
+      // Inner metallic bevel rim
+      ctx.strokeStyle = isAscended ? 'rgba(251,191,36,0.35)' : 'rgba(148,163,184,0.22)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(1.5, 1.5, S - 3, S - 3);
+
       // Crisp HUD corner brackets
       const bc = isAscended ? '#FBBF24' : accent;
-      const len = 10, pad = 3.5;
+      const len = 9, pad = 3.5;
       ctx.strokeStyle = bc;
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(pad, pad + len); ctx.lineTo(pad, pad); ctx.lineTo(pad + len, pad);
       ctx.moveTo(S - pad - len, pad); ctx.lineTo(S - pad, pad); ctx.lineTo(S - pad, pad + len);
@@ -14712,29 +14899,559 @@
       ctx.stroke();
     }
 
+    function drawThumbSoftGlow(ctx, x, y, r, rgbaInner, rgbaMid) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, rgbaInner);
+      g.addColorStop(0.5, rgbaMid || 'rgba(0,0,0,0)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawSamuraiPortraitIcon(ctx, S) {
+      // Sync accent to equipped weapon tier if available
+      let bladeCol = '#22D3EE', bladeCore = '#ECFEFF', rimCol = '#06B6D4';
+      try {
+        const eq = state && state.game && state.game.equipped;
+        const wItem = eq && eq.weapon && typeof EQUIPMENT_CATALOG !== 'undefined' ? EQUIPMENT_CATALOG.find(x => x.id === eq.weapon) : null;
+        if (wItem && wItem.tier === 'SSR') { bladeCol = '#FBBF24'; bladeCore = '#FEF9C3'; rimCol = '#F59E0B'; }
+        else if (wItem && wItem.tier === 'SR') { bladeCol = '#E879F9'; bladeCore = '#FAE8FF'; rimCol = '#C026D3'; }
+        else if (wItem && wItem.tier === 'S') { bladeCol = '#38BDF8'; bladeCore = '#E0F2FE'; rimCol = '#0284C7'; }
+      } catch (_) {}
+
+      drawThumbCyberFrame(ctx, S, rimCol, bladeCol, false);
+
+      // Diagonal unsheathed plasma katana behind shoulder
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = `${bladeCol}66`;
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(11, 61); ctx.quadraticCurveTo(38, 35, 62, 11); ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      // Steel blade body + bright plasma edge
+      const bGrad = ctx.createLinearGradient(12, 60, 62, 11);
+      bGrad.addColorStop(0, '#64748B');
+      bGrad.addColorStop(0.5, '#E2E8F0');
+      bGrad.addColorStop(1, '#FFFFFF');
+      ctx.strokeStyle = bGrad;
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(13, 59); ctx.quadraticCurveTo(38, 35, 61, 12); ctx.stroke();
+
+      ctx.strokeStyle = bladeCore;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(15, 57); ctx.quadraticCurveTo(39, 34, 62, 11); ctx.stroke();
+
+      // Golden tsuba guard
+      ctx.strokeStyle = '#FBBF24';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(15, 51); ctx.lineTo(22, 58); ctx.stroke();
+      ctx.restore();
+
+      // Layered O-sode metallic shoulders & torso silhouette
+      const armorGrad = ctx.createLinearGradient(16, 46, 56, 68);
+      armorGrad.addColorStop(0, '#334155');
+      armorGrad.addColorStop(0.5, '#1E293B');
+      armorGrad.addColorStop(1, '#0F172A');
+      ctx.fillStyle = armorGrad;
+      ctx.beginPath();
+      ctx.moveTo(14, 67);
+      ctx.lineTo(19, 49);
+      ctx.lineTo(36, 45);
+      ctx.lineTo(53, 49);
+      ctx.lineTo(58, 67);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = `${bladeCol}88`;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+
+      // Shoulder trim lines
+      ctx.strokeStyle = '#94A3B8';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(19, 55); ctx.lineTo(28, 52);
+      ctx.moveTo(53, 55); ctx.lineTo(44, 52);
+      ctx.stroke();
+
+      // Face / Menpo armored mask
+      const headGrad = ctx.createLinearGradient(25, 31, 47, 50);
+      headGrad.addColorStop(0, '#1E293B');
+      headGrad.addColorStop(1, '#090E1A');
+      ctx.fillStyle = headGrad;
+      ctx.beginPath();
+      ctx.moveTo(25, 34);
+      ctx.lineTo(47, 34);
+      ctx.lineTo(45, 46);
+      ctx.lineTo(36, 51);
+      ctx.lineTo(27, 46);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Glowing cyber visor slit + soft bloom
+      drawThumbSoftGlow(ctx, 36, 38.5, 13, `${bladeCol}88`, `${bladeCol}22`);
+      ctx.fillStyle = bladeCore;
+      ctx.beginPath();
+      ctx.moveTo(26.5, 37.5);
+      ctx.lineTo(36, 39.2);
+      ctx.lineTo(45.5, 37.5);
+      ctx.lineTo(44.2, 40.2);
+      ctx.lineTo(36, 41.4);
+      ctx.lineTo(27.8, 40.2);
+      ctx.closePath();
+      ctx.fill();
+
+      // Menpo jaw plate accent
+      ctx.strokeStyle = '#64748B';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(30, 44.5); ctx.lineTo(36, 47); ctx.lineTo(42, 44.5);
+      ctx.stroke();
+
+      // Iconic Curved Concave Cyber Ronin Kasa (Hat)
+      const kasaGrad = ctx.createLinearGradient(10, 18, 62, 36);
+      kasaGrad.addColorStop(0, '#475569');
+      kasaGrad.addColorStop(0.35, '#94A3B8');
+      kasaGrad.addColorStop(0.55, '#1E293B');
+      kasaGrad.addColorStop(0.85, '#334155');
+      kasaGrad.addColorStop(1, '#0F172A');
+      ctx.fillStyle = kasaGrad;
+      ctx.beginPath();
+      ctx.moveTo(7, 34.5);
+      ctx.quadraticCurveTo(22, 29, 36, 17);
+      ctx.quadraticCurveTo(50, 29, 65, 34.5);
+      ctx.quadraticCurveTo(36, 38.5, 7, 34.5);
+      ctx.closePath();
+      ctx.fill();
+
+      // Kasa metallic ribs & luminous rim
+      ctx.strokeStyle = 'rgba(226,232,240,0.45)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(36, 17.5); ctx.lineTo(20, 34.5);
+      ctx.moveTo(36, 17.5); ctx.lineTo(36, 36);
+      ctx.moveTo(36, 17.5); ctx.lineTo(52, 34.5);
+      ctx.stroke();
+
+      ctx.strokeStyle = bladeCol;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(7.5, 34.5);
+      ctx.quadraticCurveTo(36, 38.5, 64.5, 34.5);
+      ctx.stroke();
+
+      // Golden Crescent Maedate Crest
+      drawThumbSoftGlow(ctx, 36, 20, 9, 'rgba(251,191,36,0.55)', 'rgba(245,158,11,0.12)');
+      const goldGrad = ctx.createLinearGradient(28, 12, 44, 24);
+      goldGrad.addColorStop(0, '#FEF08A');
+      goldGrad.addColorStop(0.5, '#FBBF24');
+      goldGrad.addColorStop(1, '#B45309');
+      ctx.fillStyle = goldGrad;
+      ctx.beginPath();
+      ctx.moveTo(27.5, 14.5);
+      ctx.quadraticCurveTo(36, 26.5, 44.5, 14.5);
+      ctx.quadraticCurveTo(36, 21.5, 27.5, 14.5);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawHeroPortraitIcon(ctx, S, hr, asc) {
+      const col = hr.color || '#A855F7';
+      const acc = hr.weapon || '#22D3EE';
+      const cx = S * 0.5, cy = S * 0.5;
+      drawThumbCyberFrame(ctx, S, col, acc, asc > 0);
+
+      const steelGrad = (x0, y0, x1, y1) => {
+        const g = ctx.createLinearGradient(x0, y0, x1, y1);
+        g.addColorStop(0, '#E2E8F0');
+        g.addColorStop(0.45, '#64748B');
+        g.addColorStop(1, '#1E293B');
+        return g;
+      };
+
+      ctx.save();
+      switch (hr.id) {
+        case 'h_01': {
+          // 見習機忍：四刃精鋼手裏劍 + 電漿刃緣
+          drawThumbSoftGlow(ctx, cx, cy, 24, `${acc}70`, `${col}20`);
+          ctx.translate(cx, cy);
+          ctx.rotate(-0.22);
+          for (let i = 0; i < 4; i++) {
+            ctx.save();
+            ctx.rotate((Math.PI / 2) * i);
+            ctx.fillStyle = steelGrad(-6, -24, 6, 0);
+            ctx.beginPath();
+            ctx.moveTo(0, -25);
+            ctx.lineTo(7, -9);
+            ctx.lineTo(0, -5);
+            ctx.lineTo(-4.5, -10);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = acc;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.moveTo(0, -25); ctx.lineTo(7, -9); ctx.stroke();
+            ctx.restore();
+          }
+          ctx.fillStyle = '#0F172A';
+          ctx.beginPath(); ctx.arc(0, 0, 7.5, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = '#ECFEFF';
+          ctx.beginPath(); ctx.arc(0, 0, 3.2, 0, Math.PI * 2); ctx.fill();
+          break;
+        }
+        case 'h_02': {
+          // 霓虹遊俠：複合電漿長弓 + 充能光箭
+          drawThumbSoftGlow(ctx, cx + 4, cy, 24, `${col}70`, `${acc}20`);
+          // Bowstring
+          ctx.strokeStyle = 'rgba(209,250,229,0.75)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(23, 14); ctx.lineTo(18, 36); ctx.lineTo(23, 58); ctx.stroke();
+          // Sculpted metallic bow limbs
+          ctx.strokeStyle = steelGrad(22, 12, 52, 60);
+          ctx.lineWidth = 5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(23, 14);
+          ctx.bezierCurveTo(46, 17, 50, 29, 44, 36);
+          ctx.bezierCurveTo(50, 43, 46, 55, 23, 58);
+          ctx.stroke();
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+          // Charged plasma arrow
+          ctx.strokeStyle = '#ECFDF5';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(16, 36); ctx.lineTo(57, 36); ctx.stroke();
+          ctx.fillStyle = col;
+          ctx.beginPath(); ctx.moveTo(61, 36); ctx.lineTo(49, 30.5); ctx.lineTo(52, 36); ctx.lineTo(49, 41.5); ctx.closePath(); ctx.fill();
+          break;
+        }
+        case 'h_03': {
+          // 駭客法師：星盤雙環 + 浮空菱晶魔核
+          drawThumbSoftGlow(ctx, cx, cy, 25, `${acc}80`, `${col}22`);
+          ctx.translate(cx, cy);
+          // Dual tilted astrolabe rings
+          for (const ang of [-0.55, 0.55]) {
+            ctx.save();
+            ctx.rotate(ang);
+            ctx.strokeStyle = steelGrad(-22, -10, 22, 10);
+            ctx.lineWidth = 2.6;
+            ctx.beginPath(); ctx.ellipse(0, 0, 24, 9.5, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = `${acc}AA`;
+            ctx.lineWidth = 0.9;
+            ctx.beginPath(); ctx.ellipse(0, 0, 21.5, 7.5, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.restore();
+          }
+          // Faceted crystal core
+          const crys = ctx.createLinearGradient(-8, -17, 8, 17);
+          crys.addColorStop(0, '#F5D0FE');
+          crys.addColorStop(0.45, col);
+          crys.addColorStop(1, '#4C1D95');
+          ctx.fillStyle = crys;
+          ctx.beginPath();
+          ctx.moveTo(0, -18); ctx.lineTo(10, 0); ctx.lineTo(0, 18); ctx.lineTo(-10, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#FAF5FF'; ctx.lineWidth = 1.1; ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(0, 18); ctx.stroke();
+          break;
+        }
+        case 'h_04': {
+          // 義體騎士：重裝六角精鋼光盾 + 震盪能量核心
+          drawThumbSoftGlow(ctx, cx, cy, 24, `${col}70`, `${acc}20`);
+          // Crossed shock-lance behind shield
+          ctx.strokeStyle = steelGrad(14, 58, 58, 14);
+          ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.moveTo(15, 57); ctx.lineTo(57, 15); ctx.stroke();
+          // Hexagonal heavy tower shield
+          const shGrad = ctx.createLinearGradient(18, 16, 54, 58);
+          shGrad.addColorStop(0, '#94A3B8');
+          shGrad.addColorStop(0.45, '#334155');
+          shGrad.addColorStop(1, '#0F172A');
+          ctx.fillStyle = shGrad;
+          ctx.beginPath();
+          ctx.moveTo(36, 13);
+          ctx.lineTo(54, 21);
+          ctx.lineTo(52, 44);
+          ctx.lineTo(36, 59);
+          ctx.lineTo(20, 44);
+          ctx.lineTo(18, 21);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+          // Golden energy crest inside shield
+          ctx.fillStyle = '#FEF3C7';
+          ctx.beginPath();
+          ctx.moveTo(36, 23); ctx.lineTo(43, 35); ctx.lineTo(36, 47); ctx.lineTo(29, 35);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = acc; ctx.lineWidth = 1.4; ctx.stroke();
+          break;
+        }
+        case 'h_05': {
+          // 磁軌砲手：雙軌電磁砲台 + 緋紅加速器線圈
+          drawThumbSoftGlow(ctx, 52, 22, 20, `${col}88`, `${acc}24`);
+          ctx.translate(cx, cy);
+          ctx.rotate(-0.52);
+          // Main chassis
+          ctx.fillStyle = steelGrad(-22, -10, 12, 12);
+          ctx.fillRect(-22, -9, 20, 18);
+          ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 1.2; ctx.strokeRect(-22, -9, 20, 18);
+          // Twin rail barrels
+          ctx.fillStyle = steelGrad(-2, -9, 26, -3);
+          ctx.fillRect(-2, -8, 26, 5.5);
+          ctx.fillRect(-2, 2.5, 26, 5.5);
+          // Glowing crimson magnetic coils
+          ctx.fillStyle = col;
+          for (const rx of [2, 9, 16]) {
+            ctx.fillRect(rx, -2.5, 3.2, 5);
+          }
+          // Muzzle plasma core
+          ctx.fillStyle = '#FFF1F2';
+          ctx.beginPath(); ctx.arc(24, 0, 4.2, 0, Math.PI * 2); ctx.fill();
+          break;
+        }
+        case 'h_06': {
+          // 緋紅影刃：雙翼影刃機 + 交叉光子短刃
+          drawThumbSoftGlow(ctx, cx, cy, 24, `${col}78`, `${acc}22`);
+          // Swept metallic shadow wings
+          ctx.fillStyle = steelGrad(10, 16, 62, 52);
+          ctx.beginPath();
+          ctx.moveTo(36, 38); ctx.lineTo(10, 17); ctx.lineTo(15, 34); ctx.lineTo(26, 42);
+          ctx.lineTo(36, 38); ctx.lineTo(62, 17); ctx.lineTo(57, 34); ctx.lineTo(46, 42);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.stroke();
+          // Crossed photon blades
+          ctx.strokeStyle = '#FDF4FF';
+          ctx.lineWidth = 2.6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(19, 55); ctx.lineTo(53, 19);
+          ctx.moveTo(53, 55); ctx.lineTo(19, 19);
+          ctx.stroke();
+          ctx.strokeStyle = acc; ctx.lineWidth = 1.2; ctx.stroke();
+          // Stealth helm core
+          ctx.fillStyle = '#0F172A';
+          ctx.beginPath(); ctx.moveTo(36, 26); ctx.lineTo(43, 36); ctx.lineTo(36, 47); ctx.lineTo(29, 36); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#F5D0FE';
+          ctx.fillRect(31.5, 34.5, 9, 2.4);
+          break;
+        }
+        case 'h_07': {
+          // 重裝機甲 泰坦：堡壘雙肩軌道砲 + 重裝面罩
+          drawThumbSoftGlow(ctx, cx, cy, 24, `${col}70`, `${acc}20`);
+          // Twin shoulder cannons
+          ctx.fillStyle = steelGrad(12, 12, 24, 34);
+          ctx.fillRect(13, 14, 9, 24);
+          ctx.fillRect(50, 14, 9, 24);
+          ctx.fillStyle = col;
+          ctx.fillRect(15, 12, 5, 3.5);
+          ctx.fillRect(52, 12, 5, 3.5);
+          // Heavy armored torso/head
+          ctx.fillStyle = steelGrad(20, 22, 52, 58);
+          ctx.beginPath();
+          ctx.moveTo(22, 24); ctx.lineTo(50, 24); ctx.lineTo(56, 38); ctx.lineTo(48, 56); ctx.lineTo(24, 56); ctx.lineTo(16, 38);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 1.4; ctx.stroke();
+          // Glowing cyan T-visor + chest reactor
+          ctx.fillStyle = '#ECFEFF';
+          ctx.fillRect(25, 33, 22, 4.2);
+          ctx.fillRect(34, 37, 4, 6);
+          ctx.fillStyle = col;
+          ctx.beginPath(); ctx.arc(36, 48.5, 3.5, 0, Math.PI * 2); ctx.fill();
+          break;
+        }
+        case 'h_08': {
+          // 量子鍊金 蘇菲：反物質奇點核心 + 三重軌道環
+          drawThumbSoftGlow(ctx, cx, cy, 24, `${col}88`, `${acc}26`);
+          ctx.translate(cx, cy);
+          for (let i = 0; i < 3; i++) {
+            ctx.save();
+            ctx.rotate((Math.PI / 3) * i + 0.25);
+            ctx.strokeStyle = i === 0 ? col : `${acc}CC`;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.ellipse(0, 0, 23, 8.5, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.restore();
+          }
+          // Metallic containment clamps
+          ctx.fillStyle = steelGrad(-8, -8, 8, 8);
+          ctx.beginPath(); ctx.arc(0, 0, 9.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#090E1A';
+          ctx.beginPath(); ctx.arc(0, 0, 6.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ECFCCB';
+          ctx.beginPath(); ctx.arc(0, 0, 3.8, 0, Math.PI * 2); ctx.fill();
+          break;
+        }
+        case 'h_09': {
+          // 深淵審判 維克：虛空雙鐮 + 審判裂隙之瞳
+          drawThumbSoftGlow(ctx, cx, cy, 25, `${col}80`, `${acc}24`);
+          // Twin curved scythe blades
+          for (const dir of [-1, 1]) {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.scale(dir, 1);
+            ctx.fillStyle = steelGrad(0, -24, 24, 16);
+            ctx.beginPath();
+            ctx.moveTo(-4, 21);
+            ctx.quadraticCurveTo(22, 8, 22, -14);
+            ctx.quadraticCurveTo(10, -22, -8, -19);
+            ctx.quadraticCurveTo(10, -14, 13, -4);
+            ctx.quadraticCurveTo(12, 8, -4, 21);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = col; ctx.lineWidth = 1.3; ctx.stroke();
+            ctx.restore();
+          }
+          // Abyssal slit eye core
+          ctx.fillStyle = '#0B1024';
+          ctx.beginPath(); ctx.ellipse(cx, cy, 9, 13, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.stroke();
+          ctx.fillStyle = '#E0E7FF';
+          ctx.beginPath(); ctx.ellipse(cx, cy, 2.4, 8, 0, 0, Math.PI * 2); ctx.fill();
+          break;
+        }
+        case 'h_10': {
+          // 星界龍騎 奧瑞安：精雕機械龍首 + 雙角翼紋
+          drawThumbSoftGlow(ctx, cx, cy, 25, `${col}88`, `${acc}26`);
+          // Swept metallic dragon horns / wings
+          ctx.fillStyle = steelGrad(10, 12, 62, 40);
+          ctx.beginPath();
+          ctx.moveTo(36, 26); ctx.lineTo(11, 12); ctx.lineTo(20, 32);
+          ctx.lineTo(36, 26); ctx.lineTo(61, 12); ctx.lineTo(52, 32);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = acc; ctx.lineWidth = 1.3; ctx.stroke();
+          // Angular mecha dragon snout/helm
+          const dGrad = ctx.createLinearGradient(22, 22, 50, 58);
+          dGrad.addColorStop(0, '#FDBA74');
+          dGrad.addColorStop(0.4, '#C2410C');
+          dGrad.addColorStop(1, '#431407');
+          ctx.fillStyle = dGrad;
+          ctx.beginPath();
+          ctx.moveTo(36, 18); ctx.lineTo(51, 32); ctx.lineTo(44, 52); ctx.lineTo(36, 59); ctx.lineTo(28, 52); ctx.lineTo(21, 32);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#FEF08A'; ctx.lineWidth = 1.2; ctx.stroke();
+          // Blazing dragon eyes + solar core
+          ctx.fillStyle = '#FEF9C3';
+          ctx.beginPath();
+          ctx.moveTo(25, 34); ctx.lineTo(33, 37); ctx.lineTo(27, 39.5); ctx.closePath();
+          ctx.moveTo(47, 34); ctx.lineTo(39, 37); ctx.lineTo(45, 39.5); ctx.closePath();
+          ctx.fill();
+          break;
+        }
+        case 'h_11': {
+          // 時間織者 艾拉：黃金時鐘星盤 + 冰藍指針
+          drawThumbSoftGlow(ctx, cx, cy, 25, `${col}80`, `${acc}24`);
+          ctx.translate(cx, cy);
+          // Outer golden-steel clock bezel
+          const rim = ctx.createLinearGradient(-22, -22, 22, 22);
+          rim.addColorStop(0, '#FEF08A'); rim.addColorStop(0.5, '#F59E0B'); rim.addColorStop(1, '#78350F');
+          ctx.strokeStyle = rim;
+          ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.stroke();
+          // Inner cyber dial
+          ctx.fillStyle = '#081226';
+          ctx.beginPath(); ctx.arc(0, 0, 19, 0, Math.PI * 2); ctx.fill();
+          // 12 tick marks
+          ctx.strokeStyle = acc;
+          ctx.lineWidth = 1.4;
+          for (let i = 0; i < 12; i++) {
+            const a = (Math.PI * 2 * i) / 12;
+            const r0 = i % 3 === 0 ? 13 : 15.5;
+            ctx.beginPath(); ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); ctx.lineTo(Math.cos(a) * 18, Math.sin(a) * 18); ctx.stroke();
+          }
+          // Glowing clock hands
+          ctx.strokeStyle = '#F0F9FF';
+          ctx.lineWidth = 2.4;
+          ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -13); ctx.moveTo(0, 0); ctx.lineTo(9.5, 6); ctx.stroke();
+          ctx.fillStyle = col;
+          ctx.beginPath(); ctx.arc(0, 0, 3.2, 0, Math.PI * 2); ctx.fill();
+          break;
+        }
+        case 'h_12':
+        default: {
+          // 零號機神 歐米茄：六翼黃金熾天使 + 終焉超新星光暈
+          drawThumbSoftGlow(ctx, cx, cy, 27, 'rgba(254,240,138,0.88)', 'rgba(245,158,11,0.28)');
+          const gWings = ctx.createLinearGradient(10, 12, 62, 58);
+          gWings.addColorStop(0, '#FEF9C3');
+          gWings.addColorStop(0.45, '#FBBF24');
+          gWings.addColorStop(1, '#B45309');
+          // 6 golden seraphic wings
+          for (const dir of [-1, 1]) {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.scale(dir, 1);
+            ctx.fillStyle = gWings;
+            // Upper wing
+            ctx.beginPath(); ctx.moveTo(4, -2); ctx.lineTo(25, -21); ctx.lineTo(21, -7); ctx.closePath(); ctx.fill();
+            // Mid wing
+            ctx.beginPath(); ctx.moveTo(5, 1); ctx.lineTo(27, -4); ctx.lineTo(22, 6); ctx.closePath(); ctx.fill();
+            // Lower wing
+            ctx.beginPath(); ctx.moveTo(4, 4); ctx.lineTo(22, 16); ctx.lineTo(13, 19); ctx.closePath(); ctx.fill();
+            ctx.restore();
+          }
+          // Divine halo behind helm
+          ctx.strokeStyle = '#FEF08A';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(cx, cy - 3, 12, 0, Math.PI * 2); ctx.stroke();
+          // Central Omega helm
+          ctx.fillStyle = '#0F172A';
+          ctx.beginPath(); ctx.moveTo(cx, 20); ctx.lineTo(cx + 8.5, 34); ctx.lineTo(cx, 50); ctx.lineTo(cx - 8.5, 34); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#FEF08A'; ctx.lineWidth = 1.4; ctx.stroke();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath(); ctx.arc(cx, 34, 3.6, 0, Math.PI * 2); ctx.fill();
+          break;
+        }
+      }
+      ctx.restore();
+
+      // Golden Ascension Star Badge if asc > 0
+      if (asc > 0) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(15,23,42,0.88)';
+        ctx.beginPath(); ctx.roundRect(S - 23, 4, 19, 13, 4); ctx.fill();
+        ctx.strokeStyle = '#FBBF24'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = '#FEF08A';
+        ctx.font = 'bold 9px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`★${asc}`, S - 13.5, 10.8);
+        ctx.restore();
+      }
+    }
+
     function renderHeroThumbnails() {
       const sCv = document.getElementById('samurai-thumb-canvas');
-      if (sCv && typeof drawCyberSamurai === 'function') {
+      if (sCv) {
         const sCtx = sCv.getContext('2d');
         sCtx.clearRect(0, 0, 72, 72);
-        drawThumbCyberFrame(sCtx, 72, '#06B6D4', '#22D3EE', false);
-        sCtx.save();
-        sCtx.scale(0.84, 0.84);
-        drawCyberSamurai(sCtx, 20, 12, 0.35, 0.0, 1.0, null, 1);
-        sCtx.restore();
+        drawSamuraiPortraitIcon(sCtx, 72);
       }
       document.querySelectorAll('.hero-thumb-canvas').forEach(cv => {
         const hid = cv.dataset.heroId;
         const asc = parseInt(cv.dataset.asc || '0', 10);
         const hr = HERO_CATALOG.find(x => x.id === hid);
-        if (!hr || typeof drawUniqueHeroGuard !== 'function') return;
+        if (!hr) return;
         const hCtx = cv.getContext('2d');
         hCtx.clearRect(0, 0, 72, 72);
-        drawThumbCyberFrame(hCtx, 72, hr.color || '#A855F7', hr.weapon || '#22D3EE', asc > 0);
-        hCtx.save();
-        hCtx.scale(1.92, 1.92);
-        drawUniqueHeroGuard(hCtx, hr, 7.5, 7.5, 0.4, asc, false);
-        hCtx.restore();
+        drawHeroPortraitIcon(hCtx, 72, hr, asc);
       });
     }
 
