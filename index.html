@@ -697,16 +697,6 @@
             <button onclick="openTitlesAndFlexModal()" class="text-xs text-amber-400 hover:text-amber-300 truncate block max-w-full text-left" id="sidebar-title-text">「初入深淵者」</button>
           </div>
         </div>
-        <div class="hidden lg:grid grid-cols-2 gap-1.5 mt-3.5 text-[11px]">
-          <div class="px-2 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-300 font-semibold flex items-center gap-1">
-            <i data-lucide="coins" class="w-3.5 h-3.5 shrink-0"></i>
-            <span id="sidebar-gold-label" class="truncate">0</span>
-          </div>
-          <div class="px-2 py-1.5 rounded-lg bg-purple-500/10 border border-purple-500/20 text-purple-300 font-semibold flex items-center gap-1">
-            <i data-lucide="gem" class="w-3.5 h-3.5 shrink-0"></i>
-            <span id="sidebar-relics-label" class="truncate">0 聖物點</span>
-          </div>
-        </div>
       </div>
 
       <nav class="flex-1 py-3 px-2 lg:px-3 space-y-1 overflow-y-auto" id="desktop-nav">
@@ -758,7 +748,7 @@
     <div class="flex-1 flex flex-col min-w-0 pb-20 md:pb-6">
       <header id="main-header" class="sticky top-0 z-20 bg-obsidian-950/92 backdrop-blur-md border-b border-slate-800/60">
         <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2 md:py-2.5 flex flex-col gap-1.5 md:flex-row md:items-center md:justify-between md:gap-2">
-          <!-- Row 1 on mobile (Full-width Title + Codex/Settings), Left group on desktop -->
+          <!-- Row 1 on mobile (Full-width Title + Sound/Codex/Settings), Left group on desktop -->
           <div class="flex items-center justify-between gap-2 min-w-0 w-full md:w-auto">
             <div class="flex items-center gap-2 min-w-0">
               <button onclick="openTitlesAndFlexModal()" class="md:hidden w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 to-amber-400 p-[1.5px] shrink-0">
@@ -776,6 +766,9 @@
               </div>
             </div>
             <div class="flex md:hidden items-center gap-1.5 shrink-0">
+              <button onclick="toggleSound()" class="sfx-toggle-btn p-1.5 rounded-lg bg-slate-800/85 border border-slate-700/70 text-slate-400 hover:bg-slate-700 transition" title="快速切換音效">
+                <i data-lucide="volume-x" class="w-4 h-4"></i>
+              </button>
               <button onclick="switchTab('codex')" class="p-1.5 rounded-lg bg-slate-800/85 border border-slate-700/70 text-sky-300 hover:bg-slate-700" title="指南與圖鑑">
                 <i data-lucide="book-open" class="w-4 h-4"></i>
               </button>
@@ -789,12 +782,15 @@
           <div class="flex items-center justify-between md:justify-end gap-1.5 sm:gap-2 min-w-0 w-full md:w-auto">
             <div class="md:hidden text-[11px] text-amber-400 truncate max-w-[110px]" id="mobile-title-text">初入深淵者</div>
             <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar shrink-0">
+              <button onclick="toggleSound()" class="sfx-toggle-btn hidden md:flex items-center justify-center p-1.5 rounded-lg bg-slate-800/85 border border-slate-700/70 text-slate-400 hover:bg-slate-700 transition shrink-0" title="快速切換立體戰鬥音效">
+                <i data-lucide="volume-x" class="w-3.5 h-3.5"></i>
+              </button>
               <button onclick="openQuestCenterModal()" id="header-quests-btn" class="flex items-center gap-1 px-2 py-1 md:py-1.5 rounded-lg bg-cyan-500/15 border border-cyan-400/40 text-cyan-200 text-[11px] md:text-xs font-bold whitespace-nowrap hover:bg-cyan-500/25 transition" title="任務中心（每日任務／啟動協議）">
                 <i data-lucide="clipboard-list" class="w-3.5 h-3.5 shrink-0"></i>
                 <span id="header-quests-label" class="hidden sm:inline">任務</span>
                 <span id="header-quests-count" class="px-1 rounded bg-amber-500/25 text-amber-200 text-[10px] leading-tight">0</span>
               </button>
-              <button onclick="switchTab('battle'); setBattleDrawer('equip')" class="flex items-center gap-1 px-2 py-1 md:py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-300 text-[11px] md:text-xs font-bold whitespace-nowrap">
+              <button onclick="switchTab('battle'); setBattleDrawer('heroes')" class="flex items-center gap-1 px-2 py-1 md:py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-300 text-[11px] md:text-xs font-bold whitespace-nowrap" title="前往升級武士與英雄">
                 <i data-lucide="coins" class="w-3.5 h-3.5 shrink-0"></i>
                 <span id="header-gold">0</span>
               </button>
@@ -3351,9 +3347,29 @@
       } catch (_) {}
     }
 
+    function syncSoundButtons() {
+      const on = !!(state && state.settings && state.settings.soundEnabled);
+      document.querySelectorAll('.sfx-toggle-btn').forEach(btn => {
+        btn.classList.toggle('text-cyan-300', on);
+        btn.classList.toggle('border-cyan-400/55', on);
+        btn.classList.toggle('bg-cyan-500/15', on);
+        btn.classList.toggle('text-slate-400', !on);
+        btn.classList.toggle('border-slate-700/70', !on);
+        btn.classList.toggle('bg-slate-800/85', !on);
+        btn.innerHTML = on
+          ? '<i data-lucide="volume-2" class="w-4 h-4"></i>'
+          : '<i data-lucide="volume-x" class="w-4 h-4"></i>';
+        btn.title = on ? '立體音效已開啟（點擊靜音）' : '目前靜音（點擊開啟立體音效）';
+      });
+      if (typeof lucide !== 'undefined' && lucide.createIcons) {
+        try { lucide.createIcons(); } catch (_) {}
+      }
+    }
+
     function toggleSound() {
       state.settings.soundEnabled = !state.settings.soundEnabled;
       saveState();
+      syncSoundButtons();
       if (state.settings.soundEnabled) playSfx('equip');
       showToast(state.settings.soundEnabled ? '已開啟賽博立體戰鬥音效' : '已切換為靜音模式', 'info');
       renderCurrentView();
@@ -11405,9 +11421,12 @@
         mTitleEl.textContent = `${t.tier === 'SSR' ? '✦ ' : t.tier === 'S' ? '◈ ' : ''}${t.name}`;
         mTitleEl.className = `md:hidden text-[11px] truncate max-w-[125px] ${tMeta.fx}`;
       }
-      document.getElementById('sidebar-gold-label').textContent = `${fmtNum(g.gold)} G`;
-      document.getElementById('sidebar-relics-label').textContent = g.prestiges >= 1 ? `${fmtNum(g.relics)} 聖物點` : '100關解鎖';
+      const _sGold = document.getElementById('sidebar-gold-label');
+      if (_sGold) _sGold.textContent = `${fmtNum(g.gold)} G`;
+      const _sRel = document.getElementById('sidebar-relics-label');
+      if (_sRel) _sRel.textContent = g.prestiges >= 1 ? `${fmtNum(g.relics)} 聖物點` : '100關解鎖';
       document.getElementById('header-gold').textContent = `${fmtNum(g.gold)} G`;
+      if (typeof syncSoundButtons === 'function') syncSoundButtons();
 
       const cb = document.getElementById('header-chest-btn');
       if ((g.chests || 0) > 0) {
@@ -12240,6 +12259,14 @@
     function setCodexArtCatFilter(c) { codexArtCatFilter = c; renderCurrentView(); }
 
     const CHANGELOG_ENTRIES = [
+      {
+        ver: 'v6.66', date: '2026-12-26', title: '全站介面直覺化與去冗餘升級：戰鬥快捷動線、一鍵音效開關與總覽原地打卡',
+        items: [
+          '<strong>戰鬥頁動線精簡與黏性升級條</strong>：將 MP 條與 3 招主動技能移至 3D 戰場正下方，開招更就手；同時將 DPS 與 4 項戰術數據整合為緊湊雙行資訊條，大幅縮短手機滑動距離；英雄清單的批量倍率與「一鍵開階」控制列升級為捲動置頂（Sticky）',
+          '<strong>Header 快捷化與去重複</strong>：於頂部列新增一鍵音效靜音／開啟喇叭按鈕（桌機與手機同步高亮），修正點擊頂部「金幣」膠囊改為直達「武士英雄」升級頁，並移除側邊欄重複的資源顯示',
+          '<strong>總覽頁原地互動與習慣／日記清爽化</strong>：移除總覽頁與 KPI 卡重複的純跳轉列，改為「一鍵飲水 +250ml」「一鍵打卡下一個未完成習慣」「快速記一筆收支」原地操作條；移除目標頁重複的新增按鈕，並將日記主內容欄移至第一屏、選填的五年願景與三個感恩改為可展開折疊區'
+        ]
+      },
       {
         ver: 'v6.65', date: '2026-12-26', title: '全面重製電影級立體音效引擎：真實刀劍金屬碰撞、試煉王轟鳴與全系統音效補完',
         items: [
@@ -14567,48 +14594,8 @@
                 <div id="battle-squad-badge" class="absolute bottom-2 right-3 pointer-events-none flex items-center gap-1.5"></div>
               </div>
 
-              <!-- Stats + Mana + 3 Progressive Active Skills -->
-              <div class="px-3.5 py-3 bg-obsidian-900/95 border-t border-slate-800 space-y-2.5">
-                <div class="space-y-2">
-                  <!-- Row 1: Dual-Core DPS Hero Cards -->
-                  <div class="grid grid-cols-2 gap-2">
-                    <div class="relative overflow-hidden rounded-xl px-3 py-2 bg-gradient-to-br from-cyan-500/12 via-obsidian-950/95 to-obsidian-950 border border-cyan-500/35 flex items-center justify-between gap-2">
-                      <div class="flex items-center gap-1.5 min-w-0">
-                        <span class="w-1 h-6 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.8)] shrink-0"></span>
-                        <span class="text-[11px] font-bold text-cyan-200/90 truncate">武士 DPS</span>
-                      </div>
-                      <div id="battle-stat-samurai-dps" class="text-sm sm:text-base font-extrabold text-cyan-300 font-mono tracking-tight">${fmtNum(getSamuraiSlashDamage() * getSamuraiAps())}</div>
-                    </div>
-                    <div class="relative overflow-hidden rounded-xl px-3 py-2 bg-gradient-to-br from-purple-500/12 via-obsidian-950/95 to-obsidian-950 border border-purple-500/35 flex items-center justify-between gap-2">
-                      <div class="flex items-center gap-1.5 min-w-0">
-                        <span class="w-1 h-6 rounded-full bg-purple-400 shadow-[0_0_8px_rgba(192,132,252,0.8)] shrink-0"></span>
-                        <span class="text-[11px] font-bold text-purple-200/90 truncate">英雄總 DPS</span>
-                      </div>
-                      <div id="battle-stat-hero-dps" class="text-sm sm:text-base font-extrabold text-purple-300 font-mono tracking-tight">${fmtNum(getTotalHeroDps())}</div>
-                    </div>
-                  </div>
-
-                  <!-- Row 2: 4-Cell Sleek Tactical Data Strip -->
-                  <div class="rounded-xl bg-obsidian-950/90 border border-slate-800/90 grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-800/80 text-center">
-                    <div class="py-1.5 px-2">
-                      <div class="text-[10px] text-slate-400">武士攻速</div>
-                      <div id="battle-stat-aps" class="text-xs font-extrabold text-teal-300 font-mono mt-0.5">${getSamuraiAps().toFixed(2)}</div>
-                    </div>
-                    <div class="py-1.5 px-2">
-                      <div class="text-[10px] text-slate-400">暴擊機率</div>
-                      <div id="battle-stat-crit-chance" class="text-xs font-extrabold text-orange-300 font-mono mt-0.5">${Math.round(getCritChance()*100)}%</div>
-                    </div>
-                    <div class="py-1.5 px-2">
-                      <div class="text-[10px] text-slate-400">暴擊傷害</div>
-                      <div id="battle-stat-crit-mult" class="text-xs font-extrabold text-rose-300 font-mono mt-0.5">×${getCritMult().toFixed(1)}</div>
-                    </div>
-                    <div class="py-1.5 px-2">
-                      <div class="text-[10px] text-slate-400">金幣掉落</div>
-                      <div id="battle-stat-gold" class="text-xs font-extrabold text-amber-300 font-mono mt-0.5">×${getGoldMult().toFixed(1)}</div>
-                    </div>
-                  </div>
-                </div>
-
+              <!-- Active Skills + MP Bar (High-Frequency Controls Directly Under Arena) + Compact Tactical Stats -->
+              <div class="px-3 py-2.5 bg-obsidian-900/95 border-t border-slate-800 space-y-2">
                 <div>
                   <div class="flex justify-between text-[10px] text-sky-300 mb-1">
                     <span id="battle-mp-text">MP ${Math.floor(g.mana)} / ${getMaxMana()}</span>
@@ -14619,22 +14606,54 @@
                   </div>
                 </div>
 
-                <div class="grid grid-cols-3 gap-2">
+                <div class="grid grid-cols-3 gap-1.5 sm:gap-2">
                   <button id="skill-btn-iaido" onclick="castActiveSkill('iaido')" class="p-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/35 text-left transition">
-                    <div class="flex items-center gap-1 text-cyan-300 font-bold text-xs"><i data-lucide="zap" class="w-3.5 h-3.5"></i><span>居合必殺</span></div>
-                    <div class="text-[10px] text-slate-400 mt-0.5">60× 斬擊爆發</div>
+                    <div class="flex items-center gap-1 text-cyan-300 font-bold text-xs"><i data-lucide="zap" class="w-3.5 h-3.5 shrink-0"></i><span class="truncate">居合必殺</span></div>
+                    <div class="text-[10px] text-slate-400 mt-0.5 truncate">60× 斬擊爆發</div>
                     <div id="skill-cd-iaido" class="text-[10px] text-sky-300 font-semibold mt-0.5">18 MP</div>
                   </button>
                   <button id="skill-btn-overclock" onclick="castActiveSkill('overclock')" class="p-2 rounded-xl border text-left transition ${g.maxStage >= 20 ? 'bg-rose-500/15 hover:bg-rose-500/25 border-rose-500/35' : 'bg-slate-900/60 border-slate-800 opacity-55'}">
-                    <div class="flex items-center gap-1 text-rose-300 font-bold text-xs"><i data-lucide="wind" class="w-3.5 h-3.5"></i><span>超頻疾風</span></div>
-                    <div class="text-[10px] text-slate-400 mt-0.5">英雄3.5× / 武士+35%</div>
+                    <div class="flex items-center gap-1 text-rose-300 font-bold text-xs"><i data-lucide="wind" class="w-3.5 h-3.5 shrink-0"></i><span class="truncate">超頻疾風</span></div>
+                    <div class="text-[10px] text-slate-400 mt-0.5 truncate">英雄3.5× / 武士+35%</div>
                     <div id="skill-cd-overclock" class="text-[10px] text-sky-300 font-semibold mt-0.5">${g.maxStage >= 20 ? '25 MP' : '第 20 關解鎖'}</div>
                   </button>
                   <button id="skill-btn-hacker" onclick="castActiveSkill('hacker')" class="p-2 rounded-xl border text-left transition ${g.maxStage >= 50 ? 'bg-amber-500/15 hover:bg-amber-500/25 border-amber-500/35' : 'bg-slate-900/60 border-slate-800 opacity-55'}">
-                    <div class="flex items-center gap-1 text-amber-300 font-bold text-xs"><i data-lucide="coins" class="w-3.5 h-3.5"></i><span>黃金駭客</span></div>
-                    <div class="text-[10px] text-slate-400 mt-0.5">金幣 5× 掉落</div>
+                    <div class="flex items-center gap-1 text-amber-300 font-bold text-xs"><i data-lucide="coins" class="w-3.5 h-3.5 shrink-0"></i><span class="truncate">黃金駭客</span></div>
+                    <div class="text-[10px] text-slate-400 mt-0.5 truncate">金幣 5× 掉落</div>
                     <div id="skill-cd-hacker" class="text-[10px] text-sky-300 font-semibold mt-0.5">${g.maxStage >= 50 ? '22 MP' : '第 50 關解鎖'}</div>
                   </button>
+                </div>
+
+                <!-- Compact Dual DPS + 4-Cell Tactical Strip -->
+                <div class="rounded-xl bg-obsidian-950/90 border border-slate-800/90 overflow-hidden">
+                  <div class="grid grid-cols-2 divide-x divide-slate-800/80 border-b border-slate-800/80">
+                    <div class="px-2.5 py-1.5 flex items-center justify-between gap-1.5 bg-cyan-500/5">
+                      <span class="text-[10px] font-bold text-cyan-200/90 truncate">武士 DPS</span>
+                      <span id="battle-stat-samurai-dps" class="text-xs sm:text-sm font-extrabold text-cyan-300 font-mono">${fmtNum(getSamuraiSlashDamage() * getSamuraiAps())}</span>
+                    </div>
+                    <div class="px-2.5 py-1.5 flex items-center justify-between gap-1.5 bg-purple-500/5">
+                      <span class="text-[10px] font-bold text-purple-200/90 truncate">英雄 DPS</span>
+                      <span id="battle-stat-hero-dps" class="text-xs sm:text-sm font-extrabold text-purple-300 font-mono">${fmtNum(getTotalHeroDps())}</span>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-4 divide-x divide-slate-800/80 text-center py-1">
+                    <div class="px-1">
+                      <div class="text-[9px] text-slate-400">攻速</div>
+                      <div id="battle-stat-aps" class="text-[11px] font-extrabold text-teal-300 font-mono">${getSamuraiAps().toFixed(2)}</div>
+                    </div>
+                    <div class="px-1">
+                      <div class="text-[9px] text-slate-400">暴率</div>
+                      <div id="battle-stat-crit-chance" class="text-[11px] font-extrabold text-orange-300 font-mono">${Math.round(getCritChance()*100)}%</div>
+                    </div>
+                    <div class="px-1">
+                      <div class="text-[9px] text-slate-400">暴傷</div>
+                      <div id="battle-stat-crit-mult" class="text-[11px] font-extrabold text-rose-300 font-mono">×${getCritMult().toFixed(1)}</div>
+                    </div>
+                    <div class="px-1">
+                      <div class="text-[9px] text-slate-400">金幣</div>
+                      <div id="battle-stat-gold" class="text-[11px] font-extrabold text-amber-300 font-mono">×${getGoldMult().toFixed(1)}</div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -14736,8 +14755,8 @@
         const msPlan = g.prestiges >= 1 ? previewMilestoneUpgradePass() : { totalSteps: 0 };
         const autoMsOn = !!state.settings.autoMilestone;
         box.innerHTML = `
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <span class="text-xs text-slate-400">批量升級</span>
+          <div class="sticky top-[82px] md:top-[58px] z-10 flex items-center justify-between gap-2 flex-wrap px-2.5 py-1.5 rounded-xl bg-obsidian-950/92 backdrop-blur-md border border-slate-800/80 shadow-md">
+            <span class="text-xs text-slate-400 font-medium">批量升級</span>
             <div class="flex items-center gap-1.5 flex-wrap">
               ${g.prestiges >= 1 ? `
                 <button id="btn-auto-ms-once" data-can-run="${msPlan.totalSteps > 0 ? '1' : '0'}" onclick="runMilestoneUpgradePass(false)" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${msPlan.totalSteps > 0 ? 'bg-gradient-to-r from-emerald-500 to-cyan-400 text-obsidian-950 shadow-[0_0_10px_rgba(16,185,129,0.4)] hover:brightness-110' : 'bg-slate-800/80 text-slate-500 cursor-default'}">${msPlan.totalSteps > 0 ? `一鍵開階 (${msPlan.totalSteps})` : '一鍵開階'}</button>
@@ -16998,28 +17017,43 @@
       const budgetPct = Math.min(100, Math.round((monthExpense / (budget || 1)) * 100));
       const apAvail = typeof getAvailableAp === 'function' ? getAvailableAp() : 0;
 
-      const hasWeightToday = sortedWeights.some(w => w.date === today);
-      const todayTxCount = (state.transactions || []).filter(t => t.date === today).length;
-      const quickBtns = [
-        { key: 'water',   label: '飲水', icon: 'droplets',  done: waterNow > 0,           cls: 'text-sky-300 border-sky-500/25 hover:border-sky-400/60' },
-        { key: 'diet',    label: '飲食', icon: 'utensils',  done: todayMeals.length > 0,  cls: 'text-emerald-300 border-emerald-500/25 hover:border-emerald-400/60' },
-        { key: 'weight',  label: '體重', icon: 'scale',     done: hasWeightToday,         cls: 'text-fuchsia-300 border-fuchsia-500/25 hover:border-fuchsia-400/60' },
-        { key: 'workout', label: '運動', icon: 'dumbbell',  done: todayWorkoutCount > 0,  cls: 'text-rose-300 border-rose-500/25 hover:border-rose-400/60' },
-        { key: 'habits',  label: '習慣', icon: 'check-square', done: habitsDoneToday > 0, cls: 'text-amber-300 border-amber-500/25 hover:border-amber-400/60' },
-        { key: 'finance', label: '記帳', icon: 'wallet',    done: todayTxCount > 0,       cls: 'text-cyan-300 border-cyan-500/25 hover:border-cyan-400/60' }
-      ];
+      const nextPendingHabit = (state.habits || []).find(h => !(h.logs && h.logs[today])) || null;
 
       root.innerHTML = `
         <div class="space-y-4">
-          <!-- 0. Quick Record Jump Strip -->
-          <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
-            ${quickBtns.map(b => `
-              <button type="button" onclick="quickJumpRecord('${b.key}')" class="relative flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl bg-obsidian-900/90 border ${b.cls} hover:bg-slate-800/70 active:scale-[0.97] transition cursor-pointer">
-                <i data-lucide="${b.icon}" class="w-3.5 h-3.5 shrink-0"></i>
-                <span class="text-xs font-bold text-slate-100">${b.label}</span>
-                ${b.done ? `<span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-emerald-400" title="今日已紀錄"></span>` : ''}
+          <!-- 0. In-Place Direct Quick Action Strip (No Duplicate Nav!) -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <button type="button" onclick="addWater(250); playSfx('habit')" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-sky-500/12 border border-sky-400/35 hover:bg-sky-500/20 active:scale-[0.98] transition text-left">
+              <span class="flex items-center gap-2 min-w-0">
+                <i data-lucide="droplets" class="w-4 h-4 text-sky-300 shrink-0"></i>
+                <span class="text-xs font-extrabold text-sky-100 truncate">一鍵飲水 +250ml</span>
+              </span>
+              <span class="text-[10px] font-mono font-bold text-sky-300 shrink-0">${waterNow}/${waterGoal}</span>
+            </button>
+            ${nextPendingHabit ? `
+              <button type="button" onclick="toggleHabitToday('${nextPendingHabit.id}')" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-emerald-500/12 border border-emerald-400/35 hover:bg-emerald-500/20 active:scale-[0.98] transition text-left">
+                <span class="flex items-center gap-2 min-w-0">
+                  <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-300 shrink-0"></i>
+                  <span class="text-xs font-extrabold text-emerald-100 truncate">打卡：${esc(nextPendingHabit.name)}</span>
+                </span>
+                <span class="text-[10px] font-bold text-emerald-300 shrink-0">${habitsDoneToday}/${totalHabits}</span>
               </button>
-            `).join('')}
+            ` : `
+              <button type="button" onclick="switchTab('habits')" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/15 transition text-left">
+                <span class="flex items-center gap-2 min-w-0">
+                  <i data-lucide="sparkles" class="w-4 h-4 text-emerald-300 shrink-0"></i>
+                  <span class="text-xs font-extrabold text-emerald-200 truncate">${totalHabits > 0 ? '今日習慣已全數完成 ✓' : '前往建立第一個習慣'}</span>
+                </span>
+                <span class="text-[10px] font-bold text-emerald-300 shrink-0">${habitsDoneToday}/${totalHabits}</span>
+              </button>
+            `}
+            <button type="button" onclick="quickJumpRecord('finance')" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-amber-500/12 border border-amber-400/35 hover:bg-amber-500/20 active:scale-[0.98] transition text-left">
+              <span class="flex items-center gap-2 min-w-0">
+                <i data-lucide="wallet" class="w-4 h-4 text-amber-300 shrink-0"></i>
+                <span class="text-xs font-extrabold text-amber-100 truncate">快速記一筆收支</span>
+              </span>
+              <span class="text-[10px] font-mono font-bold text-amber-300 shrink-0">預算 ${budgetPct}%</span>
+            </button>
           </div>
 
           <!-- 1. Daily Self-Discipline Grand Slam -->
@@ -17242,7 +17276,7 @@
                 <div>
                   <h3 class="font-bold text-white flex items-center gap-2"><i data-lucide="target" class="w-4 h-4 text-cyan-400"></i>短期小目標${infoTipBtn('short_goals')}</h3>
                 </div>
-                <button onclick="openShortGoalModal()" class="px-3 py-1.5 rounded-xl bg-cyan-600/80 hover:bg-cyan-500 text-white text-xs font-semibold">+ 建立小目標</button>
+                <span class="text-[11px] text-slate-400">共 ${shortGoals.length} 項</span>
               </div>
               ${shortGoals.length === 0 ? `
                 <div class="p-4 rounded-xl bg-obsidian-950/70 border border-slate-800 text-center text-xs text-slate-400">目前沒有短期小目標，試著設定一個 7～30 天可量化的目標（例如：14 天讀完 280 頁、30 天背完 300 個單字）！</div>
@@ -20660,28 +20694,35 @@
               <form onsubmit="saveJournal(event)" class="space-y-3.5">
                 <input id="j-date" type="hidden" value="${esc(activeDate)}" />
 
-                <!-- 1. 5-Year Vision (Optional) -->
-                <div>
-                  <div class="flex items-center justify-between mb-1">
-                    <label class="text-xs font-semibold text-cyan-300">五年內的願景 <span class="text-slate-500 font-normal">（選填）</span></label>
-                    ${hasAnyVision ? `<button type="button" onclick="fillLastVision()" class="text-[11px] text-cyan-400 hover:text-cyan-300">帶入上次願景</button>` : ''}
-                  </div>
-                  <textarea id="j-vision" rows="2" placeholder="五年後的自己想過什麼樣的生活、達成什麼目標？（可留空）" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white">${esc(existing && existing.vision ? existing.vision : '')}</textarea>
-                </div>
-
-                <!-- 2. Three Gratitudes (Optional) -->
-                <div class="space-y-2">
-                  <label class="text-xs font-semibold text-amber-300 block">三個感恩的事情 <span class="text-slate-500 font-normal">（皆可留空）</span></label>
-                  <input id="j-grat-1" type="text" value="${esc(grat[0] || '')}" placeholder="1. 今天感謝的一件事..." class="w-full px-3.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white" />
-                  <input id="j-grat-2" type="text" value="${esc(grat[1] || '')}" placeholder="2. 今天感謝的第二件事..." class="w-full px-3.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white" />
-                  <input id="j-grat-3" type="text" value="${esc(grat[2] || '')}" placeholder="3. 今天感謝的第三件事..." class="w-full px-3.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white" />
-                </div>
-
-                <!-- 3. Daily Diary Content (Required) -->
+                <!-- 1. Daily Diary Content (Required — First Fold for Fast Daily Check-in) -->
                 <div>
                   <label class="text-xs font-semibold text-violet-300 block mb-1">日記內容 <span class="text-rose-400 font-normal">*</span></label>
                   <textarea id="j-content" rows="6" required placeholder="寫下今天發生的事、想法或任何想對自己說的話..." class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white leading-relaxed">${esc(diaryText)}</textarea>
                 </div>
+
+                <!-- 2. Optional Vision & Three Gratitudes (Collapsible to Keep First Fold Clean) -->
+                <details ${(existing && ((existing.vision && existing.vision.trim()) || grat.some(x => x && x.trim()))) ? 'open' : ''} class="rounded-xl bg-obsidian-950/65 border border-slate-800/90 px-3.5 py-2.5">
+                  <summary class="cursor-pointer select-none text-xs font-semibold text-slate-300 hover:text-cyan-300 flex items-center justify-between">
+                    <span>展開選填：五年願景與三個感恩</span>
+                    <span class="text-[10px] text-slate-500">選填</span>
+                  </summary>
+                  <div class="mt-3 pt-3 border-t border-slate-800/80 space-y-3.5">
+                    <div>
+                      <div class="flex items-center justify-between mb-1">
+                        <label class="text-xs font-semibold text-cyan-300">五年內的願景 <span class="text-slate-500 font-normal">（選填）</span></label>
+                        ${hasAnyVision ? `<button type="button" onclick="fillLastVision()" class="text-[11px] text-cyan-400 hover:text-cyan-300">帶入上次願景</button>` : ''}
+                      </div>
+                      <textarea id="j-vision" rows="2" placeholder="五年後的自己想過什麼樣的生活、達成什麼目標？（可留空）" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white">${esc(existing && existing.vision ? existing.vision : '')}</textarea>
+                    </div>
+
+                    <div class="space-y-2">
+                      <label class="text-xs font-semibold text-amber-300 block">三個感恩的事情 <span class="text-slate-500 font-normal">（皆可留空）</span></label>
+                      <input id="j-grat-1" type="text" value="${esc(grat[0] || '')}" placeholder="1. 今天感謝的一件事..." class="w-full px-3.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white" />
+                      <input id="j-grat-2" type="text" value="${esc(grat[1] || '')}" placeholder="2. 今天感謝的第二件事..." class="w-full px-3.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white" />
+                      <input id="j-grat-3" type="text" value="${esc(grat[2] || '')}" placeholder="3. 今天感謝的第三件事..." class="w-full px-3.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white" />
+                    </div>
+                  </div>
+                </details>
 
                 <button type="submit" class="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-semibold text-sm">${existing ? '更新日記' : '儲存日記並延續連勝'}</button>
               </form>
