@@ -85,6 +85,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -5862,6 +5863,7 @@
           screenFlashes.push({ life: 0.72, color: '#F43F5E', darkDim: 0.42, diagonal: true });
           hitStopVisual = Math.max(hitStopVisual, 3);
           screenShake = Math.max(screenShake, 9);
+          cameraImpulse3D = Math.max(cameraImpulse3D, 0.75);
         }
         if (particles.length < 130) {
           // Sharp angular disintegration shards
@@ -6013,6 +6015,7 @@
           monsterRecoil = ocActive ? 26 : 20;
           // Katana ZERO Dark-Dim Screen Split Cut-in!
           screenFlashes.push({ life: 1.15, color: slashColor, diagonal: true, darkDim: 0.65, multiCut: ocActive });
+          cameraImpulse3D = Math.max(cameraImpulse3D, ocActive ? 1.15 : 0.95);
           // Full-dash ghost line across battlefield
           for (let g = 0; g < 5; g++) {
             afterimages.push({
@@ -6263,6 +6266,7 @@
             applyHeroDamage(d);
             if (cvUlt && currentTab === 'battle') {
               screenFlashes.push({ life: 1.0, color: '#FBBF24', diagonal: true, darkDim: 0.52, multiCut: true });
+              cameraImpulse3D = Math.max(cameraImpulse3D, 0.88);
               beamEffects.push({ x1: ultBox.w * 0.69, y1: 0, x2: ultBox.w * 0.69, y2: ultBox.h * 0.78, width: 38, color: '#FDE047', life: 1.1 });
               shockwaves.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.52, r: 12, maxR: 162, color: '#FDE047', life: 1.0, lineWidth: 5 });
               shockwaves.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.52, r: 6, maxR: 112, color: '#C084FC', life: 0.95, lineWidth: 3.5 });
@@ -7282,6 +7286,1123 @@
       ctx.restore();
     }
 
+    // =========================================================================
+    // 8B. TRUE 2.5D THREE.JS WEBGL BATTLE ENGINE (Zero UI changes, Auto 2D Fallback)
+    // =========================================================================
+    let cameraImpulse3D = 0;
+    const Battle3DEngine = (function() {
+      let enabled = false;
+      let failed = false;
+      let renderer = null;
+      let scene = null;
+      let camera = null;
+      let skyBgMat = null;
+      let ambientLight = null;
+      let hemiLight = null;
+      let keyLight = null;
+      let rimLight = null;
+      let impactLight = null;
+      let bladeLight = null;
+      let moonGroup = null;
+      let moonCoreMat = null;
+      let moonRingMat = null;
+      let horizonRailMat = null;
+      let gridLines = [];
+      let cityTowers = [];
+      let samuraiRig = null;
+      let samuraiGearSig = '';
+      let monsterGroup = null;
+      let monsterKey = '';
+      let monsterAnimData = null;
+      let bossFloorRings = null;
+      let spawnBeamMesh = null;
+      let guardRigs = [];
+      let guardSig = '';
+      let lastW = 0, lastH = 0;
+
+      function hexColor(c, fallback = 0x22d3ee) {
+        try { return new THREE.Color(c || fallback); } catch (_) { return new THREE.Color(fallback); }
+      }
+
+      function disposeObject(obj) {
+        if (!obj) return;
+        obj.traverse(n => {
+          if (n.geometry) n.geometry.dispose();
+          if (n.material) {
+            if (Array.isArray(n.material)) n.material.forEach(m => m.dispose());
+            else n.material.dispose();
+          }
+        });
+      }
+
+      function mkArmorMat(color, emissive = 0x000000, ei = 0, metalness = 0.78, roughness = 0.28) {
+        return new THREE.MeshStandardMaterial({
+          color: hexColor(color, 0x0f172a),
+          emissive: hexColor(emissive, 0x000000),
+          emissiveIntensity: ei,
+          metalness,
+          roughness
+        });
+      }
+
+      function mkGlowMat(color, opacity = 0.95) {
+        return new THREE.MeshBasicMaterial({
+          color: hexColor(color, 0x22d3ee),
+          transparent: opacity < 1,
+          opacity,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+      }
+
+      function ensureInit(wrap, overlayCanvas) {
+        if (failed || typeof THREE === 'undefined' || !wrap) return false;
+        try {
+          if (!renderer) {
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.outputEncoding = THREE.sRGBEncoding;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.18;
+            renderer.domElement.id = 'battle-canvas-3d';
+            renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block;';
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color('#040814');
+            scene.fog = new THREE.FogExp2('#070d1f', 0.036);
+
+            camera = new THREE.PerspectiveCamera(34, 2, 0.1, 100);
+            camera.position.set(0, 2.25, 9.8);
+            camera.lookAt(0.1, 1.32, 0);
+
+            // Studio-grade 2.5D Action Lighting
+            ambientLight = new THREE.AmbientLight(0x334155, 0.85);
+            scene.add(ambientLight);
+            hemiLight = new THREE.HemisphereLight(0x38bdf8, 0x0b1024, 0.95);
+            scene.add(hemiLight);
+            keyLight = new THREE.DirectionalLight(0xe0f2fe, 1.35);
+            keyLight.position.set(-4, 8, 6);
+            scene.add(keyLight);
+            rimLight = new THREE.PointLight(0x22d3ee, 3.2, 22);
+            rimLight.position.set(0, 3.6, -4.5);
+            scene.add(rimLight);
+            impactLight = new THREE.PointLight(0xfde047, 0, 12);
+            impactLight.position.set(1.9, 1.5, 1.2);
+            scene.add(impactLight);
+            bladeLight = new THREE.PointLight(0x38bdf8, 1.4, 7);
+            bladeLight.position.set(-1.5, 1.4, 1.0);
+            scene.add(bladeLight);
+
+            buildArena3D();
+          }
+
+          if (renderer.domElement.parentNode !== wrap) {
+            wrap.insertBefore(renderer.domElement, wrap.firstChild);
+          }
+          if (overlayCanvas && overlayCanvas.style.position !== 'relative') {
+            overlayCanvas.style.position = 'relative';
+          }
+          renderer.domElement.style.display = 'block';
+          enabled = true;
+          return true;
+        } catch (err) {
+          console.warn('Battle3DEngine fallback to 2D:', err);
+          failed = true;
+          enabled = false;
+          return false;
+        }
+      }
+
+      function buildArena3D() {
+        // 1. Dark Wet Metallic Reflective Asphalt Floor
+        const floorGeo = new THREE.PlaneGeometry(46, 26);
+        const floorMat = new THREE.MeshStandardMaterial({
+          color: 0x060b18,
+          metalness: 0.82,
+          roughness: 0.22
+        });
+        const floor = new THREE.Mesh(floorGeo, floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.set(0, 0, -4);
+        scene.add(floor);
+
+        // Glowing Horizon Energy Rail
+        horizonRailMat = mkGlowMat('#22d3ee', 0.85);
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(40, 0.055, 0.08), horizonRailMat);
+        rail.position.set(0, 0.03, -3.4);
+        scene.add(rail);
+
+        // Perspective Scrolling Neon Grid Strips on Floor
+        const gridMat = mkGlowMat('#22d3ee', 0.22);
+        for (let z = -3.0; z <= 3.5; z += 1.3) {
+          const line = new THREE.Mesh(new THREE.BoxGeometry(36, 0.012, 0.025), gridMat);
+          line.position.set(0, 0.01, z);
+          scene.add(line);
+        }
+        for (let i = -10; i <= 10; i++) {
+          const vLine = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.012, 8.5), gridMat);
+          vLine.position.set(i * 1.4, 0.01, 0.6);
+          scene.add(vLine);
+          gridLines.push({ mesh: vLine, baseX: i * 1.4 });
+        }
+
+        // 2. 3D Holographic Sliced Cyber Moon + Orbital Rings
+        moonGroup = new THREE.Group();
+        moonGroup.position.set(0.2, 3.85, -13.5);
+        moonCoreMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false });
+        const moonSphere = new THREE.Mesh(new THREE.CircleGeometry(2.35, 36), moonCoreMat);
+        moonGroup.add(moonSphere);
+
+        // Retro-cyber dark horizontal slice bars across lower moon
+        const sliceMat = new THREE.MeshBasicMaterial({ color: 0x050914 });
+        for (let s = 0; s < 4; s++) {
+          const bar = new THREE.Mesh(new THREE.PlaneGeometry(5.0, 0.13 + s * 0.05), sliceMat);
+          bar.position.set(0, -0.35 - s * 0.42, 0.05);
+          moonGroup.add(bar);
+        }
+        moonRingMat = mkGlowMat('#22d3ee', 0.55);
+        const outerRing = new THREE.Mesh(new THREE.TorusGeometry(2.85, 0.035, 8, 48), moonRingMat);
+        outerRing.rotation.x = 0.22;
+        moonGroup.add(outerRing);
+        const innerRing = new THREE.Mesh(new THREE.TorusGeometry(2.55, 0.022, 8, 40), mkGlowMat('#e879f9', 0.42));
+        innerRing.rotation.y = 0.4;
+        moonGroup.add(innerRing);
+        moonGroup.userData = { outerRing, innerRing };
+        scene.add(moonGroup);
+
+        // 3. Multi-Layer 3D Cyberpunk Skyline Towers (Parallaxing smoothly)
+        const towerBaseMat1 = new THREE.MeshStandardMaterial({ color: 0x070d1c, metalness: 0.65, roughness: 0.45 });
+        const towerBaseMat2 = new THREE.MeshStandardMaterial({ color: 0x0c152b, metalness: 0.72, roughness: 0.38 });
+        for (let i = 0; i < 24; i++) {
+          const isFar = i < 12;
+          const idx = i % 12;
+          const seed = (i * 73 + 29) % 100;
+          const tw = (isFar ? 1.5 : 1.15) + (seed % 10) * 0.12;
+          const th = (isFar ? 4.2 : 2.3) + (seed % 38) * (isFar ? 0.11 : 0.09);
+          const td = 1.2 + (seed % 7) * 0.18;
+          const tg = new THREE.Group();
+
+          const body = new THREE.Mesh(new THREE.BoxGeometry(tw, th, td), i % 2 === 0 ? towerBaseMat1 : towerBaseMat2);
+          body.position.y = th / 2;
+          tg.add(body);
+
+          // Glowing neon rooftop trim & vertical neon strip
+          const stripCol = idx % 3 === 0 ? '#22d3ee' : (idx % 3 === 1 ? '#e879f9' : '#6366f1');
+          const stripMat = mkGlowMat(stripCol, isFar ? 0.35 : 0.72);
+          const roof = new THREE.Mesh(new THREE.BoxGeometry(tw + 0.04, 0.055, td + 0.04), stripMat);
+          roof.position.y = th + 0.02;
+          tg.add(roof);
+
+          const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.06, th * 0.62, 0.06), stripMat);
+          vBar.position.set(-tw * 0.38, th * 0.56, td * 0.5 + 0.02);
+          tg.add(vBar);
+
+          // Lit horizontal window accents
+          if (!isFar) {
+            for (let wy = 0.6; wy < th - 0.5; wy += 0.52) {
+              if ((Math.floor(wy * 10) + seed) % 3 !== 0) {
+                const win = new THREE.Mesh(new THREE.BoxGeometry(tw * 0.52, 0.07, 0.04), stripMat);
+                win.position.set(tw * 0.1, wy, td * 0.5 + 0.01);
+                tg.add(win);
+              }
+            }
+          }
+
+          const span = isFar ? 34 : 26;
+          const startX = -span / 2 + (idx / 12) * span;
+          tg.position.set(startX, 0, isFar ? (-10.8 - (seed % 3)) : (-5.4 - (seed % 2) * 1.1));
+          scene.add(tg);
+          cityTowers.push({ group: tg, span, speed: isFar ? 0.45 : 1.15, stripMat, idx });
+        }
+
+        // 4. Boss Ground Dual Rotating Sigil Rings
+        bossFloorRings = new THREE.Group();
+        bossFloorRings.position.set(1.9, 0.04, 0);
+        const br1 = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.032, 8, 40), mkGlowMat('#f43f5e', 0.85));
+        br1.rotation.x = Math.PI / 2;
+        const br2 = new THREE.Mesh(new THREE.TorusGeometry(1.85, 0.02, 8, 40), mkGlowMat('#fbbf24', 0.6));
+        br2.rotation.x = Math.PI / 2;
+        bossFloorRings.add(br1, br2);
+        bossFloorRings.visible = false;
+        scene.add(bossFloorRings);
+
+        // 5. Monster Teleport Materialize Laser Beam
+        spawnBeamMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.42, 0.65, 7.5, 16, 1, true),
+          new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false })
+        );
+        spawnBeamMesh.position.set(1.9, 3.6, 0);
+        scene.add(spawnBeamMesh);
+      }
+
+      // Build High-Detail 3D Articulated Cyber Samurai synced with live equipment tiers
+      function buildSamurai3D() {
+        if (samuraiRig) {
+          scene.remove(samuraiRig.root);
+          disposeObject(samuraiRig.root);
+        }
+        const wEq = getEquipItemObj('weapon');
+        const hEq = getEquipItemObj('helmet');
+        const aEq = getEquipItemObj('armor');
+        const uEq = getEquipItemObj('aura');
+        const wCol = wEq ? TIER_INFO[wEq.tier].color : '#38BDF8';
+        const hCol = hEq ? TIER_INFO[hEq.tier].color : '#22D3EE';
+        const aCol = aEq ? TIER_INFO[aEq.tier].color : '#6366F1';
+        const wTier = wEq ? TIER_ORDER.indexOf(wEq.tier) : 0;
+        const hTier = hEq ? TIER_ORDER.indexOf(hEq.tier) : 0;
+        const aTier = aEq ? TIER_ORDER.indexOf(aEq.tier) : 0;
+
+        const root = new THREE.Group();
+        const darkArmor = mkArmorMat('#0b1122', aCol, 0.14, 0.82, 0.24);
+        const slateArmor = mkArmorMat('#162038', aCol, 0.18, 0.78, 0.28);
+        const accentGlow = mkGlowMat(aCol, 0.95);
+        const helmGlow = mkGlowMat(hCol, 0.95);
+        const weaponGlow = mkGlowMat(wCol, 0.98);
+        const whiteGlow = mkGlowMat('#ffffff', 1.0);
+
+        // Ground Aura Ring & Orbiting Crystals
+        let auraGroup = null;
+        if (uEq) {
+          const uCol = TIER_INFO[uEq.tier].color;
+          const uTier = TIER_ORDER.indexOf(uEq.tier);
+          auraGroup = new THREE.Group();
+          const r1 = new THREE.Mesh(new THREE.TorusGeometry(0.85 + uTier * 0.1, 0.025, 8, 36), mkGlowMat(uCol, 0.75));
+          r1.rotation.x = Math.PI / 2;
+          r1.position.y = 0.04;
+          auraGroup.add(r1);
+          const orbs = [];
+          const cnt = 3 + uTier;
+          for (let i = 0; i < cnt; i++) {
+            const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.065 + uTier * 0.008, 0), mkGlowMat(uCol, 0.95));
+            auraGroup.add(orb);
+            orbs.push({ mesh: orb, idx: i, cnt, rad: 0.78 + uTier * 0.1 });
+          }
+          auraGroup.userData = { r1, orbs };
+          root.add(auraGroup);
+        }
+
+        // Pelvis & Articulated Legs
+        const body = new THREE.Group();
+        body.position.set(0, 0.92, 0);
+        root.add(body);
+
+        const mkLeg = (zOff) => {
+          const hip = new THREE.Group();
+          hip.position.set(0, 0, zOff);
+          const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.46, 0.22), darkArmor);
+          thigh.position.y = -0.22;
+          hip.add(thigh);
+          const knee = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.11, 0.24), accentGlow);
+          knee.position.set(0.03, -0.44, 0);
+          hip.add(knee);
+          const shinPivot = new THREE.Group();
+          shinPivot.position.set(0, -0.44, 0);
+          const shin = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.44, 0.20), slateArmor);
+          shin.position.y = -0.22;
+          shinPivot.add(shin);
+          const boot = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.22), darkArmor);
+          boot.position.set(0.06, -0.42, 0);
+          shinPivot.add(boot);
+          hip.add(shinPivot);
+          return { hip, shinPivot };
+        };
+        const backLeg = mkLeg(-0.16);
+        const frontLeg = mkLeg(0.16);
+        body.add(backLeg.hip, frontLeg.hip);
+
+        // Upper Torso Pivot
+        const torso = new THREE.Group();
+        torso.position.set(0, 0.06, 0);
+        body.add(torso);
+
+        // Tapered Cyber Chestplate + Glowing Reactor Core
+        const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.18, 0.64, 6), darkArmor);
+        chest.position.y = 0.34;
+        torso.add(chest);
+
+        const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), accentGlow);
+        core.position.set(0.21, 0.40, 0);
+        core.scale.set(0.5, 1.1, 0.9);
+        torso.add(core);
+        const coreWhite = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), whiteGlow);
+        coreWhite.position.set(0.24, 0.40, 0);
+        torso.add(coreWhite);
+
+        // Layered Samurai Shoulder Pauldrons (Sode)
+        [-0.29, 0.29].forEach(zS => {
+          const pad = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.20, 0.18), slateArmor);
+          pad.position.set(-0.02, 0.58, zS);
+          pad.rotation.x = zS > 0 ? 0.28 : -0.28;
+          const trim = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.035, 0.19), accentGlow);
+          trim.position.y = -0.09;
+          pad.add(trim);
+          torso.add(pad);
+        });
+
+        // Billowing Tactical Haori Coat Tails
+        const coatTail = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.48, 0.36), slateArmor);
+        coatTail.position.set(-0.24, -0.10, 0);
+        coatTail.rotation.z = -0.45;
+        torso.add(coatTail);
+
+        // Flowing 5-Segment 3D Cyber Scarf
+        const scarfCol = aTier >= 2 ? aCol : '#f43f5e';
+        const scarfMat = mkGlowMat(scarfCol, 0.92);
+        const scarfSegs = [];
+        let prevScarf = torso;
+        for (let s = 0; s < 5; s++) {
+          const segPivot = new THREE.Group();
+          if (s === 0) segPivot.position.set(-0.16, 0.62, 0);
+          else segPivot.position.set(-0.24, 0, 0);
+          const segMesh = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08 - s * 0.012, 0.16 - s * 0.022), scarfMat);
+          segMesh.position.x = -0.12;
+          segPivot.add(segMesh);
+          prevScarf.add(segPivot);
+          scarfSegs.push(segPivot);
+          prevScarf = segPivot;
+        }
+
+        // SR / SSR Swept Cyber Wing Blades
+        let wingGroup = null;
+        if (wTier >= 3 || aTier >= 3) {
+          wingGroup = new THREE.Group();
+          wingGroup.position.set(-0.18, 0.50, 0);
+          const wWingMat = mkGlowMat(wTier >= 4 ? '#fde047' : wCol, 0.62);
+          [-1, 1].forEach(side => {
+            for (let f = 0; f < 3; f++) {
+              const fin = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.85 - f * 0.14, 4), wWingMat);
+              fin.position.set(-0.35 - f * 0.08, 0.25 - f * 0.18, side * (0.25 + f * 0.12));
+              fin.rotation.z = 1.15 + f * 0.24;
+              fin.rotation.y = side * -0.35;
+              wingGroup.add(fin);
+            }
+          });
+          torso.add(wingGroup);
+        }
+
+        // Head, Visor, Curved Ronin Kasa, Oni Horns & SSR Halo
+        const head = new THREE.Group();
+        head.position.set(0.02, 0.78, 0);
+        torso.add(head);
+
+        const skull = new THREE.Mesh(new THREE.OctahedronGeometry(0.20, 1), darkArmor);
+        head.add(skull);
+
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.065, 0.26), helmGlow);
+        visor.position.set(0.13, 0.02, 0);
+        head.add(visor);
+        const visorCore = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.025, 0.20), whiteGlow);
+        visorCore.position.set(0.14, 0.02, 0);
+        head.add(visorCore);
+
+        // Conical Cyber Ronin Kasa + Glowing Brim
+        const kasaR = 0.52 + hTier * 0.04;
+        const kasa = new THREE.Mesh(new THREE.ConeGeometry(kasaR, 0.26, 12), darkArmor);
+        kasa.position.set(-0.02, 0.20, 0);
+        head.add(kasa);
+        const kasaRim = new THREE.Mesh(new THREE.TorusGeometry(kasaR, 0.022, 6, 24), helmGlow);
+        kasaRim.rotation.x = Math.PI / 2;
+        kasaRim.position.set(-0.02, 0.08, 0);
+        head.add(kasaRim);
+
+        if (hTier >= 2) {
+          [-0.16, 0.16].forEach(zH => {
+            const horn = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.34, 5), helmGlow);
+            horn.position.set(0.08, 0.32, zH);
+            horn.rotation.x = zH > 0 ? 0.45 : -0.45;
+            horn.rotation.z = -0.35;
+            head.add(horn);
+          });
+        }
+        let haloMesh = null;
+        if (hTier >= 4) {
+          haloMesh = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.025, 8, 28), mkGlowMat('#fde047', 0.95));
+          haloMesh.rotation.x = Math.PI / 2 - 0.12;
+          haloMesh.position.set(-0.02, 0.46, 0);
+          head.add(haloMesh);
+        }
+
+        // Articulated Sword Arm + Curved Plasma Katana
+        const swordArm = new THREE.Group();
+        swordArm.position.set(0.12, 0.56, 0.26);
+        torso.add(swordArm);
+
+        const armMesh = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.12), slateArmor);
+        armMesh.position.x = 0.18;
+        swordArm.add(armMesh);
+
+        const katanaPivot = new THREE.Group();
+        katanaPivot.position.set(0.38, 0, 0);
+        swordArm.add(katanaPivot);
+
+        const bladeLen = 1.45 + wTier * 0.20;
+        const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.36, 8), darkArmor);
+        hilt.rotation.z = Math.PI / 2;
+        hilt.position.x = -0.14;
+        katanaPivot.add(hilt);
+        const tsuba = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.22, 0.16), mkArmorMat('#fbbf24', '#f59e0b', 0.45, 0.9, 0.2));
+        tsuba.position.x = 0.04;
+        katanaPivot.add(tsuba);
+
+        // Glowing Plasma Blade + White Cutting Edge
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(bladeLen, 0.075, 0.022), weaponGlow);
+        blade.position.x = 0.06 + bladeLen / 2;
+        katanaPivot.add(blade);
+        const bladeCore = new THREE.Mesh(new THREE.BoxGeometry(bladeLen * 0.98, 0.03, 0.028), whiteGlow);
+        bladeCore.position.set(0.06 + bladeLen / 2, 0.018, 0);
+        katanaPivot.add(bladeCore);
+
+        // 3D Additive Blade Smear Arc Mesh (visible during fast swing!)
+        const smearMat = mkGlowMat(wCol, 0.48);
+        smearMat.side = THREE.DoubleSide;
+        const smearGeo = new THREE.RingGeometry(0.35, bladeLen + 0.18, 16, 1, -0.7, 0.7);
+        const smearMesh = new THREE.Mesh(smearGeo, smearMat);
+        smearMesh.visible = false;
+        katanaPivot.add(smearMesh);
+
+        root.position.set(-2.15, 0, 0.15);
+        scene.add(root);
+        samuraiRig = { root, body, torso, head, backLeg, frontLeg, coatTail, scarfSegs, swordArm, katanaPivot, smearMesh, wingGroup, auraGroup, haloMesh, wCol };
+        if (bladeLight) bladeLight.color.set(wCol);
+      }
+
+      // Build High-Detail 3D Hero Guard Construct (all 12 archetypes + awakening rings)
+      function buildHeroGuard3D(hr, ascCount) {
+        const g = new THREE.Group();
+        const hc = hr.color || '#38BDF8';
+        const wc = hr.weapon || '#7DD3FC';
+        const dark = mkArmorMat('#0a1022', hc, 0.22, 0.8, 0.25);
+        const glow1 = mkGlowMat(hc, 0.92);
+        const glow2 = mkGlowMat(wc, 0.95);
+        const core = new THREE.Group();
+        g.add(core);
+
+        switch (hr.id) {
+          case 'h_01': { // 機忍：旋轉四刃手裏劍
+            for (let i = 0; i < 4; i++) {
+              const b = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.38, 4), i % 2 === 0 ? glow1 : dark);
+              const a = (i * Math.PI) / 2;
+              b.position.set(Math.cos(a) * 0.18, Math.sin(a) * 0.18, 0);
+              b.rotation.z = a - Math.PI / 2;
+              core.add(b);
+            }
+            core.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), glow2));
+            break;
+          }
+          case 'h_02': { // 遊俠：電漿長弓
+            const bow = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.032, 6, 20, Math.PI * 0.9), glow1);
+            bow.rotation.z = -Math.PI * 0.45;
+            core.add(bow);
+            const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.56, 4), glow2);
+            arrow.rotation.z = -Math.PI / 2;
+            arrow.position.x = 0.14;
+            core.add(arrow);
+            break;
+          }
+          case 'h_03': case 'h_08': { // 法師 / 反物質：旋轉水晶＋雙環
+            core.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), glow1));
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.022, 6, 24), glow2);
+            ring.rotation.x = 0.9;
+            core.add(ring);
+            break;
+          }
+          case 'h_04': case 'h_07': { // 騎士 / 泰坦：重裝裝甲核＋雙砲／巨劍
+            core.add(new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.36, 0.30), dark));
+            const visor = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 0.32), glow2);
+            core.add(visor);
+            const gun = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.52, 6), glow1);
+            gun.rotation.z = Math.PI / 2;
+            gun.position.set(0.22, 0.12, 0);
+            core.add(gun);
+            break;
+          }
+          case 'h_05': { // 砲手：雙軌電磁砲
+            core.add(new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.26, 0.26), dark));
+            [-0.08, 0.08].forEach(yo => {
+              const rail = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.04, 0.06), glow2);
+              rail.position.set(0.28, yo, 0);
+              core.add(rail);
+            });
+            break;
+          }
+          case 'h_06': case 'h_09': { // 影刃 / 虛空：雙弧光刃翼
+            [-1, 1].forEach(s => {
+              const wing = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.56, 4), glow1);
+              wing.position.set(-0.08, s * 0.20, 0);
+              wing.rotation.z = s * -0.7;
+              core.add(wing);
+            });
+            core.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), glow2));
+            break;
+          }
+          case 'h_11': { // 艾拉：時鐘光環
+            core.add(new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.03, 8, 24), glow1));
+            const h1 = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.03, 0.03), glow2);
+            h1.position.x = 0.08;
+            core.add(h1);
+            break;
+          }
+          default: { // h_10 龍翼 / h_12 六翼黃金機神
+            core.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), dark));
+            core.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.13, 0), glow2));
+            for (let wI = -1; wI <= 1; wI++) {
+              [-1, 1].forEach(s => {
+                const wing = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.045, 0.06), glow1);
+                wing.position.set(-0.1, wI * 0.14, s * 0.26);
+                wing.rotation.y = s * -0.45;
+                core.add(wing);
+              });
+            }
+          }
+        }
+
+        // Awakening Halo Ring for ★1+
+        let ascRing = null;
+        if (ascCount >= 1) {
+          ascRing = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.018, 6, 24), mkGlowMat(ascCount >= 5 ? '#ffffff' : wc, 0.78));
+          g.add(ascRing);
+        }
+        g.userData = { core, ascRing, id: hr.id };
+        return g;
+      }
+
+      // Build High-Detail 3D Mecha Monsters (All 10) & 5 Colossal 3D Big Bosses
+      function buildMonster3D(obj, isBoss) {
+        if (monsterGroup) {
+          scene.remove(monsterGroup);
+          disposeObject(monsterGroup);
+        }
+        const g = new THREE.Group();
+        const id = obj.id || 'm_drone';
+        const ac = obj.accent || '#22d3ee';
+        const ac2 = obj.accent2 || '#f43f5e';
+        const eyeCol = obj.eye || '#ffffff';
+
+        const armorDark = mkArmorMat('#070c18', ac, 0.16, 0.84, 0.25);
+        const armorMid = mkArmorMat(obj.c2 || '#1e293b', ac, 0.20, 0.78, 0.30);
+        const neon1 = mkGlowMat(ac, 0.95);
+        const neon2 = mkGlowMat(ac2, 0.92);
+        const eyeGlow = mkGlowMat(eyeCol, 1.0);
+        const anim = { parts: [], hitMats: [armorDark, armorMid], baseScale: isBoss ? 1.38 : 1.02 };
+
+        if (id === 'm_hound') {
+          const body = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.48, 0.56), armorMid);
+          body.position.y = 0.78;
+          g.add(body);
+          const head = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.65, 5), armorDark);
+          head.rotation.z = Math.PI / 2;
+          head.position.set(-0.78, 0.95, 0);
+          g.add(head);
+          const eye = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.09, 0.38), eyeGlow);
+          eye.position.set(-0.76, 1.0, 0);
+          g.add(eye);
+          const tail = new THREE.Mesh(new THREE.ConeGeometry(0.10, 0.75, 4), neon1);
+          tail.position.set(0.72, 1.05, 0);
+          tail.rotation.z = -0.65;
+          g.add(tail);
+          [[-0.4, 0.24], [-0.4, -0.24], [0.42, 0.24], [0.42, -0.24]].forEach(([lx, lz], i) => {
+            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.66, 0.14), i % 2 === 0 ? armorDark : neon1);
+            leg.position.set(lx, 0.35, lz);
+            g.add(leg);
+            anim.parts.push({ mesh: leg, type: 'leg', phase: i * 1.6 });
+          });
+        } else if (id === 'm_jelly') {
+          const dome = new THREE.Mesh(new THREE.SphereGeometry(0.68, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), armorMid);
+          dome.position.y = 1.25;
+          g.add(dome);
+          const rim = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.04, 8, 24), neon1);
+          rim.rotation.x = Math.PI / 2;
+          rim.position.y = 1.15;
+          g.add(rim);
+          const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), eyeGlow);
+          core.position.y = 1.32;
+          g.add(core);
+          for (let t = 0; t < 6; t++) {
+            const a = (t * Math.PI * 2) / 6;
+            const tent = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.015, 0.92, 6), t % 2 === 0 ? neon1 : neon2);
+            tent.position.set(Math.cos(a) * 0.38, 0.68, Math.sin(a) * 0.38);
+            g.add(tent);
+            anim.parts.push({ mesh: tent, type: 'sway', phase: t * 1.1 });
+          }
+        } else if (id === 'm_drone') {
+          const hull = new THREE.Mesh(new THREE.OctahedronGeometry(0.56, 1), armorMid);
+          hull.position.y = 1.22;
+          hull.scale.set(1.15, 0.78, 0.95);
+          g.add(hull);
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), eyeGlow);
+          eye.position.set(-0.48, 1.22, 0);
+          g.add(eye);
+          [-0.58, 0.58].forEach(zR => {
+            const rotor = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.03, 0.12), neon1);
+            rotor.position.set(0, 1.72, zR);
+            g.add(rotor);
+            anim.parts.push({ mesh: rotor, type: 'spinY', speed: 18 });
+            const blade = new THREE.Mesh(new THREE.ConeGeometry(0.10, 0.65, 4), neon1);
+            blade.position.set(-0.18, 0.78, zR * 0.8);
+            blade.rotation.z = 0.45;
+            g.add(blade);
+          });
+        } else if (id === 'm_orb') {
+          const sphere = new THREE.Mesh(new THREE.IcosahedronGeometry(0.52, 1), armorMid);
+          sphere.position.y = 1.22;
+          g.add(sphere);
+          const inner = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), eyeGlow);
+          inner.position.y = 1.22;
+          g.add(inner);
+          const r1 = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.038, 8, 28), neon1);
+          r1.position.y = 1.22;
+          const r2 = new THREE.Mesh(new THREE.TorusGeometry(0.74, 0.032, 8, 28), eyeGlow);
+          r2.position.y = 1.22;
+          g.add(r1, r2);
+          anim.parts.push({ mesh: r1, type: 'spinXY', speed: 2.2 }, { mesh: r2, type: 'spinXY', speed: -2.8 });
+        } else if (id === 'm_wraith') {
+          const cloak = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.62, 7), armorMid);
+          cloak.position.y = 0.98;
+          g.add(cloak);
+          const hood = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 1), armorDark);
+          hood.position.set(-0.08, 1.56, 0);
+          g.add(hood);
+          const eye = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.07, 0.34), eyeGlow);
+          eye.position.set(-0.28, 1.56, 0);
+          g.add(eye);
+          for (let i = 0; i < 4; i++) {
+            const shard = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), i % 2 === 0 ? neon1 : eyeGlow);
+            g.add(shard);
+            anim.parts.push({ mesh: shard, type: 'orbit', rad: 0.82, y: 1.15, phase: i * 1.57, speed: 2.6 });
+          }
+        } else if (id === 'm_bone') {
+          const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.82, 0.42), armorDark);
+          torso.position.y = 0.92;
+          g.add(torso);
+          for (let r = 0; r < 3; r++) {
+            const rib = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.06, 0.46), mkArmorMat('#cbd5e1', ac, 0.25));
+            rib.position.y = 0.72 + r * 0.18;
+            g.add(rib);
+          }
+          const skull = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.42, 0.38), mkArmorMat('#cbd5e1', ac, 0.2));
+          skull.position.y = 1.56;
+          g.add(skull);
+          const visor = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.09, 0.42), eyeGlow);
+          visor.position.set(-0.14, 1.58, 0);
+          g.add(visor);
+          const sword = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.35, 0.04), eyeGlow);
+          sword.position.set(-0.56, 1.15, 0.26);
+          sword.rotation.z = 0.45;
+          g.add(sword);
+          anim.parts.push({ mesh: sword, type: 'sway', phase: 0 });
+        } else if (id === 'm_eye') {
+          const shell = new THREE.Mesh(new THREE.SphereGeometry(0.64, 16, 14), armorMid);
+          shell.position.y = 1.25;
+          g.add(shell);
+          const iris = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.12, 16), neon1);
+          iris.rotation.z = Math.PI / 2;
+          iris.position.set(-0.58, 1.25, 0);
+          g.add(iris);
+          const pupil = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.36, 0.09), eyeGlow);
+          pupil.position.set(-0.63, 1.25, 0);
+          g.add(pupil);
+          for (let c = 0; c < 4; c++) {
+            const claw = new THREE.Mesh(new THREE.OctahedronGeometry(0.15, 0), neon1);
+            g.add(claw);
+            anim.parts.push({ mesh: claw, type: 'orbit', rad: 0.95, y: 1.25, phase: c * Math.PI / 2, speed: 1.9 });
+          }
+        } else if (id === 'm_garg') {
+          const body = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.24, 1.15, 6), armorDark);
+          body.position.y = 1.12;
+          g.add(body);
+          const eye = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.32), eyeGlow);
+          eye.position.set(-0.24, 1.48, 0);
+          g.add(eye);
+          [-1, 1].forEach(s => {
+            const wing = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.72, 1.05), armorMid);
+            wing.position.set(0.12, 1.38, s * 0.68);
+            wing.rotation.x = s * 0.35;
+            const trim = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, 1.08), neon1);
+            trim.position.y = 0.35;
+            wing.add(trim);
+            g.add(wing);
+            anim.parts.push({ mesh: wing, type: 'flap', side: s, speed: 6.5 });
+          });
+        } else if (id === 'm_golem') {
+          const body = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.05, 0.85), armorMid);
+          body.position.y = 0.98;
+          g.add(body);
+          const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.34, 0.46), armorDark);
+          head.position.y = 1.66;
+          g.add(head);
+          const visor = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.09, 0.48), eyeGlow);
+          visor.position.set(-0.18, 1.66, 0);
+          g.add(visor);
+          const shield = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.25, 0.92), armorDark);
+          shield.position.set(-0.68, 0.95, 0);
+          const sCore = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.78, 0.24), neon1);
+          shield.add(sCore);
+          g.add(shield);
+        } else if (id === 'm_spider') {
+          const dome = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.72, 0.62, 8), armorMid);
+          dome.position.y = 0.76;
+          g.add(dome);
+          const core = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), eyeGlow);
+          core.position.set(-0.48, 0.80, 0);
+          g.add(core);
+          for (let s = -1; s <= 1; s += 2) {
+            for (let j = 0; j < 3; j++) {
+              const leg = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.82, 0.11), neon1);
+              leg.position.set((j - 1) * 0.48, 0.42, s * 0.72);
+              leg.rotation.x = s * -0.45;
+              g.add(leg);
+              anim.parts.push({ mesh: leg, type: 'leg', phase: j * 1.4 + s });
+            }
+          }
+        } else if (id === 'b_dragon') {
+          // BIG BOSS 1: 星界暗黑機龍
+          const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.38, 1.48, 7), armorDark);
+          torso.position.y = 1.22;
+          g.add(torso);
+          const chestCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), neon2);
+          chestCore.position.set(-0.48, 1.18, 0);
+          g.add(chestCore);
+          const head = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.92, 5), armorMid);
+          head.rotation.z = Math.PI / 2;
+          head.position.set(-0.62, 1.88, 0);
+          g.add(head);
+          const eye = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.10, 0.48), eyeGlow);
+          eye.position.set(-0.66, 1.92, 0);
+          g.add(eye);
+          [-1, 1].forEach(s => {
+            const wing = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.05, 1.75), armorMid);
+            wing.position.set(0.22, 1.65, s * 1.05);
+            const vein = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 1.78), neon1);
+            vein.position.y = 0.48;
+            wing.add(vein);
+            g.add(wing);
+            anim.parts.push({ mesh: wing, type: 'flap', side: s, speed: 3.8 });
+            const horn = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.65, 5), neon2);
+            horn.position.set(-0.25, 2.25, s * 0.28);
+            horn.rotation.z = -0.5;
+            g.add(horn);
+          });
+        } else if (id === 'b_exec') {
+          // BIG BOSS 2: 猩紅處刑機神
+          const body = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.38, 0.78), armorMid);
+          body.position.y = 1.12;
+          g.add(body);
+          const head = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.48, 0.50), armorDark);
+          head.position.y = 2.02;
+          g.add(head);
+          const visor = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.10, 0.54), eyeGlow);
+          visor.position.set(-0.22, 2.04, 0);
+          g.add(visor);
+          const halo = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.04, 8, 32), neon2);
+          halo.position.set(0.25, 1.75, 0);
+          halo.rotation.y = Math.PI / 2;
+          g.add(halo);
+          anim.parts.push({ mesh: halo, type: 'spinX', speed: 2.2 });
+          [-0.78, 0.78].forEach((zB, i) => {
+            const blade = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.05, 0.08), neon1);
+            blade.position.set(-0.42, 1.35, zB);
+            blade.rotation.z = 0.32;
+            g.add(blade);
+            anim.parts.push({ mesh: blade, type: 'sway', phase: i * Math.PI });
+          });
+        } else if (id === 'b_carrier') {
+          // BIG BOSS 3: 量子天啟母艦
+          const hull = new THREE.Mesh(new THREE.OctahedronGeometry(0.98, 1), armorMid);
+          hull.position.y = 1.35;
+          hull.scale.set(1.38, 0.62, 0.92);
+          g.add(hull);
+          const cannon = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 12), eyeGlow);
+          cannon.position.set(-1.05, 1.35, 0);
+          g.add(cannon);
+          for (let f = 0; f < 4; f++) {
+            const funnel = new THREE.Mesh(new THREE.OctahedronGeometry(0.20, 0), neon2);
+            g.add(funnel);
+            anim.parts.push({ mesh: funnel, type: 'orbit', rad: 1.45, y: 1.38, phase: f * Math.PI / 2, speed: 2.1 });
+          }
+        } else if (id === 'b_serpent') {
+          // BIG BOSS 4: 深淵百足巨蟒
+          for (let s = 0; s < 6; s++) {
+            const segR = 0.44 - s * 0.045;
+            const seg = new THREE.Mesh(new THREE.OctahedronGeometry(segR, 1), s === 0 ? armorDark : armorMid);
+            seg.position.set(-0.65 + s * 0.42, 1.15, 0);
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(segR + 0.04, 0.028, 6, 18), s % 2 === 0 ? neon1 : neon2);
+            ring.rotation.y = Math.PI / 2;
+            seg.add(ring);
+            if (s === 0) {
+              const eye = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), eyeGlow);
+              eye.position.set(-segR * 0.7, 0.12, 0.18);
+              seg.add(eye);
+            }
+            g.add(seg);
+            anim.parts.push({ mesh: seg, type: 'waveY', baseY: 1.15 - s * 0.05, phase: s * 0.78 });
+          }
+        } else {
+          // BIG BOSS 5: 零號奇點核心
+          const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.56, 1), armorDark);
+          core.position.y = 1.38;
+          g.add(core);
+          const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 12), eyeGlow);
+          pupil.position.set(-0.32, 1.38, 0);
+          g.add(pupil);
+          const cube1 = new THREE.Mesh(new THREE.TorusGeometry(1.02, 0.045, 4, 4), neon1);
+          cube1.position.y = 1.38;
+          const cube2 = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.038, 4, 4), neon2);
+          cube2.position.y = 1.38;
+          g.add(cube1, cube2);
+          anim.parts.push({ mesh: cube1, type: 'spinXY', speed: 1.5 }, { mesh: cube2, type: 'spinXY', speed: -2.1 });
+        }
+
+        // Stage Boss Crown Horns for promoted regular mobs
+        if (isBoss && !obj.isBigBoss) {
+          [-0.25, 0.25].forEach(zH => {
+            const horn = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.52, 5), mkGlowMat('#f43f5e', 0.95));
+            horn.position.set(-0.08, 1.98, zH);
+            horn.rotation.x = zH > 0 ? 0.35 : -0.35;
+            g.add(horn);
+          });
+        }
+
+        g.position.set(1.9, 0, 0);
+        g.scale.setScalar(anim.baseScale);
+        scene.add(g);
+        monsterGroup = g;
+        monsterAnimData = anim;
+      }
+
+      function renderFrame(opts) {
+        const { wrap, overlayCanvas, w, h, now, boss, rushTierObj, zone, accentMain, buffTheme, ocActive, monster, activeGuards, screenFxOn, inHitStop } = opts;
+        if (!ensureInit(wrap, overlayCanvas)) return false;
+
+        // Resize WebGL renderer only when dimensions change
+        if (w > 0 && h > 0 && (w !== lastW || h !== lastH)) {
+          lastW = w; lastH = h;
+          renderer.setSize(w, h, false);
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+        }
+
+        // Sync Sky / Fog / Lighting Colors with Zone & Boss / Buff theme
+        const skyHex = boss ? '#14030b' : (buffTheme === 'overload' ? '#16040e' : (buffTheme === 'hacker' ? '#120b02' : (buffTheme === 'overclock' ? '#03101d' : zone.top)));
+        scene.background.set(skyHex);
+        scene.fog.color.set(skyHex);
+        const accC = hexColor(accentMain);
+        rimLight.color.copy(accC);
+        hemiLight.color.copy(accC);
+        moonCoreMat.color.copy(accC);
+        moonRingMat.color.copy(accC);
+        horizonRailMat.color.copy(accC);
+
+        // Animate Moon Orbital Rings
+        if (moonGroup && moonGroup.userData.outerRing) {
+          moonGroup.userData.outerRing.rotation.z = -now * 0.45;
+          moonGroup.userData.innerRing.rotation.z = now * 0.72;
+          moonGroup.userData.innerRing.rotation.x = Math.sin(now * 0.5) * 0.4;
+        }
+
+        // Scroll 3D Parallax City & Neon Grid Floor
+        const spdMult = ocActive ? 2.6 : 1.0;
+        const dtStep = (inHitStop ? 0.005 : 0.016) * spdMult;
+        for (let i = 0; i < cityTowers.length; i++) {
+          const ct = cityTowers[i];
+          ct.group.position.x -= ct.speed * dtStep;
+          if (ct.group.position.x < -ct.span / 2) ct.group.position.x += ct.span;
+          if (ct.idx % 3 === 0) ct.stripMat.color.copy(accC);
+        }
+        for (let i = 0; i < gridLines.length; i++) {
+          const gl = gridLines[i];
+          gl.mesh.position.x -= 2.4 * dtStep;
+          if (gl.mesh.position.x < -14) gl.mesh.position.x += 28;
+        }
+
+        // Rebuild Samurai 3D Rig only if equipped gear changed
+        const gSig = ['weapon', 'helmet', 'armor', 'aura'].map(k => (state.game.equipped && state.game.equipped[k]) || '').join('|');
+        if (!samuraiRig || samuraiGearSig !== gSig) {
+          samuraiGearSig = gSig;
+          buildSamurai3D();
+        }
+
+        // Animate 3D Articulated Samurai
+        if (samuraiRig) {
+          const atk = Math.max(0, Math.min(1, swordSwing || 0));
+          const dashPeak = atk > 0.03 ? Math.pow(Math.sin(atk * Math.PI), 0.75) : 0;
+          const slashProg = atk > 0.03 ? (1 - atk) : 0;
+          const easeOutExpo = slashProg > 0 ? (1 - Math.pow(2, -9 * slashProg)) : 0;
+          const breath = Math.sin(now * 3.8);
+
+          samuraiRig.root.position.x = -2.15 + dashPeak * 1.48;
+          samuraiRig.body.position.y = 0.92 - dashPeak * 0.14 + breath * 0.03;
+
+          // Athletic lunge legs
+          samuraiRig.frontLeg.hip.rotation.z = 0.25 + dashPeak * 0.55;
+          samuraiRig.frontLeg.shinPivot.rotation.z = -0.25 - dashPeak * 0.50;
+          samuraiRig.backLeg.hip.rotation.z = -0.28 - dashPeak * 0.58;
+          samuraiRig.backLeg.shinPivot.rotation.z = -0.15 - dashPeak * 0.25;
+
+          // Torso forward lean & kinetic slash twist
+          samuraiRig.torso.rotation.z = -0.10 - dashPeak * 0.34;
+          samuraiRig.torso.rotation.y = atk > 0.03 ? (slashComboDir > 0 ? (-0.45 + easeOutExpo * 1.05) : (0.45 - easeOutExpo * 1.05)) : (breath * 0.05);
+          samuraiRig.coatTail.rotation.z = -0.45 - dashPeak * 0.65 + Math.sin(now * 7.5) * 0.08;
+
+          // Flowing multi-segment 3D scarf physics
+          for (let s = 0; s < samuraiRig.scarfSegs.length; s++) {
+            samuraiRig.scarfSegs[s].rotation.z = Math.sin(now * 10 - s * 0.85) * (0.18 - dashPeak * 0.08) + dashPeak * 0.05;
+            samuraiRig.scarfSegs[s].rotation.y = Math.cos(now * 6 - s * 0.6) * 0.16;
+          }
+
+          // Articulated Sword Arm + Curved Plasma Katana + 3D Blade Smear
+          if (atk > 0.03) {
+            if (slashComboDir > 0) {
+              samuraiRig.swordArm.rotation.z = 1.45 - easeOutExpo * 2.55;
+              samuraiRig.katanaPivot.rotation.z = 0.65 - easeOutExpo * 1.25;
+            } else {
+              samuraiRig.swordArm.rotation.z = -1.15 + easeOutExpo * 2.45;
+              samuraiRig.katanaPivot.rotation.z = -0.55 + easeOutExpo * 1.15;
+            }
+            samuraiRig.smearMesh.visible = atk > 0.20;
+            samuraiRig.smearMesh.scale.y = slashComboDir > 0 ? 1 : -1;
+          } else {
+            samuraiRig.swordArm.rotation.z = -0.35 + breath * 0.06;
+            samuraiRig.katanaPivot.rotation.z = 0.72 + breath * 0.05;
+            samuraiRig.smearMesh.visible = false;
+          }
+
+          if (samuraiRig.wingGroup) {
+            samuraiRig.wingGroup.rotation.y = dashPeak * 0.45 + Math.sin(now * 5) * 0.08;
+          }
+          if (samuraiRig.haloMesh) {
+            samuraiRig.haloMesh.position.y = 0.46 + Math.sin(now * 5.5) * 0.05;
+            samuraiRig.haloMesh.rotation.z = now * 1.4;
+          }
+          if (samuraiRig.auraGroup) {
+            samuraiRig.auraGroup.userData.r1.rotation.z = -now * 1.5;
+            samuraiRig.auraGroup.userData.orbs.forEach(o => {
+              const a = now * 2.4 + (o.idx * Math.PI * 2) / o.cnt;
+              o.mesh.position.set(Math.cos(a) * o.rad, 0.75 + Math.sin(a * 1.6) * 0.35, Math.sin(a) * o.rad);
+              o.mesh.rotation.y = now * 3;
+            });
+          }
+          bladeLight.position.set(samuraiRig.root.position.x + 0.9, 1.35, 0.9);
+          bladeLight.intensity = 1.4 + dashPeak * 2.2;
+        }
+
+        // Sync & Animate Top-4 3D Hero Guard Constructs
+        const newGSig = activeGuards.map(hr => `${hr.id}:${state.game.heroAscension[hr.id] || 0}`).join('|');
+        if (guardSig !== newGSig) {
+          guardSig = newGSig;
+          guardRigs.forEach(gr => { scene.remove(gr); disposeObject(gr); });
+          guardRigs = activeGuards.map(hr => {
+            const rig = buildHeroGuard3D(hr, state.game.heroAscension[hr.id] || 0);
+            scene.add(rig);
+            return rig;
+          });
+        }
+        const guardSlots3D = [
+          [-3.15, 2.35, -0.55],
+          [-4.05, 2.72, -0.95],
+          [-3.35, 1.32, 0.55],
+          [-4.25, 1.68, 0.25]
+        ];
+        guardRigs.forEach((gr, idx) => {
+          const sl = guardSlots3D[idx] || guardSlots3D[0];
+          const fp = guardFireTimers[idx] || 0;
+          gr.position.set(sl[0] - fp * 0.28, sl[1] + Math.sin(now * 3.8 + idx * 1.45) * 0.12, sl[2]);
+          if (gr.userData.id === 'h_01') gr.userData.core.rotation.z = -now * 5.2;
+          else if (gr.userData.id === 'h_03' || gr.userData.id === 'h_08') gr.userData.core.rotation.y = now * 2.2;
+          else gr.userData.core.rotation.y = Math.sin(now * 2.5 + idx) * 0.25;
+          if (gr.userData.ascRing) {
+            gr.userData.ascRing.rotation.x = now * 1.8 + idx;
+            gr.userData.ascRing.rotation.y = now * 1.2;
+          }
+        });
+
+        // Sync & Animate 3D Monster / Big Boss
+        const mKey = `${monster.id}|${boss ? 1 : 0}|${monster.accent || ''}`;
+        if (!monsterGroup || monsterKey !== mKey) {
+          monsterKey = mKey;
+          buildMonster3D(monster, boss);
+        }
+        if (monsterGroup && monsterAnimData) {
+          const isHit = hitFlash > 0.45;
+          const mBreath = 1 + Math.sin(now * (boss ? 2.8 : 4.2)) * 0.04;
+          const sBase = monsterAnimData.baseScale;
+          const spawnWarp = monsterSpawnAnim || 0;
+          const sx = sBase * (1 / mBreath - (isHit ? 0.08 : 0)) * (1 - spawnWarp * 0.72);
+          const sy = sBase * (mBreath + (isHit ? 0.08 : 0)) * (1 + spawnWarp * 0.55);
+          monsterGroup.scale.set(Math.max(0.15, sx), sy, sBase);
+          monsterGroup.position.x = 1.9 + (monsterRecoil || 0) * 0.032;
+          monsterGroup.position.y = Math.sin(now * (boss ? 2.5 : 4.0)) * 0.09;
+          monsterGroup.rotation.z = -(monsterRecoil || 0) * 0.014;
+          monsterGroup.rotation.y = Math.sin(now * 1.6) * 0.14;
+
+          // White emissive hit flash on armor materials
+          monsterAnimData.hitMats.forEach(mat => {
+            mat.emissiveIntensity = isHit ? 1.8 : 0.18;
+          });
+
+          // Animate Monster Articulated Parts
+          monsterAnimData.parts.forEach(p => {
+            if (p.type === 'leg') p.mesh.rotation.z = Math.sin(now * 9 + p.phase) * 0.38;
+            else if (p.type === 'sway') p.mesh.rotation.z = Math.sin(now * 5 + p.phase) * 0.26;
+            else if (p.type === 'spinY') p.mesh.rotation.y = now * p.speed;
+            else if (p.type === 'spinX') p.mesh.rotation.x = now * p.speed;
+            else if (p.type === 'spinXY') { p.mesh.rotation.x = now * p.speed; p.mesh.rotation.y = now * p.speed * 0.7; }
+            else if (p.type === 'flap') p.mesh.rotation.x = p.side * (0.35 + Math.sin(now * p.speed) * 0.35);
+            else if (p.type === 'waveY') p.mesh.position.y = p.baseY + Math.sin(now * 4.5 - p.phase) * 0.24;
+            else if (p.type === 'orbit') {
+              const a = now * p.speed + p.phase;
+              p.mesh.position.set(Math.cos(a) * p.rad, p.y + Math.sin(a * 1.5) * 0.22, Math.sin(a) * p.rad);
+              p.mesh.rotation.y = now * 3;
+            }
+          });
+        }
+
+        // Boss Floor Rings & Spawn Beam
+        bossFloorRings.visible = boss;
+        if (boss) {
+          bossFloorRings.children[0].rotation.z = now * 1.8;
+          bossFloorRings.children[1].rotation.z = -now * 1.2;
+          bossFloorRings.children[0].material.color.set(rushTierObj ? rushTierObj.color : '#f43f5e');
+        }
+        if (spawnBeamMesh) {
+          spawnBeamMesh.visible = monsterSpawnAnim > 0.03;
+          if (spawnBeamMesh.visible) {
+            spawnBeamMesh.material.opacity = monsterSpawnAnim * 0.65;
+            spawnBeamMesh.material.color.set(monster.accent || '#22d3ee');
+            spawnBeamMesh.scale.set(0.3 + monsterSpawnAnim * 0.9, 1, 0.3 + monsterSpawnAnim * 0.9);
+          }
+        }
+
+        // Dynamic Impact Flash PointLight
+        impactLight.intensity = hitFlash > 0.05 ? hitFlash * 5.2 : 0;
+        impactLight.color.set(hitFlash > 0.7 ? '#fde047' : accentMain);
+
+        // Dynamic 2.5D Camera Choreography (Aspect-safe framing + Boss scale + Iaido Dolly-Zoom Punch!)
+        const aspect = Math.max(1.0, w / Math.max(1, h));
+        const aspectZ = aspect < 1.55 ? (9.8 * 1.55 / aspect) : 9.8;
+        const bossZ = boss ? 0.65 : 0;
+        const punch = screenFxOn ? cameraImpulse3D : 0;
+        const shakeX = (screenFxOn && screenShake > 0.2) ? (Math.random() - 0.5) * screenShake * 0.038 : 0;
+        const shakeY = (screenFxOn && screenShake > 0.2) ? (Math.random() - 0.5) * screenShake * 0.038 : 0;
+        camera.position.x = Math.sin(now * 0.65) * 0.22 + punch * 0.55 + shakeX;
+        camera.position.y = 2.25 + (boss ? 0.16 : 0) + Math.cos(now * 0.8) * 0.08 - punch * 0.25 + shakeY;
+        camera.position.z = aspectZ + bossZ - punch * 1.65;
+        camera.lookAt(0.10 + punch * 0.55, 1.30 + (boss ? 0.12 : 0), 0);
+        camera.rotation.z += punch * 0.06;
+        if (cameraImpulse3D > 0.01) cameraImpulse3D *= 0.86;
+        else cameraImpulse3D = 0;
+
+        renderer.render(scene, camera);
+        return true;
+      }
+
+      function hide() {
+        if (renderer && renderer.domElement) renderer.domElement.style.display = 'none';
+        enabled = false;
+      }
+
+      return { renderFrame, hide, isEnabled: () => enabled };
+    })();
+
     // Helper: Draw a needle-sharp tapered crescent blade ribbon (Katana ZERO style, zero shadowBlur)
     function drawTaperedCrescent(ctx, cx, cy, radius, startA, endA, maxThick) {
       const steps = 14;
@@ -7357,11 +8478,6 @@
       ctx.imageSmoothingEnabled = true;
       ctx.save();
 
-      if (screenFxOn && screenShake > 0.2) {
-        ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
-        screenShake *= 0.80;
-      }
-
       const floorY = Math.round(h * 0.78);
 
       // 1. High-Contrast Katana ZERO Atmospheric Sky (5 Distinct Zones + Dramatic Boss/Buff Shift)
@@ -7374,6 +8490,32 @@
       ];
       const zoneIdx = Math.floor((Math.max(1, state.game.stage || 1) - 1) / 50) % ZONE_PALETTES.length;
       const zone = ZONE_PALETTES[zoneIdx];
+      const accentMain = rushTierObj ? rushTierObj.color : (boss ? '#F43F5E' : (buffTheme === 'overload' ? '#FB7185' : (buffTheme === 'hacker' ? '#FBBF24' : (buffTheme === 'overclock' ? '#38BDF8' : zone.accent))));
+      const accentSub = boss ? '#FBBF24' : zone.sub;
+      const accentRgba = rushTierObj ? rushTierObj.glow : (boss ? 'rgba(244,63,94,0.42)' : (buffTheme === 'overload' ? 'rgba(251,113,133,0.34)' : (buffTheme === 'hacker' ? 'rgba(251,191,36,0.32)' : (buffTheme === 'overclock' ? 'rgba(56,189,248,0.34)' : zone.rgba))));
+
+      const activeGuards = getTopActiveHeroes(4);
+      const monster = rushTierObj
+        ? Object.assign({}, BIG_BOSSES[(Math.max(1, rushTierObj.tier) - 1) % BIG_BOSSES.length], { accent: rushTierObj.color || '#22D3EE', glow: rushTierObj.glow })
+        : getStageMonsterObj(state.game.stage, boss);
+
+      // Try True 2.5D Three.js WebGL Layer (automatically falls back to 2D if offline or Low-Power mode)
+      const wrapEl = document.getElementById('battle-canvas-wrap');
+      const use3D = !lowPower && Battle3DEngine.renderFrame({
+        wrap: wrapEl, overlayCanvas: canvas, w, h, now, boss, rushTierObj, zone, accentMain, buffTheme, ocActive, monster, activeGuards, screenFxOn, inHitStop
+      });
+      if (!use3D) Battle3DEngine.hide();
+
+      if (use3D) {
+        ctx.clearRect(0, 0, w, h);
+      }
+
+      if (screenFxOn && screenShake > 0.2) {
+        ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+        screenShake *= 0.80;
+      }
+
+      if (!use3D) {
       const bg = ctx.createLinearGradient(0, 0, 0, floorY);
       if (boss) {
         bg.addColorStop(0, '#120208');
@@ -7398,10 +8540,6 @@
       }
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, floorY);
-
-      const accentMain = rushTierObj ? rushTierObj.color : (boss ? '#F43F5E' : (buffTheme === 'overload' ? '#FB7185' : (buffTheme === 'hacker' ? '#FBBF24' : (buffTheme === 'overclock' ? '#38BDF8' : zone.accent))));
-      const accentSub = boss ? '#FBBF24' : zone.sub;
-      const accentRgba = rushTierObj ? rushTierObj.glow : (boss ? 'rgba(244,63,94,0.42)' : (buffTheme === 'overload' ? 'rgba(251,113,133,0.34)' : (buffTheme === 'hacker' ? 'rgba(251,191,36,0.32)' : (buffTheme === 'overclock' ? 'rgba(56,189,248,0.34)' : zone.rgba))));
 
       // 1b. Synthwave / Katana ZERO Sliced Holographic Moon + Horizon Backlight (Pops dark silhouettes!)
       ctx.save();
@@ -7604,6 +8742,7 @@
       ctx.beginPath(); ctx.moveTo(0, floorY); ctx.lineTo(w, floorY); ctx.stroke();
       ctx.restore();
       ctx.restore();
+      } // end 2D background (!use3D)
 
       // Boss cinematic danger vignette & pulsing alert bars
       if (boss) {
@@ -7650,7 +8789,7 @@
           ctx.beginPath(); ctx.arc(px, py, (i % 2) + 1.4, 0, Math.PI * 2); ctx.fill();
         }
       }
-      if (ovActive || ocActive || hkActive) {
+      if (!use3D && (ovActive || ocActive || hkActive)) {
         const ax = w * 0.27, ay = floorY + 2;
         const pulse = 1 + Math.sin(now * 5) * 0.08;
         ctx.strokeStyle = accentMain;
@@ -7666,7 +8805,7 @@
           d.y += d.vy * dtScale;
           if (d.x < 0) d.x = 1;
           if (d.y > 0.80) {
-            if (zoneIdx === 0 && idx % 3 === 0) {
+            if (!use3D && zoneIdx === 0 && idx % 3 === 0) {
               ctx.strokeStyle = d.cyan ? '#38BDF8' : '#E879F9';
               ctx.globalAlpha = 0.28;
               ctx.lineWidth = 1;
@@ -7675,7 +8814,7 @@
             d.y = 0; d.x = Math.random();
           }
           ctx.strokeStyle = d.cyan ? accentMain : accentSub;
-          ctx.globalAlpha = d.alpha;
+          ctx.globalAlpha = use3D ? d.alpha * 0.72 : d.alpha;
           ctx.lineWidth = 1.0;
           ctx.beginPath();
           ctx.moveTo(d.x * w, d.y * h);
@@ -7685,15 +8824,13 @@
       }
       ctx.restore();
 
+      if (!use3D) {
       // 5. Top-4 Elite Hero Guards (Unique Silhouettes + Awakening Evolution + Firing Recoil & Muzzle Flash!)
-      const activeGuards = getTopActiveHeroes(4);
       activeGuards.forEach((hr, idx) => {
         const pos = getGuardSlotPos(idx, w, floorY, now);
         const asc = state.game.heroAscension[hr.id] || 0;
         const fp = guardFireTimers[idx] || 0;
         drawUniqueHeroGuard(ctx, hr, pos.x, pos.y, now, asc, idx === 0, fp);
-        if (fp > 0.01) guardFireTimers[idx] = fp * 0.78;
-        else guardFireTimers[idx] = 0;
       });
 
       // 6. Katana ZERO Chromatic Dash Afterimages + Horizontal Speed Lines
@@ -7733,20 +8870,13 @@
         ctx.restore();
       }
       drawCyberSamurai(ctx, sx, sy, now, swordSwing, 1.0, null, slashComboDir);
-      if (swordSwing > 0) swordSwing *= (inHitStop ? 0.94 : 0.78);
-      if (swordSwing < 0.01) swordSwing = 0;
 
       // 8. High-Contrast Cyber Monster / Boss + Chromatic Hit Echo + Spawn Warp
-      const monster = rushTierObj
-        ? Object.assign({}, BIG_BOSSES[(Math.max(1, rushTierObj.tier) - 1) % BIG_BOSSES.length], { accent: rushTierObj.color || '#22D3EE', glow: rushTierObj.glow })
-        : getStageMonsterObj(state.game.stage, boss);
       const mw = rushTierObj
         ? Math.max(96, Math.min(132, Math.floor(w / 3.4)))
         : (boss ? Math.max(92, Math.min(126, Math.floor(w / 3.6))) : Math.max(62, Math.min(84, Math.floor(w / 5.3))));
       const mx = Math.round(w * 0.68 - mw / 2 + monsterRecoil);
       const my = Math.round(floorY - mw + 6 + Math.sin(now * (boss ? 2.6 : 4.2)) * 4.2);
-      if (monsterRecoil > 0.2) monsterRecoil *= (inHitStop ? 0.92 : 0.78); else monsterRecoil = 0;
-      if (monsterSpawnAnim > 0.01) monsterSpawnAnim = Math.max(0, monsterSpawnAnim - 0.095);
 
       const mCx = mx + mw / 2, mCy = my + mw / 2;
       ctx.save();
@@ -7784,6 +8914,35 @@
         ctx.restore();
       }
       drawCyberMonster(ctx, monster, mCx, mCy, mw * 0.92, now, boss, hitFlash > 0.50, monsterSpawnAnim, monsterRecoil);
+      } else {
+        // In 3D mode, keep sleek horizontal dash streaks from afterimages without drawing duplicate 2D samurai sprites
+        for (let i = afterimages.length - 1; i >= 0; i--) {
+          const af = afterimages[i];
+          if (af.vx) af.x += af.vx * dtScale;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.strokeStyle = af.color || '#22D3EE';
+          ctx.globalAlpha = Math.max(0, af.alpha * 0.55);
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(af.x - 22, af.y + 24); ctx.lineTo(af.x + 26, af.y + 24);
+          ctx.moveTo(af.x - 30, af.y + 42); ctx.lineTo(af.x + 18, af.y + 42);
+          ctx.stroke();
+          ctx.restore();
+          af.alpha -= (af.decay || 0.065) * dtScale;
+          if (af.alpha <= 0) afterimages.splice(i, 1);
+        }
+      }
+
+      // Shared animation state decays (used by both 3D & 2D modes)
+      for (let gi = 0; gi < 4; gi++) {
+        if (guardFireTimers[gi] > 0.01) guardFireTimers[gi] *= 0.78;
+        else guardFireTimers[gi] = 0;
+      }
+      if (swordSwing > 0) swordSwing *= (inHitStop ? 0.94 : 0.78);
+      if (swordSwing < 0.01) swordSwing = 0;
+      if (monsterRecoil > 0.2) monsterRecoil *= (inHitStop ? 0.92 : 0.78); else monsterRecoil = 0;
+      if (monsterSpawnAnim > 0.01) monsterSpawnAnim = Math.max(0, monsterSpawnAnim - 0.095);
       if (hitFlash > 0) hitFlash *= (inHitStop ? 0.92 : 0.76);
       if (hitFlash < 0.02) hitFlash = 0;
 
@@ -9057,6 +10216,14 @@
     function setCodexArtCatFilter(c) { codexArtCatFilter = c; renderCurrentView(); }
 
     const CHANGELOG_ENTRIES = [
+      {
+        ver: 'v6.61', date: '2026-12-26', title: '真 2.5D 賽博 3D 戰場實裝：全角色／怪物立體機甲與動態運鏡',
+        items: [
+          '<strong>真 2.5D 3D 戰場與動態運鏡</strong>：戰鬥畫布正式升級為雙層 2.5D 架構（底層 3D 立體戰場＋頂層高對比刀光與傷害特效），支援金屬反光路面、多層立體霓虹摩天樓、全息旋轉月環與動態光源；施放居合必殺、擊敗魔王與觸發超新星時會自動帶出拉近運鏡特寫',
+          '<strong>全角色、12 位英雄與 15 隻怪物魔王 3D 立體重製</strong>：主角武士（隨裝備階級即時變化斗笠、鬼角、光環、刀刃與羽翼）、4 席浮游英雄護衛、10 種區域機兵與 5 大魔王全面升級為多關節 3D 模型，具備真實前傾連斬、物理飄帶、後座力、傳送進場與受擊發光回饋',
+          '<strong>零 UI 更動與自動降級保護</strong>：完全保留原版介面與操作體驗；離線環境或開啟「低耗電模式」時將自動無縫切換回高對比 2D 畫布，維持穩定流暢'
+        ]
+      },
       {
         ver: 'v6.60', date: '2026-12-26', title: '高對比剪影動作風全面翻新：武士揮刀、凌厲刀光與霓虹都市景深',
         items: [
