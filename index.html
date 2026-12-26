@@ -1643,29 +1643,48 @@
       return MONSTERS[Math.max(0, stage - 1) % MONSTERS.length];
     }
 
-    // Procedural Layered Vector Cyber Monster Renderer (0 shadowBlur, smooth 60fps!)
-    function drawCyberMonster(ctx, obj, cx, cy, sz, now, isBoss, isHit) {
+    // Procedural High-Contrast Silhouette Cyber Monster Renderer (0 shadowBlur, smooth 60fps!)
+    function drawCyberMonster(ctx, obj, cx, cy, sz, now, isBoss, isHit, spawnAnim = 0, recoil = 0) {
       const r = sz * 0.5;
-      const c1 = obj.c1 || '#0F172A';
-      const c2 = obj.c2 || '#334155';
-      const ac = obj.accent || '#22D3EE';
-      const ac2 = obj.accent2 || '#F43F5E';
-      const eye = obj.eye || '#FFFFFF';
+      const c1 = isHit ? '#1E293B' : '#050814';
+      const c2 = isHit ? '#E2E8F0' : (obj.c1 || '#0F172A');
+      const ac = isHit ? '#FFFFFF' : (obj.accent || '#22D3EE');
+      const ac2 = isHit ? '#67E8F9' : (obj.accent2 || '#F43F5E');
+      const eye = isHit ? '#FFFFFF' : (obj.eye || '#FFFFFF');
       const id = obj.id || 'm_drone';
 
       ctx.save();
       ctx.translate(cx, cy);
-      // Slight breath / squash
-      const breath = 1 + Math.sin(now * (isBoss ? 2.8 : 4.2)) * 0.035;
-      ctx.scale(1 / breath, breath);
 
-      // Helper for crisp outlined armor polygons
-      const poly = (pts, fill, stroke, lw = 1.6) => {
+      // Teleport materialize vertical laser beam on spawn
+      if (spawnAnim > 0.03) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = spawnAnim * 0.72;
+        ctx.fillStyle = obj.accent || '#22D3EE';
+        const bw = r * (0.18 + spawnAnim * 0.85);
+        ctx.fillRect(-bw * 0.5, -r * 2.4, bw, r * 3.5);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(-bw * 0.16, -r * 2.4, bw * 0.32, r * 3.5);
+        ctx.restore();
+      }
+
+      // Dynamic breathing + impact squash & knockback lean + spawn stretch
+      const breath = 1 + Math.sin(now * (isBoss ? 2.8 : 4.2)) * 0.032;
+      const recoilLean = recoil > 0.4 ? Math.min(0.24, recoil * 0.013) : 0;
+      const hitSquash = isHit ? 0.11 : 0;
+      const sxScale = (1 / breath - hitSquash) * (1 - spawnAnim * 0.72);
+      const syScale = (breath + hitSquash * 0.9) * (1 + spawnAnim * 0.48);
+      if (recoilLean > 0) ctx.rotate(recoilLean);
+      ctx.scale(Math.max(0.14, sxScale), syScale);
+
+      // Helper for sharp Katana ZERO silhouette polygons with crisp neon rim
+      const poly = (pts, fill, stroke, lw = 1.7) => {
         ctx.beginPath();
         pts.forEach(([x, y], i) => i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y));
         ctx.closePath();
         if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = isHit ? lw + 0.6 : lw; ctx.stroke(); }
       };
 
       if (id === 'm_hound') {
@@ -1938,11 +1957,22 @@
         poly([[r*0.26, -r*0.62], [r*0.46, -r*1.02], [r*0.08, -r*0.7]], '#F43F5E', '#FFFFFF', 1.2);
       }
 
-      // Crisp hit-flash overlay
+      // Sharp Katana ZERO diagonal impact glint (no muddy white circle!)
       if (isHit) {
+        ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        ctx.fillStyle = 'rgba(255,255,255,0.68)';
-        ctx.beginPath(); ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.72, -r * 0.42); ctx.lineTo(r * 0.72, r * 0.42);
+        ctx.stroke();
+        ctx.strokeStyle = obj.accent || '#22D3EE';
+        ctx.globalAlpha = 0.75;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.65, -r * 0.25); ctx.lineTo(r * 0.65, r * 0.52);
+        ctx.stroke();
+        ctx.restore();
       }
       ctx.restore();
     }
@@ -2567,19 +2597,25 @@
     let hitFlash = 0;
     let screenShake = 0;
     let swordSwing = 0;
-    let slashTrails = [];     // Glowing crescent arcs
-    let afterimages = [];     // Ghosted cyberpunk samurai silhouettes on dash
+    let slashComboDir = 1;    // Alternating down/up slash direction for kinetic flow
+    let slashTrails = [];     // Tapered crescent blade waves
+    let slashScars = [];      // Katana ZERO style lingering cut scars
+    let beamEffects = [];     // Orbital / Railgun / Boss-kill energy beams
+    let afterimages = [];     // High-contrast chromatic samurai dash silhouettes
     let lightningBolts = [];  // Set resonance chain lightning
     let shockwaves = [];      // Expanding neon energy rings
     let impactFlares = [];    // Cross-star crit / hit glints
-    let screenFlashes = [];   // Full-screen Iaido / Boss kill flash cuts
+    let screenFlashes = [];   // Full-screen Iaido / Supernova dark-dim & cut flashes
     let monsterRecoil = 0;    // Smooth knockback recoil on monster hit
-    const ambientDust = Array.from({ length: 28 }, () => ({
+    let monsterSpawnAnim = 0; // Teleport materialize animation (1 -> 0)
+    let hitStopVisual = 0;    // Purely visual micro-impact freeze feel (frames)
+    let guardFireTimers = [0, 0, 0, 0]; // Recoil & muzzle flash per active guard slot
+    const ambientDust = Array.from({ length: 34 }, () => ({
       x: Math.random(), y: Math.random(),
-      vx: -0.0005 - Math.random() * 0.0012,
-      vy: 0.0012 + Math.random() * 0.0028,
-      len: 4 + Math.random() * 10,
-      alpha: 0.12 + Math.random() * 0.25,
+      vx: -0.0014 - Math.random() * 0.0022,
+      vy: 0.0045 + Math.random() * 0.0055,
+      len: 7 + Math.random() * 14,
+      alpha: 0.14 + Math.random() * 0.28,
       cyan: Math.random() > 0.35
     }));
     function getBattleBox(cv) {
@@ -4484,6 +4520,7 @@
       monsterHp = monsterMaxHp;
       bossTimer = 30 + getArtSum('bossTime') + getSkillTreeSum('bossTime') + getEquipStatSum('bossTime') + getSetBonusSummary().bossTime + getMilestoneSummary().bossTime;
       bossSpawnTs = Date.now();
+      monsterSpawnAnim = 1.0;
     }
 
     function grantLifeReward({ gold = 0, mana = 8, stat = null, statGain = 1, chests = 0, relics = 0, reason = '' }) {
@@ -5463,8 +5500,14 @@
         monsterHp -= dmg;
       }
       hitFlash = 1.0;
-      if (!isBonusSlash) swordSwing = 1.0;
-      if (isCrit) screenShake = 5;
+      if (!isBonusSlash) {
+        swordSwing = 1.0;
+        slashComboDir = -slashComboDir;
+      }
+      if (isCrit) {
+        screenShake = Math.max(screenShake, 6.5);
+        hitStopVisual = Math.max(hitStopVisual, 2);
+      }
       playSfx(isCrit ? 'crit' : 'slash');
 
       const canvas = document.getElementById('battle-canvas');
@@ -5474,74 +5517,97 @@
         const wEq = getEquipItemObj('weapon');
         const tierIdx = wEq ? TIER_ORDER.indexOf(wEq.tier) : 0;
         const slashColor = wEq ? TIER_INFO[wEq.tier].color : '#38BDF8';
-        monsterRecoil = isCrit ? 11 : 5;
+        const hitX = w * 0.67;
+        const hitY = floorY - 48;
+        monsterRecoil = isCrit ? 15 : 7;
 
         if (isBonusSlash) {
-          // 雙影殘像分身突進動畫 (Magenta-Violet Clone + Cyan Ghost Trails, zero shadowBlur)
+          // Katana ZERO Chromatic Split Clone Dash (Magenta + Cyan + Violet high-speed silhouettes)
           afterimages.push({
-            x: Math.round(w * 0.42),
-            y: Math.round(floorY - 72),
-            vx: 2.6,
-            vy: -0.18,
+            x: Math.round(w * 0.44),
+            y: Math.round(floorY - 74),
+            vx: 3.1,
+            vy: -0.22,
             color: '#E879F9',
-            alpha: 0.96,
-            decay: 0.026,
-            swing: 1.0
+            alpha: 0.95,
+            decay: 0.032,
+            swing: 0.92,
+            dir: -slashComboDir
           });
           afterimages.push({
-            x: Math.round(w * 0.34),
-            y: Math.round(floorY - 70),
-            vx: 1.8,
+            x: Math.round(w * 0.35),
+            y: Math.round(floorY - 72),
+            vx: 2.2,
             vy: -0.1,
             color: '#22D3EE',
-            alpha: 0.68,
-            decay: 0.036,
-            swing: 0.85
+            alpha: 0.72,
+            decay: 0.042,
+            swing: 0.72,
+            dir: slashComboDir
           });
           afterimages.push({
             x: Math.round(w * 0.27),
-            y: Math.round(floorY - 68),
-            vx: 1.1,
+            y: Math.round(floorY - 70),
+            vx: 1.2,
             vy: 0,
             color: '#A855F7',
-            alpha: 0.45,
-            decay: 0.044,
-            swing: 0.65
+            alpha: 0.48,
+            decay: 0.052,
+            swing: 0.52,
+            dir: -slashComboDir
           });
 
-          // Twin X-Cross Neon Slash Arcs (Magenta-Violet × Electric Cyan)
-          const bRad = 46 + tierIdx * 8 + (isCrit ? 12 : 0);
+          // Twin X-Cross Tapered Crescent Slashes + Lingering X Cut Scars
+          const bRad = 48 + tierIdx * 8 + (isCrit ? 14 : 0);
           slashTrails.push({
-            x: w * 0.67, y: floorY - 46,
+            x: hitX, y: hitY,
             radius: bRad,
             color: '#E879F9',
-            angleOffset: -0.68,
+            angleOffset: -0.72,
             life: 1.08,
-            width: 5.8 + tierIdx * 1.3 + (isCrit ? 2.5 : 0),
-            isCrit
+            width: 7 + tierIdx * 1.4 + (isCrit ? 3 : 0),
+            isCrit,
+            dir: 1
           });
           slashTrails.push({
-            x: w * 0.66, y: floorY - 44,
+            x: hitX - 3, y: hitY + 2,
             radius: bRad - 4,
             color: '#22D3EE',
             angleOffset: 0.72,
             life: 1.04,
-            width: 4.8 + tierIdx * 1.1 + (isCrit ? 2 : 0),
-            isCrit
+            width: 6 + tierIdx * 1.2 + (isCrit ? 2.5 : 0),
+            isCrit,
+            dir: -1
+          });
+          slashScars.push({
+            x: hitX, y: hitY,
+            len: 68 + tierIdx * 8 + (isCrit ? 18 : 0),
+            angle: -0.58 + (Math.random() - 0.5) * 0.2,
+            color: '#E879F9',
+            life: 1.0,
+            width: isCrit ? 4.2 : 3.0
+          });
+          slashScars.push({
+            x: hitX, y: hitY,
+            len: 62 + tierIdx * 7 + (isCrit ? 16 : 0),
+            angle: 0.58 + (Math.random() - 0.5) * 0.2,
+            color: '#22D3EE',
+            life: 0.95,
+            width: isCrit ? 3.8 : 2.6
           });
 
           impactFlares.push({
-            x: w * 0.67 + (Math.random() * 14 - 7),
-            y: floorY - 48 + (Math.random() * 14 - 7),
-            size: isCrit ? 36 : 24,
+            x: hitX + (Math.random() * 14 - 7),
+            y: hitY + (Math.random() * 14 - 7),
+            size: isCrit ? 40 : 26,
             color: '#E879F9',
             life: 1.05
           });
           shockwaves.push({
-            x: w * 0.67, y: floorY - 46,
-            r: 8, maxR: isCrit ? (68 + tierIdx * 8) : (48 + tierIdx * 6),
+            x: hitX, y: hitY,
+            r: 8, maxR: isCrit ? (76 + tierIdx * 8) : (52 + tierIdx * 6),
             color: isCrit ? '#22D3EE' : '#E879F9',
-            life: 1.0, lineWidth: isCrit ? 3.5 : 2.5
+            life: 1.0, lineWidth: isCrit ? 3.6 : 2.4
           });
 
           if (state.settings.showDamageNumbers !== false) {
@@ -5559,53 +5625,74 @@
             });
           }
 
-          const pCount = isCrit ? 10 : 7;
+          const pCount = isCrit ? 12 : 8;
           for (let i = 0; i < pCount; i++) {
+            const ang = (Math.random() - 0.5) * 2.2 - 0.25;
+            const spd = 4.2 + Math.random() * (isCrit ? 7.2 : 5.0);
             particles.push({
-              x: w * 0.67, y: floorY - 46,
-              vx: (Math.random() - 0.5) * 6,
-              vy: -Math.random() * 4.5 - 0.8,
-              color: i % 2 === 0 ? '#E879F9' : '#22D3EE',
-              size: isCrit ? 4.2 : 3.2,
-              life: 1.05
+              type: 'spark',
+              x: hitX, y: hitY,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd - 1.5,
+              color: i % 3 === 0 ? '#FFFFFF' : (i % 2 === 0 ? '#E879F9' : '#22D3EE'),
+              size: isCrit ? 3.2 : 2.4,
+              life: 0.95
             });
           }
         } else {
-          // Spawn sleek Dash Afterimages behind samurai on every slash
+          // Katana ZERO Chromatic Dash Afterimages behind samurai on every slash
           const ghostCount = Math.min(4, 2 + Math.floor(tierIdx / 2));
           for (let g = 0; g < ghostCount; g++) {
+            const isChroma = g % 2 === 1;
             afterimages.push({
-              x: Math.round(w * 0.24 + (ghostCount - g) * 14),
-              y: Math.round(floorY - 68),
-              color: isCrit ? '#FDE047' : slashColor,
-              alpha: 0.52 - g * 0.1
+              x: Math.round(w * 0.22 + (ghostCount - g) * 16),
+              y: Math.round(floorY - 70),
+              vx: 0.35,
+              color: isCrit ? (isChroma ? '#22D3EE' : '#FDE047') : (isChroma ? '#F43F5E' : slashColor),
+              alpha: 0.62 - g * 0.12,
+              decay: 0.055,
+              swing: Math.max(0.2, 0.9 - g * 0.22),
+              dir: slashComboDir
             });
           }
 
-          // Spawn Multi-Layered Glowing Crescent Slash Wave
+          // Tapered Razor Crescent Slash Wave
+          const slashTilt = slashComboDir > 0 ? (-0.32 + (Math.random() - 0.5) * 0.35) : (0.36 + (Math.random() - 0.5) * 0.35);
           slashTrails.push({
-            x: w * 0.66, y: floorY - 46,
-            radius: 42 + tierIdx * 8 + (isCrit ? 12 : 0),
+            x: hitX - 4, y: hitY,
+            radius: 44 + tierIdx * 8 + (isCrit ? 16 : 0),
             color: isCrit ? '#FDE047' : slashColor,
-            angleOffset: (Math.random() - 0.5) * 0.75,
+            angleOffset: slashTilt,
             life: 1.0,
-            width: 5 + tierIdx * 1.4 + (isCrit ? 3 : 0),
-            isCrit
+            width: 6.5 + tierIdx * 1.5 + (isCrit ? 3.5 : 0),
+            isCrit,
+            dir: slashComboDir
+          });
+
+          // Razor Cut Scar across monster (always crisp on crit, sleek thin line on normal)
+          slashScars.push({
+            x: hitX + (Math.random() * 12 - 6),
+            y: hitY + (Math.random() * 14 - 7),
+            len: isCrit ? (84 + tierIdx * 10) : (48 + tierIdx * 5),
+            angle: slashComboDir > 0 ? (-0.48 + (Math.random() - 0.5) * 0.26) : (0.48 + (Math.random() - 0.5) * 0.26),
+            color: isCrit ? '#FDE047' : slashColor,
+            life: isCrit ? 1.15 : 0.72,
+            width: isCrit ? 4.5 : 2.2
           });
 
           // Cross-star impact glint & crit shockwave ring
           impactFlares.push({
-            x: w * 0.68 + (Math.random() * 16 - 8),
-            y: floorY - 46 + (Math.random() * 16 - 8),
-            size: isCrit ? 32 : 16,
+            x: hitX + (Math.random() * 14 - 7),
+            y: hitY + (Math.random() * 14 - 7),
+            size: isCrit ? 38 : 18,
             color: isCrit ? '#FDE047' : slashColor,
             life: 1.0
           });
           if (isCrit) {
             shockwaves.push({
-              x: w * 0.68, y: floorY - 46,
-              r: 8, maxR: 62 + tierIdx * 8,
-              color: '#FDE047', life: 1.0, lineWidth: 3.5
+              x: hitX, y: hitY,
+              r: 8, maxR: 72 + tierIdx * 9,
+              color: '#FDE047', life: 1.0, lineWidth: 3.8
             });
           }
 
@@ -5621,15 +5708,20 @@
             });
           }
 
-          const pCount = isCrit ? 9 : 4 + tierIdx;
+          // Directional metallic velocity sparks flying along slash angle
+          const pCount = isCrit ? 12 : 5 + tierIdx;
+          const baseAng = slashComboDir > 0 ? -0.35 : 0.25;
           for (let i = 0; i < pCount; i++) {
+            const ang = baseAng + (Math.random() - 0.5) * 1.45;
+            const spd = 3.5 + Math.random() * (isCrit ? 7.8 : 4.8);
             particles.push({
-              x: w * 0.67, y: floorY - 46,
-              vx: (Math.random() - 0.5) * 5,
-              vy: -Math.random() * 4 - 0.8,
-              color: isCrit ? '#FBBF24' : slashColor,
-              size: isCrit ? 4 : 3,
-              life: 1.0
+              type: 'spark',
+              x: hitX, y: hitY,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd - 1.2,
+              color: i % 3 === 0 ? '#FFFFFF' : (isCrit ? '#FDE047' : slashColor),
+              size: isCrit ? 3.2 : 2.2,
+              life: isCrit ? 1.0 : 0.8
             });
           }
         }
@@ -5645,7 +5737,8 @@
           } else {
             monsterHp -= ssDmg;
           }
-          slashTrails.push({ x: w * 0.67, y: floorY - 48, radius: 66, color: '#22D3EE', angleOffset: 0.4, life: 1.15, width: 8, isCrit: true });
+          slashTrails.push({ x: hitX, y: hitY, radius: 74, color: '#22D3EE', angleOffset: 0.4, life: 1.18, width: 9.5, isCrit: true, dir: -slashComboDir });
+          slashScars.push({ x: hitX, y: hitY, len: 112, angle: -0.18, color: '#22D3EE', life: 1.2, width: 4.8 });
           if (state.settings.showDamageNumbers !== false) {
             floatTexts.push({ x: w * 0.62, y: h * 0.28, text: `劍聖 ${fmtNum(ssDmg)}`, color: '#22D3EE', size: 17, life: 1.15, source: 'samurai' });
           }
@@ -5747,24 +5840,58 @@
       if (canvas && currentTab === 'battle') {
         const { w: kw, h: kh } = getBattleBox(canvas);
         const kFloor = Math.round(kh * 0.78);
+        const kx = kw * 0.68, ky = kFloor - 48;
         if (shockwaves.length < 12) {
           shockwaves.push({
-            x: kw * 0.69, y: kFloor - 44,
-            r: 10, maxR: boss ? 110 : 72,
+            x: kx, y: ky,
+            r: 10, maxR: boss ? 128 : 80,
             color: boss ? '#F43F5E' : '#38BDF8',
-            life: 1.0, lineWidth: boss ? 5 : 3
+            life: 1.0, lineWidth: boss ? 5.5 : 3.2
           });
         }
-        if (particles.length < 120) {
-          const pCnt = boss ? 20 : 10;
-          for (let k = 0; k < pCnt; k++) {
-            const ang = (Math.PI * 2 * k) / pCnt + Math.random() * 0.3;
-            const spd = 2.2 + Math.random() * (boss ? 5.5 : 3.8);
+        // Final finishing slash cut across dying monster
+        slashScars.push({
+          x: kx, y: ky,
+          len: boss ? 138 : 82,
+          angle: (Math.random() - 0.5) * 0.9,
+          color: boss ? '#F43F5E' : '#FFFFFF',
+          life: boss ? 1.3 : 0.9,
+          width: boss ? 5.2 : 3.2
+        });
+        if (boss) {
+          screenFlashes.push({ life: 0.72, color: '#F43F5E', darkDim: 0.42, diagonal: true });
+          hitStopVisual = Math.max(hitStopVisual, 3);
+          screenShake = Math.max(screenShake, 9);
+        }
+        if (particles.length < 130) {
+          // Sharp angular disintegration shards
+          const sCnt = boss ? 18 : 10;
+          for (let k = 0; k < sCnt; k++) {
+            const ang = (Math.PI * 2 * k) / sCnt + (Math.random() - 0.5) * 0.35;
+            const spd = 2.6 + Math.random() * (boss ? 6.8 : 4.6);
             particles.push({
-              x: kw * 0.69, y: kFloor - 44,
-              vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 1.2,
+              type: 'shard',
+              x: kx + (Math.random() * 18 - 9), y: ky + (Math.random() * 18 - 9),
+              vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 1.6,
+              rot: Math.random() * Math.PI * 2,
+              vrot: (Math.random() - 0.5) * 0.35,
               color: k % 3 === 0 ? '#FFFFFF' : (boss ? '#FB7185' : '#38BDF8'),
-              size: boss ? 4 : 3, life: 1.0
+              size: boss ? (4.5 + Math.random() * 3.5) : (3 + Math.random() * 2.5),
+              life: boss ? 1.25 : 1.0
+            });
+          }
+          // Bouncing cyber gold coins bursting out on kill
+          const coinCnt = boss ? 8 : (isJackpot ? 7 : 3);
+          for (let c = 0; c < coinCnt; c++) {
+            particles.push({
+              type: 'coin',
+              x: kx + (Math.random() * 16 - 8), y: ky - 4,
+              vx: (Math.random() - 0.5) * 5.2,
+              vy: -3.2 - Math.random() * 3.8,
+              color: '#FBBF24',
+              size: boss ? 4.2 : 3.4,
+              life: 1.35 + Math.random() * 0.35,
+              phase: Math.random() * Math.PI * 2
             });
           }
         }
@@ -5866,7 +5993,8 @@
           bonusGold = calcMonsterGold(state.game.stage, false) * Math.round(20 * comboArt);
           state.game.gold += bonusGold;
         }
-        screenShake = ocActive ? 15 : 11;
+        screenShake = ocActive ? 16 : 12;
+        hitStopVisual = ocActive ? 4 : 3;
         if (window._bossRushActive) {
           window._bossRushDamage = (window._bossRushDamage || 0) + burst * (1 + getArtSum('bossRushDmg'));
           if (typeof checkBossRushTierBreak === 'function') checkBossRushTierBreak();
@@ -5881,14 +6009,44 @@
         const canvas = document.getElementById('battle-canvas');
         if (canvas && currentTab === 'battle') {
           const { w: iw, h: ih } = getBattleBox(canvas);
-          monsterRecoil = ocActive ? 24 : 18;
-          screenFlashes.push({ life: 1.0, color: slashColor, diagonal: true });
-          shockwaves.push({ x: iw * 0.68, y: ih * 0.52, r: 12, maxR: ocActive ? 165 : 135, color: slashColor, life: 1.0, lineWidth: ocActive ? 6 : 5 });
-          slashTrails.push({ x: iw * 0.66, y: ih * 0.52, radius: ocActive ? 92 : 78, color: slashColor, angleOffset: -0.25, life: 1.35, width: ocActive ? 14 : 11, isCrit: true });
-          if (ocActive) {
-            slashTrails.push({ x: iw * 0.66, y: ih * 0.52, radius: 84, color: '#22D3EE', angleOffset: 0.65, life: 1.25, width: 10, isCrit: true });
+          const iFloor = Math.round(ih * 0.78);
+          monsterRecoil = ocActive ? 26 : 20;
+          // Katana ZERO Dark-Dim Screen Split Cut-in!
+          screenFlashes.push({ life: 1.15, color: slashColor, diagonal: true, darkDim: 0.65, multiCut: ocActive });
+          // Full-dash ghost line across battlefield
+          for (let g = 0; g < 5; g++) {
+            afterimages.push({
+              x: Math.round(iw * (0.20 + g * 0.12)),
+              y: Math.round(iFloor - 72),
+              vx: 1.4,
+              color: g % 2 === 0 ? slashColor : '#FFFFFF',
+              alpha: 0.82 - g * 0.12,
+              decay: 0.032,
+              swing: 0.95 - g * 0.15,
+              dir: 1
+            });
           }
-          impactFlares.push({ x: iw * 0.68, y: ih * 0.50, size: ocActive ? 64 : 52, color: slashColor, life: 1.2 });
+          shockwaves.push({ x: iw * 0.68, y: ih * 0.52, r: 12, maxR: ocActive ? 178 : 145, color: slashColor, life: 1.05, lineWidth: ocActive ? 6.5 : 5 });
+          shockwaves.push({ x: iw * 0.68, y: ih * 0.52, r: 6, maxR: ocActive ? 115 : 92, color: '#FFFFFF', life: 0.9, lineWidth: 2.5 });
+          slashTrails.push({ x: iw * 0.66, y: ih * 0.52, radius: ocActive ? 98 : 84, color: slashColor, angleOffset: -0.25, life: 1.38, width: ocActive ? 15 : 12, isCrit: true, dir: 1 });
+          if (ocActive) {
+            slashTrails.push({ x: iw * 0.66, y: ih * 0.52, radius: 90, color: '#22D3EE', angleOffset: 0.65, life: 1.28, width: 11, isCrit: true, dir: -1 });
+          }
+          // Massive spatial cut scars
+          slashScars.push({ x: iw * 0.67, y: ih * 0.50, len: ocActive ? 180 : 150, angle: -0.42, color: slashColor, life: 1.35, width: 6.5 });
+          slashScars.push({ x: iw * 0.67, y: ih * 0.52, len: ocActive ? 140 : 105, angle: 0.34, color: '#FFFFFF', life: 1.15, width: 4.0 });
+          impactFlares.push({ x: iw * 0.68, y: ih * 0.50, size: ocActive ? 72 : 58, color: slashColor, life: 1.25 });
+          for (let sp = 0; sp < 18; sp++) {
+            const ang = -0.45 + (Math.random() - 0.5) * 1.8;
+            const spd = 4.5 + Math.random() * 8.5;
+            particles.push({
+              type: 'spark',
+              x: iw * 0.67, y: ih * 0.50,
+              vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 1.5,
+              color: sp % 3 === 0 ? '#FFFFFF' : slashColor,
+              size: 3.6, life: 1.2
+            });
+          }
           floatTexts.push({ x: iw * 0.50, y: ih * 0.30, text: `${comboTitle} ${fmtNum(burst)}!`, color: slashColor, size: ocActive ? 22 : 21, life: 1.4 });
           if (bonusGold > 0) {
             floatTexts.push({ x: iw * 0.62, y: ih * 0.22, text: `+${fmtNum(bonusGold)} G`, color: '#FBBF24', size: 16, life: 1.2, source: 'system' });
@@ -5942,15 +6100,17 @@
                 const gp = getGuardSlotPos(gIdx, bw, Math.round(bh * 0.78), Date.now() / 1000);
                 const isBeam = (h.id === 'h_02' || h.id === 'h_05' || h.id === 'h_07');
                 const hAsc = state.game.heroAscension[h.id] || 0;
+                guardFireTimers[gIdx] = 1.0;
                 projectiles.push({
-                  x: gp.x + 14,
+                  x: gp.x + 15,
                   y: gp.y + 10,
-                  tx: bw * 0.68 + (Math.random() * 20 - 10),
-                  ty: bh * (0.46 + Math.random() * 0.18),
+                  tx: bw * 0.68 + (Math.random() * 22 - 11),
+                  ty: bh * (0.44 + Math.random() * 0.20),
                   color: h.weapon || '#7DD3FC',
+                  accent: h.color || '#38BDF8',
                   style: h.id,
                   awakened: hAsc >= 2,
-                  arc: isBeam ? 0 : (Math.random() - 0.5) * 28,
+                  arc: isBeam ? 0 : (Math.random() - 0.5) * 32,
                   t: 0
                 });
               }
@@ -6011,8 +6171,10 @@
             const canvas = document.getElementById('battle-canvas');
             if (canvas && currentTab === 'battle') {
               const { w: sw, h: sh } = getBattleBox(canvas);
-              lightningBolts.push({ x1: sw * 0.68, y1: 8, x2: sw * 0.68, y2: sh * 0.62, color: sbTick.omegaCannon ? '#FBBF24' : '#38BDF8', life: 1.2 });
-              shockwaves.push({ x: sw * 0.68, y: sh * 0.58, r: 10, maxR: 85, color: sbTick.omegaCannon ? '#FBBF24' : '#38BDF8', life: 1.0, lineWidth: 3.5 });
+              const bCol = sbTick.omegaCannon ? '#FBBF24' : '#38BDF8';
+              beamEffects.push({ x1: sw * 0.68, y1: 0, x2: sw * 0.68, y2: sh * 0.74, width: sbTick.omegaCannon ? 24 : 16, color: bCol, life: 1.0 });
+              lightningBolts.push({ x1: sw * 0.68, y1: 8, x2: sw * 0.68, y2: sh * 0.62, color: bCol, life: 1.2 });
+              shockwaves.push({ x: sw * 0.68, y: sh * 0.58, r: 10, maxR: 88, color: bCol, life: 1.0, lineWidth: 3.5 });
               if (state.settings.showHeroDamageNumbers !== false) floatTexts.push({ x: sw * 0.62, y: sh * 0.24, text: `軌道齊射 ${fmtNum(salvoDmg)}!`, color: '#7DD3FC', size: 15, life: 1.2, source: 'hero' });
             }
           }
@@ -6034,11 +6196,12 @@
                   projectiles.push({
                     x: ultBox.w * 0.16, y: ultBox.h * (0.28 + k * 0.08),
                     tx: ultBox.w * 0.69, ty: ultBox.h * (0.45 + (k - 2) * 0.04),
-                    color: '#22D3EE', style: 'h_01', awakened: true, arc: (k - 2) * 10, t: 0
+                    color: '#22D3EE', accent: '#06B6D4', style: 'h_01', awakened: true, arc: (k - 2) * 10, t: 0
                   });
                 }
               }
-              impactFlares.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.50, size: 28, color: '#38BDF8', life: 0.95 });
+              slashScars.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.50, len: 74, angle: -0.3, color: '#22D3EE', life: 0.9, width: 3.0 });
+              impactFlares.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.50, size: 30, color: '#38BDF8', life: 0.95 });
               if (state.settings.showHeroDamageNumbers !== false) floatTexts.push({ x: ultBox.w * 0.64, y: ultBox.h * 0.30, text: `苦無風暴 ${fmtNum(d)}`, color: '#7DD3FC', size: 14, life: 1.1, source: 'hero' });
             }
           }
@@ -6050,9 +6213,11 @@
             const d = monsterHp * (isBossWave() ? 0.05 : 0.15);
             applyHeroDamage(d);
             if (cvUlt && currentTab === 'battle') {
+              beamEffects.push({ x1: ultBox.w * 0.08, y1: ultBox.h * 0.46, x2: ultBox.w * 0.98, y2: ultBox.h * 0.50, width: 18, color: '#FB7185', life: 1.05 });
               lightningBolts.push({ x1: ultBox.w * 0.10, y1: ultBox.h * 0.42, x2: ultBox.w * 0.72, y2: ultBox.h * 0.48, color: '#FB7185', life: 1.0 });
               lightningBolts.push({ x1: ultBox.w * 0.10, y1: ultBox.h * 0.49, x2: ultBox.w * 0.72, y2: ultBox.h * 0.52, color: '#38BDF8', life: 1.0 });
-              shockwaves.push({ x: ultBox.w * 0.70, y: ultBox.h * 0.50, r: 8, maxR: 78, color: '#FB7185', life: 0.95, lineWidth: 3.5 });
+              shockwaves.push({ x: ultBox.w * 0.70, y: ultBox.h * 0.50, r: 8, maxR: 84, color: '#FB7185', life: 0.95, lineWidth: 3.5 });
+              screenShake = Math.max(screenShake, 5);
               if (state.settings.showHeroDamageNumbers !== false) floatTexts.push({ x: ultBox.w * 0.65, y: ultBox.h * 0.26, text: `電磁貫穿 ${fmtNum(d)}`, color: '#7DD3FC', size: 14, life: 1.1, source: 'hero' });
             }
           }
@@ -6064,10 +6229,12 @@
             const d = hDps * 6;
             applyHeroDamage(d);
             if (cvUlt && currentTab === 'battle') {
+              beamEffects.push({ x1: ultBox.w * 0.69, y1: 0, x2: ultBox.w * 0.69, y2: ultBox.h * 0.76, width: 32, color: '#22D3EE', life: 1.15 });
               lightningBolts.push({ x1: ultBox.w * 0.66, y1: 0, x2: ultBox.w * 0.68, y2: ultBox.h * 0.68, color: '#22D3EE', life: 1.0 });
               lightningBolts.push({ x1: ultBox.w * 0.72, y1: 0, x2: ultBox.w * 0.70, y2: ultBox.h * 0.68, color: '#06B6D4', life: 1.0 });
-              shockwaves.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.62, r: 8, maxR: 88, color: '#22D3EE', life: 1.0, lineWidth: 4 });
-              impactFlares.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.54, size: 36, color: '#22D3EE', life: 1.0 });
+              shockwaves.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.62, r: 8, maxR: 96, color: '#22D3EE', life: 1.0, lineWidth: 4 });
+              impactFlares.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.54, size: 42, color: '#22D3EE', life: 1.0 });
+              screenShake = Math.max(screenShake, 4.5);
               if (state.settings.showHeroDamageNumbers !== false) floatTexts.push({ x: ultBox.w * 0.63, y: ultBox.h * 0.22, text: `軌道光束 ${fmtNum(d)}`, color: '#7DD3FC', size: 14, life: 1.1, source: 'hero' });
             }
           }
@@ -6079,9 +6246,11 @@
             const d = hDps * 10;
             applyHeroDamage(d);
             if (cvUlt && currentTab === 'battle') {
-              shockwaves.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.52, r: 8, maxR: 98, color: '#38BDF8', life: 1.0, lineWidth: 3.5 });
-              shockwaves.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.52, r: 16, maxR: 64, color: '#C084FC', life: 0.9, lineWidth: 2.5 });
-              impactFlares.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.52, size: 32, color: '#E0F2FE', life: 1.0 });
+              shockwaves.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.52, r: 8, maxR: 108, color: '#38BDF8', life: 1.0, lineWidth: 3.5 });
+              shockwaves.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.52, r: 16, maxR: 68, color: '#C084FC', life: 0.9, lineWidth: 2.5 });
+              slashScars.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.52, len: 118, angle: -0.62, color: '#38BDF8', life: 1.05, width: 3.8 });
+              slashScars.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.52, len: 118, angle: 0.62, color: '#C084FC', life: 1.05, width: 3.8 });
+              impactFlares.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.52, size: 36, color: '#E0F2FE', life: 1.0 });
               if (state.settings.showHeroDamageNumbers !== false) floatTexts.push({ x: ultBox.w * 0.62, y: ultBox.h * 0.20, text: `因果崩解 ${fmtNum(d)}!`, color: '#7DD3FC', size: 15, life: 1.2, source: 'hero' });
             }
           }
@@ -6093,23 +6262,27 @@
             const d = getTotalCombinedDps() * 20;
             applyHeroDamage(d);
             if (cvUlt && currentTab === 'battle') {
-              screenFlashes.push({ life: 0.9, color: '#FBBF24', diagonal: true });
-              shockwaves.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.52, r: 12, maxR: 150, color: '#FDE047', life: 1.0, lineWidth: 5 });
-              shockwaves.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.52, r: 6, maxR: 105, color: '#C084FC', life: 0.95, lineWidth: 3.5 });
-              impactFlares.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.50, size: 54, color: '#FEF08A', life: 1.0 });
-              if (particles.length < 100) {
+              screenFlashes.push({ life: 1.0, color: '#FBBF24', diagonal: true, darkDim: 0.52, multiCut: true });
+              beamEffects.push({ x1: ultBox.w * 0.69, y1: 0, x2: ultBox.w * 0.69, y2: ultBox.h * 0.78, width: 38, color: '#FDE047', life: 1.1 });
+              shockwaves.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.52, r: 12, maxR: 162, color: '#FDE047', life: 1.0, lineWidth: 5 });
+              shockwaves.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.52, r: 6, maxR: 112, color: '#C084FC', life: 0.95, lineWidth: 3.5 });
+              slashScars.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.50, len: 165, angle: -0.35, color: '#FDE047', life: 1.25, width: 5.5 });
+              impactFlares.push({ x: ultBox.w * 0.69, y: ultBox.h * 0.50, size: 62, color: '#FEF08A', life: 1.05 });
+              if (particles.length < 110) {
                 for (let sp = 0; sp < 16; sp++) {
                   const ang = (Math.PI * 2 * sp) / 16;
-                  const spd = 2.8 + Math.random() * 4.2;
+                  const spd = 3.5 + Math.random() * 5.2;
                   particles.push({
+                    type: 'spark',
                     x: ultBox.w * 0.69, y: ultBox.h * 0.50,
-                    vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 0.6,
+                    vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 0.8,
                     color: sp % 3 === 0 ? '#FFFFFF' : (sp % 2 === 0 ? '#FDE047' : '#C084FC'),
-                    size: 3.8, life: 0.95
+                    size: 3.6, life: 1.0
                   });
                 }
               }
-              screenShake = Math.max(screenShake, 5.5);
+              screenShake = Math.max(screenShake, 7.5);
+              hitStopVisual = Math.max(hitStopVisual, 2);
               if (state.settings.showHeroDamageNumbers !== false) floatTexts.push({ x: ultBox.w * 0.58, y: ultBox.h * 0.18, text: `終焉超新星 ${fmtNum(d)}!`, color: '#FDE047', size: 17, life: 1.4, source: 'hero' });
             }
           }
@@ -6299,8 +6472,8 @@
       ctx.restore();
     }
 
-    // Sleek HiDPI Vector-Cyberpunk Samurai with live Equipment Tiers, Flowing Scarf, Rotating Katana & Holographic Aura!
-    function drawCyberSamurai(ctx, x, y, now, swing, ghostAlpha = 1.0, ghostColor = null) {
+    // Katana ZERO Style High-Contrast Silhouette Cyber Samurai (Zero shadowBlur, 60fps!)
+    function drawCyberSamurai(ctx, x, y, now, swing, ghostAlpha = 1.0, ghostColor = null, slashDir = 1) {
       const wEq = getEquipItemObj('weapon');
       const hEq = getEquipItemObj('helmet');
       const aEq = getEquipItemObj('armor');
@@ -6312,291 +6485,467 @@
       const wTier = wEq ? TIER_ORDER.indexOf(wEq.tier) : 0;
       const hTier = hEq ? TIER_ORDER.indexOf(hEq.tier) : 0;
       const aTier = aEq ? TIER_ORDER.indexOf(aEq.tier) : 0;
-      const isMain = ghostAlpha >= 0.99;
+      const isMain = ghostAlpha >= 0.99 && !ghostColor;
+
+      // Kinetic attack pose parameters (smooth anticipation -> explosive dash -> follow-through)
+      const atk = Math.max(0, Math.min(1, swing || 0));
+      const dashPeak = atk > 0.04 ? Math.sin(atk * Math.PI) : 0;
+      const slashProg = atk > 0.04 ? (1 - atk) : 0;
+      const idleBreath = Math.sin(now * 3.8);
+      const bodyDark = ghostColor || '#050814';
+      const bodyMid = ghostColor || '#0D1528';
+      const rimCol = ghostColor || aCol;
 
       ctx.save();
       ctx.globalAlpha = ghostAlpha;
 
-      // 1. Holographic Ground Magic Circle & Orbiting Runes (Aura)
+      // 1. Holographic Ground Sigil & Orbiting Runes (Aura, anchored to ground)
       if (isMain && uEq) {
         const uCol = TIER_INFO[uEq.tier].color;
         const uTier = TIER_ORDER.indexOf(uEq.tier);
         const cx = x + 22, cy = y + 66;
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        // Soft ground bloom
         const radGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, 38 + uTier * 7);
-        radGrad.addColorStop(0, uCol + '55');
+        radGrad.addColorStop(0, uCol + '48');
         radGrad.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = radGrad;
         ctx.beginPath();
-        ctx.ellipse(cx, cy, 38 + uTier * 7, 13 + uTier * 2, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy, 38 + uTier * 7, 11 + uTier * 1.8, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Rotating dashed cyber ring
         ctx.strokeStyle = uCol;
-        ctx.globalAlpha = 0.7;
-        ctx.lineWidth = 2;
-        ctx.setLineDash([8, 5]);
-        ctx.lineDashOffset = -now * 28;
+        ctx.globalAlpha = 0.72;
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([10, 5]);
+        ctx.lineDashOffset = -now * 34;
         ctx.beginPath();
-        ctx.ellipse(cx, cy, 30 + uTier * 4, 9 + uTier * 1.2, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy, 29 + uTier * 4, 8 + uTier * 1.1, 0, 0, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
 
         if (uTier >= 2) {
-          ctx.globalAlpha = 0.45;
-          ctx.lineWidth = 1.5;
+          ctx.globalAlpha = 0.42;
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([4, 8]);
+          ctx.lineDashOffset = now * 22;
           ctx.beginPath();
-          ctx.ellipse(cx, cy, 42 + uTier * 5, 13 + uTier * 1.5, 0, 0, Math.PI * 2);
+          ctx.ellipse(cx, cy, 41 + uTier * 5, 11.5 + uTier * 1.4, 0, 0, Math.PI * 2);
           ctx.stroke();
+          ctx.setLineDash([]);
         }
 
-        // Orbiting glowing plasma orbs
         const orbCount = 3 + uTier * 2;
         for (let i = 0; i < orbCount; i++) {
-          const ang = now * (2.6 + uTier * 0.45) + (i * Math.PI * 2) / orbCount;
-          const ox = cx + Math.cos(ang) * (28 + uTier * 4);
-          const oy = y + 34 + Math.sin(ang * 1.4) * 16;
+          const ang = now * (2.8 + uTier * 0.45) + (i * Math.PI * 2) / orbCount;
+          const ox = cx + Math.cos(ang) * (27 + uTier * 4);
+          const oy = y + 36 + Math.sin(ang * 1.35) * 15;
           ctx.fillStyle = uCol;
           ctx.globalAlpha = 0.85;
-          ctx.beginPath(); ctx.arc(ox, oy, uTier >= 3 ? 3.2 : 2.3, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(ox, oy - (uTier >= 3 ? 3.8 : 2.8));
+          ctx.lineTo(ox + 2.2, oy);
+          ctx.lineTo(ox, oy + (uTier >= 3 ? 3.8 : 2.8));
+          ctx.lineTo(ox - 2.2, oy);
+          ctx.closePath();
+          ctx.fill();
           ctx.fillStyle = '#FFFFFF';
-          ctx.beginPath(); ctx.arc(ox, oy, 1.1, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(ox, oy, 1.0, 0, Math.PI * 2); ctx.fill();
         }
         ctx.restore();
       }
 
-      // 2. Flowing Multi-Segment Neon Cyber Scarf (Bezier Ribbon)
-      ctx.save();
-      const sWave1 = Math.sin(now * 9) * 5;
-      const sWave2 = Math.cos(now * 7.5) * 7;
-      const scarfLen = 28 + aTier * 7;
-      ctx.strokeStyle = ghostColor || (aTier >= 2 ? aCol : '#38BDF8');
-      ctx.lineWidth = 6;
-      ctx.lineCap = 'round';
-      if (isMain) {
-        ctx.save();
-        ctx.globalAlpha *= 0.24;
-        ctx.lineWidth = 11;
-        ctx.beginPath();
-        ctx.moveTo(x + 14, y + 23);
-        ctx.quadraticCurveTo(x - 4, y + 20 + sWave1, x - scarfLen, y + 28 + sWave2);
-        ctx.stroke();
-        ctx.restore();
-      }
-      ctx.beginPath();
-      ctx.moveTo(x + 14, y + 23);
-      ctx.quadraticCurveTo(x - 4, y + 20 + sWave1, x - scarfLen, y + 28 + sWave2);
-      ctx.stroke();
-      ctx.strokeStyle = '#E0F2FE';
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.moveTo(x + 12, y + 23);
-      ctx.quadraticCurveTo(x - 4, y + 20 + sWave1, x - scarfLen * 0.85, y + 27 + sWave2);
-      ctx.stroke();
-      ctx.restore();
+      // 2. Dynamic Kinetic Leg Stance (Athletic Crouch -> Explosive Lunge)
+      const hipX = x + 20 + dashPeak * 6;
+      const hipY = y + 42 + dashPeak * 3 + idleBreath * 1.2;
+      const backFootX = x + 4 - dashPeak * 10;
+      const backFootY = y + 66;
+      const backKneeX = (hipX + backFootX) * 0.52 - 3;
+      const backKneeY = y + 53 + dashPeak * 2;
+      const frontFootX = x + 34 + dashPeak * 9;
+      const frontFootY = y + 66;
+      const frontKneeX = (hipX + frontFootX) * 0.56 + 4;
+      const frontKneeY = y + 52 + dashPeak * 1.5;
 
-      // 3. SSR / SR Floating Cyber Wings / Funnels behind back
+      // Back leg silhouette
+      ctx.fillStyle = bodyDark;
+      ctx.beginPath();
+      ctx.moveTo(hipX - 5, hipY - 1);
+      ctx.lineTo(hipX + 1, hipY + 1);
+      ctx.lineTo(backKneeX + 4, backKneeY);
+      ctx.lineTo(backFootX + 5, backFootY);
+      ctx.lineTo(backFootX - 1, backFootY);
+      ctx.lineTo(backKneeX - 3, backKneeY - 1);
+      ctx.closePath();
+      ctx.fill();
+
+      // Front leg silhouette (sharp armored hakama + greave)
+      ctx.beginPath();
+      ctx.moveTo(hipX - 1, hipY - 1);
+      ctx.lineTo(hipX + 6, hipY);
+      ctx.lineTo(frontKneeX + 4, frontKneeY);
+      ctx.lineTo(frontFootX + 4, frontFootY);
+      ctx.lineTo(frontFootX - 2, frontFootY);
+      ctx.lineTo(frontKneeX - 3, frontKneeY + 2);
+      ctx.closePath();
+      ctx.fill();
+
+      // Razor neon leg trim & boot accents
+      if (isMain) {
+        ctx.strokeStyle = aCol;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(frontKneeX + 3, frontKneeY);
+        ctx.lineTo(frontFootX + 3, frontFootY - 2);
+        ctx.moveTo(backKneeX - 2, backKneeY);
+        ctx.lineTo(backFootX, backFootY - 2);
+        ctx.stroke();
+        ctx.fillStyle = aCol;
+        ctx.fillRect(frontFootX - 2, frontFootY - 3, 7, 2);
+        ctx.fillRect(backFootX - 1, backFootY - 3, 6, 2);
+      }
+
+      // 3. Upper Body Transform (Athletic Forward Lean + Pivot at Hips)
+      ctx.save();
+      ctx.translate(hipX, hipY);
+      const leanAngle = 0.08 + dashPeak * 0.24 + (atk > 0.04 ? (slashDir > 0 ? 0.06 : -0.05) : idleBreath * 0.02);
+      ctx.rotate(leanAngle);
+
+      // 3a. Billowing Tactical Haori / Coat Tails behind hips
+      const coatWave = Math.sin(now * 8.2) * 3.5;
+      const coatStretch = dashPeak * 15;
+      ctx.fillStyle = bodyMid;
+      ctx.beginPath();
+      ctx.moveTo(-5, -3);
+      ctx.lineTo(4, -2);
+      ctx.quadraticCurveTo(-8 - coatStretch * 0.4, 10 + coatWave * 0.3, -19 - coatStretch, 18 + coatWave);
+      ctx.lineTo(-24 - coatStretch, 14 + coatWave * 0.8);
+      ctx.quadraticCurveTo(-13 - coatStretch * 0.4, 6, -5, -3);
+      ctx.closePath();
+      ctx.fill();
+      if (isMain) {
+        ctx.strokeStyle = aCol;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(-5, -2);
+        ctx.quadraticCurveTo(-12 - coatStretch * 0.4, 8, -23 - coatStretch, 14 + coatWave * 0.8);
+        ctx.stroke();
+      }
+
+      // 3b. SSR / SR Swept-Back Razor Cyber Wings (Flare open during slash!)
       if (isMain && (wTier >= 3 || aTier >= 3)) {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         const wingCol = wTier >= 4 ? '#FDE047' : wCol;
-        const fy = Math.sin(now * 5.5) * 4;
+        const flare = dashPeak * 9 + Math.sin(now * 5.5) * 3;
         ctx.strokeStyle = wingCol;
-        ctx.fillStyle = wingCol + '44';
-        ctx.lineWidth = 1.8;
-        // Upper & lower sleek cyber fin blades
-        ctx.beginPath();
-        ctx.moveTo(x + 6, y + 22);
-        ctx.lineTo(x - 22, y - 2 + fy);
-        ctx.lineTo(x - 10, y + 20 + fy * 0.5);
-        ctx.closePath();
-        ctx.fill(); ctx.stroke();
-
-        ctx.beginPath();
-        ctx.moveTo(x + 4, y + 32);
-        ctx.lineTo(x - 26, y + 22 - fy);
-        ctx.lineTo(x - 8, y + 36 - fy * 0.5);
-        ctx.closePath();
-        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = wingCol + '38';
+        ctx.lineWidth = 1.5;
+        for (let f = 0; f < 3; f++) {
+          const angOff = f * 8;
+          ctx.beginPath();
+          ctx.moveTo(-4, -18 + f * 4);
+          ctx.lineTo(-32 - f * 4 - flare * 0.5, -34 + angOff - flare * (1 - f * 0.35));
+          ctx.lineTo(-14 - f * 2, -14 + angOff * 0.7);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
         ctx.restore();
       }
 
-      // 4. Athletic Cyber Legs & Armored Greaves
-      ctx.fillStyle = ghostColor || '#0B1120';
-      // Back leg
-      ctx.beginPath();
-      ctx.moveTo(x + 12, y + 43); ctx.lineTo(x + 18, y + 43);
-      ctx.lineTo(x + 13, y + 64); ctx.lineTo(x + 6, y + 64);
-      ctx.closePath(); ctx.fill();
-      // Front leg (lunging stance)
-      ctx.beginPath();
-      ctx.moveTo(x + 22, y + 43); ctx.lineTo(x + 29, y + 43);
-      ctx.lineTo(x + 34, y + 64); ctx.lineTo(x + 26, y + 64);
-      ctx.closePath(); ctx.fill();
-      // Glowing knee & boot strips
-      ctx.fillStyle = aCol;
-      ctx.fillRect(x + 7, y + 58, 7, 3);
-      ctx.fillRect(x + 27, y + 58, 8, 3);
-
-      // 5. Sleek Tapered Cyber Armor Torso & Core Reactor
-      ctx.fillStyle = ghostColor || '#1E293B';
-      ctx.beginPath();
-      ctx.moveTo(x + 9, y + 20);
-      ctx.lineTo(x + 33, y + 20);
-      ctx.lineTo(x + 29, y + 45);
-      ctx.lineTo(x + 13, y + 45);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = aCol;
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
-
-      // Glowing chest core diamond
+      // 3c. Flowing Multi-Tail Tapered Cyber Scarf (Katana ZERO signature!)
       ctx.save();
+      const sLen = 30 + aTier * 6 + dashPeak * 20;
+      const wv1 = Math.sin(now * 10.5) * (5 - dashPeak * 2.5);
+      const wv2 = Math.cos(now * 8.4) * (7 - dashPeak * 3.5);
+      const scarfCol = ghostColor || (aTier >= 2 ? aCol : '#F43F5E');
       if (isMain) {
         ctx.save();
-        ctx.globalAlpha *= 0.28;
-        ctx.fillStyle = aCol;
+        ctx.globalAlpha *= 0.25;
+        ctx.strokeStyle = scarfCol;
+        ctx.lineWidth = 9;
+        ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.arc(x + 22, y + 31, 8.5, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.moveTo(-2, -21);
+        ctx.bezierCurveTo(-sLen * 0.35, -24 + wv1, -sLen * 0.72, -16 - wv1 * 0.7, -sLen, -20 + wv2);
+        ctx.stroke();
         ctx.restore();
       }
-      ctx.fillStyle = aCol;
+      ctx.fillStyle = scarfCol;
       ctx.beginPath();
-      ctx.moveTo(x + 22, y + 25);
-      ctx.lineTo(x + 27, y + 31);
-      ctx.lineTo(x + 22, y + 37);
-      ctx.lineTo(x + 17, y + 31);
+      ctx.moveTo(-1, -23.5);
+      ctx.quadraticCurveTo(-sLen * 0.48, -26 + wv1, -sLen, -20 + wv2);
+      ctx.quadraticCurveTo(-sLen * 0.45, -18 + wv1, -2, -18.5);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = '#FFFFFF';
-      ctx.beginPath(); ctx.arc(x + 22, y + 31, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha *= 0.78;
+      ctx.beginPath();
+      ctx.moveTo(-2, -21);
+      ctx.quadraticCurveTo(-sLen * 0.4, -19 - wv1 * 0.6, -sLen * 0.82, -12 + wv2 * 0.8);
+      ctx.quadraticCurveTo(-sLen * 0.36, -15 - wv1 * 0.5, -3, -18);
+      ctx.closePath();
+      ctx.fill();
+      if (isMain) {
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.globalAlpha = 0.65;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(-3, -21.5);
+        ctx.quadraticCurveTo(-sLen * 0.46, -23.5 + wv1, -sLen * 0.85, -19.5 + wv2 * 0.85);
+        ctx.stroke();
+      }
       ctx.restore();
 
-      // Angular Shoulder Pauldrons
-      ctx.fillStyle = ghostColor || '#0F172A';
+      // 3d. Tapered High-Contrast Armored Torso & High Tactical Collar
+      ctx.fillStyle = bodyDark;
       ctx.beginPath();
-      ctx.moveTo(x + 4, y + 22); ctx.lineTo(x + 14, y + 18); ctx.lineTo(x + 13, y + 29); ctx.lineTo(x + 4, y + 27);
-      ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = aCol; ctx.lineWidth = 1.5; ctx.stroke();
-
-      // 6. Cyberpunk Samurai Head, Glowing Visor & Tiered Conical Kasa / Oni Horns
-      ctx.fillStyle = ghostColor || '#0F172A';
-      ctx.beginPath();
-      ctx.arc(x + 21, y + 11, 9, 0, Math.PI * 2);
+      ctx.moveTo(-8, -22);
+      ctx.lineTo(9, -22);
+      ctx.lineTo(6, 1);
+      ctx.lineTo(-5, 1);
+      ctx.closePath();
       ctx.fill();
-      // Neon glowing visor slit
-      ctx.save();
+      ctx.strokeStyle = rimCol;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(9, -22);
+      ctx.lineTo(6, 0);
+      ctx.moveTo(-8, -22);
+      ctx.lineTo(-5, 0);
+      ctx.stroke();
+
       if (isMain) {
         ctx.save();
-        ctx.globalAlpha *= 0.3;
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.32;
+        ctx.fillStyle = aCol;
+        ctx.beginPath(); ctx.arc(3, -11, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        ctx.fillStyle = aCol;
+        ctx.beginPath();
+        ctx.moveTo(3, -16); ctx.lineTo(6.5, -11); ctx.lineTo(3, -6); ctx.lineTo(-0.5, -11);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath(); ctx.arc(3, -11, 1.5, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Layered Angular Samurai Shoulder Pauldron (Sode)
+      ctx.fillStyle = bodyMid;
+      ctx.beginPath();
+      ctx.moveTo(-11, -20);
+      ctx.lineTo(-1, -24);
+      ctx.lineTo(1, -13);
+      ctx.lineTo(-10, -14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = rimCol;
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+
+      // 3e. Sleek Head, Piercing Visor + Eye-Light Speed Trail & Curved Ronin Kasa
+      ctx.fillStyle = bodyDark;
+      ctx.beginPath();
+      ctx.moveTo(-5, -24);
+      ctx.lineTo(-4, -34);
+      ctx.lineTo(6, -34);
+      ctx.lineTo(8, -26);
+      ctx.lineTo(4, -22);
+      ctx.closePath();
+      ctx.fill();
+
+      if (isMain) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        if (dashPeak > 0.12) {
+          ctx.strokeStyle = hCol;
+          ctx.globalAlpha = dashPeak * 0.78;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(7, -29);
+          ctx.lineTo(-16 - dashPeak * 16, -31);
+          ctx.stroke();
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.globalAlpha = dashPeak * 0.6;
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(7, -29);
+          ctx.lineTo(-8 - dashPeak * 10, -30.5);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 0.34;
         ctx.fillStyle = hCol;
-        ctx.fillRect(x + 17, y + 7.5, 16, 7.5);
+        ctx.fillRect(0, -31.5, 11, 5.5);
         ctx.restore();
       }
       ctx.fillStyle = hCol;
       ctx.beginPath();
-      ctx.moveTo(x + 19, y + 9); ctx.lineTo(x + 31, y + 10);
-      ctx.lineTo(x + 29, y + 13.5); ctx.lineTo(x + 19, y + 12.5);
-      ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(x + 22, y + 10.5, 6, 1.4);
-      ctx.restore();
-
-      // Ronin Kasa (Conical Cyber Hat) for all tiers, upgraded with neon rim & Oni horns!
-      ctx.save();
-      ctx.fillStyle = ghostColor || '#1E293B';
-      ctx.beginPath();
-      ctx.moveTo(x + 21, y - 5 - (hTier >= 2 ? 2 : 0));
-      ctx.lineTo(x + 38 + hTier, y + 7);
-      ctx.lineTo(x + 4 - hTier, y + 7);
+      ctx.moveTo(1, -30.5); ctx.lineTo(9.5, -29.8); ctx.lineTo(8, -27.2); ctx.lineTo(1, -28);
       ctx.closePath();
       ctx.fill();
+      if (isMain) {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(3, -29.6, 5, 1.2);
+      }
+
+      // Curved Razor Ronin Kasa (Conical Hat with Arched Brim & Neon Edge)
+      const kSpan = 21 + hTier * 1.4;
+      const kPeak = -44 - (hTier >= 2 ? 2.5 : 0);
+      ctx.fillStyle = bodyDark;
+      ctx.beginPath();
+      ctx.moveTo(1, kPeak);
+      ctx.quadraticCurveTo(10, -35, kSpan + 2, -31.5);
+      ctx.quadraticCurveTo(1, -33.5, -kSpan + 1, -31);
+      ctx.quadraticCurveTo(-8, -35, 1, kPeak);
+      ctx.closePath();
+      ctx.fill();
+
       ctx.strokeStyle = hCol;
       ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.moveTo(x + 4 - hTier, y + 7);
-      ctx.lineTo(x + 38 + hTier, y + 7);
+      ctx.moveTo(-kSpan + 1, -31);
+      ctx.quadraticCurveTo(1, -33.8, kSpan + 2, -31.5);
       ctx.stroke();
-      if (hTier >= 2) {
-        // Glowing Oni Samurai Horns
-        ctx.strokeStyle = hCol;
-        ctx.lineWidth = 2.4;
+
+      if (isMain) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.lineWidth = 1.0;
         ctx.beginPath();
-        ctx.moveTo(x + 15, y + 1); ctx.lineTo(x + 10, y - 10);
-        ctx.moveTo(x + 27, y + 1); ctx.lineTo(x + 33, y - 10);
+        ctx.moveTo(1, kPeak + 1);
+        ctx.lineTo(kSpan * 0.72, -33);
         ctx.stroke();
       }
-      if (hTier >= 4) {
-        // SSR Floating Cyber Halo Crown
-        ctx.save();
-        ctx.globalAlpha *= 0.26;
-        ctx.strokeStyle = '#FDE047';
-        ctx.lineWidth = 5;
+
+      if (hTier >= 2) {
+        ctx.strokeStyle = hCol;
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.ellipse(x + 21, y - 12 + Math.sin(now * 6) * 2, 13, 3.5, 0, 0, Math.PI * 2);
+        ctx.moveTo(-4, -36); ctx.quadraticCurveTo(-11, -43, -9, -49);
+        ctx.moveTo(6, -36);  ctx.quadraticCurveTo(13, -43, 12, -49);
+        ctx.stroke();
+      }
+      if (hTier >= 4 && isMain) {
+        const hyOff = Math.sin(now * 6) * 2;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = '#FDE047';
+        ctx.globalAlpha = 0.3;
+        ctx.lineWidth = 4.5;
+        ctx.beginPath(); ctx.ellipse(1, kPeak - 6 + hyOff, 14, 3.2, -0.08, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 0.95;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.ellipse(1, kPeak - 6 + hyOff, 14, 3.2, -0.08, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+
+      // 3f. Articulated Sword Arm + Curved Plasma Katana + Live Blade Smear
+      const shX = 6, shY = -18;
+      const easeOutExpo = slashProg > 0 ? (1 - Math.pow(2, -9 * slashProg)) : 0;
+      let armAngle, bladeAngle;
+      if (atk > 0.04) {
+        if (slashDir > 0) {
+          armAngle = -1.35 + easeOutExpo * 2.15;
+          bladeAngle = -1.75 + easeOutExpo * 2.95;
+        } else {
+          armAngle = 0.85 - easeOutExpo * 2.05;
+          bladeAngle = 1.15 - easeOutExpo * 2.75;
+        }
+      } else {
+        armAngle = 0.35 + idleBreath * 0.06;
+        bladeAngle = -0.82 + idleBreath * 0.07;
+      }
+
+      const handX = shX + Math.cos(armAngle) * 11;
+      const handY = shY + Math.sin(armAngle) * 11;
+
+      ctx.strokeStyle = bodyDark;
+      ctx.lineWidth = 4.6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(shX, shY);
+      ctx.lineTo(handX, handY);
+      ctx.stroke();
+      if (isMain) {
+        ctx.strokeStyle = aCol;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(shX + 1, shY - 1);
+        ctx.lineTo(handX, handY - 1);
+        ctx.stroke();
+      }
+
+      ctx.save();
+      ctx.translate(handX, handY);
+      ctx.rotate(bladeAngle);
+      const bladeLen = 38 + wTier * 7;
+
+      if (isMain && atk > 0.18) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const smearSpan = (slashDir > 0 ? -1 : 1) * (0.45 + atk * 0.85);
+        const s0 = smearSpan < 0 ? smearSpan : 0;
+        const s1 = smearSpan < 0 ? 0 : smearSpan;
+        ctx.fillStyle = wCol;
+        ctx.globalAlpha = atk * 0.36;
+        ctx.beginPath();
+        ctx.moveTo(4, 0);
+        ctx.arc(0, 0, bladeLen + 7, s0, s1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.globalAlpha = atk * 0.55;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, bladeLen + 5, s0, s1);
         ctx.stroke();
         ctx.restore();
-        ctx.strokeStyle = '#FDE047';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.ellipse(x + 21, y - 12 + Math.sin(now * 6) * 2, 13, 3.5, 0, 0, Math.PI * 2);
-        ctx.stroke();
       }
-      ctx.restore();
 
-      // 7. Articulated Rotating Plasma Katana
-      ctx.save();
-      const pivotX = x + 29, pivotY = y + 29;
-      ctx.translate(pivotX, pivotY);
-      // Smooth dynamic swing angle from ready (-1.15 rad) sweeping down through (+0.75 rad)
-      const swingAng = swing > 0.05 ? (-1.25 + (1 - swing) * 2.1) : (-0.95 + Math.sin(now * 3.5) * 0.08);
-      ctx.rotate(swingAng);
-      const bladeLen = 34 + wTier * 7;
+      ctx.fillStyle = '#070B16';
+      ctx.fillRect(-11, -2.0, 12, 4.0);
+      if (isMain) {
+        ctx.fillStyle = '#FBBF24';
+        ctx.fillRect(-0.5, -5.2, 3.0, 10.4);
+      }
 
-      // Hilt & Gold Tsuba Guard
-      ctx.fillStyle = '#0F172A';
-      ctx.fillRect(-10, -2.5, 11, 5);
-      ctx.fillStyle = '#FBBF24';
-      ctx.fillRect(0, -5, 3.5, 10);
-
-      // Glowing Energy Blade with outer neon bloom + white core (zero shadowBlur)
       if (isMain) {
         ctx.save();
-        ctx.globalAlpha *= 0.24;
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.28;
         ctx.fillStyle = wCol;
         ctx.beginPath();
-        ctx.moveTo(2, -(5.5 + wTier * 0.6));
-        ctx.lineTo(3 + bladeLen + 10, 0.5);
-        ctx.lineTo(2, (5.5 + wTier * 0.6));
+        ctx.moveTo(2, -4.8);
+        ctx.quadraticCurveTo(bladeLen * 0.55, -6.5, bladeLen + 11, -2.2);
+        ctx.quadraticCurveTo(bladeLen * 0.55, 3.8, 2, 4.4);
         ctx.closePath();
         ctx.fill();
         ctx.restore();
       }
+
       ctx.fillStyle = wCol;
       ctx.beginPath();
-      ctx.moveTo(3, -3.2);
-      ctx.lineTo(3 + bladeLen, -1.6);
-      ctx.lineTo(3 + bladeLen + 7, 0.5);
-      ctx.lineTo(3 + bladeLen - 2, 2.8);
-      ctx.lineTo(3, 2.5);
+      ctx.moveTo(2.5, -2.6);
+      ctx.quadraticCurveTo(bladeLen * 0.55, -4.0, bladeLen + 7, -2.0);
+      ctx.lineTo(bladeLen + 1, 1.4);
+      ctx.quadraticCurveTo(bladeLen * 0.5, 1.4, 2.5, 2.0);
       ctx.closePath();
       ctx.fill();
 
-      ctx.fillStyle = '#FFFFFF';
-      ctx.beginPath();
-      ctx.moveTo(4, -1.2);
-      ctx.lineTo(3 + bladeLen + 2, -0.3);
-      ctx.lineTo(3 + bladeLen - 2, 1.0);
-      ctx.lineTo(4, 1.0);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
+      if (isMain) {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.moveTo(3, -0.4);
+        ctx.quadraticCurveTo(bladeLen * 0.55, -1.5, bladeLen + 5, -1.6);
+        ctx.lineTo(bladeLen + 1, 0.7);
+        ctx.quadraticCurveTo(bladeLen * 0.5, 0.5, 3, 1.1);
+        ctx.closePath();
+        ctx.fill();
+      }
 
-      ctx.restore();
+      ctx.restore(); // end katana
+      ctx.restore(); // end upper body
+      ctx.restore(); // end samurai
     }
 
     function getTopActiveHeroes(limit = 4) {
@@ -6622,22 +6971,34 @@
       };
     }
 
-    function drawUniqueHeroGuard(ctx, hr, hx, hy, now, ascCount, isFlagship) {
+    function drawUniqueHeroGuard(ctx, hr, hx, hy, now, ascCount, isFlagship, firePulse = 0) {
       const hc = hr.color || '#38BDF8';
       const wc = hr.weapon || '#7DD3FC';
-      const cx = hx + 11, cy = hy + 11;
+      const recoilX = firePulse > 0.02 ? -firePulse * 5.2 : 0;
+      const cx = hx + 11 + recoilX, cy = hy + 11;
       ctx.save();
 
-      // Soft thruster/energy aura (scales gently with Awakening stars, no shadowBlur)
+      // Soft thruster/energy aura + hovering plasma jet plume (no shadowBlur)
       ctx.globalCompositeOperation = 'lighter';
-      const auraBoost = Math.min(ascCount, 5) * 1.4;
+      const auraBoost = Math.min(ascCount, 5) * 1.4 + firePulse * 4.5;
       const auraR = (isFlagship ? 18 : 15) + auraBoost;
       const hg = ctx.createRadialGradient(cx, cy + 1, 1, cx, cy + 1, auraR);
-      hg.addColorStop(0, hc + (ascCount > 0 ? '99' : '77'));
+      hg.addColorStop(0, hc + (firePulse > 0.2 ? 'CC' : (ascCount > 0 ? '99' : '77')));
       hg.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = hg;
       ctx.beginPath(); ctx.arc(cx, cy + 1, auraR, 0, Math.PI * 2); ctx.fill();
+      // Pulsing thruster tail flame underneath floating unit
+      const jetLen = 6 + Math.sin(now * 24 + hx) * 2.5 + firePulse * 4;
+      ctx.fillStyle = wc;
+      ctx.globalAlpha = 0.55;
+      ctx.beginPath();
+      ctx.moveTo(cx - 3, cy + 9);
+      ctx.lineTo(cx + 3, cy + 9);
+      ctx.lineTo(cx, cy + 9 + jetLen);
+      ctx.closePath();
+      ctx.fill();
       ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
 
       // Awakening 5-Tier Evolution (Hero-Colored, compact r <= 17px so guards never overlap)
       if (ascCount >= 1) {
@@ -6893,31 +7254,86 @@
           ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         }
       }
+      // Crisp Muzzle Flash Star + Shock Ring on fire!
+      if (firePulse > 0.12) {
+        const mx = cx + 13, my = cy;
+        const mSz = 6 + firePulse * 11;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = Math.min(1, firePulse * 1.15);
+        ctx.fillStyle = wc;
+        ctx.beginPath();
+        ctx.moveTo(mx - mSz * 0.4, my); ctx.lineTo(mx, my - mSz * 0.25);
+        ctx.lineTo(mx + mSz, my); ctx.lineTo(mx, my + mSz * 0.25);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(mx, my - mSz * 0.75); ctx.lineTo(mx + mSz * 0.2, my);
+        ctx.lineTo(mx, my + mSz * 0.75); ctx.lineTo(mx - mSz * 0.2, my);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath(); ctx.arc(mx, my, 2.2 * firePulse, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = wc;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.ellipse(mx + 2, my, 2.5, 5 + (1 - firePulse) * 6, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
       ctx.restore();
+    }
+
+    // Helper: Draw a needle-sharp tapered crescent blade ribbon (Katana ZERO style, zero shadowBlur)
+    function drawTaperedCrescent(ctx, cx, cy, radius, startA, endA, maxThick) {
+      const steps = 14;
+      const outer = [];
+      const inner = [];
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const a = startA + (endA - startA) * t;
+        const taper = Math.pow(Math.sin(t * Math.PI), 0.72);
+        const rOut = radius + maxThick * 0.35 * taper;
+        const rIn = Math.max(2, radius - maxThick * 0.85 * taper);
+        outer.push([cx + Math.cos(a) * rOut, cy + Math.sin(a) * rOut]);
+        inner.push([cx + Math.cos(a) * rIn, cy + Math.sin(a) * rIn]);
+      }
+      ctx.beginPath();
+      ctx.moveTo(outer[0][0], outer[0][1]);
+      for (let i = 1; i <= steps; i++) ctx.lineTo(outer[i][0], outer[i][1]);
+      for (let i = steps; i >= 0; i--) ctx.lineTo(inner[i][0], inner[i][1]);
+      ctx.closePath();
+      ctx.fill();
     }
 
     function renderBattleLoop() {
       const canvas = document.getElementById('battle-canvas');
       if (!canvas || currentTab !== 'battle') { animFrameId = null; return; }
+      const ctx = canvas.getContext('2d');
       try {
 
       if (slashTrails.length > 14) slashTrails.splice(0, slashTrails.length - 14);
+      if (slashScars.length > 12) slashScars.splice(0, slashScars.length - 12);
+      if (beamEffects.length > 6) beamEffects.splice(0, beamEffects.length - 6);
       if (shockwaves.length > 12) shockwaves.splice(0, shockwaves.length - 12);
       if (impactFlares.length > 14) impactFlares.splice(0, impactFlares.length - 14);
       if (lightningBolts.length > 10) lightningBolts.splice(0, lightningBolts.length - 10);
       const screenFxOn = state.settings.screenEffectsEnabled !== false;
       const lowPower = !!state.settings.lowPowerBattle;
-      if (!screenFxOn) { screenShake = 0; screenFlashes.length = 0; }
+      if (!screenFxOn) { screenShake = 0; screenFlashes.length = 0; hitStopVisual = 0; }
       else if (screenFlashes.length > 3) screenFlashes.splice(0, screenFlashes.length - 3);
-      if (projectiles.length > 20) projectiles.splice(0, projectiles.length - 20);
+      if (projectiles.length > 22) projectiles.splice(0, projectiles.length - 22);
       if (lowPower) {
-        if (afterimages.length > 2) afterimages.splice(0, afterimages.length - 2);
+        if (afterimages.length > 3) afterimages.splice(0, afterimages.length - 3);
         particles.length = 0;
       } else {
-        if (afterimages.length > 14) afterimages.splice(0, afterimages.length - 14);
-        if (particles.length > 100) particles.splice(0, particles.length - 100);
+        if (afterimages.length > 16) afterimages.splice(0, afterimages.length - 16);
+        if (particles.length > 130) particles.splice(0, particles.length - 130);
       }
       if (floatTexts.length > 24) floatTexts.splice(0, floatTexts.length - 24);
+
+      // Purely visual micro hit-stop damping for crisp impact punch
+      const inHitStop = hitStopVisual > 0;
+      if (hitStopVisual > 0) hitStopVisual--;
+      const dtScale = inHitStop ? 0.35 : 1.0;
 
       const cw = Math.floor(canvas.clientWidth);
       const ch = Math.floor(canvas.clientHeight);
@@ -6926,7 +7342,6 @@
         canvas.width = Math.floor(cw * dpr);
         canvas.height = Math.floor(ch * dpr);
       }
-      const ctx = canvas.getContext('2d');
       const w = cw || 440, h = ch || 230;
       const now = Date.now() / 1000;
       const inRush = !!window._bossRushActive;
@@ -6944,140 +7359,267 @@
 
       if (screenFxOn && screenShake > 0.2) {
         ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
-        screenShake *= 0.82;
+        screenShake *= 0.80;
       }
 
       const floorY = Math.round(h * 0.78);
 
-      // 1. Atmospheric Cyberpunk Night Sky (Changes every 50 stages + Dramatic Boss Shift)
+      // 1. High-Contrast Katana ZERO Atmospheric Sky (5 Distinct Zones + Dramatic Boss/Buff Shift)
       const ZONE_PALETTES = [
-        { name: '雨夜貧民窟', top: '#040814', mid: '#0B152C', bot: '#13203E', accent: '#22D3EE', rgba: 'rgba(34,211,238,0.24)' },
-        { name: '霓虹商業區', top: '#11061B', mid: '#1E0B30', bot: '#291240', accent: '#E879F9', rgba: 'rgba(232,121,249,0.26)' },
-        { name: '紫紅伺服器海', top: '#160511', mid: '#260A1E', bot: '#331029', accent: '#FB7185', rgba: 'rgba(251,113,133,0.24)' },
-        { name: '軌道天梯', top: '#040F1A', mid: '#0A2136', bot: '#12334F', accent: '#38BDF8', rgba: 'rgba(56,189,248,0.28)' },
-        { name: '琥珀虛空核心', top: '#120C04', mid: '#211708', bot: '#30210B', accent: '#FBBF24', rgba: 'rgba(251,191,36,0.26)' }
+        { name: '雨夜貧民窟', top: '#030612', mid: '#09142B', bot: '#13274A', accent: '#22D3EE', sub: '#F43F5E', rgba: 'rgba(34,211,238,0.28)' },
+        { name: '霓虹商業區', top: '#0E0418', mid: '#1E0934', bot: '#311152', accent: '#E879F9', sub: '#22D3EE', rgba: 'rgba(232,121,249,0.30)' },
+        { name: '紫紅伺服器海', top: '#13030D', mid: '#26071D', bot: '#3B0E2D', accent: '#FB7185', sub: '#A855F7', rgba: 'rgba(251,113,133,0.28)' },
+        { name: '軌道天梯', top: '#030B18', mid: '#091E36', bot: '#123659', accent: '#38BDF8', sub: '#818CF8', rgba: 'rgba(56,189,248,0.30)' },
+        { name: '琥珀虛空核心', top: '#100902', mid: '#221506', bot: '#382209', accent: '#FBBF24', sub: '#F43F5E', rgba: 'rgba(251,191,36,0.28)' }
       ];
       const zoneIdx = Math.floor((Math.max(1, state.game.stage || 1) - 1) / 50) % ZONE_PALETTES.length;
       const zone = ZONE_PALETTES[zoneIdx];
-      const bg = ctx.createLinearGradient(0, 0, 0, h);
+      const bg = ctx.createLinearGradient(0, 0, 0, floorY);
       if (boss) {
-        bg.addColorStop(0, '#160309');
-        bg.addColorStop(0.55, '#2A0614');
-        bg.addColorStop(1, '#3D0A1E');
+        bg.addColorStop(0, '#120208');
+        bg.addColorStop(0.52, '#290616');
+        bg.addColorStop(1, '#480B24');
       } else if (buffTheme === 'overload') {
-        bg.addColorStop(0, '#18050E');
-        bg.addColorStop(0.58, '#280B19');
-        bg.addColorStop(1, '#361024');
+        bg.addColorStop(0, '#16030C');
+        bg.addColorStop(0.55, '#2C0A1C');
+        bg.addColorStop(1, '#45102C');
       } else if (buffTheme === 'hacker') {
-        bg.addColorStop(0, '#140E03');
-        bg.addColorStop(0.58, '#231907');
-        bg.addColorStop(1, '#30230A');
+        bg.addColorStop(0, '#120B02');
+        bg.addColorStop(0.55, '#271A06');
+        bg.addColorStop(1, '#3D290A');
       } else if (buffTheme === 'overclock') {
-        bg.addColorStop(0, '#03121E');
-        bg.addColorStop(0.58, '#082036');
-        bg.addColorStop(1, '#0E2E4A');
+        bg.addColorStop(0, '#02101C');
+        bg.addColorStop(0.55, '#07223B');
+        bg.addColorStop(1, '#0F3659');
       } else {
         bg.addColorStop(0, zone.top);
         bg.addColorStop(0.58, zone.mid);
         bg.addColorStop(1, zone.bot);
       }
       ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, w, h);
+      ctx.fillRect(0, 0, w, floorY);
 
       const accentMain = rushTierObj ? rushTierObj.color : (boss ? '#F43F5E' : (buffTheme === 'overload' ? '#FB7185' : (buffTheme === 'hacker' ? '#FBBF24' : (buffTheme === 'overclock' ? '#38BDF8' : zone.accent))));
-      const accentRgba = rushTierObj ? rushTierObj.glow : (boss ? 'rgba(244,63,94,0.40)' : (buffTheme === 'overload' ? 'rgba(251,113,133,0.32)' : (buffTheme === 'hacker' ? 'rgba(251,191,36,0.30)' : (buffTheme === 'overclock' ? 'rgba(56,189,248,0.32)' : zone.rgba))));
+      const accentSub = boss ? '#FBBF24' : zone.sub;
+      const accentRgba = rushTierObj ? rushTierObj.glow : (boss ? 'rgba(244,63,94,0.42)' : (buffTheme === 'overload' ? 'rgba(251,113,133,0.34)' : (buffTheme === 'hacker' ? 'rgba(251,191,36,0.32)' : (buffTheme === 'overclock' ? 'rgba(56,189,248,0.34)' : zone.rgba))));
 
-      // Boss pulsing danger vignette & horizon alert scanline
-      if (boss) {
-        const urgent = inRush && (window._bossRushRemain || 60) <= 10;
-        const speed = urgent ? 13.5 : 5.2;
-        const pulse = (urgent ? 0.24 : 0.14) + Math.sin(now * speed) * (urgent ? 0.14 : 0.08);
-        ctx.fillStyle = rushTierObj ? rushTierObj.glow : `rgba(244,63,94,${pulse.toFixed(3)})`;
-        ctx.fillRect(0, floorY - 3, w, urgent ? 5 : 4);
-        ctx.fillStyle = `rgba(244,63,94,${(pulse * (urgent ? 0.85 : 0.45)).toFixed(3)})`;
-        ctx.fillRect(0, 0, w, urgent ? 16 : 12);
-        ctx.fillRect(0, h - (urgent ? 14 : 10), w, urgent ? 14 : 10);
-        if (urgent) {
-          ctx.fillRect(0, 0, 8, h);
-          ctx.fillRect(w - 8, 0, 8, h);
-        }
-      }
-
-      // Glowing Cyber Moon / Ring on horizon
+      // 1b. Synthwave / Katana ZERO Sliced Holographic Moon + Horizon Backlight (Pops dark silhouettes!)
       ctx.save();
-      const moonX = w * 0.52, moonY = floorY * 0.52, moonR = Math.min(w, h) * 0.28;
-      const moonGrad = ctx.createRadialGradient(moonX, moonY, moonR * 0.1, moonX, moonY, moonR * 1.5);
-      moonGrad.addColorStop(0, accentRgba);
-      moonGrad.addColorStop(0.55, boss ? 'rgba(168,85,247,0.14)' : (buffTheme ? 'rgba(255,255,255,0.06)' : 'rgba(99,102,241,0.10)'));
-      moonGrad.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = moonGrad;
-      ctx.beginPath(); ctx.arc(moonX, moonY, moonR * 1.5, 0, Math.PI * 2); ctx.fill();
+      const moonX = w * 0.50, moonY = floorY * 0.36, moonR = Math.min(w, h) * 0.30;
+      const moonGlow = ctx.createRadialGradient(moonX, moonY, moonR * 0.15, moonX, moonY, moonR * 2.1);
+      moonGlow.addColorStop(0, accentRgba);
+      moonGlow.addColorStop(0.48, boss ? 'rgba(244,63,94,0.18)' : 'rgba(99,102,241,0.12)');
+      moonGlow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = moonGlow;
+      ctx.beginPath(); ctx.arc(moonX, moonY, moonR * 2.1, 0, Math.PI * 2); ctx.fill();
 
-      ctx.strokeStyle = accentRgba;
-      ctx.lineWidth = buffTheme ? 2 : 1.5;
-      ctx.beginPath(); ctx.arc(moonX, moonY, moonR * 0.78, 0, Math.PI * 2); ctx.stroke();
+      // Sliced luminous moon disc
+      ctx.save();
+      ctx.beginPath(); ctx.arc(moonX, moonY, moonR * 0.72, 0, Math.PI * 2); ctx.clip();
+      const mDisc = ctx.createLinearGradient(0, moonY - moonR * 0.72, 0, moonY + moonR * 0.72);
+      mDisc.addColorStop(0, accentMain + 'AA');
+      mDisc.addColorStop(0.60, accentSub + '55');
+      mDisc.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = mDisc;
+      ctx.fillRect(moonX - moonR, moonY - moonR, moonR * 2, moonR * 2);
+      // Retro-cyber horizontal slice gaps through lower moon
+      ctx.fillStyle = boss ? '#1E040F' : zone.mid;
+      for (let sl = 0; sl < 5; sl++) {
+        const syLine = moonY + moonR * (0.04 + sl * 0.14);
+        ctx.fillRect(moonX - moonR, syLine, moonR * 2, 1.5 + sl * 0.85);
+      }
       ctx.restore();
 
-      // 2. Parallax Distant Cyberpunk Skyline Silhouettes & Neon Windows
-      const bldColors = boss ? ['#14081F', '#1E0E2E'] : (buffTheme === 'overload' ? ['#1C0915', '#280D1F'] : (buffTheme === 'hacker' ? ['#191306', '#241B09'] : ['#081022', '#0E1A34']));
-      const bldCount = Math.max(8, Math.ceil(w / 42));
+      // Thin rotating outer orbital ring around moon
+      ctx.strokeStyle = accentRgba;
+      ctx.lineWidth = buffTheme ? 1.8 : 1.3;
+      ctx.setLineDash([14, 8]);
+      ctx.lineDashOffset = -now * 16;
+      ctx.beginPath(); ctx.arc(moonX, moonY, moonR * 0.88, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // 2. Multi-Layer Parallax Cyberpunk Skyline (Far Mega-Towers + Mid Neon City + Sky Traffic)
+      const scrollMult = ocActive ? 2.4 : 1.0;
+
+      // 2a. Far Mega-Tower Layer (Slow, misty silhouettes — leaves upper sky open for the sliced moon)
+      if (!lowPower) {
+        const farStep = 56;
+        const farCount = Math.ceil(w / farStep) + 2;
+        const farShift = (now * 5 * scrollMult) % farStep;
+        ctx.fillStyle = boss ? '#140516' : '#070E20';
+        for (let i = 0; i < farCount; i++) {
+          const seed = (i * 53 + 17) % 100;
+          const fw = 36 + (seed % 26);
+          const fh = Math.round(floorY * (0.30 + (seed % 32) / 100));
+          const fx = i * farStep - farShift - 20;
+          const fy = floorY - fh;
+          ctx.fillRect(fx, fy, fw, fh);
+          if (seed % 3 === 0) {
+            ctx.fillRect(fx + fw * 0.48, fy - 14, 1.5, 14);
+            ctx.fillStyle = (Math.sin(now * 4 + i) > 0) ? accentMain : accentSub;
+            ctx.fillRect(fx + fw * 0.48 - 1, fy - 15, 3, 2);
+            ctx.fillStyle = boss ? '#140516' : '#070E20';
+          }
+        }
+        // Distant flying cyber traffic streaks across skyline
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let t = 0; t < 4; t++) {
+          const dirT = t % 2 === 0 ? 1 : -1;
+          const ty = floorY * (0.24 + t * 0.14);
+          const tx = dirT > 0 ? ((now * (42 + t * 14) + t * 130) % (w + 80)) - 40 : w - (((now * (36 + t * 12) + t * 110) % (w + 80)) - 40);
+          ctx.strokeStyle = dirT > 0 ? accentMain : accentSub;
+          ctx.globalAlpha = 0.32;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx - dirT * 22, ty); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 2b. Midground Detailed Cyberpunk Skyline + Lit Window Grids & Vertical Neon Signs
+      const bldStep = 44;
+      const bldCount = Math.ceil(w / bldStep) + 2;
+      const bldShift = (now * 14 * scrollMult) % bldStep;
+      const bldColors = boss ? ['#0C0412', '#13071E'] : ['#050914', '#091124'];
+      const signStrips = [];
       for (let i = 0; i < bldCount; i++) {
         const seed = (i * 73 + 19) % 100;
-        const bw = 26 + (seed % 24);
-        const bh = 36 + ((seed * 3) % Math.max(40, Math.floor(floorY * 0.58)));
-        const bx = i * 44 - ((now * 6) % 44);
+        const bw = 26 + (seed % 22);
+        const bh = 32 + ((seed * 3) % Math.max(36, Math.floor(floorY * 0.56)));
+        const bx = Math.round(i * bldStep - bldShift - 18);
         const by = floorY - bh;
         ctx.fillStyle = bldColors[i % 2];
-        ctx.fillRect(bx, by, bw, bh);
-        ctx.fillStyle = (i % 3 === 0) ? accentMain : (i % 3 === 1 ? (buffTheme === 'hacker' ? '#F59E0B' : '#818CF8') : (buffTheme === 'overclock' ? '#22D3EE' : '#F472B6'));
-        ctx.globalAlpha = (buffTheme ? 0.34 : 0.25) + Math.sin(now * 2.5 + i) * 0.12;
-        ctx.fillRect(bx + 3, by + 4, 2, Math.max(8, bh - 16));
+        if (seed % 5 === 0) {
+          ctx.beginPath();
+          ctx.moveTo(bx, floorY); ctx.lineTo(bx, by + 9); ctx.lineTo(bx + bw, by); ctx.lineTo(bx + bw, floorY);
+          ctx.closePath(); ctx.fill();
+        } else {
+          ctx.fillRect(bx, by, bw, bh);
+        }
+        const neonCol = (i % 3 === 0) ? accentMain : (i % 3 === 1 ? accentSub : (buffTheme === 'hacker' ? '#F59E0B' : '#818CF8'));
+        const neonAlpha = (buffTheme ? 0.50 : 0.38) + Math.sin(now * 2.8 + i * 1.3) * 0.14;
+        ctx.fillStyle = neonCol;
+        ctx.globalAlpha = neonAlpha;
         ctx.fillRect(bx, by, bw, 1.5);
+        ctx.fillRect(bx + 3, by + 6, 2.2, Math.max(10, bh * 0.52));
+        if (!lowPower && i % 2 === 0) {
+          signStrips.push({ x: bx + 4, w: bw * 0.45, col: neonCol, a: neonAlpha * 0.24 });
+          ctx.globalAlpha = 0.22;
+          for (let wy = by + 10; wy < floorY - 12; wy += 9) {
+            for (let wx = bx + 8; wx < bx + bw - 5; wx += 6) {
+              if (((wx + wy + seed) % 7) > 2) ctx.fillRect(wx, wy, 3, 2);
+            }
+          }
+        }
         ctx.globalAlpha = 1;
       }
 
-      // 3. Perspective Cyber Grid Floor with Neon Horizon Glow
+      // 2c. Zone-Specific Background Ambience (Server Data Pillars / Orbital Beams / Void Shards)
+      if (!lowPower && !boss) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        if (zoneIdx === 2) {
+          for (let i = 0; i < 6; i++) {
+            const dx = ((i * 89 + 30) % w);
+            ctx.fillStyle = i % 2 === 0 ? '#FB7185' : '#A855F7';
+            ctx.globalAlpha = 0.08 + Math.sin(now * 3 + i) * 0.04;
+            ctx.fillRect(dx, 0, 3, floorY);
+          }
+        } else if (zoneIdx === 3) {
+          for (let i = 0; i < 5; i++) {
+            const ux = ((i * 97 + 45) % w);
+            const uy = floorY - ((now * 130 + i * 67) % floorY);
+            ctx.strokeStyle = '#38BDF8';
+            ctx.globalAlpha = 0.28;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.moveTo(ux, uy); ctx.lineTo(ux, uy + 24); ctx.stroke();
+          }
+        } else if (zoneIdx === 4) {
+          for (let i = 0; i < 6; i++) {
+            const vx = ((i * 79 + now * 10) % w);
+            const vy = floorY * (0.22 + (i % 3) * 0.20) + Math.sin(now * 2.2 + i) * 7;
+            ctx.strokeStyle = '#FBBF24';
+            ctx.globalAlpha = 0.28;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(vx, vy - 5); ctx.lineTo(vx + 4, vy); ctx.lineTo(vx, vy + 5); ctx.lineTo(vx - 4, vy);
+            ctx.closePath(); ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      // 3. Wet Neon Asphalt Reflective Floor + Sleek Perspective Speed Grid
       const flGrad = ctx.createLinearGradient(0, floorY, 0, h);
-      flGrad.addColorStop(0, boss ? '#210C2E' : (buffTheme === 'overload' ? '#2B0D1D' : (buffTheme === 'hacker' ? '#261C07' : (buffTheme === 'overclock' ? '#0B243B' : '#101D38'))));
-      flGrad.addColorStop(1, '#050812');
+      flGrad.addColorStop(0, boss ? '#1E0822' : (buffTheme === 'overload' ? '#240918' : (buffTheme === 'hacker' ? '#221706' : (buffTheme === 'overclock' ? '#081D33' : '#0B162C'))));
+      flGrad.addColorStop(1, '#03050B');
       ctx.fillStyle = flGrad;
       ctx.fillRect(0, floorY, w, h - floorY);
+
+      if (!lowPower && signStrips.length > 0) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < signStrips.length; i++) {
+          const ss = signStrips[i];
+          const refH = (h - floorY) * 0.85;
+          const rGrad = ctx.createLinearGradient(0, floorY, 0, floorY + refH);
+          rGrad.addColorStop(0, ss.col);
+          rGrad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = rGrad;
+          ctx.globalAlpha = ss.a;
+          ctx.fillRect(ss.x, floorY + 2, ss.w, refH);
+        }
+        ctx.restore();
+      }
 
       ctx.save();
       ctx.strokeStyle = accentRgba;
       ctx.lineWidth = 1;
-      // Horizontal receding grid lines
       for (let r = 1; r <= 4; r++) {
         const t = (r * r) / 16;
         const gy = floorY + t * (h - floorY);
-        ctx.globalAlpha = 0.18 + t * 0.35;
+        ctx.globalAlpha = 0.14 + t * 0.28;
         ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
       }
-      // Perspective vertical grid lines drifting smoothly
-      const drift = (now * 26) % 38;
+      const drift = (now * 34 * scrollMult) % 42;
       const vpX = w * 0.5;
-      for (let gx = -w * 0.4; gx <= w * 1.4; gx += 38) {
+      for (let gx = -w * 0.4; gx <= w * 1.4; gx += 42) {
         const topX = vpX + (gx - drift - vpX) * 0.42;
-        ctx.globalAlpha = 0.22;
+        ctx.globalAlpha = 0.18;
         ctx.beginPath();
         ctx.moveTo(topX, floorY);
         ctx.lineTo(gx - drift, h);
         ctx.stroke();
       }
-      // Glowing Horizon Laser Line
-      ctx.globalAlpha = 0.85;
       ctx.save();
-      ctx.globalAlpha *= 0.24;
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.32;
       ctx.strokeStyle = accentMain;
       ctx.lineWidth = buffTheme ? 7 : 5;
       ctx.beginPath(); ctx.moveTo(0, floorY); ctx.lineTo(w, floorY); ctx.stroke();
-      ctx.restore();
-      ctx.strokeStyle = accentMain;
-      ctx.lineWidth = buffTheme ? 2.5 : 2;
+      ctx.globalAlpha = 0.92;
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.moveTo(0, floorY); ctx.lineTo(w, floorY); ctx.stroke();
       ctx.restore();
+      ctx.restore();
 
-      // 4. Ambient Cyber Rain / Golden Hacker Data Matrix / Overclock Speedlines
+      // Boss cinematic danger vignette & pulsing alert bars
+      if (boss) {
+        const urgent = inRush && (window._bossRushRemain || 60) <= 10;
+        const speed = urgent ? 13.5 : 5.2;
+        const pulse = (urgent ? 0.26 : 0.14) + Math.sin(now * speed) * (urgent ? 0.14 : 0.08);
+        ctx.fillStyle = `rgba(244,63,94,${(pulse * (urgent ? 0.85 : 0.42)).toFixed(3)})`;
+        ctx.fillRect(0, 0, w, urgent ? 14 : 10);
+        ctx.fillRect(0, h - (urgent ? 12 : 8), w, urgent ? 12 : 8);
+        if (urgent) {
+          ctx.fillRect(0, 0, 7, h);
+          ctx.fillRect(w - 7, 0, 7, h);
+        }
+      }
+
+      // 4. Atmospheric Cyber Rain (+ Wet Floor Ripples), Hacker Matrix & Overclock Speedlines
       ctx.save();
       if (hkActive) {
         ctx.font = '700 10px monospace';
@@ -7085,271 +7627,392 @@
         for (let i = 0; i < 16; i++) {
           const rx = ((i * 37 + Math.floor(now * 2)) % 100) / 100 * w;
           const ry = ((now * 95 + i * 43) % (floorY + 20));
-          ctx.globalAlpha = 0.35;
+          ctx.globalAlpha = 0.36;
           ctx.fillText(i % 2 === 0 ? '01' : '$G', rx, ry);
         }
       }
       if (ocActive) {
         ctx.strokeStyle = '#38BDF8';
-        ctx.lineWidth = 1.5;
-        for (let i = 0; i < 10; i++) {
-          const ly = ((i * 29) % Math.max(40, floorY - 10)) + 8;
-          const lx = w - ((now * 420 + i * 97) % (w + 120));
-          ctx.globalAlpha = 0.32;
-          ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 55, ly); ctx.stroke();
+        ctx.lineWidth = 1.6;
+        for (let i = 0; i < 12; i++) {
+          const ly = ((i * 27) % Math.max(40, floorY - 10)) + 8;
+          const lx = w - ((now * 520 + i * 97) % (w + 140));
+          ctx.globalAlpha = 0.36;
+          ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 68, ly); ctx.stroke();
         }
       }
       if (ovActive) {
         for (let i = 0; i < 14; i++) {
           const px = ((i * 53 + Math.sin(now * 1.4 + i) * 14) % w + w) % w;
-          const py = floorY - ((now * 42 + i * 27) % Math.max(40, floorY - 8));
+          const py = floorY - ((now * 46 + i * 27) % Math.max(40, floorY - 8));
           ctx.fillStyle = i % 2 === 0 ? '#FB7185' : '#FDA4AF';
-          ctx.globalAlpha = 0.48;
-          ctx.beginPath(); ctx.arc(px, py, (i % 2) + 1.5, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 0.50;
+          ctx.beginPath(); ctx.arc(px, py, (i % 2) + 1.4, 0, Math.PI * 2); ctx.fill();
         }
       }
       if (ovActive || ocActive || hkActive) {
-        const ax = w * 0.28, ay = floorY + 2;
+        const ax = w * 0.27, ay = floorY + 2;
         const pulse = 1 + Math.sin(now * 5) * 0.08;
         ctx.strokeStyle = accentMain;
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 1.8;
         ctx.globalAlpha = 0.55;
-        ctx.beginPath(); ctx.ellipse(ax, ay, 30 * pulse, 8 * pulse, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.globalAlpha = 0.25;
-        ctx.beginPath(); ctx.ellipse(ax, ay, 42 * pulse, 11 * pulse, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(ax, ay, 30 * pulse, 7 * pulse, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 0.24;
+        ctx.beginPath(); ctx.ellipse(ax, ay, 44 * pulse, 10 * pulse, 0, 0, Math.PI * 2); ctx.stroke();
       }
-      ambientDust.forEach(d => {
-        d.x += d.vx; d.y += d.vy;
-        if (d.x < 0) d.x = 1; if (d.y > 0.82) { d.y = 0; d.x = Math.random(); }
-        ctx.strokeStyle = d.cyan ? '#38BDF8' : '#C084FC';
-        ctx.globalAlpha = d.alpha;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(d.x * w, d.y * h);
-        ctx.lineTo(d.x * w - 2, d.y * h + d.len);
-        ctx.stroke();
-      });
+      if (!lowPower) {
+        ambientDust.forEach((d, idx) => {
+          d.x += d.vx * dtScale;
+          d.y += d.vy * dtScale;
+          if (d.x < 0) d.x = 1;
+          if (d.y > 0.80) {
+            if (zoneIdx === 0 && idx % 3 === 0) {
+              ctx.strokeStyle = d.cyan ? '#38BDF8' : '#E879F9';
+              ctx.globalAlpha = 0.28;
+              ctx.lineWidth = 1;
+              ctx.beginPath(); ctx.ellipse(d.x * w, floorY + 3 + (idx % 12), 5, 1.5, 0, 0, Math.PI * 2); ctx.stroke();
+            }
+            d.y = 0; d.x = Math.random();
+          }
+          ctx.strokeStyle = d.cyan ? accentMain : accentSub;
+          ctx.globalAlpha = d.alpha;
+          ctx.lineWidth = 1.0;
+          ctx.beginPath();
+          ctx.moveTo(d.x * w, d.y * h);
+          ctx.lineTo(d.x * w - 3.5, d.y * h + d.len);
+          ctx.stroke();
+        });
+      }
       ctx.restore();
 
-      // 5. Top-4 Elite Hero Guards (Unique Silhouettes + Awakening Evolution)
+      // 5. Top-4 Elite Hero Guards (Unique Silhouettes + Awakening Evolution + Firing Recoil & Muzzle Flash!)
       const activeGuards = getTopActiveHeroes(4);
       activeGuards.forEach((hr, idx) => {
         const pos = getGuardSlotPos(idx, w, floorY, now);
         const asc = state.game.heroAscension[hr.id] || 0;
-        drawUniqueHeroGuard(ctx, hr, pos.x, pos.y, now, asc, idx === 0);
+        const fp = guardFireTimers[idx] || 0;
+        drawUniqueHeroGuard(ctx, hr, pos.x, pos.y, now, asc, idx === 0, fp);
+        if (fp > 0.01) guardFireTimers[idx] = fp * 0.78;
+        else guardFireTimers[idx] = 0;
       });
 
-      // 6. Dash Afterimages & Double Slash Clone (殘影分身!)
+      // 6. Katana ZERO Chromatic Dash Afterimages + Horizontal Speed Lines
       for (let i = afterimages.length - 1; i >= 0; i--) {
         const af = afterimages[i];
-        if (af.vx) af.x += af.vx;
-        if (af.vy) af.y += af.vy;
-        if (af.swing !== undefined && af.swing > 0) af.swing *= 0.86;
-        drawCyberSamurai(ctx, af.x, af.y, now, af.swing !== undefined ? af.swing : 0.55, af.alpha, af.color);
-        af.alpha -= (af.decay || 0.055);
+        if (af.vx) af.x += af.vx * dtScale;
+        if (af.vy) af.y += af.vy * dtScale;
+        if (af.swing !== undefined && af.swing > 0) af.swing *= 0.88;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = af.color || '#22D3EE';
+        ctx.globalAlpha = Math.max(0, af.alpha * 0.45);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(af.x - 16, af.y + 24); ctx.lineTo(af.x + 18, af.y + 24);
+        ctx.moveTo(af.x - 24, af.y + 42); ctx.lineTo(af.x + 12, af.y + 42);
+        ctx.stroke();
+        ctx.restore();
+        drawCyberSamurai(ctx, af.x, af.y, now, af.swing !== undefined ? af.swing : 0.55, af.alpha, af.color, af.dir || 1);
+        af.alpha -= (af.decay || 0.055) * dtScale;
         if (af.alpha <= 0) afterimages.splice(i, 1);
       }
 
-      // 7. Main Cyberpunk Samurai + Soft Floor Reflection Shadow
-      const lunge = swordSwing > 0 ? Math.sin(swordSwing * Math.PI) * 52 : 0;
-      const sx = Math.round(w * 0.24 + lunge);
-      const sy = Math.round(floorY - 68 + Math.sin(now * 3.8) * 2.5);
-      ctx.fillStyle = 'rgba(0,0,0,0.55)';
-      ctx.beginPath(); ctx.ellipse(sx + 22, floorY - 1, 20, 5, 0, 0, Math.PI * 2); ctx.fill();
-      drawCyberSamurai(ctx, sx, sy, now, swordSwing, 1.0, null);
-      if (swordSwing > 0) swordSwing *= 0.80;
+      // 7. Main Cyberpunk Samurai + Wet Floor Reflection + Explosive Kinetic Lunge
+      const lunge = swordSwing > 0.02 ? Math.pow(Math.sin(swordSwing * Math.PI), 0.72) * 58 : 0;
+      const sx = Math.round(w * 0.22 + lunge);
+      const sy = Math.round(floorY - 68 + Math.sin(now * 3.8) * 1.8);
+      ctx.fillStyle = 'rgba(0,0,0,0.62)';
+      ctx.beginPath(); ctx.ellipse(sx + 22, floorY + 1, 22, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+      if (!lowPower) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.14;
+        const wEqS = getEquipItemObj('weapon');
+        ctx.fillStyle = wEqS ? TIER_INFO[wEqS.tier].color : '#38BDF8';
+        ctx.beginPath(); ctx.ellipse(sx + 22, floorY + 8, 18, 4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      drawCyberSamurai(ctx, sx, sy, now, swordSwing, 1.0, null, slashComboDir);
+      if (swordSwing > 0) swordSwing *= (inHitStop ? 0.94 : 0.78);
+      if (swordSwing < 0.01) swordSwing = 0;
 
-      // 8. Layered Vector Cyberpunk Monster / Boss with Idle Motion, Aura & Hit Flash
+      // 8. High-Contrast Cyber Monster / Boss + Chromatic Hit Echo + Spawn Warp
       const monster = rushTierObj
         ? Object.assign({}, BIG_BOSSES[(Math.max(1, rushTierObj.tier) - 1) % BIG_BOSSES.length], { accent: rushTierObj.color || '#22D3EE', glow: rushTierObj.glow })
         : getStageMonsterObj(state.game.stage, boss);
       const mw = rushTierObj
         ? Math.max(96, Math.min(132, Math.floor(w / 3.4)))
-        : (boss ? Math.max(92, Math.min(126, Math.floor(w / 3.6))) : Math.max(60, Math.min(82, Math.floor(w / 5.4))));
+        : (boss ? Math.max(92, Math.min(126, Math.floor(w / 3.6))) : Math.max(62, Math.min(84, Math.floor(w / 5.3))));
       const mx = Math.round(w * 0.68 - mw / 2 + monsterRecoil);
-      const my = Math.round(floorY - mw + 6 + Math.sin(now * (boss ? 2.6 : 4.2)) * 4.5);
-      if (monsterRecoil > 0.2) monsterRecoil *= 0.78; else monsterRecoil = 0;
+      const my = Math.round(floorY - mw + 6 + Math.sin(now * (boss ? 2.6 : 4.2)) * 4.2);
+      if (monsterRecoil > 0.2) monsterRecoil *= (inHitStop ? 0.92 : 0.78); else monsterRecoil = 0;
+      if (monsterSpawnAnim > 0.01) monsterSpawnAnim = Math.max(0, monsterSpawnAnim - 0.095);
 
-      // Monster / Boss energy halo
+      const mCx = mx + mw / 2, mCy = my + mw / 2;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      const mCx = mx + mw / 2, mCy = my + mw / 2;
-      const auraGrad = ctx.createRadialGradient(mCx, mCy, mw * 0.1, mCx, mCy, mw * (boss ? 0.92 : 0.72));
-      auraGrad.addColorStop(0, monster.glow || (boss ? 'rgba(244,63,94,0.34)' : 'rgba(99,102,241,0.22)'));
+      const auraGrad = ctx.createRadialGradient(mCx, mCy, mw * 0.1, mCx, mCy, mw * (boss ? 0.96 : 0.75));
+      auraGrad.addColorStop(0, monster.glow || (boss ? 'rgba(244,63,94,0.38)' : 'rgba(99,102,241,0.24)'));
       auraGrad.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = auraGrad;
-      ctx.beginPath(); ctx.arc(mCx, mCy, mw * (boss ? 0.92 : 0.72), 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(mCx, mCy, mw * (boss ? 0.96 : 0.75), 0, Math.PI * 2); ctx.fill();
 
       if (boss) {
-        ctx.strokeStyle = rushTierObj ? rushTierObj.color : 'rgba(244,63,94,0.82)';
-        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = rushTierObj ? rushTierObj.color : 'rgba(244,63,94,0.85)';
+        ctx.lineWidth = 2.2;
         ctx.setLineDash([12, 6]);
-        ctx.lineDashOffset = now * 42;
-        ctx.beginPath(); ctx.ellipse(mCx, floorY - 1, mw * 0.60, 11, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = 'rgba(251,191,36,0.45)';
-        ctx.lineWidth = 1.5;
+        ctx.lineDashOffset = now * 44;
+        ctx.beginPath(); ctx.ellipse(mCx, floorY, mw * 0.62, 10, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(251,191,36,0.48)';
+        ctx.lineWidth = 1.4;
         ctx.setLineDash([6, 10]);
-        ctx.lineDashOffset = -now * 28;
-        ctx.beginPath(); ctx.ellipse(mCx, floorY - 1, mw * 0.72, 14, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.lineDashOffset = -now * 30;
+        ctx.beginPath(); ctx.ellipse(mCx, floorY, mw * 0.74, 13, 0, 0, Math.PI * 2); ctx.stroke();
         ctx.setLineDash([]);
       }
       ctx.restore();
 
-      ctx.fillStyle = 'rgba(0,0,0,0.55)';
-      ctx.beginPath(); ctx.ellipse(mCx, floorY - 1, mw * 0.38, 6, 0, 0, Math.PI * 2); ctx.fill();
-      drawCyberMonster(ctx, monster, mCx, mCy, mw * 0.92, now, boss, hitFlash > 0.52);
-      if (hitFlash > 0) hitFlash *= 0.78;
+      ctx.fillStyle = 'rgba(0,0,0,0.60)';
+      ctx.beginPath(); ctx.ellipse(mCx, floorY + 1, mw * 0.40, 5.5, 0, 0, Math.PI * 2); ctx.fill();
 
-      // 9. Additive Glow VFX Layer (Slash Waves, Shockwaves, Star Flares, Lightning, Projectiles)
+      if (!lowPower && hitFlash > 0.42) {
+        ctx.save();
+        ctx.globalAlpha = (hitFlash - 0.35) * 0.55;
+        ctx.globalCompositeOperation = 'lighter';
+        drawCyberMonster(ctx, { ...monster, accent: '#22D3EE', accent2: '#22D3EE' }, mCx - 5, mCy, mw * 0.92, now, boss, false, monsterSpawnAnim, monsterRecoil);
+        drawCyberMonster(ctx, { ...monster, accent: '#F43F5E', accent2: '#F43F5E' }, mCx + 5, mCy, mw * 0.92, now, boss, false, monsterSpawnAnim, monsterRecoil);
+        ctx.restore();
+      }
+      drawCyberMonster(ctx, monster, mCx, mCy, mw * 0.92, now, boss, hitFlash > 0.50, monsterSpawnAnim, monsterRecoil);
+      if (hitFlash > 0) hitFlash *= (inHitStop ? 0.92 : 0.76);
+      if (hitFlash < 0.02) hitFlash = 0;
+
+      // 9. Additive Glow VFX Layer (Beams, Tapered Crescent Slashes, Cut Scars, Shockwaves, Flares, Lightning, Projectiles, Particles)
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
 
-      // Glowing Tapered Crescent Slash Trails
+      // 9a. Orbital / Railgun / Supernova High-Energy Beams
+      for (let i = beamEffects.length - 1; i >= 0; i--) {
+        const bm = beamEffects[i];
+        const a = Math.max(0, bm.life);
+        const bwCur = bm.width * (0.35 + a * 0.95);
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.globalAlpha = a * 0.28;
+        ctx.strokeStyle = bm.color;
+        ctx.lineWidth = bwCur * 2.1;
+        ctx.beginPath(); ctx.moveTo(bm.x1, bm.y1); ctx.lineTo(bm.x2, bm.y2); ctx.stroke();
+        ctx.globalAlpha = a * 0.78;
+        ctx.lineWidth = bwCur;
+        ctx.beginPath(); ctx.moveTo(bm.x1, bm.y1); ctx.lineTo(bm.x2, bm.y2); ctx.stroke();
+        ctx.globalAlpha = Math.min(1, a * 1.1);
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = Math.max(2, bwCur * 0.38);
+        ctx.beginPath(); ctx.moveTo(bm.x1, bm.y1); ctx.lineTo(bm.x2, bm.y2); ctx.stroke();
+        ctx.restore();
+        bm.life -= 0.068 * dtScale;
+        if (bm.life <= 0) beamEffects.splice(i, 1);
+      }
+
+      // 9b. Tapered Razor Crescent Slash Trails (Needle-Sharp Tips!)
       for (let i = slashTrails.length - 1; i >= 0; i--) {
         const sl = slashTrails[i];
+        const a = Math.max(0, Math.min(1, sl.life));
+        const prog = Math.max(0, 1 - a);
+        const slR = Math.max(6, sl.radius + prog * 18);
+        const dir = sl.dir || 1;
+        const sStart = (dir > 0 ? -1.32 : -0.95) + sl.angleOffset;
+        const sEnd = (dir > 0 ? 1.15 : 1.32) + sl.angleOffset;
+        const thick = sl.width * (0.45 + a * 0.95);
         ctx.save();
-        ctx.globalAlpha = Math.max(0, sl.life);
-        ctx.globalAlpha = Math.max(0, sl.life * 0.32);
-        ctx.strokeStyle = sl.color;
-        ctx.lineWidth = sl.width * (1.4 + sl.life * 0.6);
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        const slR = Math.max(4, sl.radius + Math.max(0, 1 - sl.life) * 14);
-        ctx.arc(sl.x, sl.y, slR, -1.15 + sl.angleOffset, 1.05 + sl.angleOffset);
-        ctx.stroke();
-        ctx.globalAlpha = Math.max(0, sl.life);
-        ctx.lineCap = 'round';
-        // Outer neon wave
-        ctx.strokeStyle = sl.color;
-        ctx.lineWidth = sl.width * (0.6 + sl.life * 0.5);
-        ctx.beginPath();
-        ctx.arc(sl.x, sl.y, slR, -1.15 + sl.angleOffset, 1.05 + sl.angleOffset);
-        ctx.stroke();
-        // Razor white inner core
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = Math.max(1.8, sl.width * 0.32);
-        ctx.beginPath();
-        ctx.arc(sl.x, sl.y, Math.max(2, slR - 1.5), -0.95 + sl.angleOffset, 0.85 + sl.angleOffset);
-        ctx.stroke();
+        ctx.globalAlpha = a * 0.30;
+        ctx.fillStyle = sl.color;
+        drawTaperedCrescent(ctx, sl.x, sl.y, slR + 2, sStart - 0.06, sEnd + 0.06, thick * 2.1);
+        ctx.globalAlpha = a * 0.92;
+        ctx.fillStyle = sl.color;
+        drawTaperedCrescent(ctx, sl.x, sl.y, slR, sStart, sEnd, thick);
+        ctx.globalAlpha = Math.min(1, a * 1.15);
+        ctx.fillStyle = '#FFFFFF';
+        drawTaperedCrescent(ctx, sl.x, sl.y, Math.max(4, slR - 1.2), sStart + 0.14, sEnd - 0.14, Math.max(2.0, thick * 0.38));
         ctx.restore();
-        sl.life -= 0.068;
+        sl.life -= 0.072 * dtScale;
         if (sl.life <= 0) slashTrails.splice(i, 1);
       }
 
-      // Expanding Neon Shockwave Rings
+      // 9c. Katana ZERO Signature Lingering Cut Scars across Target
+      for (let i = slashScars.length - 1; i >= 0; i--) {
+        const sc = slashScars[i];
+        const a = Math.max(0, Math.min(1, sc.life));
+        const halfL = sc.len * (0.52 + (1 - a) * 0.16);
+        const curW = Math.max(0.8, sc.width * Math.pow(a, 1.35));
+        ctx.save();
+        ctx.translate(sc.x, sc.y);
+        ctx.rotate(sc.angle);
+        ctx.globalAlpha = a * 0.42;
+        ctx.fillStyle = sc.color;
+        ctx.beginPath();
+        ctx.moveTo(-halfL, 0); ctx.lineTo(0, -curW * 2.1); ctx.lineTo(halfL, 0); ctx.lineTo(0, curW * 2.1);
+        ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = Math.min(1, a * 1.1);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.moveTo(-halfL * 0.92, 0); ctx.lineTo(0, -curW * 0.65); ctx.lineTo(halfL * 0.92, 0); ctx.lineTo(0, curW * 0.65);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+        sc.life -= 0.058 * dtScale;
+        if (sc.life <= 0) slashScars.splice(i, 1);
+      }
+
+      // 9d. Expanding Neon Shockwave Rings
       for (let i = shockwaves.length - 1; i >= 0; i--) {
         const sw = shockwaves[i];
         const prog = Math.max(0, Math.min(1, 1 - sw.life));
-        const curR = Math.max(1, sw.r + (sw.maxR - sw.r) * (1 - Math.pow(1 - prog, 2)));
+        const curR = Math.max(1, sw.r + (sw.maxR - sw.r) * (1 - Math.pow(1 - prog, 2.4)));
         ctx.save();
         ctx.globalAlpha = Math.max(0, sw.life * 0.85);
         ctx.strokeStyle = sw.color;
         ctx.lineWidth = Math.max(1, sw.lineWidth * sw.life);
-        /* zero-shadowBlur lighter ring */
         ctx.beginPath(); ctx.arc(sw.x, sw.y, curR, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
-        sw.life -= 0.055;
+        sw.life -= 0.058 * dtScale;
         if (sw.life <= 0) shockwaves.splice(i, 1);
       }
 
-      // Cross-Star Impact Glints
+      // 9e. Razor Cross-Star Impact Glints
       for (let i = impactFlares.length - 1; i >= 0; i--) {
         const fl = impactFlares[i];
-        const sz = fl.size * (0.5 + fl.life * 0.7);
+        const sz = fl.size * (0.45 + fl.life * 0.78);
         ctx.save();
         ctx.translate(fl.x, fl.y);
         ctx.globalAlpha = Math.max(0, fl.life);
         ctx.fillStyle = fl.color;
-        // 4-point star flare
         for (let arm = 0; arm < 2; arm++) {
           ctx.rotate(Math.PI / 2);
           ctx.beginPath();
-          ctx.moveTo(-sz, 0); ctx.lineTo(0, -sz * 0.16);
-          ctx.lineTo(sz, 0); ctx.lineTo(0, sz * 0.16);
+          ctx.moveTo(-sz, 0); ctx.lineTo(0, -sz * 0.12);
+          ctx.lineTo(sz, 0); ctx.lineTo(0, sz * 0.12);
           ctx.closePath(); ctx.fill();
         }
         ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath(); ctx.arc(0, 0, sz * 0.18, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 0, sz * 0.16, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
-        fl.life -= 0.085;
+        fl.life -= 0.088 * dtScale;
         if (fl.life <= 0) impactFlares.splice(i, 1);
       }
 
-      // Multi-Segment Jagged Chain Lightning
+      // 9f. Multi-Segment Jagged Chain Lightning
       for (let i = lightningBolts.length - 1; i >= 0; i--) {
         const lb = lightningBolts[i];
         ctx.save();
         ctx.globalAlpha = Math.max(0, lb.life);
         const pts = [];
-        const segs = 5;
+        const segs = 6;
         for (let s = 0; s <= segs; s++) {
           const f = s / segs;
           const jx = (s === 0 || s === segs) ? 0 : (Math.random() - 0.5) * 18;
           const jy = (s === 0 || s === segs) ? 0 : (Math.random() - 0.5) * 18;
           pts.push([lb.x1 + (lb.x2 - lb.x1) * f + jx, lb.y1 + (lb.y2 - lb.y1) * f + jy]);
         }
-        ctx.strokeStyle = lb.color; ctx.lineWidth = 4.5;
+        ctx.strokeStyle = lb.color; ctx.lineWidth = 4.6;
         ctx.beginPath(); pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1])); ctx.stroke();
         ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.6;
         ctx.beginPath(); pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1])); ctx.stroke();
         ctx.restore();
-        lb.life -= 0.085;
+        lb.life -= 0.085 * dtScale;
         if (lb.life <= 0) lightningBolts.splice(i, 1);
       }
 
-      // Luminous Homing Hero Plasma Bolts + Impact Sparks
+      // 9g. Upgraded Distinct Hero Archetype Projectiles
       for (let i = projectiles.length - 1; i >= 0; i--) {
         const pr = projectiles[i];
-        const prevT = Math.max(0, pr.t - 0.16);
-        pr.t += 0.095;
-        const arcH = pr.arc || -20;
+        const prevT = Math.max(0, pr.t - 0.22);
+        pr.t += 0.105 * dtScale;
+        const arcH = pr.arc || -18;
         const px = pr.x + (pr.tx - pr.x) * pr.t;
         const py = pr.y + (pr.ty - pr.y) * pr.t + Math.sin(pr.t * Math.PI) * arcH;
         const prevPx = pr.x + (pr.tx - pr.x) * prevT;
         const prevPy = pr.y + (pr.ty - pr.y) * prevT + Math.sin(prevT * Math.PI) * arcH;
+        const ang = Math.atan2(py - prevPy, px - prevPx);
         ctx.save();
         const col = pr.color || '#7DD3FC';
         const st = pr.style || 'h_01';
-        ctx.strokeStyle = col;
         ctx.lineCap = 'round';
-        if (st === 'h_02' || st === 'h_05' || st === 'h_07') {
-          ctx.lineWidth = st === 'h_07' ? 4.2 : 2.6;
-          ctx.beginPath(); ctx.moveTo(prevPx, prevPy); ctx.lineTo(px, py); ctx.stroke();
-          ctx.strokeStyle = '#FFFFFF';
-          ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.moveTo(prevPx, prevPy); ctx.lineTo(px, py); ctx.stroke();
-        } else if (st === 'h_03' || st === 'h_08' || st === 'h_11') {
-          ctx.lineWidth = 1.8;
-          ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.stroke();
-          ctx.fillStyle = col;
-          ctx.beginPath(); ctx.arc(px, py, 2.8, 0, Math.PI * 2); ctx.fill();
-        } else if (st === 'h_04' || st === 'h_09' || st === 'h_10' || st === 'h_12') {
-          ctx.lineWidth = 3.6;
-          ctx.beginPath(); ctx.moveTo(prevPx, prevPy); ctx.lineTo(px, py); ctx.stroke();
-          ctx.fillStyle = '#FFFFFF';
-          ctx.beginPath(); ctx.arc(px, py, 3.2, 0, Math.PI * 2); ctx.fill();
-        } else {
-          ctx.lineWidth = 2.6;
-          ctx.beginPath(); ctx.moveTo(prevPx, prevPy); ctx.lineTo(px, py); ctx.stroke();
-          ctx.fillStyle = '#FFFFFF';
-          ctx.beginPath(); ctx.arc(px, py, 2.1, 0, Math.PI * 2); ctx.fill();
-        }
         if (pr.awakened) {
           ctx.strokeStyle = '#FFFFFF';
-          ctx.globalAlpha = 0.7;
-          ctx.lineWidth = 1.1;
+          ctx.globalAlpha = 0.65;
+          ctx.lineWidth = 1.0;
           ctx.beginPath(); ctx.moveTo(prevPx, prevPy); ctx.lineTo(px, py); ctx.stroke();
+        }
+
+        if (st === 'h_02' || st === 'h_05' || st === 'h_07') {
+          ctx.strokeStyle = col;
+          ctx.globalAlpha = 0.4;
+          ctx.lineWidth = st === 'h_07' ? 7.5 : 5.2;
+          ctx.beginPath(); ctx.moveTo(prevPx, prevPy); ctx.lineTo(px, py); ctx.stroke();
+          ctx.globalAlpha = 0.95;
+          ctx.lineWidth = st === 'h_07' ? 3.8 : 2.5;
+          ctx.beginPath(); ctx.moveTo(prevPx, prevPy); ctx.lineTo(px, py); ctx.stroke();
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath(); ctx.moveTo(prevPx, prevPy); ctx.lineTo(px, py); ctx.stroke();
+        } else if (st === 'h_01' || st === 'h_06') {
+          ctx.strokeStyle = col;
+          ctx.globalAlpha = 0.45;
+          ctx.lineWidth = 2.0;
+          ctx.beginPath(); ctx.moveTo(prevPx, prevPy); ctx.lineTo(px, py); ctx.stroke();
+          ctx.translate(px, py);
+          ctx.rotate(now * 26 + i);
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          for (let k = 0; k < 4; k++) {
+            const ka = (k * Math.PI) / 2;
+            ctx.lineTo(Math.cos(ka) * 6.5, Math.sin(ka) * 6.5);
+            ctx.lineTo(Math.cos(ka + 0.55) * 2.2, Math.sin(ka + 0.55) * 2.2);
+          }
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath(); ctx.arc(0, 0, 1.8, 0, Math.PI * 2); ctx.fill();
+        } else if (st === 'h_03' || st === 'h_08' || st === 'h_11') {
+          ctx.strokeStyle = col;
+          ctx.globalAlpha = 0.35;
+          ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.moveTo(prevPx, prevPy); ctx.lineTo(px, py); ctx.stroke();
+          ctx.globalAlpha = 0.95;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(px, py, 5.2, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath(); ctx.arc(px, py, 2.6, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.strokeStyle = col;
+          ctx.globalAlpha = 0.48;
+          ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.moveTo(prevPx, prevPy); ctx.lineTo(px, py); ctx.stroke();
+          ctx.translate(px, py);
+          ctx.rotate(ang);
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.moveTo(9, 0); ctx.lineTo(-4, -3.4); ctx.lineTo(-1, 0); ctx.lineTo(-4, 3.4);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.moveTo(7, 0); ctx.lineTo(-2, -1.2); ctx.lineTo(-2, 1.2);
+          ctx.closePath(); ctx.fill();
         }
         ctx.restore();
         if (pr.t >= 1) {
-          if (particles.length < 100) {
+          if (!lowPower && particles.length < 120) {
             for (let s = 0; s < 3; s++) {
+              const sAng = (Math.random() - 0.5) * 2.5;
+              const sSpd = 2.5 + Math.random() * 3.8;
               particles.push({
+                type: 'spark',
                 x: pr.tx, y: pr.ty,
-                vx: (Math.random() - 0.5) * 4.5,
-                vy: -Math.random() * 3.5 - 0.5,
+                vx: Math.cos(sAng) * sSpd,
+                vy: Math.sin(sAng) * sSpd - 1.0,
                 color: s === 0 ? '#FFFFFF' : (pr.color || '#7DD3FC'),
-                size: 2.8, life: 0.75
+                size: 2.2, life: 0.68
               });
             }
           }
@@ -7357,43 +8020,103 @@
         }
       }
 
-      // Glowing Energy Sparks / Particles
+      // 9h. Typed Physics Particles (Velocity Sparks, Shatter Shards, Bouncing Gold Coins)
       for (let i = particles.length - 1; i >= 0; i--) {
         const pt = particles[i];
-        pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.18; pt.life -= 0.038;
-        ctx.globalAlpha = Math.max(0, pt.life);
-        ctx.fillStyle = pt.color;
-        ctx.beginPath(); ctx.arc(pt.x, pt.y, Math.max(1, pt.size * 0.65), 0, Math.PI * 2); ctx.fill();
+        const pType = pt.type || 'spark';
+        pt.x += pt.vx * dtScale;
+        pt.y += pt.vy * dtScale;
+        pt.vy += (pType === 'coin' ? 0.28 : 0.20) * dtScale;
+        if (pt.y > floorY - 1 && pt.vy > 0 && !pt.bounced) {
+          pt.y = floorY - 1;
+          pt.vy *= (pType === 'coin' ? -0.52 : -0.38);
+          pt.vx *= 0.72;
+          pt.bounced = true;
+        }
+        pt.life -= (pType === 'coin' ? 0.028 : 0.042) * dtScale;
+        const a = Math.max(0, Math.min(1, pt.life));
+        ctx.globalAlpha = a;
+
+        if (pType === 'spark') {
+          ctx.strokeStyle = pt.color;
+          ctx.lineWidth = Math.max(1.1, pt.size * 0.6);
+          ctx.beginPath();
+          ctx.moveTo(pt.x - pt.vx * 2.1, pt.y - pt.vy * 2.1);
+          ctx.lineTo(pt.x, pt.y);
+          ctx.stroke();
+        } else if (pType === 'shard') {
+          pt.rot = (pt.rot || 0) + (pt.vrot || 0.2) * dtScale;
+          ctx.save();
+          ctx.translate(pt.x, pt.y);
+          ctx.rotate(pt.rot);
+          ctx.fillStyle = pt.color;
+          const sz = pt.size * (0.4 + a * 0.6);
+          ctx.beginPath();
+          ctx.moveTo(sz, 0); ctx.lineTo(-sz * 0.6, -sz * 0.55); ctx.lineTo(-sz * 0.4, sz * 0.65);
+          ctx.closePath(); ctx.fill();
+          ctx.restore();
+        } else if (pType === 'coin') {
+          pt.phase = (pt.phase || 0) + 0.35 * dtScale;
+          const spinW = Math.max(0.8, Math.abs(Math.cos(pt.phase)) * pt.size);
+          ctx.fillStyle = '#FBBF24';
+          ctx.beginPath(); ctx.ellipse(pt.x, pt.y, spinW, pt.size, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#FEF08A';
+          ctx.beginPath(); ctx.ellipse(pt.x - spinW * 0.2, pt.y - pt.size * 0.2, spinW * 0.45, pt.size * 0.45, 0, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.fillStyle = pt.color;
+          ctx.beginPath(); ctx.arc(pt.x, pt.y, Math.max(1, pt.size * 0.65), 0, Math.PI * 2); ctx.fill();
+        }
         if (pt.life <= 0) particles.splice(i, 1);
       }
 
-      // Full-Screen Iaido / Supernova Diagonal Cut Flash
+      ctx.restore(); // end lighter composite
+
+      // 9i. Katana ZERO Cinematic Dark-Dim Screen Split Cut-in (Iaido / Boss Kill / Supernova)
       for (let i = screenFlashes.length - 1; i >= 0; i--) {
         const sf = screenFlashes[i];
+        const a = Math.max(0, Math.min(1, sf.life));
         ctx.save();
-        ctx.globalAlpha = Math.max(0, sf.life * 0.25);
+        if (sf.darkDim) {
+          ctx.globalAlpha = a * sf.darkDim;
+          ctx.fillStyle = '#02040C';
+          ctx.fillRect(0, 0, w, h);
+        }
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = a * 0.18;
         ctx.fillStyle = sf.color;
         ctx.fillRect(0, 0, w, h);
         if (sf.diagonal) {
-          ctx.globalAlpha = Math.max(0, sf.life);
-          ctx.strokeStyle = sf.color;
-          ctx.lineWidth = 12 * sf.life;
-          ctx.beginPath();
-          ctx.moveTo(w * 0.12, h * 0.85);
-          ctx.lineTo(w * 0.92, h * 0.12);
-          ctx.stroke();
-          ctx.strokeStyle = '#FFFFFF';
-          ctx.lineWidth = 6 * sf.life;
-          ctx.beginPath();
-          ctx.moveTo(w * 0.12, h * 0.85);
-          ctx.lineTo(w * 0.92, h * 0.12);
-          ctx.stroke();
+          const drawSplitCut = (x1, y1, x2, y2, thickness, col) => {
+            const dx = x2 - x1, dy = y2 - y1;
+            const len = Math.hypot(dx, dy) || 1;
+            const nx = -dy / len, ny = dx / len;
+            const mx = (x1 + x2) * 0.5, my = (y1 + y2) * 0.5;
+            ctx.fillStyle = col;
+            ctx.globalAlpha = a * 0.55;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(mx + nx * thickness * 2.2, my + ny * thickness * 2.2);
+            ctx.lineTo(x2, y2);
+            ctx.lineTo(mx - nx * thickness * 2.2, my - ny * thickness * 2.2);
+            ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.globalAlpha = Math.min(1, a * 1.15);
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(mx + nx * thickness * 0.65, my + ny * thickness * 0.65);
+            ctx.lineTo(x2, y2);
+            ctx.lineTo(mx - nx * thickness * 0.65, my - ny * thickness * 0.65);
+            ctx.closePath(); ctx.fill();
+          };
+          drawSplitCut(w * 0.04, h * 0.90, w * 0.96, h * 0.08, 9 * a, sf.color);
+          if (sf.multiCut) {
+            drawSplitCut(w * 0.14, h * 0.14, w * 0.92, h * 0.86, 6 * a, '#22D3EE');
+          }
         }
         ctx.restore();
-        sf.life -= 0.065;
+        sf.life -= 0.062 * dtScale;
         if (sf.life <= 0) screenFlashes.splice(i, 1);
       }
-      ctx.restore(); // end lighter composite
 
       // 10. Crisp Floating Damage & Gold Numbers (respecting Protagonist & Hero toggles)
       const showMainDmg = state.settings.showDamageNumbers !== false;
@@ -8334,6 +9057,14 @@
     function setCodexArtCatFilter(c) { codexArtCatFilter = c; renderCurrentView(); }
 
     const CHANGELOG_ENTRIES = [
+      {
+        ver: 'v6.60', date: '2026-12-26', title: '高對比剪影動作風全面翻新：武士揮刀、凌厲刀光與霓虹都市景深',
+        items: [
+          '<strong>賽博武士重繪與動態連斬</strong>：全面升級主角剪影比例、弧線浪人斗笠、多段分岔飄逸圍巾與戰術羽織，新增正反手交替揮刀、真實手臂突刺、刀刃拖影、眼部流光尾跡與雙色高速殘影',
+          '<strong>凌厲彎月刀光與暗場大招演出</strong>：將斬擊升級為兩端漸細的銳利彎月劍氣、空間切痕、落地反彈金屬火花與擊殺碎片＋彈跳金幣；居合必殺、魔王擊破與終焉超新星加入高對比暗場特寫與貫穿光柱',
+          '<strong>多層霓虹夜景與英雄護衛強化</strong>：新增切片全息月環、遠近多層都市天際線、高空車流與潮濕路面霓虹倒影，並為各區域加入雨滴水花／資料柱／光梯等氛圍；英雄護衛新增開火後座力、槍口閃光與專屬分型彈幕，怪物新增傳送進場與受擊變形色差回饋'
+        ]
+      },
       {
         ver: 'v6.59', date: '2026-12-25', title: '轉生起始金幣與「自動開階」智慧里程碑升級',
         items: [
@@ -10746,8 +11477,8 @@
         sCtx.clearRect(0, 0, 72, 72);
         drawThumbCyberFrame(sCtx, 72, '#06B6D4', '#22D3EE', false);
         sCtx.save();
-        sCtx.scale(0.98, 0.98);
-        drawCyberSamurai(sCtx, 14, 4, 0.35, 0.15, 1.0, null);
+        sCtx.scale(0.84, 0.84);
+        drawCyberSamurai(sCtx, 20, 12, 0.35, 0.0, 1.0, null, 1);
         sCtx.restore();
       }
       document.querySelectorAll('.hero-thumb-canvas').forEach(cv => {
