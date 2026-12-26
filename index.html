@@ -7309,6 +7309,8 @@
       let horizonRailMat = null;
       let gridLines = [];
       let cityTowers = [];
+      let zoneSceneGroups = [];
+      let zoneAnimItems = [];
       let samuraiRig = null;
       let samuraiGearSig = '';
       let monsterGroup = null;
@@ -7439,8 +7441,77 @@
           }
         }, 12, 8);
 
-        texCache = { panelBump, carbonBump, scaleBump, asphaltBump };
+        // 5. Soft Radial Volumetric Glow Texture (for Aura Halos, Boss Fields, Rising Energy Sparks)
+        const softGlowTex = mkTex(128, (cx, s) => {
+          const half = s * 0.5;
+          const grd = cx.createRadialGradient(half, half, 0, half, half, half);
+          grd.addColorStop(0.0, 'rgba(255,255,255,1.0)');
+          grd.addColorStop(0.24, 'rgba(255,255,255,0.72)');
+          grd.addColorStop(0.55, 'rgba(255,255,255,0.22)');
+          grd.addColorStop(0.82, 'rgba(255,255,255,0.05)');
+          grd.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+          cx.fillStyle = grd;
+          cx.fillRect(0, 0, s, s);
+        }, 1, 1);
+        softGlowTex.wrapS = THREE.ClampToEdgeWrapping;
+        softGlowTex.wrapT = THREE.ClampToEdgeWrapping;
+
+        // 6. Vertical Rising Volumetric Aura Flame / Mist Texture
+        const auraFlameTex = mkTex(128, (cx, s) => {
+          const vGrd = cx.createLinearGradient(0, s, 0, 0);
+          vGrd.addColorStop(0.0, 'rgba(255,255,255,0.0)');
+          vGrd.addColorStop(0.16, 'rgba(255,255,255,0.78)');
+          vGrd.addColorStop(0.52, 'rgba(255,255,255,0.28)');
+          vGrd.addColorStop(0.86, 'rgba(255,255,255,0.05)');
+          vGrd.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+          cx.fillStyle = vGrd;
+          cx.fillRect(0, 0, s, s);
+          // Subtle vertical plasma energy streaks
+          cx.globalCompositeOperation = 'lighter';
+          for (let i = 0; i < 16; i++) {
+            const x = (i * 8 + ((i * 19) % 7)) % s;
+            const sg = cx.createLinearGradient(0, s, 0, s * 0.15);
+            sg.addColorStop(0, 'rgba(255,255,255,0.35)');
+            sg.addColorStop(1, 'rgba(255,255,255,0)');
+            cx.fillStyle = sg;
+            cx.fillRect(x, s * 0.15, 2 + (i % 3), s * 0.85);
+          }
+        }, 2, 1);
+        auraFlameTex.wrapS = THREE.RepeatWrapping;
+        auraFlameTex.wrapT = THREE.ClampToEdgeWrapping;
+
+        texCache = { panelBump, carbonBump, scaleBump, asphaltBump, softGlowTex, auraFlameTex };
         return texCache;
+      }
+
+      function mkGlowSprite(color, scale = 1.6, opacity = 0.55) {
+        const tc = createProceduralTextures();
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: tc.softGlowTex,
+          color: hexColor(color, 0x22d3ee),
+          transparent: true,
+          opacity,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        }));
+        sp.scale.set(scale, scale, 1);
+        return sp;
+      }
+
+      function mkAuraCylinder(rTop, rBot, height, color, opacity = 0.36) {
+        const tc = createProceduralTextures();
+        return new THREE.Mesh(
+          new THREE.CylinderGeometry(rTop, rBot, height, 24, 1, true),
+          new THREE.MeshBasicMaterial({
+            map: tc.auraFlameTex,
+            color: hexColor(color, 0x22d3ee),
+            transparent: true,
+            opacity,
+            blending: THREE.AdditiveBlending,
+            side: THREE.DoubleSide,
+            depthWrite: false
+          })
+        );
       }
 
       // Procedural Studio-Cyber PMREM Environment Map (gives realistic specular metal reflections!)
@@ -7683,21 +7754,36 @@
         moonGroup.userData = { outerRing, innerRing };
         scene.add(moonGroup);
 
-        // 3. Multi-Layer 3D Cyberpunk Skyline Towers (Parallaxing smoothly)
-        const towerBaseMat1 = new THREE.MeshStandardMaterial({ color: 0x070d1c, metalness: 0.65, roughness: 0.45 });
-        const towerBaseMat2 = new THREE.MeshStandardMaterial({ color: 0x0c152b, metalness: 0.72, roughness: 0.38 });
+        // 3. Multi-Layer Detailed 3D Cyberpunk Skyline Towers (Stepped Roofs, Spires, Billboards)
+        const towerBaseMat1 = mkArmorMat('#080f22', 0x000000, 0, 0.72, 0.42, 'panel');
+        const towerBaseMat2 = mkArmorMat('#0f1933', 0x000000, 0, 0.78, 0.36, 'panel');
+        const antennaMat = mkChromeMat('#94a3b8');
         for (let i = 0; i < 24; i++) {
           const isFar = i < 12;
           const idx = i % 12;
           const seed = (i * 73 + 29) % 100;
-          const tw = (isFar ? 1.5 : 1.15) + (seed % 10) * 0.12;
-          const th = (isFar ? 4.2 : 2.3) + (seed % 38) * (isFar ? 0.11 : 0.09);
-          const td = 1.2 + (seed % 7) * 0.18;
+          const tw = (isFar ? 1.55 : 1.18) + (seed % 10) * 0.12;
+          const th = (isFar ? 4.3 : 2.4) + (seed % 38) * (isFar ? 0.11 : 0.09);
+          const td = 1.25 + (seed % 7) * 0.18;
           const tg = new THREE.Group();
 
           const body = new THREE.Mesh(new THREE.BoxGeometry(tw, th, td), i % 2 === 0 ? towerBaseMat1 : towerBaseMat2);
           body.position.y = th / 2;
           tg.add(body);
+
+          // Stepped architectural crown + antenna spire
+          const crownH = 0.38 + (seed % 5) * 0.12;
+          const crown = new THREE.Mesh(new THREE.BoxGeometry(tw * 0.72, crownH, td * 0.72), i % 2 === 0 ? towerBaseMat2 : towerBaseMat1);
+          crown.position.y = th + crownH * 0.5;
+          tg.add(crown);
+          if (seed % 2 === 0) {
+            const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.038, 0.95 + (seed % 4) * 0.25, 6), antennaMat);
+            spire.position.y = th + crownH + 0.5;
+            tg.add(spire);
+            const beacon = mkGlowSprite('#f43f5e', 0.32, 0.85);
+            beacon.position.y = th + crownH + 0.98;
+            tg.add(beacon);
+          }
 
           // Glowing neon rooftop trim & vertical neon strip
           const stripCol = idx % 3 === 0 ? '#22d3ee' : (idx % 3 === 1 ? '#e879f9' : '#6366f1');
@@ -7706,11 +7792,11 @@
           roof.position.y = th + 0.02;
           tg.add(roof);
 
-          const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.06, th * 0.62, 0.06), stripMat);
+          const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.06, th * 0.65, 0.06), stripMat);
           vBar.position.set(-tw * 0.38, th * 0.56, td * 0.5 + 0.02);
           tg.add(vBar);
 
-          // Lit horizontal window accents
+          // Lit horizontal window accents + protruding neon holo-billboard on near towers
           if (!isFar) {
             for (let wy = 0.6; wy < th - 0.5; wy += 0.52) {
               if ((Math.floor(wy * 10) + seed) % 3 !== 0) {
@@ -7718,6 +7804,11 @@
                 win.position.set(tw * 0.1, wy, td * 0.5 + 0.01);
                 tg.add(win);
               }
+            }
+            if (idx % 2 === 0) {
+              const sign = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.78, 0.42), mkGlowMat(idx % 4 === 0 ? '#f43f5e' : '#22d3ee', 0.62));
+              sign.position.set(tw * 0.56, th * 0.62, td * 0.35);
+              tg.add(sign);
             }
           }
 
@@ -7728,14 +7819,18 @@
           cityTowers.push({ group: tg, span, speed: isFar ? 0.45 : 1.15, stripMat, idx });
         }
 
-        // 4. Boss Ground Dual Rotating Sigil Rings
+        // 4. Boss Volumetric Soft Aura Field (Ground Radiance Pool + Rising Energy Column + Backlit Glow)
         bossFloorRings = new THREE.Group();
-        bossFloorRings.position.set(1.9, 0.04, 0);
-        const br1 = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.032, 8, 40), mkGlowMat('#f43f5e', 0.85));
-        br1.rotation.x = Math.PI / 2;
-        const br2 = new THREE.Mesh(new THREE.TorusGeometry(1.85, 0.02, 8, 40), mkGlowMat('#fbbf24', 0.6));
-        br2.rotation.x = Math.PI / 2;
-        bossFloorRings.add(br1, br2);
+        bossFloorRings.position.set(1.9, 0.03, 0);
+        const bossPoolMat = new THREE.MeshBasicMaterial({ map: tc.softGlowTex, color: 0xf43f5e, transparent: true, opacity: 0.68, blending: THREE.AdditiveBlending, depthWrite: false });
+        const bossPool = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4), bossPoolMat);
+        bossPool.rotation.x = -Math.PI / 2;
+        const bossVeil = mkAuraCylinder(1.65, 1.18, 2.75, '#f43f5e', 0.34);
+        bossVeil.position.y = 1.35;
+        const bossBackGlow = mkGlowSprite('#fbbf24', 3.4, 0.38);
+        bossBackGlow.position.set(0, 1.45, -0.35);
+        bossFloorRings.add(bossPool, bossVeil, bossBackGlow);
+        bossFloorRings.userData = { bossPoolMat, bossVeil, bossBackGlow };
         bossFloorRings.visible = false;
         scene.add(bossFloorRings);
 
@@ -7746,6 +7841,104 @@
         );
         spawnBeamMesh.position.set(1.9, 3.6, 0);
         scene.add(spawnBeamMesh);
+
+        // 6. Five Distinct 3D Zone-Specific Landmarks & Atmospheric Weather Groups
+        zoneSceneGroups = [];
+        zoneAnimItems = [];
+        for (let z = 0; z < 5; z++) {
+          const zg = new THREE.Group();
+          zg.visible = (z === 0);
+          scene.add(zg);
+          zoneSceneGroups.push(zg);
+        }
+
+        // Zone 0: 雨夜貧民窟 — 3D Slanted Neon Rain Streaks + Floating Cyber Kanji-Style Neon Signboards
+        const rainMat = mkGlowMat('#38bdf8', 0.45);
+        for (let r = 0; r < 34; r++) {
+          const drop = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.52 + (r % 3) * 0.18, 0.012), rainMat);
+          drop.rotation.z = 0.14;
+          const rx = -7.5 + ((r * 1.73) % 15.0);
+          const ry = (r * 0.61) % 6.2;
+          const rz = -3.8 + (r % 5) * 1.35;
+          drop.position.set(rx, ry, rz);
+          zoneSceneGroups[0].add(drop);
+          zoneAnimItems.push({ zone: 0, type: 'rain', mesh: drop, speed: 7.5 + (r % 4) * 1.4 });
+        }
+        for (let sb = 0; sb < 5; sb++) {
+          const sCol = sb % 2 === 0 ? '#f43f5e' : '#22d3ee';
+          const board = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.35, 0.08), mkGlowMat(sCol, 0.36));
+          board.position.set(-5.6 + sb * 2.8, 2.35 + (sb % 2) * 0.55, -4.1 - (sb % 2) * 0.8);
+          const glow = mkGlowSprite(sCol, 2.1, 0.32);
+          board.add(glow);
+          zoneSceneGroups[0].add(board);
+        }
+
+        // Zone 1: 霓虹商業區 — High-Speed 3D Flying Cyber Traffic + Giant Rotating Holographic Ad Prisms
+        for (let c = 0; c < 10; c++) {
+          const dir = c % 2 === 0 ? 1 : -1;
+          const carCol = dir > 0 ? '#22d3ee' : '#e879f9';
+          const car = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.055, 0.12), mkGlowMat(carCol, 0.82));
+          car.position.set(-12 + c * 2.5, 2.2 + (c % 4) * 0.65, -4.4 - (c % 3) * 1.6);
+          zoneSceneGroups[1].add(car);
+          zoneAnimItems.push({ zone: 1, type: 'traffic', mesh: car, dir, speed: 5.5 + (c % 3) * 2.2 });
+        }
+        for (let h = 0; h < 3; h++) {
+          const hCol = h === 1 ? '#e879f9' : '#22d3ee';
+          const holo = new THREE.Mesh(new THREE.OctahedronGeometry(0.58, 0), new THREE.MeshBasicMaterial({ color: hexColor(hCol), wireframe: true, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending }));
+          holo.position.set(-4.2 + h * 4.2, 3.25 + (h % 2) * 0.45, -6.2);
+          holo.add(mkGlowSprite(hCol, 2.2, 0.34));
+          zoneSceneGroups[1].add(holo);
+          zoneAnimItems.push({ zone: 1, type: 'spinY', mesh: holo, speed: 1.2 + h * 0.3 });
+        }
+
+        // Zone 2: 紫紅伺服器海 — Giant 3D Server Rack Monoliths + Rising Fiber-Optic Data Pillars
+        const rackMat = mkArmorMat('#090514', '#fb7185', 0.12, 0.85, 0.28, 'panel');
+        for (let s = 0; s < 8; s++) {
+          const col = s % 2 === 0 ? '#fb7185' : '#a855f7';
+          const rack = new THREE.Mesh(new THREE.BoxGeometry(0.75, 6.2, 0.75), rackMat);
+          rack.position.set(-7.2 + s * 2.05, 3.1, -4.5 - (s % 2) * 1.8);
+          zoneSceneGroups[2].add(rack);
+          const beam = mkAuraCylinder(0.14, 0.14, 6.8, col, 0.42);
+          beam.position.set(-6.5 + s * 1.9, 3.4, -3.9 - (s % 3) * 1.1);
+          zoneSceneGroups[2].add(beam);
+          zoneAnimItems.push({ zone: 2, type: 'pulse', mesh: beam, phase: s * 0.9 });
+        }
+
+        // Zone 3: 軌道天梯 — Colossal Central Orbital Elevator Megastructure + Ascending Ion Rings + High-Altitude Mist
+        const elevShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.78, 16, 12), mkArmorMat('#0e1d36', '#38bdf8', 0.15, 0.88, 0.24, 'panel'));
+        elevShaft.position.set(0.2, 7.5, -8.8);
+        zoneSceneGroups[3].add(elevShaft);
+        for (let r = 0; r < 6; r++) {
+          const eRing = new THREE.Mesh(new THREE.TorusGeometry(1.12, 0.045, 8, 28), mkGlowMat(r % 2 === 0 ? '#38bdf8' : '#818cf8', 0.75));
+          eRing.rotation.x = Math.PI / 2;
+          eRing.position.set(0.2, r * 1.4, -8.8);
+          zoneSceneGroups[3].add(eRing);
+          zoneAnimItems.push({ zone: 3, type: 'rise', mesh: eRing, speed: 2.2, maxY: 8.4 });
+        }
+        for (let cl = 0; cl < 6; cl++) {
+          const mist = mkGlowSprite('#38bdf8', 4.6, 0.22);
+          mist.position.set(-6.5 + cl * 2.6, 0.9 + (cl % 2) * 0.7, -5.8 - (cl % 2) * 2.2);
+          zoneSceneGroups[3].add(mist);
+        }
+
+        // Zone 4: 琥珀虛空核心 — Floating Beveled Obsidian Void Islands + Golden Rift Glow + Rising Amber Embers
+        const voidRockMat = mkArmorMat('#181108', '#fbbf24', 0.16, 0.75, 0.36, 'scale');
+        for (let v = 0; v < 8; v++) {
+          const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.38 + (v % 3) * 0.22, 0), voidRockMat);
+          const by = 1.6 + (v % 4) * 0.95;
+          rock.position.set(-6.2 + v * 1.85, by, -4.4 - (v % 3) * 1.8);
+          zoneSceneGroups[4].add(rock);
+          zoneAnimItems.push({ zone: 4, type: 'floatRock', mesh: rock, baseY: by, phase: v * 1.1 });
+        }
+        const riftGlow = mkGlowSprite('#fbbf24', 7.2, 0.34);
+        riftGlow.position.set(0.2, 3.4, -10.2);
+        zoneSceneGroups[4].add(riftGlow);
+        for (let em = 0; em < 16; em++) {
+          const ember = mkGlowSprite(em % 2 === 0 ? '#fbbf24' : '#f43f5e', 0.22 + (em % 3) * 0.08, 0.85);
+          ember.position.set(-6.8 + ((em * 1.9) % 13.6), (em * 0.48) % 5.2, -3.5 + (em % 4) * 1.2);
+          zoneSceneGroups[4].add(ember);
+          zoneAnimItems.push({ zone: 4, type: 'rise', mesh: ember, speed: 0.9 + (em % 3) * 0.35, maxY: 5.5 });
+        }
       }
 
       // Build Realistic High-Detail 3D Articulated Cyber Samurai synced with live equipment tiers
@@ -7777,29 +7970,51 @@
         const weaponGlow = mkGlowMat(wCol, 0.98);
         const whiteGlow = mkGlowMat('#ffffff', 1.0);
 
-        // Ground Aura Ring & Orbiting Energy Prisms
+        // Volumetric Soft Aura Halo (Ground Mist + Enveloping Energy Veil + Backlit Glow + Rising Sparks)
         let auraGroup = null;
         if (uEq) {
           const uCol = TIER_INFO[uEq.tier].color;
           const uTier = TIER_ORDER.indexOf(uEq.tier);
+          const tc = createProceduralTextures();
           auraGroup = new THREE.Group();
-          const r1 = new THREE.Mesh(new THREE.TorusGeometry(0.86 + uTier * 0.1, 0.022, 8, 42), mkGlowMat(uCol, 0.72));
-          r1.rotation.x = Math.PI / 2;
-          r1.position.y = 0.035;
-          auraGroup.add(r1);
-          const r2 = new THREE.Mesh(new THREE.TorusGeometry(0.68 + uTier * 0.08, 0.012, 6, 36), mkGlowMat('#ffffff', 0.45));
-          r2.rotation.x = Math.PI / 2;
-          r2.position.y = 0.04;
-          auraGroup.add(r2);
-          const orbs = [];
-          const cnt = 3 + uTier;
-          for (let i = 0; i < cnt; i++) {
-            const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.062 + uTier * 0.008, 0), mkGlowMat(uCol, 0.95));
-            orb.scale.set(0.7, 1.55, 0.7);
-            auraGroup.add(orb);
-            orbs.push({ mesh: orb, idx: i, cnt, rad: 0.78 + uTier * 0.1 });
+
+          // 1. Soft Radial Ground Glow Pool (no hard ring!)
+          const poolSize = 2.35 + uTier * 0.32;
+          const floorPool = new THREE.Mesh(
+            new THREE.PlaneGeometry(poolSize, poolSize),
+            new THREE.MeshBasicMaterial({ map: tc.softGlowTex, color: hexColor(uCol), transparent: true, opacity: 0.56 + uTier * 0.06, blending: THREE.AdditiveBlending, depthWrite: false })
+          );
+          floorPool.rotation.x = -Math.PI / 2;
+          floorPool.position.y = 0.025;
+          auraGroup.add(floorPool);
+
+          // 2. Volumetric Enveloping Aura Mist Veil around Samurai
+          const veil = mkAuraCylinder(0.82 + uTier * 0.12, 0.54 + uTier * 0.08, 1.95 + uTier * 0.16, uCol, 0.28 + uTier * 0.05);
+          veil.position.y = 0.96;
+          auraGroup.add(veil);
+
+          // 3. Soft Backlit Halo Glow Sprite behind Torso
+          const backGlow = mkGlowSprite(uCol, 2.25 + uTier * 0.35, 0.44 + uTier * 0.06);
+          backGlow.position.set(0, 1.05, -0.18);
+          auraGroup.add(backGlow);
+
+          // 4. Rising Glowing Aura Motes + Subtle Orbiting Prisms
+          const motes = [];
+          const moteCnt = 10 + uTier * 2;
+          for (let i = 0; i < moteCnt; i++) {
+            const sp = mkGlowSprite(i % 3 === 0 ? '#ffffff' : uCol, 0.16 + (i % 3) * 0.06, 0.85);
+            auraGroup.add(sp);
+            motes.push({ mesh: sp, ang: (i * Math.PI * 2) / moteCnt, rad: 0.42 + (i % 4) * 0.16 + uTier * 0.05, phase: i * 0.37, speed: 0.55 + (i % 3) * 0.22 });
           }
-          auraGroup.userData = { r1, orbs };
+          const orbs = [];
+          const cnt = 2 + Math.min(3, uTier);
+          for (let i = 0; i < cnt; i++) {
+            const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.05 + uTier * 0.007, 0), mkGlowMat(uCol, 0.85));
+            orb.scale.set(0.65, 1.5, 0.65);
+            auraGroup.add(orb);
+            orbs.push({ mesh: orb, idx: i, cnt, rad: 0.78 + uTier * 0.08 });
+          }
+          auraGroup.userData = { floorPool, veil, backGlow, motes, orbs };
           root.add(auraGroup);
         }
 
@@ -8113,13 +8328,17 @@
         }
         let haloMesh = null;
         if (hTier >= 4) {
+          const tc = createProceduralTextures();
           haloMesh = new THREE.Group();
           haloMesh.position.set(-0.02, 0.50, 0);
-          const hRing1 = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.022, 8, 32), mkGlowMat('#fde047', 0.95));
-          hRing1.rotation.x = Math.PI / 2 - 0.12;
-          const hRing2 = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.012, 6, 24), whiteGlow);
-          hRing2.rotation.x = Math.PI / 2 - 0.12;
-          haloMesh.add(hRing1, hRing2);
+          const hGlow = mkGlowSprite('#fde047', 1.15, 0.72);
+          const hCore = mkGlowSprite('#ffffff', 0.52, 0.85);
+          const hDisc = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.95, 0.95),
+            new THREE.MeshBasicMaterial({ map: tc.softGlowTex, color: 0xfde047, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false })
+          );
+          hDisc.rotation.x = Math.PI / 2 - 0.12;
+          haloMesh.add(hGlow, hCore, hDisc);
           head.add(haloMesh);
         }
 
@@ -8218,100 +8437,191 @@
         if (bladeLight) bladeLight.color.set(wCol);
       }
 
-      // Build High-Detail 3D Hero Guard Construct (all 12 archetypes + awakening rings)
+      // Build Realistic High-Detail 3D Hero Guard Construct (all 12 archetypes + soft volumetric awakening glow)
       function buildHeroGuard3D(hr, ascCount) {
         const g = new THREE.Group();
         const hc = hr.color || '#38BDF8';
         const wc = hr.weapon || '#7DD3FC';
-        const dark = mkArmorMat('#0a1022', hc, 0.22, 0.8, 0.25);
+        const obsidian = mkArmorMat('#0b1224', hc, 0.14, 0.86, 0.24, 'panel');
+        const titanium = mkArmorMat('#1e2c48', hc, 0.18, 0.88, 0.22, 'panel');
+        const chrome = mkChromeMat('#cbd5e1', hc, 0.10);
+        const gold = mkChromeMat('#fbbf24', '#f59e0b', 0.30);
         const glow1 = mkGlowMat(hc, 0.92);
-        const glow2 = mkGlowMat(wc, 0.95);
+        const glow2 = mkGlowMat(wc, 0.96);
         const core = new THREE.Group();
         g.add(core);
 
+        // Subtle ambient core glow behind every hero construct
+        const baseHalo = mkGlowSprite(hc, 0.88, 0.36);
+        baseHalo.position.z = -0.06;
+        g.add(baseHalo);
+
         switch (hr.id) {
-          case 'h_01': { // 機忍：旋轉四刃手裏劍
+          case 'h_01': { // 機忍：精鋼倒角四刃手裏劍浮游體
+            const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.06, 8), obsidian);
+            hub.rotation.x = Math.PI / 2;
+            core.add(hub);
+            core.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), glow2));
             for (let i = 0; i < 4; i++) {
-              const b = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.38, 4), i % 2 === 0 ? glow1 : dark);
               const a = (i * Math.PI) / 2;
-              b.position.set(Math.cos(a) * 0.18, Math.sin(a) * 0.18, 0);
-              b.rotation.z = a - Math.PI / 2;
-              core.add(b);
+              const blade = mkBevelPlate([[0.06, 0.04], [0.36, 0.11], [0.24, -0.04], [0.06, -0.04]], 0.025, 0.006, i % 2 === 0 ? chrome : titanium);
+              const edge = mkBevelPlate([[0.10, 0.04], [0.38, 0.12], [0.28, 0.02]], 0.015, 0.003, glow1);
+              const arm = new THREE.Group();
+              arm.add(blade, edge);
+              arm.rotation.z = a;
+              core.add(arm);
             }
-            core.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), glow2));
             break;
           }
-          case 'h_02': { // 遊俠：電漿長弓
-            const bow = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.032, 6, 20, Math.PI * 0.9), glow1);
-            bow.rotation.z = -Math.PI * 0.45;
-            core.add(bow);
-            const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.56, 4), glow2);
-            arrow.rotation.z = -Math.PI / 2;
-            arrow.position.x = 0.14;
+          case 'h_02': { // 遊俠：流線倒角複合電漿長弓＋光箭
+            const bowCurve = mkCurveTube([[-0.08, 0.36, 0], [0.16, 0.22, 0], [0.22, 0, 0], [0.16, -0.22, 0], [-0.08, -0.36, 0]], 0.026, 14, 6, titanium);
+            core.add(bowCurve);
+            const riser = mkBevelPlate([[0.14, 0.14], [0.26, 0.08], [0.26, -0.08], [0.14, -0.14]], 0.05, 0.01, chrome);
+            core.add(riser);
+            const stringL = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.72, 6), glow1);
+            stringL.position.x = -0.08;
+            core.add(stringL);
+            const arrow = mkBevelPlate([[-0.08, 0.015], [0.32, 0.015], [0.32, 0.065], [0.48, 0], [0.32, -0.065], [0.32, -0.015], [-0.08, -0.015]], 0.018, 0.004, glow2);
             core.add(arrow);
             break;
           }
-          case 'h_03': case 'h_08': { // 法師 / 反物質：旋轉水晶＋雙環
-            core.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), glow1));
-            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.022, 6, 24), glow2);
-            ring.rotation.x = 0.9;
-            core.add(ring);
+          case 'h_03': { // 法師：多面體魔導水晶＋金屬星盤外框
+            const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), glow1);
+            crystal.scale.set(0.8, 1.35, 0.8);
+            core.add(crystal);
+            const frame = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.024, 8, 24), gold);
+            frame.rotation.x = 0.85;
+            core.add(frame);
+            const innerF = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.014, 6, 20), glow2);
+            innerF.rotation.y = 0.85;
+            core.add(innerF);
             break;
           }
-          case 'h_04': case 'h_07': { // 騎士 / 泰坦：重裝裝甲核＋雙砲／巨劍
-            core.add(new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.36, 0.30), dark));
-            const visor = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 0.32), glow2);
+          case 'h_04': { // 騎士：重裝倒角浮游盾艦＋高能雷射長槍
+            const shield = mkBevelPlate([[-0.18, 0.24], [0.16, 0.24], [0.24, 0.0], [0.16, -0.24], [-0.18, -0.24]], 0.14, 0.018, titanium);
+            core.add(shield);
+            const visor = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.06, 0.18), glow2);
+            visor.position.set(0.12, 0.04, 0);
             core.add(visor);
-            const gun = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.52, 6), glow1);
-            gun.rotation.z = Math.PI / 2;
-            gun.position.set(0.22, 0.12, 0);
-            core.add(gun);
+            const lance = mkBevelPlate([[-0.12, 0.04], [0.56, 0.0], [-0.12, -0.04]], 0.03, 0.008, chrome);
+            lance.position.set(0.12, -0.14, 0.12);
+            const lanceGlow = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.02, 0.04), glow1);
+            lanceGlow.position.set(0.24, -0.14, 0.12);
+            core.add(lance, lanceGlow);
             break;
           }
-          case 'h_05': { // 砲手：雙軌電磁砲
-            core.add(new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.26, 0.26), dark));
-            [-0.08, 0.08].forEach(yo => {
-              const rail = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.04, 0.06), glow2);
-              rail.position.set(0.28, yo, 0);
+          case 'h_05': { // 砲手：雙軌電磁加速砲台（散熱鰭＋蓄能槽）
+            const chassis = mkBevelPlate([[-0.22, 0.16], [0.16, 0.14], [0.18, -0.14], [-0.22, -0.16]], 0.22, 0.018, obsidian);
+            core.add(chassis);
+            [-0.085, 0.085].forEach(yo => {
+              const rail = mkBevelPlate([[0.08, 0.028], [0.56, 0.02], [0.56, -0.02], [0.08, -0.028]], 0.045, 0.008, chrome);
+              rail.position.y = yo;
               core.add(rail);
             });
+            const plasmaCore = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.045, 0.05), glow2);
+            plasmaCore.position.set(0.30, 0, 0);
+            core.add(plasmaCore);
             break;
           }
-          case 'h_06': case 'h_09': { // 影刃 / 虛空：雙弧光刃翼
+          case 'h_06': { // 影刃：雙層掠翼倒角暗影光刃機
+            const body = mkBevelPlate([[-0.22, 0], [0.24, 0.09], [0.16, 0], [0.24, -0.09]], 0.08, 0.012, obsidian);
+            core.add(body);
             [-1, 1].forEach(s => {
-              const wing = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.56, 4), glow1);
-              wing.position.set(-0.08, s * 0.20, 0);
-              wing.rotation.z = s * -0.7;
+              const wing = mkBevelPlate([[0.06, 0], [-0.28, s * 0.34], [-0.12, s * 0.38], [0.22, s * 0.08]], 0.025, 0.006, titanium);
+              const edge = mkBevelPlate([[0.04, s * 0.02], [-0.30, s * 0.36], [-0.18, s * 0.38]], 0.014, 0.003, glow1);
+              core.add(wing, edge);
+            });
+            core.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), glow2));
+            break;
+          }
+          case 'h_07': { // 泰坦：重型倒角堡壘裝甲核＋雙肩加農砲
+            const fort = mkBevelPlate([[-0.22, 0.22], [0.22, 0.22], [0.26, -0.18], [-0.26, -0.18]], 0.28, 0.022, obsidian);
+            core.add(fort);
+            const reactor = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), glow2);
+            reactor.position.x = 0.16;
+            core.add(reactor);
+            [-0.16, 0.16].forEach(zc => {
+              const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.044, 0.44, 8), chrome);
+              barrel.rotation.z = Math.PI / 2;
+              barrel.position.set(0.24, 0.14, zc);
+              core.add(barrel);
+            });
+            break;
+          }
+          case 'h_08': { // 反物質：漆黑反物質奇點球＋磁約束倒角片
+            core.add(new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 12), mkArmorMat('#03050c', 0x000000, 0, 0.96, 0.08, 'none')));
+            const disk = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.022, 6, 24), glow1);
+            disk.rotation.x = 1.1;
+            core.add(disk);
+            for (let m = 0; m < 4; m++) {
+              const a = (m * Math.PI) / 2;
+              const fin = mkBevelPlate([[-0.04, 0.10], [0.04, 0.10], [0.03, -0.10], [-0.03, -0.10]], 0.03, 0.006, chrome);
+              fin.position.set(Math.cos(a) * 0.28, Math.sin(a) * 0.28, 0);
+              fin.rotation.z = a;
+              core.add(fin);
+            }
+            break;
+          }
+          case 'h_09': { // 虛空：雙彎鐮裂隙刃翼＋虛空菱核
+            core.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.13, 0), glow2));
+            [-1, 1].forEach(s => {
+              const scythe = mkCurveTube([[0, s * 0.08, 0], [-0.14, s * 0.28, 0], [0.16, s * 0.40, 0], [0.34, s * 0.22, 0]], 0.026, 10, 6, glow1);
+              core.add(scythe);
+            });
+            break;
+          }
+          case 'h_10': { // 龍翼：機械龍首核心＋展開雙龍翼刃
+            const head = mkBevelPlate([[-0.18, 0.08], [0.24, 0.04], [0.28, -0.04], [-0.14, -0.08]], 0.14, 0.014, obsidian);
+            core.add(head);
+            const eye = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.035, 0.16), glow2);
+            eye.position.set(0.08, 0.02, 0);
+            core.add(eye);
+            [-1, 1].forEach(s => {
+              const wing = mkBevelPlate([[0, 0], [-0.36, 0.28], [-0.14, 0.04], [-0.32, -0.18]], 0.02, 0.006, glow1);
+              wing.position.set(-0.08, 0.04, s * 0.18);
+              wing.rotation.y = s * -0.45;
               core.add(wing);
             });
-            core.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), glow2));
             break;
           }
-          case 'h_11': { // 艾拉：時鐘光環
-            core.add(new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.03, 8, 24), glow1));
-            const h1 = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.03, 0.03), glow2);
-            h1.position.x = 0.08;
-            core.add(h1);
+          case 'h_11': { // 艾拉：精密黃金機械時鐘星盤
+            const dial = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.032, 8, 28), gold);
+            core.add(dial);
+            const inner = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.014, 6, 24), glow1);
+            core.add(inner);
+            core.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.08, 0), glow2));
+            const h1 = mkBevelPlate([[0, 0.02], [0.22, 0], [0, -0.02]], 0.015, 0.004, chrome);
+            const h2 = mkBevelPlate([[0, 0.018], [0.16, 0], [0, -0.018]], 0.015, 0.004, gold);
+            h2.rotation.z = 1.9;
+            core.add(h1, h2);
             break;
           }
-          default: { // h_10 龍翼 / h_12 六翼黃金機神
-            core.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), dark));
-            core.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.13, 0), glow2));
+          default: { // h_12 六翼黃金機神：精金倒角神核＋六片羽毛光翼
+            const hull = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), gold);
+            hull.scale.set(0.9, 1.3, 0.9);
+            core.add(hull);
+            core.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.10, 0), glow2));
             for (let wI = -1; wI <= 1; wI++) {
               [-1, 1].forEach(s => {
-                const wing = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.045, 0.06), glow1);
-                wing.position.set(-0.1, wI * 0.14, s * 0.26);
-                wing.rotation.y = s * -0.45;
-                core.add(wing);
+                const feather = mkBevelPlate([[0, 0.03], [-0.42, 0.09], [-0.34, -0.03], [0, -0.02]], 0.018, 0.005, wI === 0 ? gold : glow1);
+                feather.position.set(-0.08, wI * 0.14, s * 0.18);
+                feather.rotation.z = wI * -0.25;
+                feather.rotation.y = s * -0.48;
+                core.add(feather);
               });
             }
           }
         }
 
-        // Awakening Halo Ring for ★1+
+        // Soft Volumetric Awakening Aura Glow for ★1+ (replaces hard torus ring!)
         let ascRing = null;
         if (ascCount >= 1) {
-          ascRing = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.018, 6, 24), mkGlowMat(ascCount >= 5 ? '#ffffff' : wc, 0.78));
+          ascRing = new THREE.Group();
+          const aCol = ascCount >= 5 ? '#ffffff' : wc;
+          const auraSp = mkGlowSprite(aCol, 1.18 + Math.min(4, ascCount) * 0.10, 0.52 + Math.min(4, ascCount) * 0.06);
+          ascRing.add(auraSp);
+          const innerSp = mkGlowSprite('#ffffff', 0.56, 0.45);
+          ascRing.add(innerSp);
           g.add(ascRing);
         }
         g.userData = { core, ascRing, id: hr.id };
@@ -8991,7 +9301,7 @@
       }
 
       function renderFrame(opts) {
-        const { wrap, overlayCanvas, w, h, now, boss, rushTierObj, zone, accentMain, buffTheme, ocActive, monster, activeGuards, screenFxOn, inHitStop } = opts;
+        const { wrap, overlayCanvas, w, h, now, boss, rushTierObj, zone, zoneIdx = 0, accentMain, buffTheme, ocActive, monster, activeGuards, screenFxOn, inHitStop } = opts;
         if (!ensureInit(wrap, overlayCanvas)) return false;
 
         // Resize WebGL renderer only when dimensions change
@@ -9033,6 +9343,38 @@
           const gl = gridLines[i];
           gl.mesh.position.x -= 2.4 * dtStep;
           if (gl.mesh.position.x < -14) gl.mesh.position.x += 28;
+        }
+
+        // Switch & Animate 5-Zone 3D Landmarks & Weather
+        const activeZ = Math.max(0, Math.min(4, zoneIdx | 0));
+        for (let z = 0; z < zoneSceneGroups.length; z++) {
+          zoneSceneGroups[z].visible = (z === activeZ);
+        }
+        for (let i = 0; i < zoneAnimItems.length; i++) {
+          const it = zoneAnimItems[i];
+          if (it.zone !== activeZ) continue;
+          if (it.type === 'rain') {
+            it.mesh.position.y -= it.speed * dtStep;
+            it.mesh.position.x -= it.speed * 0.14 * dtStep;
+            if (it.mesh.position.y < 0.05) { it.mesh.position.y = 6.2; it.mesh.position.x = -7.5 + ((i * 1.73 + now * 1.9) % 15.0); }
+          } else if (it.type === 'traffic') {
+            it.mesh.position.x += it.dir * it.speed * dtStep;
+            if (it.dir > 0 && it.mesh.position.x > 13) it.mesh.position.x = -13;
+            else if (it.dir < 0 && it.mesh.position.x < -13) it.mesh.position.x = 13;
+          } else if (it.type === 'spinY') {
+            it.mesh.rotation.y = now * it.speed;
+          } else if (it.type === 'pulse') {
+            const p = 0.24 + Math.sin(now * 3.5 + it.phase) * 0.16;
+            it.mesh.material.opacity = Math.max(0.08, p);
+            it.mesh.rotation.y = now * 0.8 + it.phase;
+          } else if (it.type === 'rise') {
+            it.mesh.position.y += it.speed * dtStep;
+            if (it.mesh.position.y > it.maxY) it.mesh.position.y = 0.2;
+          } else if (it.type === 'floatRock') {
+            it.mesh.position.y = it.baseY + Math.sin(now * 1.6 + it.phase) * 0.24;
+            it.mesh.rotation.y = now * 0.45 + it.phase;
+            it.mesh.rotation.x = Math.sin(now * 0.7 + it.phase) * 0.2;
+          }
         }
 
         // Rebuild Samurai 3D Rig only if equipped gear changed
@@ -9091,16 +9433,39 @@
             samuraiRig.wingGroup.rotation.y = dashPeak * 0.45 + Math.sin(now * 5) * 0.08;
           }
           if (samuraiRig.haloMesh) {
-            samuraiRig.haloMesh.position.y = 0.46 + Math.sin(now * 5.5) * 0.05;
-            samuraiRig.haloMesh.rotation.z = now * 1.4;
+            samuraiRig.haloMesh.position.y = 0.50 + Math.sin(now * 5.2) * 0.05;
+            const hs = 1 + Math.sin(now * 4.5) * 0.09;
+            samuraiRig.haloMesh.scale.setScalar(hs);
           }
           if (samuraiRig.auraGroup) {
-            samuraiRig.auraGroup.userData.r1.rotation.z = -now * 1.5;
-            samuraiRig.auraGroup.userData.orbs.forEach(o => {
-              const a = now * 2.4 + (o.idx * Math.PI * 2) / o.cnt;
-              o.mesh.position.set(Math.cos(a) * o.rad, 0.75 + Math.sin(a * 1.6) * 0.35, Math.sin(a) * o.rad);
-              o.mesh.rotation.y = now * 3;
-            });
+            const ad = samuraiRig.auraGroup.userData;
+            const pulse = 1 + Math.sin(now * 3.8) * 0.08;
+            if (ad.floorPool) ad.floorPool.scale.setScalar(pulse);
+            if (ad.veil) {
+              ad.veil.rotation.y = now * 0.95;
+              ad.veil.scale.set(pulse, 1 + Math.sin(now * 4.5) * 0.05, pulse);
+            }
+            if (ad.backGlow) {
+              const bs = (2.25 + Math.sin(now * 3.2) * 0.22);
+              ad.backGlow.scale.set(bs, bs, 1);
+            }
+            if (ad.motes) {
+              for (let mi = 0; mi < ad.motes.length; mi++) {
+                const m = ad.motes[mi];
+                const prog = (now * m.speed + m.phase) % 1;
+                const ang = m.ang + now * 0.8;
+                const r = m.rad * (1 - prog * 0.25);
+                m.mesh.position.set(Math.cos(ang) * r, 0.12 + prog * 1.95, Math.sin(ang) * r);
+                m.mesh.material.opacity = Math.sin(prog * Math.PI) * 0.85;
+              }
+            }
+            if (ad.orbs) {
+              ad.orbs.forEach(o => {
+                const a = now * 2.2 + (o.idx * Math.PI * 2) / o.cnt;
+                o.mesh.position.set(Math.cos(a) * o.rad, 0.78 + Math.sin(a * 1.6) * 0.32, Math.sin(a) * o.rad);
+                o.mesh.rotation.y = now * 3;
+              });
+            }
           }
           bladeLight.position.set(samuraiRig.root.position.x + 0.9, 1.35, 0.9);
           bladeLight.intensity = 1.4 + dashPeak * 2.2;
@@ -9131,8 +9496,8 @@
           else if (gr.userData.id === 'h_03' || gr.userData.id === 'h_08') gr.userData.core.rotation.y = now * 2.2;
           else gr.userData.core.rotation.y = Math.sin(now * 2.5 + idx) * 0.25;
           if (gr.userData.ascRing) {
-            gr.userData.ascRing.rotation.x = now * 1.8 + idx;
-            gr.userData.ascRing.rotation.y = now * 1.2;
+            const gPulse = 1 + Math.sin(now * 4.2 + idx * 1.3) * 0.12;
+            gr.userData.ascRing.scale.setScalar(gPulse);
           }
         });
 
@@ -9177,12 +9542,16 @@
           });
         }
 
-        // Boss Floor Rings & Spawn Beam
+        // Boss Volumetric Aura Field & Spawn Beam
         bossFloorRings.visible = boss;
-        if (boss) {
-          bossFloorRings.children[0].rotation.z = now * 1.8;
-          bossFloorRings.children[1].rotation.z = -now * 1.2;
-          bossFloorRings.children[0].material.color.set(rushTierObj ? rushTierObj.color : '#f43f5e');
+        if (boss && bossFloorRings.userData) {
+          const bCol = rushTierObj ? rushTierObj.color : '#f43f5e';
+          const bPulse = 1 + Math.sin(now * 3.4) * 0.08;
+          bossFloorRings.userData.bossPoolMat.color.set(bCol);
+          bossFloorRings.userData.bossVeil.material.color.set(bCol);
+          bossFloorRings.userData.bossVeil.rotation.y = -now * 0.85;
+          bossFloorRings.userData.bossVeil.scale.set(bPulse, 1 + Math.sin(now * 4.2) * 0.06, bPulse);
+          bossFloorRings.userData.bossBackGlow.scale.set(3.4 * bPulse, 3.4 * bPulse, 1);
         }
         if (spawnBeamMesh) {
           spawnBeamMesh.visible = monsterSpawnAnim > 0.03;
@@ -9323,7 +9692,7 @@
       // Try True 2.5D Three.js WebGL Layer (automatically falls back to 2D if offline or Low-Power mode)
       const wrapEl = document.getElementById('battle-canvas-wrap');
       const use3D = !lowPower && Battle3DEngine.renderFrame({
-        wrap: wrapEl, overlayCanvas: canvas, w, h, now, boss, rushTierObj, zone, accentMain, buffTheme, ocActive, monster, activeGuards, screenFxOn, inHitStop
+        wrap: wrapEl, overlayCanvas: canvas, w, h, now, boss, rushTierObj, zone, zoneIdx, accentMain, buffTheme, ocActive, monster, activeGuards, screenFxOn, inHitStop
       });
       if (!use3D) Battle3DEngine.hide();
 
@@ -11037,6 +11406,14 @@
     function setCodexArtCatFilter(c) { codexArtCatFilter = c; renderCurrentView(); }
 
     const CHANGELOG_ENTRIES = [
+      {
+        ver: 'v6.63', date: '2026-12-26', title: '柔光體積光暈、12 位英雄護衛精雕與 5 大區域專屬 3D 場景',
+        items: [
+          '<strong>全戰場光環升級為柔和體積光暈</strong>：將武士裝備光環、SSR 頭頂光環、魔王腳下威壓法陣與英雄覺醒光環全面改為柔和放射光暈盤、半透明氣焰能量幕與持續上升的光粒微塵，徹底告別生硬細線圓環',
+          '<strong>12 位 3D 英雄護衛全面寫實精雕重繪</strong>：全部升級為帶 PBR 金屬反射與倒角裝甲的專屬立體機體（四刃精鋼手裏劍、複合電漿長弓、星盤魔導水晶、重裝雷射盾艦、雙軌電磁砲台、雙翼影刃機、堡壘加農泰坦、反物質奇點、虛空雙鐮、機械龍翼、黃金時鐘星盤與六翼黃金機神）',
+          '<strong>5 大區域專屬 3D 地標與動態氣象</strong>：強化摩天樓退縮屋頂、尖塔信標與立體招牌，並為 5 個區域分別打造專屬 3D 場景與動態效果——雨夜霓虹雨絲與燈箱、商業區高空飛車流與全息稜塔、伺服器海機櫃巨塔與光纖柱、軌道天梯主塔與上升離子環、琥珀虛空浮岩與飄升餘燼'
+        ]
+      },
       {
         ver: 'v6.62', date: '2026-12-26', title: '3D 寫實精雕升級：金屬質感反射、多層武士甲冑與 15 隻高細節機甲怪物',
         items: [
