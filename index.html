@@ -7318,6 +7318,11 @@
       let monsterAnimData = null;
       let bossFloorRings = null;
       let spawnBeamMesh = null;
+      let trialShockRing = null;
+      let trialIntroStart = 0;
+      let trialIntroSlammed = false;
+      let lastTrialTier = 0;
+      let curTrialCamBlend = 0;
       let guardRigs = [];
       let guardSig = '';
       let lastW = 0, lastH = 0;
@@ -7834,13 +7839,22 @@
         bossFloorRings.visible = false;
         scene.add(bossFloorRings);
 
-        // 5. Monster Teleport Materialize Laser Beam
+        // 5. Monster Teleport Materialize Laser Beam + Trial Boss Slam Shockwave Ring
         spawnBeamMesh = new THREE.Mesh(
           new THREE.CylinderGeometry(0.42, 0.65, 7.5, 16, 1, true),
           new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false })
         );
         spawnBeamMesh.position.set(1.9, 3.6, 0);
         scene.add(spawnBeamMesh);
+
+        trialShockRing = new THREE.Mesh(
+          new THREE.RingGeometry(0.65, 1.0, 36),
+          new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false })
+        );
+        trialShockRing.rotation.x = -Math.PI / 2;
+        trialShockRing.position.set(2.55, 0.06, 0);
+        trialShockRing.visible = false;
+        scene.add(trialShockRing);
 
         // 6. Five Distinct 3D Zone-Specific Landmarks & Atmospheric Weather Groups
         zoneSceneGroups = [];
@@ -9300,6 +9314,503 @@
         monsterAnimData = anim;
       }
 
+      // Build 5 Colossal, Ultra-Detailed Dedicated 3D Trial Bosses (Boss Rush T1–T5)
+      function buildTrialBoss3D(rushTierObj) {
+        if (monsterGroup) {
+          scene.remove(monsterGroup);
+          disposeObject(monsterGroup);
+        }
+        const g = new THREE.Group();
+        const tier = Math.max(1, Math.min(5, (rushTierObj && rushTierObj.tier) || 1));
+        const colMain = (rushTierObj && rushTierObj.color) || '#22D3EE';
+
+        const obsidian = mkArmorMat('#080d1a', colMain, 0.14, 0.88, 0.22, 'panel');
+        const darkScale = mkArmorMat('#120c1c', colMain, 0.16, 0.82, 0.26, 'scale');
+        const titanium = mkArmorMat('#1e2d48', colMain, 0.18, 0.88, 0.22, 'panel');
+        const carbon = mkArmorMat('#070a12', 0x000000, 0, 0.45, 0.50, 'carbon');
+        const chrome = mkChromeMat('#dbeafe', colMain, 0.12);
+        const gold = mkChromeMat('#fbbf24', '#f59e0b', 0.34);
+        const crimsonMetal = mkArmorMat('#4c0519', '#f43f5e', 0.22, 0.85, 0.24, 'panel');
+        const magmaArmor = mkArmorMat('#2b1106', '#f97316', 0.26, 0.80, 0.28, 'scale');
+        const holyWhite = mkArmorMat('#e2e8f0', '#c084fc', 0.16, 0.72, 0.20, 'panel');
+        const darkCloth = mkClothMat('#14060d', colMain, 0.10);
+        const neonMain = mkGlowMat(colMain, 0.96);
+        const whiteGlow = mkGlowMat('#ffffff', 1.0);
+        const anim = {
+          parts: [],
+          hitMats: [obsidian, darkScale, titanium, crimsonMetal, magmaArmor, holyWhite],
+          baseScale: 1.88 + (tier - 1) * 0.05,
+          isTrial: true
+        };
+
+        // Massive Ambient Backlit God-Aura behind every Trial Boss
+        const godHalo = mkGlowSprite(colMain, 4.4, 0.46);
+        godHalo.position.set(0.1, 1.75, -0.55);
+        g.add(godHalo);
+
+        if (tier === 1) {
+          // T1 新星處刑者・零式 — Colossal Plasma Dreadnought Mecha
+          const neonSub = mkGlowMat('#3b82f6', 0.92);
+          // Armored Dual-Jointed Heavy Mecha Legs + Knee Thrusters
+          [-0.36, 0.36].forEach((zl, idx) => {
+            const legG = new THREE.Group();
+            legG.position.set(0, 0.86, zl);
+            legG.add(mkJoint(0.14, carbon, chrome));
+            const thigh = mkBevelPlate([[-0.18, 0], [0.20, 0], [0.16, -0.44], [-0.15, -0.42]], 0.26, 0.025, obsidian);
+            const knee = mkBevelPlate([[-0.12, 0.14], [0.22, 0.06], [0.16, -0.14], [-0.10, -0.10]], 0.22, 0.02, titanium);
+            knee.position.set(-0.08, -0.44, 0);
+            const shin = mkBevelPlate([[-0.16, -0.42], [0.16, -0.42], [0.24, -0.84], [-0.22, -0.84]], 0.28, 0.025, titanium);
+            const foot = mkBevelPlate([[-0.34, -0.80], [0.26, -0.80], [0.28, -0.92], [-0.38, -0.92]], 0.32, 0.018, obsidian);
+            const legGlow = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.36, 0.29), neonMain);
+            legGlow.position.set(-0.18, -0.62, 0);
+            legG.add(thigh, knee, shin, foot, legGlow);
+            g.add(legG);
+            anim.parts.push({ mesh: legG, type: 'leg', phase: idx * Math.PI });
+          });
+
+          // Pelvis + Skirt Armor + Multi-Layered Torso + Dual-Ring Nova Reactor
+          const waist = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.34, 10), carbon);
+          waist.position.y = 0.98;
+          g.add(waist);
+          const torso = mkBevelPlate([[-0.52, 0.56], [0.56, 0.52], [0.42, -0.48], [-0.40, -0.48]], 0.92, 0.055, titanium);
+          torso.position.y = 1.56;
+          g.add(torso);
+          // 6 Ribbed Cooling Vents
+          for (let rv = 0; rv < 3; rv++) {
+            [-0.28, 0.28].forEach(zv => {
+              const vent = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.065, 0.26), rv === 1 ? neonMain : chrome);
+              vent.position.set(-0.54, 1.72 - rv * 0.14, zv);
+              g.add(vent);
+            });
+          }
+          // Rotating Nova Core Reactor
+          const rHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.30, 0.12, 8), chrome);
+          rHousing.rotation.z = Math.PI / 2;
+          rHousing.position.set(-0.54, 1.60, 0);
+          g.add(rHousing);
+          const rRing = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.025, 8, 24), neonMain);
+          rRing.rotation.y = Math.PI / 2;
+          rRing.position.set(-0.61, 1.60, 0);
+          g.add(rRing);
+          anim.parts.push({ mesh: rRing, type: 'spinX', speed: 3.5 });
+          const rCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.15, 0), whiteGlow);
+          rCore.position.set(-0.62, 1.60, 0);
+          g.add(rCore);
+
+          // High-Collar Armored Tactical Head + Tri-Optic Array + Dual Antennae
+          const collar = mkBevelPlate([[-0.24, 0.18], [0.36, 0.22], [0.32, -0.06], [-0.22, -0.06]], 0.58, 0.025, obsidian);
+          collar.position.y = 2.12;
+          g.add(collar);
+          const head = mkBevelPlate([[-0.26, 0.22], [0.24, 0.24], [0.22, -0.18], [-0.24, -0.18]], 0.42, 0.028, obsidian);
+          head.position.set(-0.04, 2.34, 0);
+          g.add(head);
+          [-0.12, 0, 0.12].forEach(ze => {
+            const opt = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.06, 0.07), ze === 0 ? whiteGlow : neonMain);
+            opt.position.set(-0.28, 2.36, ze);
+            g.add(opt);
+          });
+          [-0.18, 0.18].forEach(za => {
+            const ant = mkCurveTube([[0.04, 2.52, za], [0.18, 2.86, za * 1.3], [0.34, 3.04, za * 1.4]], 0.024, 8, 6, chrome);
+            g.add(ant);
+          });
+
+          // Colossal 3-Tier Shoulder Pauldrons + Quad Missile Pods + 4 Back Ion Thruster Wings
+          [-1, 1].forEach(s => {
+            const shG = new THREE.Group();
+            shG.position.set(0.02, 1.98, s * 0.68);
+            const pad1 = mkBevelPlate([[-0.34, 0.26], [0.36, 0.24], [0.42, -0.26], [-0.40, -0.26]], 0.34, 0.03, obsidian);
+            const pod = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.24), titanium);
+            pod.position.set(-0.06, 0.34, s * 0.04);
+            for (let m = 0; m < 4; m++) {
+              const tip = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 8), neonMain);
+              tip.position.set(-0.21, 0.28 + (m % 2) * 0.11, s * 0.04 + (m < 2 ? -0.05 : 0.05));
+              shG.add(tip);
+            }
+            shG.add(pad1, pod);
+            g.add(shG);
+
+            // Twin Swept Ion Thruster Wings per side
+            for (let w = 0; w < 2; w++) {
+              const wing = mkBevelPlate([[0, 0.12], [0.85 - w * 0.16, 0.42], [0.95 - w * 0.16, 0.08], [0.22, -0.14]], 0.08, 0.015, w === 0 ? titanium : obsidian);
+              wing.position.set(0.46, 1.88 - w * 0.38, s * (0.42 + w * 0.18));
+              wing.rotation.y = s * -0.45;
+              const flame = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.68, 8), w === 0 ? neonMain : neonSub);
+              flame.rotation.z = -Math.PI / 2 - 0.35;
+              flame.position.set(0.95, 0.15, 0);
+              wing.add(flame);
+              g.add(wing);
+              anim.parts.push({ mesh: wing, type: 'flap', side: s, speed: 3.2 + w * 0.8 });
+            }
+          });
+
+          // Right Arm: Massive Plasma Executioner Greatsword
+          const swordArm = new THREE.Group();
+          swordArm.position.set(-0.34, 1.54, 0.84);
+          swordArm.add(mkJoint(0.13, carbon, chrome));
+          const blade = mkBevelPlate([[-0.14, -1.15], [0.10, -1.15], [0.18, 0.95], [0.0, 1.52], [-0.26, 1.05], [-0.18, 0.20]], 0.06, 0.016, obsidian);
+          const edge = mkBevelPlate([[-0.18, -1.05], [-0.08, -1.05], [-0.18, 0.20], [-0.28, 1.05], [0.0, 1.58], [-0.34, 1.08]], 0.025, 0.008, neonMain);
+          swordArm.add(blade, edge);
+          swordArm.rotation.z = 0.28;
+          g.add(swordArm);
+          anim.parts.push({ mesh: swordArm, type: 'sway', phase: 0 });
+
+          // Left Arm: Quad-Barrel Railgun Bastion Shield
+          const shieldArm = new THREE.Group();
+          shieldArm.position.set(-0.62, 1.46, -0.80);
+          const sPlate = mkBevelPlate([[-0.12, 0.78], [0.12, 0.78], [0.18, 0.48], [0.18, -0.48], [0.12, -0.78], [-0.12, -0.78]], 0.68, 0.032, obsidian);
+          const sCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), neonMain);
+          sCore.position.x = -0.14;
+          shieldArm.add(sPlate, sCore);
+          for (let b = 0; b < 4; b++) {
+            const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.76, 8), chrome);
+            barrel.rotation.z = Math.PI / 2;
+            barrel.position.set(-0.46, (b < 2 ? 0.22 : -0.22), (b % 2 === 0 ? -0.14 : 0.14));
+            shieldArm.add(barrel);
+          }
+          g.add(shieldArm);
+          anim.parts.push({ mesh: shieldArm, type: 'sway', phase: Math.PI });
+
+        } else if (tier === 2) {
+          // T2 深淵影刃・夜叉 — Crimson Oni Demon Warlord Mecha
+          const goldGlow = mkGlowMat('#facc15', 0.95);
+          // Reverse-Jointed Clawed Demon Legs
+          [-0.32, 0.32].forEach((zl, idx) => {
+            const legG = new THREE.Group();
+            legG.position.set(0, 0.94, zl);
+            legG.add(mkJoint(0.12, carbon, chrome));
+            const thigh = mkBevelPlate([[-0.15, 0], [0.16, 0], [0.22, -0.46], [0.02, -0.46]], 0.22, 0.02, crimsonMetal);
+            const shin = mkBevelPlate([[0.04, -0.46], [0.18, -0.46], [-0.08, -0.92], [-0.20, -0.92]], 0.18, 0.018, obsidian);
+            const claw = mkBevelPlate([[-0.38, -0.94], [0.06, -0.84], [0.06, -0.96]], 0.22, 0.012, chrome);
+            legG.add(thigh, shin, claw);
+            g.add(legG);
+            anim.parts.push({ mesh: legG, type: 'leg', phase: idx * Math.PI });
+          });
+
+          // Sculpted Layered Bone-Ribbed Oni Torso + Blazing Blood Core
+          const torso = mkBevelPlate([[-0.36, 0.56], [0.42, 0.52], [0.24, -0.52], [-0.24, -0.52]], 0.68, 0.045, darkScale);
+          torso.position.y = 1.54;
+          g.add(torso);
+          for (let r = 0; r < 4; r++) {
+            const rib = mkBevelPlate([[-0.40, 0.04], [0.24, 0.06], [0.20, -0.04], [-0.36, -0.04]], 0.74 - r * 0.07, 0.012, crimsonMetal);
+            rib.position.y = 1.82 - r * 0.18;
+            g.add(rib);
+          }
+          const heart = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), neonMain);
+          heart.position.set(-0.40, 1.62, 0);
+          g.add(heart);
+
+          // Fierce Sculpted Yaksha Oni Head (Dual Swept Crimson Horns + Fanged Jaw + Tri-Eyes)
+          const headG = new THREE.Group();
+          headG.position.set(-0.10, 2.34, 0);
+          const mask = mkBevelPlate([[-0.28, 0.22], [0.24, 0.20], [0.20, -0.20], [-0.24, -0.18]], 0.44, 0.025, obsidian);
+          headG.add(mask);
+          const jaw = mkBevelPlate([[-0.26, -0.14], [0.16, -0.14], [0.12, -0.28], [-0.22, -0.24]], 0.34, 0.018, chrome);
+          jaw.rotation.z = 0.16;
+          headG.add(jaw);
+          [-0.12, 0.12].forEach(zf => {
+            const fang = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.14, 5), whiteGlow);
+            fang.rotation.z = Math.PI;
+            fang.position.set(-0.22, -0.14, zf);
+            headG.add(fang);
+            const eye = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, 0.10), goldGlow);
+            eye.position.set(-0.26, 0.06, zf * 1.4);
+            headG.add(eye);
+            // Swept Giant Yaksha Demon Horns
+            const horn1 = mkCurveTube([[0, 0.20, zf * 1.3], [-0.14, 0.56, zf * 2.6], [0.16, 0.96, zf * 3.1]], 0.052, 12, 8, neonMain);
+            const horn2 = mkCurveTube([[0.06, 0.12, zf * 1.6], [0.28, 0.38, zf * 2.8], [0.46, 0.56, zf * 2.4]], 0.032, 8, 6, chrome);
+            headG.add(horn1, horn2);
+          });
+          const thirdEye = new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 0), whiteGlow);
+          thirdEye.position.set(-0.29, 0.16, 0);
+          headG.add(thirdEye);
+          g.add(headG);
+
+          // Tattered Shadow Battle Cloak + 6 Orbiting Spinning Blood-Katana Wheel
+          for (let c = 0; c < 5; c++) {
+            const tail = mkBevelPlate([[0, 0], [0.35, -0.18], [0.75, -1.25], [0.22, -1.42]], 0.12, 0.008, darkCloth);
+            tail.position.set(0.32, 1.98, (c - 2) * 0.22);
+            g.add(tail);
+          }
+          const wheelG = new THREE.Group();
+          wheelG.position.set(0.38, 1.85, 0);
+          for (let b = 0; b < 6; b++) {
+            const a = (b * Math.PI * 2) / 6;
+            const kBlade = mkBevelPlate([[0, 0.05], [0.68, 0.12], [0.92, 0.0], [0.65, -0.06], [0, -0.04]], 0.025, 0.008, b % 2 === 0 ? neonMain : chrome);
+            kBlade.position.set(0, Math.cos(a) * 0.85, Math.sin(a) * 0.85);
+            kBlade.rotation.x = a;
+            wheelG.add(kBlade);
+          }
+          g.add(wheelG);
+          anim.parts.push({ mesh: wheelG, type: 'spinX', speed: 2.4 });
+
+          // Twin Giant Curved Serrated Odachi Blood Blades
+          [-0.78, 0.78].forEach((zb, idx) => {
+            const armG = new THREE.Group();
+            armG.position.set(-0.38, 1.56, zb);
+            armG.add(mkJoint(0.12, carbon, gold));
+            const odachi = mkBevelPlate([[-0.08, -0.95], [0.06, -0.95], [0.16, 0.55], [0.04, 0.72], [0.18, 0.92], [-0.14, 1.58], [-0.26, 0.95], [-0.12, 0.25]], 0.036, 0.01, obsidian);
+            const edge = mkBevelPlate([[-0.12, -0.85], [-0.04, -0.85], [-0.14, 0.25], [-0.28, 0.95], [-0.14, 1.62], [-0.34, 0.98]], 0.02, 0.006, neonMain);
+            armG.add(odachi, edge);
+            armG.rotation.z = idx === 0 ? 0.36 : -0.18;
+            g.add(armG);
+            anim.parts.push({ mesh: armG, type: 'sway', phase: idx * Math.PI });
+          });
+
+        } else if (tier === 3) {
+          // T3 修羅炎核・阿修羅 — Colossal 3-Faced, 6-Armed Magma War God
+          const flameGlow = mkGlowMat('#fbbf24', 0.96);
+          // Heavy Armored Pillars Legs
+          [-0.38, 0.38].forEach((zl, idx) => {
+            const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.26, 0.96, 8), magmaArmor);
+            leg.position.set(0, 0.48, zl);
+            g.add(leg);
+            anim.parts.push({ mesh: leg, type: 'leg', phase: idx * Math.PI });
+          });
+
+          // Volcanic Cracked Heavy Torso + Blazing Solar Core + 6 Magma Conduits
+          const torso = mkBevelPlate([[-0.52, 0.62], [0.54, 0.58], [0.36, -0.52], [-0.36, -0.52]], 0.96, 0.055, magmaArmor);
+          torso.position.y = 1.52;
+          g.add(torso);
+          const sunCore = new THREE.Mesh(new THREE.IcosahedronGeometry(0.32, 1), whiteGlow);
+          sunCore.position.set(-0.46, 1.58, 0);
+          g.add(sunCore);
+          g.add(mkGlowSprite('#f97316', 2.2, 0.68)).position.set(-0.52, 1.58, 0);
+
+          // 3-Faced Ashura Crowned Head (Center Main Face + 2 Side Faces + Flaming Crown)
+          [-0.24, 0, 0.24].forEach((zf, fi) => {
+            const face = mkBevelPlate([[-0.20, 0.22], [0.18, 0.20], [0.16, -0.18], [-0.18, -0.18]], 0.24, 0.02, fi === 1 ? obsidian : magmaArmor);
+            face.position.set(fi === 1 ? -0.12 : 0.02, 2.34, zf);
+            face.rotation.y = fi === 0 ? 0.55 : (fi === 2 ? -0.55 : 0);
+            const eye = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.055, 0.16), flameGlow);
+            eye.position.set(-0.18, 0.04, 0);
+            face.add(eye);
+            g.add(face);
+          });
+          for (let cr = -2; cr <= 2; cr++) {
+            const spike = mkBevelPlate([[-0.06, 0], [0.06, 0], [0, 0.42 - Math.abs(cr) * 0.06]], 0.04, 0.01, cr === 0 ? flameGlow : gold);
+            spike.position.set(-0.08, 2.54, cr * 0.13);
+            g.add(spike);
+          }
+
+          // Giant Blazing Solar Wheel behind Back (12 Flame Spikes)
+          const wheelG = new THREE.Group();
+          wheelG.position.set(0.42, 1.95, 0);
+          const ring1 = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.055, 8, 36), gold);
+          ring1.rotation.y = Math.PI / 2;
+          const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.02, 0.032, 6, 32), neonMain);
+          ring2.rotation.y = Math.PI / 2;
+          wheelG.add(ring1, ring2);
+          for (let sp = 0; sp < 12; sp++) {
+            const a = (sp * Math.PI * 2) / 12;
+            const flame = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.44, 4), sp % 2 === 0 ? flameGlow : neonMain);
+            flame.position.set(0, Math.cos(a) * 1.38, Math.sin(a) * 1.38);
+            flame.rotation.x = a;
+            wheelG.add(flame);
+          }
+          g.add(wheelG);
+          anim.parts.push({ mesh: wheelG, type: 'spinX', speed: 2.2 });
+
+          // SIX Articulated Giant Arms (2 Upper Axes + 2 Mid Halberd/Shield + 2 Lower Blazing Fists!)
+          [-1, 1].forEach(side => {
+            // Pair 1 (Upper): Dual Giant Magma Battleaxes
+            const arm1 = new THREE.Group();
+            arm1.position.set(-0.14, 2.02, side * 0.68);
+            arm1.add(mkJoint(0.12, carbon, gold));
+            const aShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.45, 8), chrome);
+            aShaft.position.set(-0.34, 0.35, side * 0.25);
+            aShaft.rotation.z = 0.55;
+            const axeHead = mkBevelPlate([[-0.35, 0.36], [0.18, 0.22], [0.12, -0.22], [-0.42, -0.36], [-0.52, 0]], 0.05, 0.015, neonMain);
+            axeHead.position.set(-0.68, 0.85, side * 0.25);
+            arm1.add(aShaft, axeHead);
+            g.add(arm1);
+            anim.parts.push({ mesh: arm1, type: 'sway', phase: side * 0.8 });
+
+            // Pair 2 (Mid): Long Flaming Halberd / Spiked War Buckler
+            const arm2 = new THREE.Group();
+            arm2.position.set(-0.28, 1.56, side * 0.78);
+            arm2.add(mkJoint(0.11, carbon, gold));
+            const fore = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.16, 0.16), magmaArmor);
+            fore.position.set(-0.34, -0.05, side * 0.12);
+            const spear = mkBevelPlate([[-0.72, 0.04], [-1.45, 0], [-0.72, -0.04], [-0.58, 0.18], [-0.58, -0.18]], 0.04, 0.01, flameGlow);
+            spear.position.set(0, -0.05, side * 0.12);
+            arm2.add(fore, spear);
+            g.add(arm2);
+            anim.parts.push({ mesh: arm2, type: 'sway', phase: side * 1.9 + 1.2 });
+
+            // Pair 3 (Lower): Heavy Glowing Magma Gauntlet Fists
+            const arm3 = new THREE.Group();
+            arm3.position.set(-0.22, 1.16, side * 0.64);
+            arm3.add(mkJoint(0.10, carbon, chrome));
+            const fist = mkBevelPlate([[-0.34, 0.16], [0.10, 0.14], [0.10, -0.14], [-0.34, -0.16]], 0.24, 0.025, obsidian);
+            fist.position.set(-0.42, -0.18, side * 0.08);
+            const knuck = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.26, 0.26), flameGlow);
+            knuck.position.set(-0.64, -0.18, side * 0.08);
+            arm3.add(fist, knuck);
+            g.add(arm3);
+            anim.parts.push({ mesh: arm3, type: 'sway', phase: side * 2.4 + 2.5 });
+          });
+
+        } else if (tier === 4) {
+          // T4 星界審判・熾天使 — Colossal 6-Winged Astral Judgment Seraphim
+          const cyanGlow = mkGlowMat('#22d3ee', 0.95);
+          // Floating Holy Armored Robe Tassets + Slender Platinum-Purple Torso
+          const lowerRobe = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.62, 1.12, 10), holyWhite);
+          lowerRobe.position.y = 0.72;
+          g.add(lowerRobe);
+          for (let sk = 0; sk < 6; sk++) {
+            const a = (sk * Math.PI * 2) / 6;
+            const panel = mkBevelPlate([[-0.14, 0.4], [0.14, 0.4], [0.22, -0.52], [-0.22, -0.52]], 0.04, 0.01, sk % 2 === 0 ? obsidian : gold);
+            panel.position.set(Math.cos(a) * 0.42, 0.76, Math.sin(a) * 0.42);
+            panel.rotation.y = -a + Math.PI / 2;
+            g.add(panel);
+          }
+          const torso = mkBevelPlate([[-0.36, 0.56], [0.38, 0.54], [0.24, -0.44], [-0.24, -0.44]], 0.62, 0.04, holyWhite);
+          torso.position.y = 1.62;
+          g.add(torso);
+          const chestGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.20, 0), cyanGlow);
+          chestGem.scale.set(0.6, 1.4, 1.0);
+          chestGem.position.set(-0.38, 1.66, 0);
+          g.add(chestGem);
+
+          // Faceless Judgment Seraphim Helm + Glowing Cross Visor + Radiant Triple Halo
+          const helm = mkBevelPlate([[-0.20, 0.28], [0.22, 0.26], [0.16, -0.22], [-0.18, -0.22]], 0.36, 0.025, holyWhite);
+          helm.position.y = 2.38;
+          g.add(helm);
+          const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.34, 0.05), neonMain);
+          crossV.position.set(-0.22, 2.38, 0);
+          const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, 0.28), whiteGlow);
+          crossH.position.set(-0.23, 2.42, 0);
+          g.add(crossV, crossH);
+          const haloSp = mkGlowSprite('#c084fc', 1.85, 0.62);
+          haloSp.position.set(0.08, 2.66, 0);
+          g.add(haloSp);
+
+          // SIX Colossal Multi-Feathered Mechanical Seraphim Wings (3 Pairs!)
+          [-1, 1].forEach(s => {
+            for (let wp = 0; wp < 3; wp++) {
+              const wingG = new THREE.Group();
+              wingG.position.set(0.24, 2.08 - wp * 0.34, s * 0.32);
+              const spar = mkCurveTube([[0, 0, 0], [0.24, 0.42 - wp * 0.14, s * 0.78], [0.46, 0.22 - wp * 0.18, s * (1.78 - wp * 0.18)]], 0.044, 10, 6, gold);
+              wingG.add(spar);
+              for (let f = 0; f < 5; f++) {
+                const flen = 0.72 + f * 0.14 - wp * 0.08;
+                const feather = mkBevelPlate([[0, 0.05], [0.16, 0.04], [0.06, -flen], [-0.08, -flen * 0.85]], 0.022, 0.006, f % 2 === 0 ? neonMain : holyWhite);
+                feather.position.set(0.10 + f * 0.08, 0.26 - wp * 0.12 - f * 0.03, s * (0.45 + f * 0.28));
+                feather.rotation.x = s * 0.28;
+                wingG.add(feather);
+              }
+              g.add(wingG);
+              anim.parts.push({ mesh: wingG, type: 'flap', side: s, speed: 2.6 + wp * 0.55 });
+            }
+          });
+
+          // Dual-Axis Astral Astrolabe Behind Back
+          const astro1 = new THREE.Mesh(new THREE.TorusGeometry(1.32, 0.036, 8, 40), gold);
+          astro1.position.set(0.45, 1.85, 0);
+          const astro2 = new THREE.Mesh(new THREE.TorusGeometry(1.08, 0.024, 8, 36), cyanGlow);
+          astro2.position.set(0.45, 1.85, 0);
+          g.add(astro1, astro2);
+          anim.parts.push({ mesh: astro1, type: 'spinXY', speed: 1.1 }, { mesh: astro2, type: 'spinXY', speed: -1.6 });
+
+          // Giant Astral Judgment Lance held vertically/angled
+          const lanceG = new THREE.Group();
+          lanceG.position.set(-0.62, 1.56, 0.52);
+          const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 3.2, 10), gold);
+          const tip = mkBevelPlate([[-0.18, 0], [0.18, 0], [0, 1.18]], 0.06, 0.015, neonMain);
+          tip.position.y = 1.45;
+          const tipCore = mkBevelPlate([[-0.08, 0.08], [0.08, 0.08], [0, 1.05]], 0.08, 0.006, whiteGlow);
+          tipCore.position.y = 1.45;
+          lanceG.add(shaft, tip, tipCore);
+          lanceG.rotation.z = 0.34;
+          g.add(lanceG);
+          anim.parts.push({ mesh: lanceG, type: 'sway', phase: 0 });
+
+        } else {
+          // T5 終焉吞星者・歐米茄 — Cosmic World-Eater Leviathan God
+          const magGlow = mkGlowMat('#db2777', 0.95);
+          const cyanGlow = mkGlowMat('#38bdf8', 0.96);
+
+          // Colossal Obsidian & Gold Cosmic Upper Body emerging from Void
+          const torso = mkBevelPlate([[-0.62, 0.72], [0.64, 0.68], [0.36, -0.64], [-0.36, -0.64]], 1.04, 0.06, obsidian);
+          torso.position.y = 1.62;
+          g.add(torso);
+          // Golden Ribbed Cosmic Armor Collar & Pauldrons
+          [-1, 1].forEach(s => {
+            const pld = mkBevelPlate([[-0.42, 0.32], [0.44, 0.30], [0.52, -0.28], [-0.48, -0.28]], 0.38, 0.035, gold);
+            pld.position.set(0, 2.08, s * 0.78);
+            pld.rotation.x = s * 0.32;
+            g.add(pld);
+          });
+
+          // Chest Black-Hole Singularity + Dual Accretion Disks
+          const hole = new THREE.Mesh(new THREE.SphereGeometry(0.36, 20, 16), mkArmorMat('#010104', 0x000000, 0, 0.99, 0.04, 'none'));
+          hole.position.set(-0.52, 1.62, 0);
+          g.add(hole);
+          const acc1 = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.045, 8, 36), neonMain);
+          acc1.rotation.y = Math.PI / 2;
+          acc1.position.set(-0.54, 1.62, 0);
+          const acc2 = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.028, 6, 32), magGlow);
+          acc2.rotation.x = 0.75;
+          acc2.position.set(-0.54, 1.62, 0);
+          g.add(acc1, acc2);
+          anim.parts.push({ mesh: acc1, type: 'spinX', speed: 3.4 }, { mesh: acc2, type: 'spinXY', speed: -2.8 });
+
+          // Multi-Eyed Omega Crowned Cosmic Head + Giant Golden Ω Crest
+          const head = mkBevelPlate([[-0.28, 0.30], [0.28, 0.28], [0.22, -0.24], [-0.24, -0.24]], 0.48, 0.03, obsidian);
+          head.position.set(-0.08, 2.52, 0);
+          g.add(head);
+          for (let e = 0; e < 6; e++) {
+            const ey = new THREE.Mesh(new THREE.SphereGeometry(e < 2 ? 0.068 : 0.048, 8, 8), e < 2 ? whiteGlow : (e < 4 ? cyanGlow : neonMain));
+            ey.position.set(-0.36, 2.46 + Math.floor(e / 2) * 0.11, (e % 2 === 0 ? -0.10 : 0.10) * (1 + Math.floor(e / 2) * 0.35));
+            g.add(ey);
+          }
+          const omegaArc = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.048, 8, 28, Math.PI * 1.45), gold);
+          omegaArc.rotation.y = Math.PI / 2;
+          omegaArc.rotation.x = -Math.PI * 0.22;
+          omegaArc.position.set(-0.08, 2.98, 0);
+          g.add(omegaArc);
+
+          // SIX Curved Armored Star-Devouring Tentacle Arms with Golden Pincer Claws
+          [-1, 1].forEach(s => {
+            for (let t = 0; t < 3; t++) {
+              const armG = new THREE.Group();
+              armG.position.set(0.05, 1.85 - t * 0.42, s * 0.62);
+              const tent = mkCurveTube([
+                [0, 0, 0],
+                [-0.36, 0.24 - t * 0.18, s * (0.58 + t * 0.12)],
+                [-0.92, -0.05 - t * 0.16, s * (0.92 - t * 0.08)],
+                [-1.32, 0.12 - t * 0.22, s * 0.56]
+              ], 0.065 - t * 0.008, 12, 8, t === 1 ? gold : darkScale);
+              const claw = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), t % 2 === 0 ? neonMain : magGlow);
+              claw.position.set(-1.35, 0.12 - t * 0.22, s * 0.56);
+              armG.add(tent, claw);
+              g.add(armG);
+              anim.parts.push({ mesh: armG, type: 'sway', phase: t * 1.3 + s });
+            }
+          });
+
+          // Colossal Dual-Layer Planetary Ring + 8 Orbiting Devoured Mini-Planets / Star Shards
+          const starRing1 = new THREE.Mesh(new THREE.TorusGeometry(1.68, 0.048, 8, 48), gold);
+          starRing1.position.set(0.32, 1.82, 0);
+          const starRing2 = new THREE.Mesh(new THREE.TorusGeometry(1.42, 0.032, 8, 44), magGlow);
+          starRing2.position.set(0.32, 1.82, 0);
+          g.add(starRing1, starRing2);
+          anim.parts.push({ mesh: starRing1, type: 'spinXY', speed: 0.9 }, { mesh: starRing2, type: 'spinXY', speed: -1.4 });
+          for (let pl = 0; pl < 8; pl++) {
+            const pCol = pl % 3 === 0 ? neonMain : (pl % 3 === 1 ? cyanGlow : magGlow);
+            const planet = new THREE.Mesh(new THREE.IcosahedronGeometry(0.11 + (pl % 3) * 0.035, 1), pCol);
+            g.add(planet);
+            anim.parts.push({ mesh: planet, type: 'orbit', rad: 1.65 + (pl % 2) * 0.26, y: 1.82 + (pl % 3 - 1) * 0.45, phase: (pl * Math.PI * 2) / 8, speed: 1.15 });
+          }
+        }
+
+        g.position.set(2.55, 0, 0);
+        g.scale.setScalar(anim.baseScale);
+        scene.add(g);
+        monsterGroup = g;
+        monsterAnimData = anim;
+      }
+
       function renderFrame(opts) {
         const { wrap, overlayCanvas, w, h, now, boss, rushTierObj, zone, zoneIdx = 0, accentMain, buffTheme, ocActive, monster, activeGuards, screenFxOn, inHitStop } = opts;
         if (!ensureInit(wrap, overlayCanvas)) return false;
@@ -9501,24 +10012,77 @@
           }
         });
 
-        // Sync & Animate 3D Monster / Big Boss
-        const mKey = `${monster.id}|${boss ? 1 : 0}|${monster.accent || ''}`;
+        // Sync & Animate 3D Monster / Big Boss / Colossal Trial Boss
+        const isTrial = !!rushTierObj;
+        const mKey = isTrial ? `trial|${rushTierObj.tier}|${rushTierObj.color || ''}` : `${monster.id}|${boss ? 1 : 0}|${monster.accent || ''}`;
+        if (isTrial) {
+          if (rushTierObj.tier !== lastTrialTier) {
+            lastTrialTier = rushTierObj.tier;
+            trialIntroStart = performance.now();
+            trialIntroSlammed = false;
+            window._trialIntroTs = trialIntroStart;
+            window._trialIntroLabel = rushTierObj.label || (rushTierObj.sprite && rushTierObj.sprite.name) || 'TRIAL BOSS';
+            window._trialIntroColor = rushTierObj.color || '#22D3EE';
+          }
+        } else {
+          lastTrialTier = 0;
+          trialIntroStart = 0;
+          trialIntroSlammed = false;
+        }
+
         if (!monsterGroup || monsterKey !== mKey) {
           monsterKey = mKey;
-          buildMonster3D(monster, boss);
+          if (isTrial) buildTrialBoss3D(rushTierObj);
+          else buildMonster3D(monster, boss);
         }
+
+        // Compute 2.1-Second Trial Boss Descent Intro Progress (0..1)
+        const introDur = 2100;
+        const introElapsed = (isTrial && trialIntroStart > 0) ? (performance.now() - trialIntroStart) : introDur;
+        const inTrialIntro = isTrial && introElapsed < introDur;
+        const introP = inTrialIntro ? Math.max(0, Math.min(1, introElapsed / introDur)) : 1;
+
         if (monsterGroup && monsterAnimData) {
           const isHit = hitFlash > 0.45;
-          const mBreath = 1 + Math.sin(now * (boss ? 2.8 : 4.2)) * 0.04;
+          const mBreath = 1 + Math.sin(now * (isTrial ? 2.2 : (boss ? 2.8 : 4.2))) * 0.035;
           const sBase = monsterAnimData.baseScale;
-          const spawnWarp = monsterSpawnAnim || 0;
-          const sx = sBase * (1 / mBreath - (isHit ? 0.08 : 0)) * (1 - spawnWarp * 0.72);
-          const sy = sBase * (mBreath + (isHit ? 0.08 : 0)) * (1 + spawnWarp * 0.55);
-          monsterGroup.scale.set(Math.max(0.15, sx), sy, sBase);
-          monsterGroup.position.x = 1.9 + (monsterRecoil || 0) * 0.032;
-          monsterGroup.position.y = Math.sin(now * (boss ? 2.5 : 4.0)) * 0.09;
-          monsterGroup.rotation.z = -(monsterRecoil || 0) * 0.014;
-          monsterGroup.rotation.y = Math.sin(now * 1.6) * 0.14;
+          const spawnWarp = isTrial ? 0 : (monsterSpawnAnim || 0);
+          let introDropY = 0;
+          let introSquash = 1;
+          let introStretch = 1;
+
+          if (inTrialIntro) {
+            if (introP < 0.28) {
+              // Phase 1 (0.0s - 0.59s): Sky pillar charges before descent
+              introDropY = 12.5;
+            } else if (introP < 0.56) {
+              // Phase 2 (0.59s - 1.18s): Accelerating colossal meteor drop from sky
+              const dropT = (introP - 0.28) / 0.28;
+              introDropY = 12.5 * (1 - dropT * dropT * dropT);
+              introStretch = 1 + (1 - dropT) * 0.18;
+              introSquash = 1 - (1 - dropT) * 0.12;
+            } else {
+              // Phase 3 (1.18s - 2.1s): Ground slam impact + heavy recoil settle
+              if (!trialIntroSlammed) {
+                trialIntroSlammed = true;
+                screenShake = Math.max(screenShake || 0, 20);
+                if (typeof playSfx === 'function') playSfx('crit');
+              }
+              const recT = (introP - 0.56) / 0.44;
+              const damp = Math.exp(-recT * 6) * Math.sin(recT * Math.PI * 2.5);
+              introSquash = 1 + damp * 0.18;
+              introStretch = 1 - damp * 0.14;
+            }
+          }
+
+          const sx = sBase * (1 / mBreath - (isHit ? 0.06 : 0)) * (1 - spawnWarp * 0.72) * introSquash;
+          const sy = sBase * (mBreath + (isHit ? 0.06 : 0)) * (1 + spawnWarp * 0.55) * introStretch;
+          monsterGroup.scale.set(Math.max(0.15, sx), sy, sBase * introSquash);
+          const baseX = isTrial ? 2.55 : 1.9;
+          monsterGroup.position.x = baseX + (monsterRecoil || 0) * (isTrial ? 0.018 : 0.032);
+          monsterGroup.position.y = introDropY + (inTrialIntro && introP < 0.56 ? 0 : Math.sin(now * (boss ? 2.5 : 4.0)) * 0.08);
+          monsterGroup.rotation.z = -(monsterRecoil || 0) * (isTrial ? 0.008 : 0.014);
+          monsterGroup.rotation.y = Math.sin(now * 1.4) * (isTrial ? 0.10 : 0.14);
 
           // White emissive hit flash on armor materials
           monsterAnimData.hitMats.forEach(mat => {
@@ -9527,12 +10091,12 @@
 
           // Animate Monster Articulated Parts
           monsterAnimData.parts.forEach(p => {
-            if (p.type === 'leg') p.mesh.rotation.z = Math.sin(now * 9 + p.phase) * 0.38;
-            else if (p.type === 'sway') p.mesh.rotation.z = Math.sin(now * 5 + p.phase) * 0.26;
+            if (p.type === 'leg') p.mesh.rotation.z = Math.sin(now * 9 + p.phase) * 0.32;
+            else if (p.type === 'sway') p.mesh.rotation.z = Math.sin(now * 4.5 + p.phase) * 0.22;
             else if (p.type === 'spinY') p.mesh.rotation.y = now * p.speed;
             else if (p.type === 'spinX') p.mesh.rotation.x = now * p.speed;
             else if (p.type === 'spinXY') { p.mesh.rotation.x = now * p.speed; p.mesh.rotation.y = now * p.speed * 0.7; }
-            else if (p.type === 'flap') p.mesh.rotation.x = p.side * (0.35 + Math.sin(now * p.speed) * 0.35);
+            else if (p.type === 'flap') p.mesh.rotation.x = p.side * (0.35 + Math.sin(now * p.speed) * 0.32);
             else if (p.type === 'waveY') p.mesh.position.y = p.baseY + Math.sin(now * 4.5 - p.phase) * 0.24;
             else if (p.type === 'orbit') {
               const a = now * p.speed + p.phase;
@@ -9542,41 +10106,75 @@
           });
         }
 
-        // Boss Volumetric Aura Field & Spawn Beam
-        bossFloorRings.visible = boss;
-        if (boss && bossFloorRings.userData) {
+        // Boss Volumetric Aura Field, Sky Descent Pillar & Ground Slam Shockwave Ring
+        bossFloorRings.visible = boss || isTrial;
+        if (bossFloorRings.visible && bossFloorRings.userData) {
           const bCol = rushTierObj ? rushTierObj.color : '#f43f5e';
-          const bPulse = 1 + Math.sin(now * 3.4) * 0.08;
+          const bScale = isTrial ? 1.55 : 1.0;
+          const bPulse = (1 + Math.sin(now * 3.4) * 0.08) * bScale;
+          bossFloorRings.position.x = isTrial ? 2.55 : 1.9;
           bossFloorRings.userData.bossPoolMat.color.set(bCol);
           bossFloorRings.userData.bossVeil.material.color.set(bCol);
           bossFloorRings.userData.bossVeil.rotation.y = -now * 0.85;
-          bossFloorRings.userData.bossVeil.scale.set(bPulse, 1 + Math.sin(now * 4.2) * 0.06, bPulse);
+          bossFloorRings.userData.bossVeil.scale.set(bPulse, (1 + Math.sin(now * 4.2) * 0.06) * (isTrial ? 1.35 : 1.0), bPulse);
           bossFloorRings.userData.bossBackGlow.scale.set(3.4 * bPulse, 3.4 * bPulse, 1);
         }
         if (spawnBeamMesh) {
-          spawnBeamMesh.visible = monsterSpawnAnim > 0.03;
-          if (spawnBeamMesh.visible) {
-            spawnBeamMesh.material.opacity = monsterSpawnAnim * 0.65;
-            spawnBeamMesh.material.color.set(monster.accent || '#22d3ee');
-            spawnBeamMesh.scale.set(0.3 + monsterSpawnAnim * 0.9, 1, 0.3 + monsterSpawnAnim * 0.9);
+          if (inTrialIntro && introP < 0.72) {
+            spawnBeamMesh.visible = true;
+            spawnBeamMesh.position.set(2.55, 5.2, 0);
+            const bAlpha = introP < 0.56 ? (0.45 + Math.sin(introP * 24) * 0.25) : (1 - (introP - 0.56) / 0.16) * 0.9;
+            const bRad = introP < 0.56 ? (1.6 + introP * 2.4) : (3.4 + (introP - 0.56) * 6.0);
+            spawnBeamMesh.material.opacity = Math.max(0, bAlpha);
+            spawnBeamMesh.material.color.set(rushTierObj.color || '#22d3ee');
+            spawnBeamMesh.scale.set(bRad, 1.8, bRad);
+          } else {
+            spawnBeamMesh.visible = monsterSpawnAnim > 0.03;
+            if (spawnBeamMesh.visible) {
+              spawnBeamMesh.position.set(1.9, 3.6, 0);
+              spawnBeamMesh.material.opacity = monsterSpawnAnim * 0.65;
+              spawnBeamMesh.material.color.set(monster.accent || '#22d3ee');
+              spawnBeamMesh.scale.set(0.3 + monsterSpawnAnim * 0.9, 1, 0.3 + monsterSpawnAnim * 0.9);
+            }
+          }
+        }
+        if (trialShockRing) {
+          if (inTrialIntro && introP >= 0.56) {
+            const st = (introP - 0.56) / 0.44;
+            trialShockRing.visible = true;
+            trialShockRing.material.color.set(rushTierObj.color || '#22d3ee');
+            trialShockRing.material.opacity = Math.max(0, (1 - st) * 0.92);
+            const sr = 0.8 + st * 6.8;
+            trialShockRing.scale.set(sr, sr, 1);
+          } else {
+            trialShockRing.visible = false;
           }
         }
 
         // Dynamic Impact Flash PointLight
-        impactLight.intensity = hitFlash > 0.05 ? hitFlash * 5.2 : 0;
-        impactLight.color.set(hitFlash > 0.7 ? '#fde047' : accentMain);
+        const slamFlash = (inTrialIntro && introP >= 0.56 && introP < 0.74) ? (1 - (introP - 0.56) / 0.18) * 12 : 0;
+        impactLight.intensity = Math.max(slamFlash, hitFlash > 0.05 ? hitFlash * 5.2 : 0);
+        impactLight.color.set(slamFlash > 0 ? '#ffffff' : (hitFlash > 0.7 ? '#fde047' : accentMain));
 
-        // Dynamic 2.5D Camera Choreography (Aspect-safe framing + Boss scale + Iaido Dolly-Zoom Punch!)
+        // Dynamic 2.5D Camera Choreography (Smooth Zoom-Out for Colossal Trial Bosses + 2s Intro Sweep!)
+        curTrialCamBlend += ((isTrial ? 1 : 0) - curTrialCamBlend) * (inTrialIntro ? 0.10 : 0.06);
         const aspect = Math.max(1.0, w / Math.max(1, h));
         const aspectZ = aspect < 1.55 ? (9.8 * 1.55 / aspect) : 9.8;
-        const bossZ = boss ? 0.65 : 0;
+        const bossZ = (!isTrial && boss) ? 0.65 : 0;
+        const introExtraZ = inTrialIntro ? Math.sin(introP * Math.PI) * 1.45 : 0;
+        const trialZ = curTrialCamBlend * 4.15 + introExtraZ;
         const punch = screenFxOn ? cameraImpulse3D : 0;
-        const shakeX = (screenFxOn && screenShake > 0.2) ? (Math.random() - 0.5) * screenShake * 0.038 : 0;
-        const shakeY = (screenFxOn && screenShake > 0.2) ? (Math.random() - 0.5) * screenShake * 0.038 : 0;
-        camera.position.x = Math.sin(now * 0.65) * 0.22 + punch * 0.55 + shakeX;
-        camera.position.y = 2.25 + (boss ? 0.16 : 0) + Math.cos(now * 0.8) * 0.08 - punch * 0.25 + shakeY;
-        camera.position.z = aspectZ + bossZ - punch * 1.65;
-        camera.lookAt(0.10 + punch * 0.55, 1.30 + (boss ? 0.12 : 0), 0);
+        const shakeX = (screenFxOn && screenShake > 0.2) ? (Math.random() - 0.5) * screenShake * 0.045 : 0;
+        const shakeY = (screenFxOn && screenShake > 0.2) ? (Math.random() - 0.5) * screenShake * 0.045 : 0;
+
+        camera.position.x = Math.sin(now * 0.65) * 0.22 + curTrialCamBlend * 0.45 + punch * 0.55 + shakeX;
+        camera.position.y = 2.25 + (boss ? 0.16 : 0) + curTrialCamBlend * 0.52 + (inTrialIntro && introP < 0.56 ? (0.56 - introP) * 1.1 : 0) + Math.cos(now * 0.8) * 0.08 - punch * 0.25 + shakeY;
+        camera.position.z = aspectZ + bossZ + trialZ - punch * 1.65;
+        camera.lookAt(
+          0.10 + curTrialCamBlend * 0.58 + punch * 0.55,
+          1.30 + (boss ? 0.12 : 0) + curTrialCamBlend * 0.88 + (inTrialIntro && introP < 0.56 ? (0.56 - introP) * 2.2 : 0),
+          0
+        );
         camera.rotation.z += punch * 0.06;
         if (cameraImpulse3D > 0.01) cameraImpulse3D *= 0.86;
         else cameraImpulse3D = 0;
@@ -10507,6 +11105,64 @@
         if (ft.life <= 0) floatTexts.splice(i, 1);
       }
 
+      // 11. Trial Boss 2.1-Second Cinematic Descent Overlay (Letterbox + Slam Flash + Warning Banner, zero DOM/shadowBlur)
+      if (inRush && window._trialIntroTs) {
+        const tElapsed = performance.now() - window._trialIntroTs;
+        const tDur = 2100;
+        if (tElapsed >= 0 && tElapsed < tDur) {
+          const tp = tElapsed / tDur;
+          const tCol = window._trialIntroColor || '#22D3EE';
+          const tLabel = window._trialIntroLabel || 'TRIAL BOSS';
+          const barEase = tp < 0.14 ? (tp / 0.14) : (tp > 0.84 ? (1 - (tp - 0.84) / 0.16) : 1);
+          const barH = Math.round(h * 0.105 * Math.max(0, Math.min(1, barEase)));
+
+          ctx.save();
+          // Ground-slam white impact flash at ~1.18s (tp = 0.56)
+          if (tp >= 0.55 && tp < 0.72) {
+            const flA = (1 - (tp - 0.55) / 0.17) * 0.65;
+            ctx.fillStyle = '#FFFFFF';
+            ctx.globalAlpha = Math.max(0, flA);
+            ctx.fillRect(0, 0, w, h);
+          }
+
+          // Top & Bottom Cinematic Letterbox Bars
+          ctx.globalAlpha = 0.92;
+          ctx.fillStyle = '#03050C';
+          ctx.fillRect(0, 0, w, barH);
+          ctx.fillRect(0, h - barH, w, barH);
+
+          // Glowing accent edge lines along letterbox
+          ctx.fillStyle = tCol;
+          ctx.globalAlpha = 0.85 * barEase;
+          ctx.fillRect(0, barH - 2, w, 2);
+          ctx.fillRect(0, h - barH, w, 2);
+
+          // Center-top high-contrast Trial Boss title banner
+          const banA = tp < 0.16 ? (tp / 0.16) : (tp > 0.82 ? (1 - (tp - 0.82) / 0.18) : 1);
+          if (banA > 0.02) {
+            const by = Math.round(h * 0.24);
+            const bh = 44;
+            ctx.globalAlpha = 0.78 * banA;
+            ctx.fillStyle = '#040712';
+            ctx.fillRect(0, by - bh / 2, w, bh);
+            ctx.fillStyle = tCol;
+            ctx.globalAlpha = 0.9 * banA;
+            ctx.fillRect(0, by - bh / 2, w, 2);
+            ctx.fillRect(0, by + bh / 2 - 2, w, 2);
+
+            ctx.globalAlpha = banA;
+            ctx.textAlign = 'center';
+            ctx.font = '800 10px Inter, sans-serif';
+            ctx.fillStyle = tCol;
+            ctx.fillText('⚠ WARNING // COLOSSAL TRIAL BOSS DESCENDS ⚠', w * 0.5, by - 5);
+            ctx.font = '900 16px Inter, sans-serif';
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillText(tLabel, w * 0.5, by + 13);
+          }
+          ctx.restore();
+        }
+      }
+
       ctx.restore();
       } catch (err) {
         try { ctx.restore(); } catch (_) {}
@@ -11406,6 +12062,14 @@
     function setCodexArtCatFilter(c) { codexArtCatFilter = c; renderCurrentView(); }
 
     const CHANGELOG_ENTRIES = [
+      {
+        ver: 'v6.64', date: '2026-12-26', title: '試煉王史詩重製：5 尊超巨型專屬 3D 神機、2 秒降臨演出與超廣角運鏡',
+        items: [
+          '<strong>5 階試煉王獨立超巨型 3D 重塑</strong>：魔王試煉（Boss Rush）不再共用一般魔王，全面打造 5 尊高細節專屬巨像——雙肩飛彈匣＋四聯軌道砲盾「T1 新星處刑者・零式」、六血刃輪＋雙鋸齒太刀「T2 深淵影刃・夜叉」、三面六臂雙斧長戟烈日輪「T3 修羅炎核・阿修羅」、六翼多羽＋審判聖槍星盤「T4 星界審判・熾天使」、胸口雙黑洞＋六觸鬚巨腕＋吞噬星環「T5 終焉吞星者・歐米茄」',
+          '<strong>約 2 秒史詩降臨進場演出</strong>：開戰與試煉升階換王時將觸發電影黑邊、天裂降臨光柱、巨像自高空轟然墜地、強烈震動閃白與 3D 地面衝擊波光環，同步打出高對比試煉王降臨警告橫幅',
+          '<strong>超廣角巨像拉遠運鏡</strong>：進入試煉王戰鬥時鏡頭會自動平滑拉遠並轉為仰視構圖，強烈突顯試煉王遮天蔽日的龐大體型與壓迫感（完全不更動原有介面與獎勵倍率）'
+        ]
+      },
       {
         ver: 'v6.63', date: '2026-12-26', title: '柔光體積光暈、12 位英雄護衛精雕與 5 大區域專屬 3D 場景',
         items: [
