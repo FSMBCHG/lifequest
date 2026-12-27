@@ -11949,6 +11949,12 @@
         setTimeout(flushPendingGuideModal, 90);
       }
     }
+    function showTwoStepDelete(wrapId, confirmFn, cancelFn, itemId, confirmLabel = '確定刪除') {
+      const wrap = document.getElementById(wrapId);
+      if (!wrap) return;
+      const safeId = esc(itemId);
+      wrap.innerHTML = `<button type="button" onclick="${confirmFn}('${safeId}')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold">${esc(confirmLabel)}</button> <button type="button" onclick="${cancelFn}('${safeId}')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px]">取消</button>`;
+    }
     document.getElementById('modal-root').addEventListener('click', (e) => { if (e.target.id === 'modal-root') closeModal(); });
 
     function updateHUD() {
@@ -19862,7 +19868,7 @@
         <div class="mt-3 pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
           <span class="text-[11px] text-slate-500">需移除這筆體重紀錄？</span>
           <div id="ew-del-wrap">
-            <button type="button" onclick="document.getElementById('ew-del-wrap').innerHTML = '<button type=&quot;button&quot; onclick=&quot;confirmDeleteWeightFromModal(\'' + '${id}' + '\')&quot; class=&quot;px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold&quot;>確定刪除</button> <button type=&quot;button&quot; onclick=&quot;openEditWeightModal(\'' + '${id}' + '\')&quot; class=&quot;px-2 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px]&quot;>取消</button>'" class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-300 hover:bg-rose-500/25 text-[11px] font-bold">刪除紀錄</button>
+            <button type="button" onclick="showTwoStepDelete('ew-del-wrap', 'confirmDeleteWeightFromModal', 'openEditWeightModal', '${esc(id)}', '確定刪除')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-300 hover:bg-rose-500/25 text-[11px] font-bold">刪除紀錄</button>
           </div>
         </div>
       `);
@@ -20045,12 +20051,12 @@
         <div class="mt-3 pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
           <span class="text-[11px] text-slate-500">需移除這筆飲食紀錄？</span>
           <div id="em-del-wrap">
-            <button type="button" onclick="document.getElementById('em-del-wrap').innerHTML = '<button type=&quot;button&quot; onclick=&quot;confirmDeleteMealFromModal(\'' + '${id}' + '\')&quot; class=&quot;px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold&quot;>確定刪除</button> <button type=&quot;button&quot; onclick=&quot;openEditMealModal(\'' + '${id}' + '\')&quot; class=&quot;px-2 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px]&quot;>取消</button>'" class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-300 hover:bg-rose-500/25 text-[11px] font-bold">刪除紀錄</button>
+            <button type="button" onclick="showTwoStepDelete('em-del-wrap', 'confirmDeleteMealFromModal', 'openEditMealModal', '${esc(id)}', '確定刪除')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-300 hover:bg-rose-500/25 text-[11px] font-bold">刪除紀錄</button>
           </div>
         </div>
       `);
     }
-    function confirmDeleteMealFromModal(id) { deleteMeal(id); closeModal(); }
+    function confirmDeleteMealFromModal(id) { deleteMeal(id); closeModal(); showToast('已刪除飲食紀錄', 'info'); }
 
     function saveEditedMeal(e, id) {
       e.preventDefault();
@@ -20090,13 +20096,13 @@
           <div class="mt-3 pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
             <span class="text-[11px] text-slate-500">需移除這個常用餐點？</span>
             <div id="mp-del-wrap">
-              <button type="button" onclick="document.getElementById('mp-del-wrap').innerHTML = '<button type=&quot;button&quot; onclick=&quot;confirmDeleteMealPresetFromModal(\'' + '${mp.id}' + '\')&quot; class=&quot;px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold&quot;>確定刪除</button> <button type=&quot;button&quot; onclick=&quot;openMealPresetModal(\'' + '${mp.id}' + '\')&quot; class=&quot;px-2 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px]&quot;>取消</button>'" class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-300 hover:bg-rose-500/25 text-[11px] font-bold">刪除餐點</button>
+              <button type="button" onclick="showTwoStepDelete('mp-del-wrap', 'confirmDeleteMealPresetFromModal', 'openMealPresetModal', '${esc(mp.id)}', '確定刪除')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-300 hover:bg-rose-500/25 text-[11px] font-bold">刪除餐點</button>
             </div>
           </div>
         ` : ''}
       `);
     }
-    function confirmDeleteMealPresetFromModal(id) { deleteMealPreset(id); closeModal(); }
+    function confirmDeleteMealPresetFromModal(id) { deleteMealPreset(id); closeModal(); showToast('已刪除常用餐點', 'info'); }
     function saveMealPreset(e, editId) {
       e.preventDefault();
       const name = document.getElementById('mp-name').value.trim(); if (!name) return;
@@ -20625,7 +20631,7 @@
         <div class="mt-3 pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
           <span class="text-[11px] text-slate-500">需移除這筆運動紀錄？</span>
           <div id="ewo-del-wrap">
-            <button type="button" onclick="document.getElementById('ewo-del-wrap').innerHTML = '<button type=&quot;button&quot; onclick=&quot;confirmDeleteWorkoutFromModal(\'' + '${id}' + '\')&quot; class=&quot;px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold&quot;>確定刪除</button> <button type=&quot;button&quot; onclick=&quot;openEditWorkoutModal(\'' + '${id}' + '\')&quot; class=&quot;px-2 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px]&quot;>取消</button>'" class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-300 hover:bg-rose-500/25 text-[11px] font-bold">刪除紀錄</button>
+            <button type="button" onclick="showTwoStepDelete('ewo-del-wrap', 'confirmDeleteWorkoutFromModal', 'openEditWorkoutModal', '${esc(id)}', '確定刪除')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-300 hover:bg-rose-500/25 text-[11px] font-bold">刪除紀錄</button>
           </div>
         </div>
       `);
@@ -21410,7 +21416,7 @@
         <div class="mt-3 pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
           <span class="text-[11px] text-slate-500">需移除這筆收支紀錄？</span>
           <div id="etx-del-wrap">
-            <button type="button" onclick="document.getElementById('etx-del-wrap').innerHTML = '<button type=&quot;button&quot; onclick=&quot;confirmDeleteTxFromModal(\'' + '${id}' + '\')&quot; class=&quot;px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold&quot;>確定刪除</button> <button type=&quot;button&quot; onclick=&quot;openEditTxModal(\'' + '${id}' + '\')&quot; class=&quot;px-2 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px]&quot;>取消</button>'" class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-300 hover:bg-rose-500/25 text-[11px] font-bold">刪除紀錄</button>
+            <button type="button" onclick="showTwoStepDelete('etx-del-wrap', 'confirmDeleteTxFromModal', 'openEditTxModal', '${esc(id)}', '確定刪除')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-300 hover:bg-rose-500/25 text-[11px] font-bold">刪除紀錄</button>
           </div>
         </div>
       `);
@@ -21540,7 +21546,7 @@
         <div class="mt-3 pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
           <span class="text-[11px] text-slate-500">需移除這個冷卻項目？</span>
           <div id="ecool-del-wrap">
-            <button type="button" onclick="document.getElementById('ecool-del-wrap').innerHTML = '<button type=&quot;button&quot; onclick=&quot;confirmDeleteCoolingFromModal(\'' + '${id}' + '\')&quot; class=&quot;px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold&quot;>確定移除</button> <button type=&quot;button&quot; onclick=&quot;openEditCoolingModal(\'' + '${id}' + '\')&quot; class=&quot;px-2 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px]&quot;>取消</button>'" class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-300 hover:bg-rose-500/25 text-[11px] font-bold">移除項目</button>
+            <button type="button" onclick="showTwoStepDelete('ecool-del-wrap', 'confirmDeleteCoolingFromModal', 'openEditCoolingModal', '${esc(id)}', '確定移除')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-300 hover:bg-rose-500/25 text-[11px] font-bold">移除項目</button>
           </div>
         </div>
       `);
@@ -21835,7 +21841,7 @@
           <div class="mt-3 pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
             <span class="text-[11px] text-slate-500">需刪除這條固定收支？</span>
             <div id="ert-del-wrap">
-              <button type="button" onclick="document.getElementById('ert-del-wrap').innerHTML = '<button type=&quot;button&quot; onclick=&quot;confirmDeleteRecurringFromModal(\'' + '${r.id}' + '\')&quot; class=&quot;px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold&quot;>確定刪除</button> <button type=&quot;button&quot; onclick=&quot;openRecurringTxModal(\'' + '${r.id}' + '\')&quot; class=&quot;px-2 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px]&quot;>取消</button>'" class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-300 hover:bg-rose-500/25 text-[11px] font-bold">刪除規則</button>
+              <button type="button" onclick="showTwoStepDelete('ert-del-wrap', 'confirmDeleteRecurringFromModal', 'openRecurringTxModal', '${esc(r.id)}', '確定刪除')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-300 hover:bg-rose-500/25 text-[11px] font-bold">刪除規則</button>
             </div>
           </div>
         ` : ''}
