@@ -1466,18 +1466,19 @@
       { id: 'sk_l5', branch: '深淵掠奪流', tier: 3, currency: 'sp', maxLv: 10, name: 'Boss 破盾',    effect: 'bossDmg', base1: 0.70, perLv: 0.55, lateBonus: 0.35, effect2: 'bossTime', base2: 4, perLv2: 2.5, lateBonus2: 1.5, fmt: (v,v2) => `對 Boss 傷害 +${Math.round(v*100)}% · 時限 +${Math.round(v2)}秒`, milestones: [{ lv: 5, text: 'Boss 戰前 8 秒全隊傷 +40%' }, { lv: 10, text: '擊殺 Boss 跳關率 +15%' }] },
       { id: 'sk_l6', branch: '深淵掠奪流', tier: 4, currency: 'sp', maxLv: 10, name: '深淵收割者',   isKeystone: true, effect: 'stageSkip', base1: 0.14, perLv: 0.06, lateBonus: 0.02, effect2: 'bonusChest', base2: 0.10, perLv2: 0.05, lateBonus2: 0.02, fmt: (v,v2) => `Boss 跳關 +${Math.round(v*100)}% · 額外寶箱 +${Math.round(v2*100)}%` },
 
-      // 4. 自律覺醒流 (Neon Emerald PCB · 專屬自律點 AP)
-      { id: 'sk_d1', branch: '自律覺醒流', tier: 1, currency: 'ap', maxLv: 15, name: '生活增幅器',   effect: 'lifeReward', base1: 0.30, perLv: 0.22, lateBonus: 0.12, fmt: v => `生活打卡金幣／回魔 +${Math.round(v*100)}%`, milestones: [{ lv: 5, text: '觸發生活 Buff 立刻回魔 20%' }, { lv: 15, text: '全隊傷害常駐 +35%' }] },
-      { id: 'sk_d2', branch: '自律覺醒流', tier: 1, currency: 'ap', maxLv: 15, name: '超載續航',     effect: 'buffDur', base1: 0.25, perLv: 0.18, lateBonus: 0.10, fmt: v => `自律 Buff 持續時間 +${Math.round(v*100)}%` },
-      { id: 'sk_d3', branch: '自律覺醒流', tier: 2, currency: 'ap', maxLv: 12, name: '連勝信念',     effect: 'streakSynergy', base1: 0.015, perLv: 0.01, lateBonus: 0.005, fmt: v => `每累積 1 天四大自律連勝額外 +${(v*100).toFixed(1)}% 傷` },
-      { id: 'sk_d4', branch: '自律覺醒流', tier: 2, currency: 'ap', maxLv: 12, name: '寶箱獵手',     effect: 'bonusChest', base1: 0.05, perLv: 0.03, lateBonus: 0.015, effect2: 'gold', base2: 0.30, perLv2: 0.22, lateBonus2: 0.12, fmt: (v,v2) => `Boss 額外掉箱 +${Math.round(v*100)}% · 金幣 +${Math.round(v2*100)}%` },
-      { id: 'sk_d5', branch: '自律覺醒流', tier: 3, currency: 'ap', maxLv: 10, name: '自律全傷',     effect: 'allDmg', base1: 0.30, perLv: 0.22, lateBonus: 0.15, fmt: v => `全隊傷害 +${Math.round(v*100)}%` },
+      // 4. 自律覺醒流 (Neon Emerald PCB · 專屬自律點 AP · 全獨立乘區)
+      { id: 'sk_d1', branch: '自律覺醒流', tier: 1, currency: 'ap', maxLv: 15, name: '生活增幅器',   effect: 'apLifeRewardFinal', base1: 0.30, perLv: 0.25, lateBonus: 0.10, fmt: v => `生活獎勵獨立 ×${(1+v).toFixed(2)}`, milestones: [{ lv: 5, text: '觸發生活 Buff 立刻回魔 20%' }, { lv: 15, text: '全隊終傷獨立 ×1.35' }] },
+      { id: 'sk_d2', branch: '自律覺醒流', tier: 1, currency: 'ap', maxLv: 15, name: '超載續航',     effect: 'buffDur', base1: 0.25, perLv: 0.18, lateBonus: 0.08, effect2: 'apOfflineFinal', base2: 0.15, perLv2: 0.12, lateBonus2: 0.05, fmt: (v,v2) => `自律 Buff 持續 +${Math.round(v*100)}% · 離線收益獨立 ×${(1+v2).toFixed(2)}` },
+      { id: 'sk_d3', branch: '自律覺醒流', tier: 2, currency: 'ap', maxLv: 12, name: '連勝信念',     effect: 'apStreakFinal', base1: 0.12, perLv: 0.10, lateBonus: 0.05, fmt: v => `連勝傷害獨立 ×${(1+v).toFixed(2)}` },
+      { id: 'sk_d4', branch: '自律覺醒流', tier: 2, currency: 'ap', maxLv: 12, name: '寶箱獵手',     effect: 'apAbyssDustFinal', base1: 0.12, perLv: 0.10, lateBonus: 0.04, effect2: 'apGoldFinal', base2: 0.20, perLv2: 0.18, lateBonus2: 0.06, fmt: (v,v2,lv=1) => `星塵獨立 ×${(1+v).toFixed(2)} · 金幣獨立 ×${(1+v2).toFixed(2)} · 掉箱 +${((lv||1)*2.5).toFixed(1)}%` },
+      { id: 'sk_d5', branch: '自律覺醒流', tier: 3, currency: 'ap', maxLv: 10, name: '自律全傷',     effect: 'apAllFinalDmg', base1: 0.30, perLv: 0.25, lateBonus: 0.15, effect2: 'apRelicFinal', base2: 0.20, perLv2: 0.18, lateBonus2: 0.08, fmt: (v,v2) => `全隊終傷獨立 ×${(1+v).toFixed(2)} · 聖物點獨立 ×${(1+v2).toFixed(2)}` },
+      { id: 'sk_d_t4', branch: '自律覺醒流', tier: 4, currency: 'ap', maxLv: 10, isKeystone: true, name: '輪迴超覺', effect: 'apPrestigeSpFinal', base1: 0.15, perLv: 0.12, lateBonus: 0.08, effect2: 'apAllFinalDmg2', base2: 0.15, perLv2: 0.12, lateBonus2: 0.08, fmt: (v,v2) => `轉生 SP 獨立 ×${(1+v).toFixed(2)} · 全隊終傷獨立 ×${(1+v2).toFixed(2)}` },
       { id: 'sk_d6', branch: '軍團統帥流', tier: 4, currency: 'sp', maxLv: 0, isOverflow: true, fixedCost: 5, name: '∞ 現實共鳴', effect: 'realityDmg', base1: 0.25, perLv: 0.25, lateBonus: 0, effect2: 'realityRelic', base2: 0.15, perLv2: 0.15, lateBonus2: 0, fmt: (v,v2) => `超載狀態下：全隊終傷 ×${(1+v).toFixed(2)} · 聖物點 +${Math.round(v2*100)}%（無上限）` },
 
       // ∞ 溢出核心節點（無上限消化多餘 SP / AP）
       { id: 'sk_inf_sp', branch: '武士疾風流', tier: 4, currency: 'sp', maxLv: 0, isOverflow: true, fixedCost: 5, name: '∞ 超限核心', effect: 'allDmg', base1: 0.20, perLv: 0.20, lateBonus: 0, fmt: v => `全隊傷害 +${Math.round(v*100)}%（無上限）` },
       { id: 'sk_inf_looter', branch: '深淵掠奪流', tier: 4, currency: 'sp', maxLv: 0, isOverflow: true, fixedCost: 5, name: '∞ 深淵超限', effect: 'gold', base1: 0.25, perLv: 0.25, lateBonus: 0, effect2: 'relicGain', base2: 0.15, perLv2: 0.15, lateBonus2: 0, fmt: (v,v2) => `金幣掉落 +${Math.round(v*100)}% · 轉生聖物點 +${Math.round(v2*100)}%（無上限）` },
-      { id: 'sk_inf_ap', branch: '自律覺醒流', tier: 4, currency: 'ap', maxLv: 0, isOverflow: true, fixedCost: 3, name: '∞ 自律超限', effect: 'lifeReward', base1: 0.15, perLv: 0.15, lateBonus: 0, effect2: 'allDmg', base2: 0.15, perLv2: 0.15, lateBonus2: 0, fmt: (v,v2) => `生活獎勵 +${Math.round(v*100)}% · 全隊傷害 +${Math.round(v2*100)}%（無上限）` }
+      { id: 'sk_inf_ap', branch: '自律覺醒流', tier: 4, currency: 'ap', maxLv: 0, isOverflow: true, fixedCost: 3, name: '∞ 自律超限', effect: 'apInfFinalDmg', base1: 0.12, perLv: 0.12, lateBonus: 0, effect2: 'apInfRelicFinal', base2: 0.10, perLv2: 0.10, lateBonus2: 0, fmt: (v,v2) => `全隊終傷獨立 ×${(1+v).toFixed(2)} · 聖物點獨立 ×${(1+v2).toFixed(2)}（無上限）` }
     ];
 
     const TITLE_TIERS = {
@@ -2221,6 +2222,8 @@
           equipOverlimit: {},
           equipAffix: {},
           reforgePity: 0,
+          artifactOverdrive: {},
+          dailyLifeDustDate: '',
           bonusCompletedTotal: 0,
           lifeBuffs: { overloadUntil: 0, furyUntil: 0, furyMult: 1.0, goldRushUntil: 0 },
           lastActiveTs: Date.now()
@@ -2934,7 +2937,7 @@
       return st;
     }
 
-    const DATA_SCHEMA_VERSION = 6;
+    const DATA_SCHEMA_VERSION = 7;
     const STATE_MIGRATIONS = [
       // v0 -> v1: Legacy equipment + baseline schemaVersion stamp
       (st) => migrateLegacyEquip(st),
@@ -2993,6 +2996,13 @@
         if (!st.game.equipOverlimit || typeof st.game.equipOverlimit !== 'object') st.game.equipOverlimit = {};
         if (!st.game.equipAffix || typeof st.game.equipAffix !== 'object') st.game.equipAffix = {};
         if (typeof st.game.reforgePity !== 'number' || !isFinite(st.game.reforgePity)) st.game.reforgePity = 0;
+        return st;
+      },
+      // v6 -> v7: Artifact Overdrive (5,000+) & Daily 4-Pillar Life Dust Pack
+      (st) => {
+        if (!st.game) return st;
+        if (!st.game.artifactOverdrive || typeof st.game.artifactOverdrive !== 'object') st.game.artifactOverdrive = {};
+        if (typeof st.game.dailyLifeDustDate !== 'string') st.game.dailyLifeDustDate = '';
         return st;
       }
     ];
@@ -3538,13 +3548,150 @@
     // 4. CORE FORMULAS: 100-STAGE PRESTIGE WALL -> 10,000+ ENDGAME SCALING
     // =========================================================================
     const ARTIFACT_HIDDEN_HARD_CAP = 100000;
+    const ARTIFACT_OVERDRIVE_UNLOCK_STAGE = 5000;
+    const ARTIFACT_OVERDRIVE_DUST_COSTS = [120, 260, 480, 800, 1300];
+    const ARTIFACT_OVERDRIVE_RELIC_COSTS = [5e5, 2.5e6, 1.2e7, 6e7, 3e8];
+
+    function getArtifactOverdriveLv(artId) {
+      if (!artId || !state || !state.game || !state.game.artifactOverdrive) return 0;
+      return Math.max(0, Math.min(5, Number(state.game.artifactOverdrive[artId] || 0)));
+    }
+
+    function getTotalArtifactOverdriveLv() {
+      const map = (state && state.game && state.game.artifactOverdrive) ? state.game.artifactOverdrive : {};
+      return Object.values(map).reduce((s, v) => s + Math.max(0, Math.min(5, Number(v || 0))), 0);
+    }
+
+    function getArtifactOverdriveTeamMult() {
+      return 1 + getTotalArtifactOverdriveLv() * 0.12;
+    }
+
+    function getArtifactOverdriveCost(art, curLv) {
+      if (!art || curLv < 0 || curLv >= 5) return null;
+      const waveFactor = !art.unlockStage ? 1.0 : (art.unlockStage === 1000 ? 1.5 : 2.5);
+      return {
+        dust: ARTIFACT_OVERDRIVE_DUST_COSTS[curLv],
+        relics: Math.round(ARTIFACT_OVERDRIVE_RELIC_COSTS[curLv] * waveFactor)
+      };
+    }
+
+    function upgradeArtifactOverdrive(artId, reopenModal = false) {
+      if ((state.game.maxStage || 1) < ARTIFACT_OVERDRIVE_UNLOCK_STAGE) {
+        showToast(`歷史最高關卡達第 ${ARTIFACT_OVERDRIVE_UNLOCK_STAGE.toLocaleString()} 關解鎖「聖物星界超頻」`, 'info');
+        return;
+      }
+      const art = ARTIFACT_CATALOG.find(a => a.id === artId);
+      if (!art) return;
+      if (!((state.game.artifacts && state.game.artifacts[artId]) > 0)) {
+        showToast('請先探索取得此聖物後再進行超頻！', 'info');
+        return;
+      }
+      if (!state.game.artifactOverdrive || typeof state.game.artifactOverdrive !== 'object') {
+        state.game.artifactOverdrive = {};
+      }
+      const curLv = getArtifactOverdriveLv(artId);
+      if (curLv >= 5) {
+        showToast(`【${art.name}】已達星界超頻最高階（OC+5）！`, 'info');
+        return;
+      }
+      const cost = getArtifactOverdriveCost(art, curLv);
+      if ((state.game.abyssDust || 0) < cost.dust) {
+        showToast(`虛空星塵不足（需要 ✦ ${fmtNum(cost.dust)}）`, 'danger');
+        return;
+      }
+      if ((state.game.relics || 0) < cost.relics) {
+        showToast(`聖物點不足（需要 ${fmtNum(cost.relics)}）`, 'danger');
+        return;
+      }
+      state.game.abyssDust -= cost.dust;
+      state.game.relics -= cost.relics;
+      state.game.artifactOverdrive[artId] = curLv + 1;
+      if (typeof playSfx === 'function') playSfx('levelup');
+      saveState();
+      updateHUD();
+      if (currentTab === 'battle') renderBattleDrawer();
+      updateBattleHudLive();
+      showToast(`⚡ 【${art.name}】星界超頻突破至 OC+${curLv + 1}（單件效果 ×${(1 + (curLv + 1) * 0.25).toFixed(2)}）！`, 'gold');
+      if (reopenModal) openArtifactOverdriveModal();
+    }
+
+    function openArtifactOverdriveModal() {
+      const maxStg = (state && state.game && state.game.maxStage) || 1;
+      if (maxStg < ARTIFACT_OVERDRIVE_UNLOCK_STAGE) {
+        showToast(`歷史最高關卡達第 ${ARTIFACT_OVERDRIVE_UNLOCK_STAGE.toLocaleString()} 關解鎖「聖物星界超頻」（目前最高第 ${fmtNum(maxStg)} 關）`, 'info');
+        return;
+      }
+      if (!state.game.artifactOverdrive || typeof state.game.artifactOverdrive !== 'object') {
+        state.game.artifactOverdrive = {};
+      }
+      const g = state.game;
+      const owned = ARTIFACT_CATALOG.filter(a => (g.artifacts[a.id] || 0) > 0);
+      const totalOc = getTotalArtifactOverdriveLv();
+      const teamMult = getArtifactOverdriveTeamMult();
+      const dust = g.abyssDust || 0;
+      const relics = g.relics || 0;
+      openModal(`
+        <div class="space-y-3.5 max-h-[84vh] overflow-y-auto pr-0.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-lg font-extrabold text-white flex items-center gap-2"><span class="text-cyan-400">⚡</span> 聖物星界超頻</h3>
+              <p class="text-[11px] text-slate-400">消耗虛空星塵與聖物點，為已擁有聖物注入 1～5 階超頻（單件效果放大＋全隊獨立終傷共鳴，轉生永久保留）</p>
+            </div>
+            <button onclick="closeModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 text-center">
+            <div class="p-2 rounded-xl bg-obsidian-950/90 border border-cyan-400/35">
+              <div class="text-[10px] text-slate-400">超頻總階數</div>
+              <div class="font-mono font-black text-cyan-300 text-xs mt-0.5">${totalOc} / ${ARTIFACT_CATALOG.length * 5}</div>
+            </div>
+            <div class="p-2 rounded-xl bg-obsidian-950/90 border border-fuchsia-400/35">
+              <div class="text-[10px] text-slate-400">全隊獨立終傷</div>
+              <div class="font-mono font-black text-fuchsia-300 text-xs mt-0.5">×${teamMult.toFixed(2)}</div>
+            </div>
+            <div class="p-2 rounded-xl bg-obsidian-950/90 border border-amber-400/35">
+              <div class="text-[10px] text-slate-400">星塵 / 聖物點</div>
+              <div class="font-mono font-black text-amber-300 text-[11px] mt-0.5">✦${fmtNum(dust)} / ${fmtNum(relics)}</div>
+            </div>
+          </div>
+
+          <div class="space-y-2 max-h-[52vh] overflow-y-auto pr-1">
+            ${owned.length === 0 ? `<div class="p-4 text-center text-xs text-slate-400">尚未持有任何聖物，請先抽取聖物！</div>` : owned.map(a => {
+              const ocLv = getArtifactOverdriveLv(a.id);
+              const isMax = ocLv >= 5;
+              const cost = getArtifactOverdriveCost(a, ocLv);
+              const canAfford = !isMax && cost && dust >= cost.dust && relics >= cost.relics;
+              const waveLabel = !a.unlockStage ? '第一波' : (a.unlockStage === 1000 ? '第二波' : '第三波');
+              return `
+                <div class="p-2.5 rounded-xl bg-obsidian-950/90 border ${ocLv > 0 ? 'border-cyan-500/45' : 'border-slate-800'} flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[9px] text-slate-300">${waveLabel}</span>
+                      <span class="text-xs font-extrabold text-white truncate">${esc(a.name)}</span>
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-extrabold ${ocLv >= 5 ? 'bg-emerald-500/20 text-emerald-300' : ocLv > 0 ? 'bg-cyan-500/20 text-cyan-300' : 'bg-slate-800 text-slate-400'}">OC+${ocLv}/5</span>
+                    </div>
+                    <div class="text-[10px] text-slate-300 mt-0.5">單件倍率：<strong class="text-cyan-300">×${(1 + ocLv * 0.25).toFixed(2)}</strong>${!isMax ? ` → ×${(1 + (ocLv + 1) * 0.25).toFixed(2)}` : ''} · 全隊終傷 +${ocLv * 12}%</div>
+                    ${!isMax && cost ? `<div class="text-[10px] font-mono mt-0.5 ${canAfford ? 'text-amber-300' : 'text-slate-400'}">消耗：✦ ${fmtNum(cost.dust)} 星塵 ＋ ${fmtNum(cost.relics)} 聖物點</div>` : ''}
+                  </div>
+                  <button onclick="upgradeArtifactOverdrive('${a.id}', true)" ${isMax ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg text-[11px] font-extrabold shrink-0 transition ${isMax ? 'bg-emerald-500/20 text-emerald-300' : canAfford ? 'bg-cyan-500 hover:bg-cyan-400 text-obsidian-950' : 'bg-slate-800 text-slate-500'}">
+                    ${isMax ? 'OC MAX' : `⚡ OC+${ocLv + 1}`}
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `);
+    }
+
     function getArtifactMaxLv(art) {
       return (art && art.maxLv > 0) ? art.maxLv : ARTIFACT_HIDDEN_HARD_CAP;
     }
 
     function calcArtifactEffectValue(art, lv) {
       const safeLv = Math.min(getArtifactMaxLv(art), Math.max(0, lv || 0));
-      return safeLv * art.perLv;
+      const ocMult = 1 + getArtifactOverdriveLv(art && art.id) * 0.25;
+      return safeLv * art.perLv * ocMult;
     }
 
     function formatArtifactCurrentBonus(art, lv) {
@@ -3601,8 +3748,53 @@
         if (lv <= 0) return;
         if (sk.effect === effect) s += getSkillNodeVal(sk, lv, false);
         if (sk.effect2 === effect) s += getSkillNodeVal(sk, lv, true);
+        if (effect === 'bonusChest' && sk.id === 'sk_d4') s += lv * 0.025;
       });
       return s;
+    }
+
+    function getApIndependentMults() {
+      const t = (state && state.game && state.game.skillsTree) ? state.game.skillsTree : {};
+      const getVal = (id, isSecond = false) => {
+        const sk = SKILL_TREE_CATALOG.find(s => s.id === id);
+        const lv = t[id] || 0;
+        return (sk && lv > 0) ? getSkillNodeVal(sk, lv, isSecond) : 0;
+      };
+      const d1Lv = t.sk_d1 || 0;
+      const d4Lv = t.sk_d4 || 0;
+      const lifeRewardFinalMult = 1 + getVal('sk_d1', false);
+      const d1Lv15Mult = d1Lv >= 15 ? 1.35 : 1.0;
+      const offlineFinalMult = 1 + getVal('sk_d2', true);
+      const streakFinalMult = 1 + getVal('sk_d3', false);
+      const abyssDustFinalMult = 1 + getVal('sk_d4', false);
+      const goldFinalMult = 1 + getVal('sk_d4', true);
+      const bonusChest = d4Lv * 0.025;
+      const d5DmgMult = 1 + getVal('sk_d5', false);
+      const d5RelicMult = 1 + getVal('sk_d5', true);
+      const prestigeSpFinalMult = 1 + getVal('sk_d_t4', false);
+      const dT4DmgMult = 1 + getVal('sk_d_t4', true);
+      const infApDmgMult = 1 + getVal('sk_inf_ap', false);
+      const infApRelicMult = 1 + getVal('sk_inf_ap', true);
+      const apAllFinalDmgMult = d1Lv15Mult * d5DmgMult * dT4DmgMult * infApDmgMult;
+      const apRelicFinalMult = d5RelicMult * infApRelicMult;
+      return {
+        lifeRewardFinalMult,
+        d1Lv15Mult,
+        offlineFinalMult,
+        streakFinalMult,
+        abyssDustFinalMult,
+        goldFinalMult,
+        bonusChest,
+        d5DmgMult,
+        d5RelicMult,
+        prestigeSpFinalMult,
+        dT4DmgMult,
+        infApDmgMult,
+        infApRelicMult,
+        apAllFinalDmgMult,
+        apRelicFinalMult,
+        relicFinalMult: apRelicFinalMult
+      };
     }
 
     function getSkillMilestoneFlags() {
@@ -4008,8 +4200,8 @@
       const hb = getHealthStreakBuffs();
       const totalQuad = hb.waterDays + hb.dietDays + hb.workoutDays + hb.journalDays;
       const sb = getSetBonusSummary();
-      const perDay = (sb.extraStreakPerDay || 0) + (getEquipStatSum('streakSynergy') / 100) + getArtSum('streakSynergy') + getSkillTreeSum('streakSynergy');
-      return 1 + totalQuad * perDay;
+      const perDay = (sb.extraStreakPerDay || 0) + (getEquipStatSum('streakSynergy') / 100) + getArtSum('streakSynergy');
+      return (1 + totalQuad * perDay) * getApIndependentMults().streakFinalMult;
     }
 
     function calcHealthStreaks() {
@@ -4477,8 +4669,9 @@
       battle_sp: {
         title: '天賦點 (SP) 取得來源',
         items: [
-          '推進最高關卡：歷史最高關卡每突破 50 關自動獲得 +1 天賦點 (SP)。',
-          '輪迴轉生（第 100 關解鎖）：依轉生當下關卡結算，基礎 +2 天賦點 (SP)，超過第 100 關每 +50 關再 +1（首次轉生額外 +1）。'
+          '推進最高關卡：歷史最高關卡每推進一段距離皆可獲得 SP，突破關鍵階段里程碑（100 / 1,000 / 3,000 / 5,000 / 8,000 關）再領大額首破 SP。',
+          '輪迴轉生（第 100 關解鎖）：依轉生當下關卡大幅成長（首次轉生額外 +1），並受自律覺醒流「輪迴超覺」獨立倍率放大。',
+          '每週魔王試煉 (Boss Rush)：突破 T1～T5 試煉王可額外領取高額 SP 獎勵。'
         ]
       },
       battle_ap: {
@@ -4589,19 +4782,24 @@
       const cdrOver = Math.max(0, rawCdr - 0.75);
       const rawMobHpDown = getArtSum('mobHpDown') + (getEquipStatSum('mobHpDown') / 100) + sb.mobHpDown + ms.mobHpDown;
       const mobHpOver = Math.max(0, rawMobHpDown - 0.55);
+      const rawBonusChest = getArtSum('bonusChest') + getSkillTreeSum('bonusChest') + (getEquipStatSum('bonusChest') / 100) + sb.bonusChest + ms.bonusChest;
+      const bonusChestOver = Math.max(0, rawBonusChest - 1.0);
       return {
         apsOver: 0,
-        apsToSamuraiDmg: 0,                           // 攻速已移除數值上限，動畫獨立封頂 8.0/s
+        apsToSamuraiDmg: 0,                                  // 攻速已移除數值上限，動畫獨立封頂 8.0/s
         dblOver,
-        dblToCloneDmg: dblOver * 1.5,                 // +1% 殘影率 -> +1.5% 殘影傷害
+        dblToCloneDmgMult: 1 + dblOver * 2.0,                // +1% 殘影率 -> 殘影獨立 ×1.02
         critOver,
-        critToCritDmg: critOver * 2.0,                // +1% 暴擊率 -> +2% 暴擊傷害
+        critToCritDmgMult: 1 + critOver * 2.5,               // +1% 暴擊率 -> 暴傷獨立 ×1.025
         costOver,
-        costToGold: costOver * 1.0,                   // +1% 折扣 -> +1% 金幣掉落
+        costToGoldMult: 1 + costOver * 2.0,                  // +1% 折扣 -> 金幣獨立 ×1.02
         cdrOver,
-        cdrToSkillDmg: cdrOver * 1.0,                 // +1% 冷卻 -> +1% 主動技爆發
+        cdrToSkillDmgMult: 1 + cdrOver * 2.5,                // +1% 冷卻 -> 主動技獨立 ×1.025
         mobHpOver,
-        mobHpToBossDmg: mobHpOver * 1.0               // +1% 破甲 -> +1% 對 Boss 傷
+        mobHpToBossDmgMult: 1 + mobHpOver * 2.0,             // +1% 破甲 -> 對 Boss 獨立 ×1.02
+        rawBonusChest,
+        bonusChestOver,
+        bonusChestToRelicMult: 1 + bonusChestOver * 1.5      // +1% 額外掉箱 -> 聖物點獨立 ×1.015
       };
     }
 
@@ -4631,8 +4829,8 @@
     }
 
     function getAbyssRiftResonanceMult() {
-      const best = (state && state.game && state.game.abyssRift && state.game.abyssRift.bestTier) || 0;
-      return 1 + Math.min(2.0, Math.max(0, best) * 0.02);
+      const best = Math.max(0, (state && state.game && state.game.abyssRift && state.game.abyssRift.bestTier) || 0);
+      return best <= 100 ? (1 + best * 0.02) : (3.0 + (best - 100) * 0.005);
     }
 
     function getSamuraiSlashDamage() {
@@ -4644,15 +4842,16 @@
       const ms = getMilestoneSummary();
       const lb = getLifeBuffSummary();
       const synS = getSkillSynergyStatus();
-      const skMsS = getSkillMilestoneFlags();
       const realResVal = getSkillTreeSum('realityDmg');
       const realRes = lb.overloadSec > 0 ? (1 + realResVal) : (synS.legionLife ? (1 + realResVal * 0.35) : 1);
       const hb = getHealthStreakBuffs();
       const ovfS = getCombatOverflowSummary();
       const riftMods = typeof getAbyssRiftCombatMods === 'function' ? getAbyssRiftCombatMods() : null;
       const afxS = getEquipAffixSummary();
+      const apMultsS = getApIndependentMults();
+      const ocTeamMultS = typeof getArtifactOverdriveTeamMult === 'function' ? getArtifactOverdriveTeamMult() : 1;
       const samOnlyMult = (1 + eqDmg + sb.samuraiDmg + ms.samuraiDmg) * (1 + getArtSum('samuraiDmg') + getSkillTreeSum('samuraiDmg') + ovfS.apsToSamuraiDmg) * afxS.samuraiFinalMult * (riftMods ? riftMods.samuraiMult : 1);
-      const allGlobalMult = (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * (skMsS.d1_lv15 ? 1.35 : 1) * (1 + getEquipCodexBonusSummary().allDmg) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg')) * getAbyssRiftResonanceMult() * getEquipOverlimitTeamMult() * afxS.allFinalMult;
+      const allGlobalMult = (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * apMultsS.apAllFinalDmgMult * (1 + getEquipCodexBonusSummary().allDmg) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg')) * ocTeamMultS * getAbyssRiftResonanceMult() * getEquipOverlimitTeamMult() * afxS.allFinalMult;
       const resRate = getSamuraiHeroResonanceRate();
       const resonance = resRate > 0 ? getTotalHeroDps() * resRate : 0;
       return Math.max(1, (base * allGlobalMult + resonance) * samOnlyMult);
@@ -4673,13 +4872,14 @@
       const lb = getLifeBuffSummary();
       const rateMult = 1 + getArtSum('heroRate') + getSkillTreeSum('heroRate') + eqRate + sb.heroRate + ms.heroRate;
       const synH = getSkillSynergyStatus();
-      const skMsH = getSkillMilestoneFlags();
       const realResValH = getSkillTreeSum('realityDmg');
       const realRes = lb.overloadSec > 0 ? (1 + realResValH) : (synH.legionLife ? (1 + realResValH * 0.35) : 1);
       const hb = getHealthStreakBuffs();
       const riftMods = typeof getAbyssRiftCombatMods === 'function' ? getAbyssRiftCombatMods() : null;
       const afxH = getEquipAffixSummary();
-      const dmgMult = (1 + eqHero + sb.heroDmg + ms.heroDmg) * (1 + getArtSum('heroDmg') + getSkillTreeSum('heroDmg')) * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * (skMsH.d1_lv15 ? 1.35 : 1) * (1 + getEquipCodexBonusSummary().allDmg) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg')) * getAbyssRiftResonanceMult() * getEquipOverlimitTeamMult() * afxH.allFinalMult * afxH.heroFinalMult * (riftMods ? riftMods.heroMult : 1);
+      const apMultsH = getApIndependentMults();
+      const ocTeamMultH = typeof getArtifactOverdriveTeamMult === 'function' ? getArtifactOverdriveTeamMult() : 1;
+      const dmgMult = (1 + eqHero + sb.heroDmg + ms.heroDmg) * (1 + getArtSum('heroDmg') + getSkillTreeSum('heroDmg')) * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * apMultsH.apAllFinalDmgMult * (1 + getEquipCodexBonusSummary().allDmg) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg')) * ocTeamMultH * getAbyssRiftResonanceMult() * getEquipOverlimitTeamMult() * afxH.allFinalMult * afxH.heroFinalMult * (riftMods ? riftMods.heroMult : 1);
       const overclock = Date.now() < (state.game.activeSkills.overclock.activeUntil || 0)
         ? (3.5 + getSkillTreeSum('overclockPower')) : 1.0;
       return rateMult * dmgMult * overclock;
@@ -4712,7 +4912,7 @@
       const hb = getHealthStreakBuffs();
       const riftMods = typeof getAbyssRiftCombatMods === 'function' ? getAbyssRiftCombatMods() : null;
       const afxC = getEquipAffixSummary();
-      return 3.0 * (1 + getArtSum('critDmg') + getSkillTreeSum('critDmg') + (getEquipStatSum('critDmg') / 100) + sb.critDmg + getMilestoneSummary().critDmg + hb.critDmgBonus + getCombatOverflowSummary().critToCritDmg + getEquipCodexBonusSummary().critDmg + (riftMods ? riftMods.critDmgAdd : 0)) * afxC.critFinalMult;
+      return 3.0 * (1 + getArtSum('critDmg') + getSkillTreeSum('critDmg') + (getEquipStatSum('critDmg') / 100) + sb.critDmg + getMilestoneSummary().critDmg + hb.critDmgBonus + getEquipCodexBonusSummary().critDmg + (riftMods ? riftMods.critDmgAdd : 0)) * getCombatOverflowSummary().critToCritDmgMult * afxC.critFinalMult;
     }
 
     function getGoldMult() {
@@ -4723,7 +4923,7 @@
       const lb = getLifeBuffSummary();
       const hb = getHealthStreakBuffs();
       const afxG = getEquipAffixSummary();
-      return (1 + eqGold + sb.goldMult + ms.goldMult) * (1 + getArtSum('gold') + getSkillTreeSum('gold') + getCombatOverflowSummary().costToGold) * hacker * lb.goldMult * (1 + hb.goldBonus) * getAchievementBonusSummary().goldMult * (1 + getEquipCodexBonusSummary().gold) * afxG.goldFinalMultVal;
+      return (1 + eqGold + sb.goldMult + ms.goldMult) * (1 + getArtSum('gold') + getSkillTreeSum('gold')) * getCombatOverflowSummary().costToGoldMult * hacker * lb.goldMult * (1 + hb.goldBonus) * getAchievementBonusSummary().goldMult * (1 + getEquipCodexBonusSummary().gold) * afxG.goldFinalMultVal * getApIndependentMults().goldFinalMult;
     }
 
     function getMaxMana() {
@@ -4744,19 +4944,21 @@
       return !state.game.bossFailed && state.game.wave >= getWavesPerStage();
     }
 
-    // Calibrated 3-Day Curve to Stage 100 Prestige Wall -> 1-Year Curve to Stage 10,000+ (safe below 1e200)
+    // Calibrated 6-Stage Curve: 1-100 / 101-1000 / 1001-3000 / 3001-5000 / 5001-8000 / 8001+
     function calcMonsterMaxHp(stage, boss) {
       let hp = 35;
       if (stage <= 100) {
         hp *= Math.pow(1.182, stage - 1);
-      } else if (stage <= 500) {
-        hp *= Math.pow(1.182, 99) * Math.pow(1.052, stage - 100);
       } else if (stage <= 1000) {
-        hp *= Math.pow(1.182, 99) * Math.pow(1.052, 400) * Math.pow(1.036, stage - 500);
-      } else if (stage <= 2000) {
-        hp *= Math.pow(1.182, 99) * Math.pow(1.052, 400) * Math.pow(1.036, 500) * Math.pow(1.018, stage - 1000);
+        hp *= Math.pow(1.182, 99) * Math.pow(1.044, stage - 100);
+      } else if (stage <= 3000) {
+        hp *= Math.pow(1.182, 99) * Math.pow(1.044, 900) * Math.pow(1.022, stage - 1000);
+      } else if (stage <= 5000) {
+        hp *= Math.pow(1.182, 99) * Math.pow(1.044, 900) * Math.pow(1.022, 2000) * Math.pow(1.018, stage - 3000);
+      } else if (stage <= 8000) {
+        hp *= Math.pow(1.182, 99) * Math.pow(1.044, 900) * Math.pow(1.022, 2000) * Math.pow(1.018, 2000) * Math.pow(1.015, stage - 5000);
       } else {
-        hp *= Math.pow(1.182, 99) * Math.pow(1.052, 400) * Math.pow(1.036, 500) * Math.pow(1.018, 1000) * Math.pow(1.0135, stage - 2000);
+        hp *= Math.pow(1.182, 99) * Math.pow(1.044, 900) * Math.pow(1.022, 2000) * Math.pow(1.018, 2000) * Math.pow(1.015, 3000) * Math.pow(1.012, stage - 8000);
       }
       const sb = getSetBonusSummary();
       const hpRed = getArtSum('mobHpDown') + (getEquipStatSum('mobHpDown') / 100) + sb.mobHpDown + getMilestoneSummary().mobHpDown;
@@ -4768,14 +4970,16 @@
       let g = 4;
       if (stage <= 100) {
         g *= Math.pow(1.148, stage - 1);
-      } else if (stage <= 500) {
-        g *= Math.pow(1.148, 99) * Math.pow(1.044, stage - 100);
       } else if (stage <= 1000) {
-        g *= Math.pow(1.148, 99) * Math.pow(1.044, 400) * Math.pow(1.031, stage - 500);
-      } else if (stage <= 2000) {
-        g *= Math.pow(1.148, 99) * Math.pow(1.044, 400) * Math.pow(1.031, 500) * Math.pow(1.015, stage - 1000);
+        g *= Math.pow(1.148, 99) * Math.pow(1.037, stage - 100);
+      } else if (stage <= 3000) {
+        g *= Math.pow(1.148, 99) * Math.pow(1.037, 900) * Math.pow(1.0185, stage - 1000);
+      } else if (stage <= 5000) {
+        g *= Math.pow(1.148, 99) * Math.pow(1.037, 900) * Math.pow(1.0185, 2000) * Math.pow(1.015, stage - 3000);
+      } else if (stage <= 8000) {
+        g *= Math.pow(1.148, 99) * Math.pow(1.037, 900) * Math.pow(1.0185, 2000) * Math.pow(1.015, 2000) * Math.pow(1.0125, stage - 5000);
       } else {
-        g *= Math.pow(1.148, 99) * Math.pow(1.044, 400) * Math.pow(1.031, 500) * Math.pow(1.015, 1000) * Math.pow(1.011, stage - 2000);
+        g *= Math.pow(1.148, 99) * Math.pow(1.037, 900) * Math.pow(1.0185, 2000) * Math.pow(1.015, 2000) * Math.pow(1.0125, 3000) * Math.pow(1.010, stage - 8000);
       }
       const mobGoldMult = boss ? 1 : (1 + getArtSum('mobGold'));
       return Math.max(1, Math.round((boss ? g * 4.5 : g) * getGoldMult() * mobGoldMult));
@@ -4962,11 +5166,19 @@
     // Prestige unlocked at Stage 100!
     function calcPrestigeRelicsForStage(targetStage) {
       const stg = Math.max(100, Number(targetStage) || 100);
-      const base = Math.floor(15 + Math.pow(stg - 99, 1.52) * 1.4);
+      let base;
+      if (stg <= 3000) {
+        base = Math.floor(15 + Math.pow(stg - 99, 1.52) * 1.4);
+      } else {
+        const base3000 = 15 + Math.pow(2901, 1.52) * 1.4;
+        base = Math.floor(base3000 * Math.pow((stg - 99) / 2901, 1.62));
+      }
       const lbR = getLifeBuffSummary();
       const realRelicVal = getSkillTreeSum('realityRelic');
       const realRelic = lbR.overloadSec > 0 ? (1 + realRelicVal) : (getSkillSynergyStatus().legionLife ? (1 + realRelicVal * 0.35) : 1);
-      const mult = (1 + getArtSum('relicGain') + getSkillTreeSum('relicGain') + (getEquipStatSum('relicGain') / 100) + getSetBonusSummary().relicGain + getMilestoneSummary().relicGain + getEquipCodexBonusSummary().relicGain) * realRelic * getEquipAffixSummary().relicFinalMultVal;
+      const apMults = getApIndependentMults();
+      const ovf = getCombatOverflowSummary();
+      const mult = (1 + getArtSum('relicGain') + getSkillTreeSum('relicGain') + (getEquipStatSum('relicGain') / 100) + getSetBonusSummary().relicGain + getMilestoneSummary().relicGain + getEquipCodexBonusSummary().relicGain) * realRelic * getEquipAffixSummary().relicFinalMultVal * apMults.relicFinalMult * ovf.bonusChestToRelicMult;
       return Math.max(1, Math.round(base * mult));
     }
 
@@ -4977,11 +5189,15 @@
 
     function calcPrestigeSp(stage = state.game.stage, prestiges = state.game.prestiges) {
       if ((stage || 1) < 100) return 0;
-      return 2 + Math.floor((stage - 100) / 50) + ((prestiges || 0) === 0 ? 1 : 0);
+      const base = 3 + Math.floor(Math.pow((stage - 100) / 40, 0.68) * 2.0) + ((prestiges || 0) === 0 ? 1 : 0);
+      return Math.max(1, Math.round(base * getApIndependentMults().prestigeSpFinalMult));
     }
 
     function getAvailableSkillPoints() {
-      const stageSp = Math.floor((state.game.maxStage || 1) / 50);
+      const maxStg = state.game.maxStage || 1;
+      let stageSp = Math.floor(maxStg / 50);
+      const PHASE_SP = [[100, 5], [1000, 15], [3000, 30], [5000, 50], [8000, 80]];
+      PHASE_SP.forEach(([stg, sp]) => { if (maxStg >= stg) stageSp += sp; });
       const prestigeSp = 0;
       const bonusSp = state.game.skillPointsEarned || 0;
       const totalSp = stageSp + bonusSp;
@@ -4990,7 +5206,7 @@
       const totalAp = state.game.apEarned || 0;
       const spentAp = SKILL_TREE_CATALOG.filter(s => s.currency === 'ap')
         .reduce((sum, s) => sum + getSkillNodeSpent(s, state.game.skillsTree[s.id] || 0), 0);
-      const nextStageIn = 50 - ((state.game.maxStage || 1) % 50);
+      const nextStageIn = 50 - (maxStg % 50);
       return {
         total: totalSp, spent: spentSp, free: Math.max(0, totalSp - spentSp),
         stageSp, prestigeSp, bonusSp, nextStageIn,
@@ -5010,7 +5226,8 @@
 
     function grantLifeReward({ gold = 0, mana = 8, stat = null, statGain = 1, chests = 0, relics = 0, reason = '' }) {
       const sb = getSetBonusSummary();
-      const lifeMult = (1 + (getEquipStatSum('lifeReward') / 100) + getSkillTreeSum('lifeReward')) * sb.lifeRewardMult;
+      const apMults = getApIndependentMults();
+      const lifeMult = (1 + (getEquipStatSum('lifeReward') / 100)) * sb.lifeRewardMult * apMults.lifeRewardFinalMult;
       // Real-life rewards scaled by Idle Gold/min with balanced caps on diet (15/day) & journal (1/day)
       const _tdKey = getTodayStr();
       if (!state.game.dailyRewardCounts) state.game.dailyRewardCounts = {};
@@ -5072,7 +5289,7 @@
         relics += 4;
       }
       if (relics > 0 && state.game.prestiges >= 1) {
-        const rGain = Math.round(relics * (1 + getArtSum('lifeRelicSynergy')) * sb.lifeRewardMult);
+        const rGain = Math.round(relics * (1 + getArtSum('lifeRelicSynergy')) * sb.lifeRewardMult * apMults.lifeRewardFinalMult);
         state.game.relics += rGain;
         relics = rGain;
       } else {
@@ -5474,7 +5691,7 @@
           <div class="rounded-xl bg-obsidian-950/90 border border-slate-700/70 p-3 space-y-1.5 text-[11px] text-slate-300 leading-relaxed">
             <div>• <strong class="text-white">滿級自動移出</strong>：單件升至 <strong>Lv.10</strong> 後不會再重複抽到；某稀有度整階滿級時，權重會等比例轉給剩餘未滿階級（B／A／S 全滿後於 800～1,999 關為 <strong>SR 81.3%／SSR 18.8%</strong>，2,000+ 關為 <strong>SR 66.7%／SSR 33.3%</strong>）。</div>
             <div>• <strong class="text-white">圖鑑永久強化</strong>：每階共 20 件（滿分 200 級），每達 <strong>50／100／150／200 級</strong>會永久啟動全員加成，不穿在身上也生效。</div>
-            <div>• <strong class="text-white">全滿溢位補償</strong>：當前卡池全部 Lv.10 時，多開寶箱改給「當前關卡 Boss 金幣 ×5」；已轉生至少 1 次會額外給「目前轉生可得聖物點 ×1%（保底 10 點）」。</div>
+            <div>• <strong class="text-white">全滿溢位補償</strong>：當前卡池全部 Lv.10 時，多開寶箱改給「當前關卡 Boss 金幣 ×5」；已轉生至少 1 次會額外給「目前轉生可得聖物點 ×2%（保底 10 點）」，推進至第 1,000 關後還會額外獲得「虛空星塵」。</div>
           </div>
           <button onclick="closeModal()" class="w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs">了解，關閉說明</button>
         </div>
@@ -5515,6 +5732,7 @@
       const resultsMap = {}; // id -> { item, prevLv, newLv, pulls, isNew, hitMax }
       let overflowGold = 0;
       let overflowRelics = 0;
+      let overflowDust = 0;
       let hasHighTier = false;
       let bestPulledBySlot = {};
 
@@ -5529,7 +5747,16 @@
           const bonusGold = calcMonsterGold(state.game.stage, true) * 5;
           state.game.gold += bonusGold;
           overflowGold += bonusGold;
-          if (state.game.prestiges >= 1) { const dynRel = Math.max(10, Math.round(calcPrestigeRelics() * 0.01)); state.game.relics += dynRel; overflowRelics += dynRel; }
+          if (state.game.prestiges >= 1) {
+            const dynRel = Math.max(10, Math.round(calcPrestigeRelics() * 0.02));
+            state.game.relics += dynRel;
+            overflowRelics += dynRel;
+          }
+          if ((state.game.maxStage || 1) >= 1000) {
+            const dynDust = Math.round(6 * getApIndependentMults().abyssDustFinalMult);
+            state.game.abyssDust = (state.game.abyssDust || 0) + dynDust;
+            overflowDust += dynDust;
+          }
           continue;
         }
 
@@ -5574,7 +5801,7 @@
       if (merged.length === 0) {
         playSfx('gacha');
         renderCurrentView();
-        showToast(`當前已解鎖裝備全數滿級！${totalToOpen} 個寶箱轉化為 +${fmtNum(overflowGold)} G${overflowRelics > 0 ? ` 與 +${overflowRelics} 聖物點` : ''}`, 'gold');
+        showToast(`當前已解鎖裝備全數滿級！${totalToOpen} 個寶箱轉化為 +${fmtNum(overflowGold)} G${overflowRelics > 0 ? ` 與 +${fmtNum(overflowRelics)} 聖物點` : ''}${overflowDust > 0 ? `、✦ +${fmtNum(overflowDust)} 虛空星塵` : ''}`, 'gold');
         return;
       }
 
@@ -5635,7 +5862,7 @@
             <h3 class="text-lg font-extrabold text-white mt-1">共開啟 ${totalToOpen} 個裝備寶箱</h3>
             <p class="text-[11px] text-slate-400 mt-0.5">
               新解鎖 <strong class="text-cyan-300">${newCount}</strong> 件 · 涵蓋 <strong class="text-white">${merged.length}</strong> 種裝備${maxCount > 0 ? ` · <strong class="text-amber-300">${maxCount} 件滿級移出卡池</strong>` : ''}
-              ${overflowGold > 0 ? `<br><span class="text-amber-300">滿池溢出轉換：+${fmtNum(overflowGold)} G${overflowRelics > 0 ? ` / +${overflowRelics} 聖物點` : ''}</span>` : ''}
+              ${overflowGold > 0 ? `<br><span class="text-amber-300">滿池溢出轉換：+${fmtNum(overflowGold)} G${overflowRelics > 0 ? ` / +${fmtNum(overflowRelics)} 聖物點` : ''}${overflowDust > 0 ? ` / ✦ +${fmtNum(overflowDust)} 星塵` : ''}</span>` : ''}
             </p>
           </div>
           <div class="space-y-1.5 max-h-80 overflow-y-auto pr-1">
@@ -5870,12 +6097,13 @@
             <div class="rounded-lg p-2 bg-obsidian-900 border border-cyan-500/30"><strong class="text-cyan-300">劍聖領域</strong>（武士 T4）：武士每次暴擊時，有機率額外劈出一道高倍率劍氣斬擊（離線同算）。</div>
             <div class="rounded-lg p-2 bg-obsidian-900 border border-purple-500/30"><strong class="text-purple-300">星界齊射</strong>（軍團 T4）：英雄每次攻擊時，有機率額外射出一道協同光束造成倍率傷害（離線同算）。</div>
             <div class="rounded-lg p-2 bg-obsidian-900 border border-amber-500/30"><strong class="text-amber-300">深淵收割者</strong>（掠奪 T4）：擊殺 Boss 時有機率直接跳關，並提高額外掉落寶箱機率。</div>
+            <div class="rounded-lg p-2 bg-obsidian-900 border border-emerald-500/30"><strong class="text-emerald-300">輪迴超覺</strong>（自律 T4）：獨立放大每次轉生獲得的天賦點 (SP) 與全隊終傷。</div>
             <div class="text-[10px] font-bold text-emerald-300 uppercase tracking-wider pt-1">∞ 無上限溢出核心（點完主幹後持續投入）</div>
             <div class="rounded-lg p-2 bg-obsidian-900 border border-slate-700">
               <div><strong class="text-cyan-300">∞ 超限核心</strong>（武士 SP）：每級固定 5 SP，全隊傷害無上限 +20%。</div>
               <div class="mt-1"><strong class="text-purple-300">∞ 現實共鳴</strong>（軍團 SP）：每級固定 5 SP，在「生活超載 Buff」期間放大全隊終傷與轉生聖物點。</div>
               <div class="mt-1"><strong class="text-amber-300">∞ 深淵超限</strong>（掠奪 SP）：每級固定 5 SP，金幣掉落與轉生聖物點無上限累加。</div>
-              <div class="mt-1"><strong class="text-emerald-300">∞ 自律超限</strong>（自律 AP）：每級固定 3 AP，生活打卡獎勵與全隊傷害無上限累加。</div>
+              <div class="mt-1"><strong class="text-emerald-300">∞ 自律超限</strong>（自律 AP）：每級固定 3 AP，全隊終傷與轉生聖物點以獨立乘區無上限累加。</div>
             </div>
             <div class="text-[10px] font-bold text-fuchsia-300 uppercase tracking-wider pt-1">3 組雙流派共鳴（達門檻自動點亮）</div>
             <div class="rounded-lg p-2 bg-obsidian-900 border ${syn.samLegion ? 'border-purple-400/60' : 'border-slate-700'}"><strong class="text-purple-300">${syn.samLegion ? '⚡' : '🔒'} 人機合一</strong>（武士 ≥35 SP × 軍團 ≥35 SP）：武士每次暴擊，會縮短所有英雄 <strong>Lv.1000 獨特技能</strong>（苦無風暴／電磁貫穿／軌道光束／因果崩解／終焉超新星）冷卻 <strong>0.35 秒</strong>；離線則折算為週期技能 <strong>1.25×</strong> 期望傷害。</div>
@@ -5949,7 +6177,7 @@
       const sb = getSetBonusSummary();
       const ms = getMilestoneSummary();
       const ovfP = getCombatOverflowSummary();
-      let dmg = getSamuraiSlashDamage() * (isBonusSlash ? (1 + ovfP.dblToCloneDmg) : 1) * speedScale;
+      let dmg = getSamuraiSlashDamage() * (isBonusSlash ? ovfP.dblToCloneDmgMult : 1) * speedScale;
       let isCrit = Math.random() < getCritChance();
       if (isCrit) {
         dmg *= getCritMult();
@@ -5967,7 +6195,7 @@
         }
       }
       if (window._bossRushActive || window._abyssRiftActive || isBossWave()) {
-        dmg *= (1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sb.bossDmg + ms.bossDmg + ovfP.mobHpToBossDmg + getEquipCodexBonusSummary().bossDmg) * getEquipAffixSummary().bossFinalMult;
+        dmg *= (1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sb.bossDmg + ms.bossDmg + getEquipCodexBonusSummary().bossDmg) * ovfP.mobHpToBossDmgMult * getEquipAffixSummary().bossFinalMult;
         if (!window._bossRushActive && !window._abyssRiftActive && ms.bossOpeningDouble && (Date.now() - bossSpawnTs) <= 5000) dmg *= 2.0;
         if (!window._bossRushActive && !window._abyssRiftActive && getSkillMilestoneFlags().l5_lv5 && (Date.now() - bossSpawnTs) <= 8000) dmg *= 1.4;
       }
@@ -6271,7 +6499,7 @@
       if (dmg <= 0) return;
       const sbH = getSetBonusSummary(); const msH = getMilestoneSummary();
       if (window._bossRushActive || window._abyssRiftActive || isBossWave()) {
-        dmg *= (1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sbH.bossDmg + msH.bossDmg + getCombatOverflowSummary().mobHpToBossDmg + getEquipCodexBonusSummary().bossDmg) * getEquipAffixSummary().bossFinalMult;
+        dmg *= (1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sbH.bossDmg + msH.bossDmg + getEquipCodexBonusSummary().bossDmg) * getCombatOverflowSummary().mobHpToBossDmgMult * getEquipAffixSummary().bossFinalMult;
         if (!window._bossRushActive && !window._abyssRiftActive && msH.bossOpeningDouble && (Date.now() - bossSpawnTs) <= 5000) dmg *= 2.0;
         if (!window._bossRushActive && !window._abyssRiftActive && getSkillMilestoneFlags().l5_lv5 && (Date.now() - bossSpawnTs) <= 8000) dmg *= 1.4;
       }
@@ -6424,7 +6652,10 @@
           if (prevMax < 100 && state.game.maxStage >= 100) showToast('突破第 100 關！已解鎖【輪迴轉生】與【S 級裝備】！', 'gold');
           if (prevMax < 500 && state.game.maxStage >= 500) showToast('突破第 500 關！卡池解鎖【SR 級修羅裝備】！', 'gold');
           if (prevMax < 800 && state.game.maxStage >= 800) showToast('突破第 800 關！卡池搶先解鎖【SSR 級星界裝備】（3%）！', 'gold');
+          if (prevMax < 1000 && state.game.maxStage >= 1000) showToast('突破第 1,000 關！解鎖【深淵裂隙】、【裝備星界超限】與第二波聖物！', 'gold');
           if (prevMax < 2000 && state.game.maxStage >= 2000) showToast('突破第 2,000 關！【SSR 級星界裝備】機率提升至 8%！', 'gold');
+          if (prevMax < 3000 && state.game.maxStage >= 3000) showToast('突破第 3,000 關！解鎖【星界詞條重鑄】與第三波聖物！', 'gold');
+          if (prevMax < 5000 && state.game.maxStage >= 5000) showToast('突破第 5,000 關！解鎖【聖物星界超頻】新系統！', 'gold');
         }
         // Every 100th stage Boss drops an Equipment Chest (+ extra chance capped at +100%)
         if (clearedStage % 100 === 0) {
@@ -6487,7 +6718,7 @@
         const comboArt = 1 + getArtSum('comboMult');
         const comboMult = ocActive ? (1 + 0.5 * comboArt) : 1.0;
         const ovfI = getCombatOverflowSummary();
-        const mult = 60 * (1 + getArtSum('iaido') + getSkillTreeSum('iaido') + sb.iaidoMult + ms.iaidoMult + ovfI.cdrToSkillDmg) * comboMult;
+        const mult = 60 * (1 + getArtSum('iaido') + getSkillTreeSum('iaido') + sb.iaidoMult + ms.iaidoMult) * ovfI.cdrToSkillDmgMult * comboMult;
         const burst = getSamuraiSlashDamage() * mult;
         let bonusGold = 0;
         if (hkActive) {
@@ -6841,7 +7072,7 @@
       const dblChance = Math.min(0.90, getArtSum('doubleSlash') + getSkillTreeSum('doubleSlash') + (getEquipStatSum('doubleSlash') / 100) + sbOff.doubleSlash + msOff.doubleSlash);
       const skMsOff = getSkillMilestoneFlags();
       const synOff = getSkillSynergyStatus();
-      const samExpectedMult = 1 + dblChance * (1 + ovfOff.dblToCloneDmg + (skMsOff.s4_lv12 ? 0.25 : 0));
+      const samExpectedMult = 1 + dblChance * (1 + (skMsOff.s4_lv12 ? 0.25 : 0)) * ovfOff.dblToCloneDmgMult;
       // 劍聖領域 (T4): 暴擊追加劍氣期望倍率（s4_lv5 殘影亦觸發）
       const ssChance = getSkillTreeSum('swordSaintChance');
       const ssMult = ssChance > 0 ? Math.max(1.5, getSkillTreeSum('swordSaintMult')) : 0;
@@ -6864,9 +7095,9 @@
       if (diffSec >= 30 && dps > 0) {
         const capped = Math.min(diffSec, 86400);
         const afxOff = getEquipAffixSummary();
-        const offMult = (1 + getArtSum('offline') + getSkillTreeSum('offline') + (getEquipStatSum('offline') / 100) + sbOff.offline) * afxOff.offlineFinalMultVal;
+        const offMult = (1 + getArtSum('offline') + getSkillTreeSum('offline') + (getEquipStatSum('offline') / 100) + sbOff.offline) * afxOff.offlineFinalMultVal * getApIndependentMults().offlineFinalMult;
         const effDps = dps * 1.0 * offMult;
-        const bossDmgMult = (1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sbOff.bossDmg + msOff.bossDmg + ovfOff.mobHpToBossDmg + cxOff.bossDmg) * afxOff.bossFinalMult;
+        const bossDmgMult = (1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sbOff.bossDmg + msOff.bossDmg + cxOff.bossDmg) * ovfOff.mobHpToBossDmgMult * afxOff.bossFinalMult;
         const bossEffDps = effDps * bossDmgMult;
         const jpChance = Math.min(1, getArtSum('jackpot') + getSkillTreeSum('jackpot') + (getEquipStatSum('jackpot') / 100) + sbOff.jackpotChance + msOff.jackpotChance);
         const jpMult = (sbOff.jackpotMult + msOff.jackpotMultAdd) * (skMsOff.l3_lv12 ? 1.5 : 1);
@@ -11712,6 +11943,7 @@
       if (window.lucide) lucide.createIcons();
     }
     function closeModal() {
+      window._pendingReforge = null;
       document.getElementById('modal-root').classList.add('hidden');
       if (typeof _pendingGuideModal !== 'undefined' && _pendingGuideModal && typeof flushPendingGuideModal === 'function') {
         setTimeout(flushPendingGuideModal, 90);
@@ -12591,6 +12823,15 @@
     function setCodexArtCatFilter(c) { codexArtCatFilter = c; renderCurrentView(); }
 
     const CHANGELOG_ENTRIES = [
+      {
+        ver: 'v6.70', date: '2026-12-26', title: '六階段萬關節奏重構、自律覺醒獨立乘區與 5,000 關「聖物星界超頻」登場',
+        items: [
+          '<strong>六階段關卡節奏重整與三段式系統解鎖</strong>：全面平滑化從新手期到大後期的怪物、金幣、聖物點與 SP 成長曲線（新增階段首破大額 SP 與魔王試煉 SP 大幅調升）；深淵裂隙與裝備星界超限調整為第 1,000 關解鎖、星界詞條重鑄為第 3,000 關解鎖，並於第 5,000 關開放全新「聖物星界超頻」',
+          '<strong>5,000 關全新系統「聖物星界超頻」</strong>：消耗虛空星塵與聖物點，為已持有的遠古聖物注入 1～5 階超頻能量，同時放大單件聖物效果與全隊獨立終傷共鳴（轉生永久保留）',
+          '<strong>自律覺醒流全獨立乘區化＋新增 T4「輪迴超覺」</strong>：自律專屬點 (AP) 全面改為不被稀釋的獨立乘區（生活獎勵、離線收益、連勝傷害、深淵星塵、金幣、全隊終傷、聖物點與轉生 SP 獨立倍率），並於每日完成四大自律後新增「四大自律滿貫星塵禮包」',
+          '<strong>溢出轉化全獨立乘區化＋詞條重鑄新舊二選一</strong>：所有超出上限的戰鬥數值皆轉為獨立乘區（新增額外掉箱溢出轉聖物點）；滿池開箱於 1,000 關後額外產出虛空星塵；星界詞條重鑄支援原詞條與新詞條並列對比，自由決定套用或保留'
+        ]
+      },
       {
         ver: 'v6.69', date: '2026-12-26', title: '星界超限與詞條重鑄重製為「獨立乘區」，新增詞條圖鑑與即時 DPS 預覽',
         items: [
@@ -14195,15 +14436,15 @@
                 summary: '獨立 60 秒超巨型 3D 試煉王決戰，依總傷害領取寶箱與聖物點。',
                 points: [
                   '點擊戰場內 Boss Rush 按鈕即可展開 60 秒限時決戰，不影響主線關卡進度；5 階試煉王皆為獨立超巨型 3D 魔王並附帶降臨進場演出與廣角運鏡。',
-                  '獎勵依歷史最高關卡的單次轉生聖物點動態放大（T1～T5 分別為 3×／7×／12×／20×／35× 轉生，合計 77× 聖物點、59 寶箱與 +16 SP），每週自動重置。'
+                  '獎勵依歷史最高關卡的單次轉生聖物點動態放大（T1～T5 分別為 3×／7×／12×／20×／35× 轉生，合計 77× 聖物點、59 寶箱與 +83 SP），每週自動重置。'
                 ]
               },
               {
                 icon: 'orbit', color: 'text-fuchsia-300', title: '深淵裂隙（每日隨機詞綴）',
-                summary: '第 500 關解鎖的爬層討伐玩法，產出「虛空星塵」並提供永久全隊共鳴。',
+                summary: '第 1,000 關解鎖的爬層討伐玩法，產出「虛空星塵」並提供永久全隊共鳴。',
                 points: [
                   '每日自動輪替一組「正面恩賜＋深淵異變」詞綴，點擊戰場頂部「裂隙」即可接管主戰場限時討伐，不影響主線推關進度。',
-                  '突破新層數可獲得首通虛空星塵並永久提升深淵常駐共鳴；每日可領取一次結算獎勵，忙碌時亦可直接一鍵掃蕩領取。'
+                  '突破新層數可獲得首通虛空星塵並永久提升深淵常駐共鳴（第 100 層起仍持續無上限成長）；每日可領取一次結算獎勵或一鍵掃蕩，完成四大自律另可領取星塵禮包。'
                 ]
               },
               {
@@ -14215,14 +14456,15 @@
                 ]
               },
               {
-                icon: 'infinity', color: 'text-violet-300', title: '上限與溢出轉換規則',
-                summary: '超過硬上限的戰鬥數值不會浪費，自動轉化為增傷或收益。',
+                icon: 'infinity', color: 'text-violet-300', title: '上限與獨立溢出轉換規則',
+                summary: '超過硬上限的戰鬥數值不會浪費，全部以「獨立乘區」自動轉化為終傷或收益。',
                 points: [
-                  '二段殘影斬 > 90%：每溢出 +1% → 殘影傷害 +1.5%。',
-                  '暴擊機率 > 95%：每溢出 +1% → 暴擊傷害 +2%。',
-                  '升級折扣 > 75%：每溢出 +1% → 金幣掉落 +1%。',
-                  '技能冷卻 > 75%：每溢出 +1% → 居合必殺倍率 +1%。',
-                  '破甲削血 > 55%：每溢出 +1% → 對 Boss 傷害 +1%。'
+                  '二段殘影斬 > 90%：溢出部分轉化為殘影獨立傷害倍率。',
+                  '暴擊機率 > 95%：溢出部分轉化為暴擊傷害獨立倍率。',
+                  '升級折扣 > 75%：溢出部分轉化為金幣掉落獨立倍率。',
+                  '技能冷卻 > 75%：溢出部分轉化為居合必殺獨立倍率。',
+                  '破甲削血 > 55%：溢出部分轉化為對 Boss 獨立終傷倍率。',
+                  '額外掉箱 > 100%：溢出部分轉化為轉生聖物點獨立倍率。'
                 ]
               }
             ]
@@ -14257,7 +14499,7 @@
                 summary: '支援一鍵最佳配裝、2+2 混搭與圖鑑節點永久加成。',
                 points: [
                   '每 100 關魔王、連勝月大獎、習慣連擊、≥15 天短期目標、每週試煉王與跨月守預算皆可取得寶箱。',
-                  '重複裝備自動升等，滿級 Lv.10 後移出抽池；全數滿級時多餘寶箱自動轉為金幣與聖物點。',
+                  '重複裝備自動升等，滿級 Lv.10 後移出抽池；全數滿級時多餘寶箱自動轉為金幣、聖物點，達第 1,000 關後還會額外產出虛空星塵。',
                   '穿戴同套裝 2／4 件啟動特效（支援 2+2 混搭）；點擊寶箱旁「i」可查看即時機率。',
                   '各階裝備總等級達 50／100／150／200 時，永久解鎖不需穿戴也生效的「圖鑑節點強化」。'
                 ]
@@ -14266,8 +14508,8 @@
                 icon: 'sparkles', color: 'text-fuchsia-300', title: '裝備星界超限與詞條重鑄',
                 summary: '消耗虛空星塵解鎖不被稀釋的獨立乘區與星界詞條，轉生永久保留。',
                 points: [
-                  '星界超限（★+1～★+5）：滿級 Lv.10 裝備消耗虛空星塵突破後，除放大裝備基礎主詞條外，更會依裝備品階提供不被稀釋的全隊獨立終傷倍率。',
-                  '星界詞條重鑄：任意已持有裝備皆可附加 1 條星界詞條（涵蓋 8 種獨立乘區詞條與 4 種高階功能詞條，點「📖 詞條圖鑑」可隨時查閱全部詞條與區間）；重鑄後可自由決定套用或保留，並內建高階品階保底。'
+                  '星界超限（第 1,000 關解鎖，★+1～★+5）：滿級 Lv.10 裝備消耗虛空星塵突破後，除放大裝備基礎主詞條外，更會依裝備品階提供不被稀釋的全隊獨立終傷倍率。',
+                  '星界詞條重鑄（第 3,000 關解鎖）：任意已持有裝備皆可附加 1 條星界詞條（涵蓋 8 種獨立乘區詞條與 4 種高階功能詞條，點「📖 詞條圖鑑」可隨時查閱全部詞條與區間）；重鑄時可並列對比原詞條與新詞條，自由決定套用或保留，並內建高階品階保底。'
                 ]
               }
             ]
@@ -14280,19 +14522,20 @@
             secColor: 'text-purple-400',
             cards: [
               {
-                icon: 'sparkles', color: 'text-fuchsia-300', title: '輪迴轉生與 30 件聖物',
-                summary: '第 100 關開放轉生，換取聖物點與天賦點 (SP) 永久變強。',
+                icon: 'sparkles', color: 'text-fuchsia-300', title: '輪迴轉生、30 件聖物與星界超頻',
+                summary: '第 100 關開放轉生，第 5,000 關開啟「聖物星界超頻」進一步突破極限。',
                 points: [
                   '轉生會回到第 1 關，但完整保留裝備、聖物、天賦、稱號與全部生活紀錄；轉生後的初始金幣也會依歷史最高關卡動態提升，大幅加快前期重建節奏。',
-                  '30 件不重複遠古聖物依 100／1,000／3,000 關分波開放抽取，支援 x1／x10／x100／MAX 強化。'
+                  '30 件不重複遠古聖物依 100／1,000／3,000 關分波開放抽取，支援 x1／x10／x100／MAX 強化。',
+                  '聖物星界超頻（第 5,000 關解鎖）：消耗虛空星塵與聖物點，為任意已持有聖物注入 1～5 階超頻能量，除放大該聖物本身效果外，還會依總超頻階數提供全隊獨立終傷共鳴（轉生永久保留）。'
                 ]
               },
               {
                 icon: 'git-branch', color: 'text-indigo-300', title: '四流派天賦樹（SP／AP）',
-                summary: '3 個戰鬥流派用 SP，自律覺醒流用 AP，隨時免費重置。',
+                summary: '3 個戰鬥流派用 SP，自律覺醒流用 AP（全獨立乘區），隨時免費重置。',
                 points: [
-                  '雙軌點數：武士疾風／軍團統帥／深淵掠奪使用轉生獲得的 SP；自律覺醒流使用生活紀錄獲得的 AP（第 1 天即可開點）。',
-                  '四顆 ∞ 無上限核心：武士「∞ 超限核心（SP）」、軍團「∞ 現實共鳴（SP）」、掠奪「∞ 深淵超限（SP）」、自律「∞ 自律超限（AP）」。',
+                  '雙軌點數：武士疾風／軍團統帥／深淵掠奪使用推關、階段里程碑、轉生與試煉獲得的 SP；自律覺醒流使用生活紀錄獲得的 AP（第 1 天即可開點，全面以獨立乘區計算）。',
+                  '四大終極核心與四顆 ∞ 無上限核心：武士「劍聖領域 / ∞ 超限核心」、軍團「星界齊射 / ∞ 現實共鳴」、掠奪「深淵收割者 / ∞ 深淵超限」、自律「輪迴超覺（獨立放大轉生 SP 與全隊終傷）/ ∞ 自律超限」。',
                   '點擊電路板右上角「? 名詞說明」可隨時查閱每個終極核心與無限核心的白話效果。'
                 ]
               },
@@ -14794,38 +15037,51 @@
       const ms = getMilestoneSummary(); const lb = getLifeBuffSummary();
       const dblSlash = Math.min(90, (getArtSum('doubleSlash') + getSkillTreeSum('doubleSlash') + getEquipStatSum('doubleSlash') / 100 + sb.doubleSlash + ms.doubleSlash) * 100);
       const ovfUI = getCombatOverflowSummary();
-      const bossDmg = (getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + getEquipStatSum('bossDmg') / 100 + sb.bossDmg + ms.bossDmg + ovfUI.mobHpToBossDmg + getEquipCodexBonusSummary().bossDmg) * 100;
+      const apM = getApIndependentMults();
+      const ocTeamMultUI = getArtifactOverdriveTeamMult();
+      const totalOcLvUI = getTotalArtifactOverdriveLv();
+      const bossDmg = (getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + getEquipStatSum('bossDmg') / 100 + sb.bossDmg + ms.bossDmg + getEquipCodexBonusSummary().bossDmg) * 100;
       const skMsModal = getSkillMilestoneFlags();
       const bossSec = 30 + getArtSum('bossTime') + getSkillTreeSum('bossTime') + getEquipStatSum('bossTime') + sb.bossTime + ms.bossTime;
       const mobHpDown = Math.min(55, (getArtSum('mobHpDown') + getEquipStatSum('mobHpDown') / 100 + sb.mobHpDown + ms.mobHpDown) * 100);
       const stageSkip = Math.max((getArtSum('stageSkip') + getSkillTreeSum('stageSkip') + getEquipStatSum('stageSkip') / 100 + ms.stageSkip + (skMsModal.l5_lv10 ? 0.15 : 0)) * 100, sb.bossSkipChance * 100);
       const heroRatePct = (getArtSum('heroRate') + getSkillTreeSum('heroRate') + getEquipStatSum('heroRate') / 100 + sb.heroRate + ms.heroRate) * 100;
-      const allDmgPct = ((1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * (skMsModal.d1_lv15 ? 1.35 : 1) * (1 + getEquipCodexBonusSummary().allDmg) * (1 + getArtSum('allFinalDmg')) - 1) * 100;
+      const allDmgPct = ((1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * apM.apAllFinalDmgMult * (1 + getEquipCodexBonusSummary().allDmg) * (1 + getArtSum('allFinalDmg')) * ocTeamMultUI - 1) * 100;
       const resRatePct = Math.round(getSamuraiHeroResonanceRate() * 100);
       const execParts = [];
       if (ms.execute30 > 0) execParts.push(`30%血以下 +${Math.round(ms.execute30 * 100)}%`);
       if (ms.execute40 > 0) execParts.push(`40%血以下 ×${ms.execute40.toFixed(1)}`);
       const execLabel = execParts.length > 0 ? execParts.join(' · ') : '無';
-      const iaidoBonusPct = Math.round((getSkillTreeSum('iaido') + ms.iaidoMult + ovfUI.cdrToIaido) * 100);
+      const iaidoBonusPct = Math.round((getSkillTreeSum('iaido') + ms.iaidoMult) * 100);
       const flatCdrLabel = `暴擊 -${(ms.critCdrSec || 0).toFixed(1)}s · 擊殺 -${(sb.killCdrSec + ms.killCdrSec).toFixed(1)}s`;
 
       const goldMult = getGoldMult();
       const jpChance = Math.min(1, getArtSum('jackpot') + getSkillTreeSum('jackpot') + getEquipStatSum('jackpot') / 100 + sb.jackpotChance + ms.jackpotChance) * 100;
       const jpMult = (sb.jackpotMult + ms.jackpotMultAdd) * (skMsModal.l3_lv12 ? 1.5 : 1);
       const costDisc = (1 - getCostDiscount()) * 100;
-      const offMult = 0.35 * (1 + getArtSum('offline') + getSkillTreeSum('offline') + getEquipStatSum('offline') / 100 + sb.offline) * 100;
-      const relicMult = (1 + getArtSum('relicGain') + getSkillTreeSum('relicGain') + getEquipStatSum('relicGain') / 100 + sb.relicGain) * 100;
-      const bonusChest = Math.min(100, (getArtSum('bonusChest') + getSkillTreeSum('bonusChest') + getEquipStatSum('bonusChest') / 100 + sb.bonusChest + getMilestoneSummary().bonusChest) * 100);
+      const afxUI = getEquipAffixSummary();
+      const offMult = (1 + getArtSum('offline') + getSkillTreeSum('offline') + getEquipStatSum('offline') / 100 + sb.offline) * afxUI.offlineFinalMultVal * apM.offlineFinalMult * 100;
+      const relicMult = (1 + getArtSum('relicGain') + getSkillTreeSum('relicGain') + getEquipStatSum('relicGain') / 100 + sb.relicGain + getMilestoneSummary().relicGain + getEquipCodexBonusSummary().relicGain) * afxUI.relicFinalMultVal * apM.relicFinalMult * ovfUI.bonusChestToRelicMult * 100;
+      const bonusChest = Math.min(100, ovfUI.rawBonusChest * 100);
       const maxMp = getMaxMana();
       const mpRegen = 0.55 * (1 + getArtSum('mana') + getEquipStatSum('mana') / 100 + sb.mana);
       const cdrPct = Math.min(75, (getArtSum('cdr') + getSkillTreeSum('cdr') + getEquipStatSum('cdr') / 100 + sb.cdr + ms.cdr) * 100);
 
-      const lifeMult = (1 + getEquipStatSum('lifeReward') / 100) * sb.lifeRewardMult * 100;
+      const lifeMult = (1 + getEquipStatSum('lifeReward') / 100) * sb.lifeRewardMult * apM.lifeRewardFinalMult * 100;
       const totalStreak = getTotalStreakDays();
       const streakMult = (getStreakDamageMult() - 1) * 100;
       const bountyDbl = Math.min(100, (getEquipStatSum('bountyDoubleChest') / 100 + sb.bountyDoubleChest) * 100);
       const activeSets = getActiveNamedSets();
       const hbAll = getHealthStreakBuffs();
+      const resPctRawUI = (getAbyssRiftResonanceMult() - 1) * 100;
+      const resPctLabelUI = Math.abs(resPctRawUI - Math.round(resPctRawUI)) < 0.05 ? Math.round(resPctRawUI) : resPctRawUI.toFixed(1);
+      const ovfPartsUI = [];
+      if (ovfUI.dblToCloneDmgMult > 1) ovfPartsUI.push(`殘影×${ovfUI.dblToCloneDmgMult.toFixed(2)}`);
+      if (ovfUI.critToCritDmgMult > 1) ovfPartsUI.push(`暴傷×${ovfUI.critToCritDmgMult.toFixed(2)}`);
+      if (ovfUI.costToGoldMult > 1) ovfPartsUI.push(`金幣×${ovfUI.costToGoldMult.toFixed(2)}`);
+      if (ovfUI.cdrToSkillDmgMult > 1) ovfPartsUI.push(`主動技×${ovfUI.cdrToSkillDmgMult.toFixed(2)}`);
+      if (ovfUI.mobHpToBossDmgMult > 1) ovfPartsUI.push(`Boss×${ovfUI.mobHpToBossDmgMult.toFixed(2)}`);
+      if (ovfUI.bonusChestToRelicMult > 1) ovfPartsUI.push(`聖物×${ovfUI.bonusChestToRelicMult.toFixed(2)}`);
 
       const row = (label, val, accent = 'text-white') => `
         <div class="flex items-center justify-between py-1.5 px-2.5 rounded-lg bg-obsidian-950/80 border border-slate-800/70 text-xs">
@@ -14839,7 +15095,7 @@
           <div class="flex items-center justify-between">
             <div>
               <h3 class="text-base font-extrabold text-white flex items-center gap-2"><i data-lucide="bar-chart-3" class="w-4 h-4 text-cyan-400"></i>角色全部數值總表</h3>
-              <p class="text-[11px] text-slate-400 mt-0.5">已整合武士、英雄、裝備套裝、聖物、天賦與自律連勝加成</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">已整合武士、英雄、裝備套裝、聖物超頻、天賦獨立乘區與自律連勝</p>
             </div>
             <button onclick="closeModal()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
           </div>
@@ -14849,15 +15105,16 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
               ${row('武士斬擊傷害', fmtNum(slashDmg) + (resRatePct > 0 ? `（含英雄 ${resRatePct}%）` : ''), 'text-cyan-300')}
               ${row('武士攻擊速度', `${aps.toFixed(2)} 刀/秒`, 'text-cyan-300')}
-              ${row('二段殘影斬', `${dblSlash.toFixed(1)}%${ovfUI.dblToCloneDmg > 0 ? ` (殘影傷 +${Math.round(ovfUI.dblToCloneDmg * 100)}%)` : ''}`, 'text-cyan-300')}
+              ${row('二段殘影斬', `${dblSlash.toFixed(1)}%${ovfUI.dblToCloneDmgMult > 1 ? ` (獨立×${ovfUI.dblToCloneDmgMult.toFixed(2)})` : ''}`, 'text-cyan-300')}
               ${row('英雄總 DPS', `${fmtNum(heroDps)} / 秒`, 'text-sky-300')}
               ${row('英雄攻速', `+${Math.round(heroRatePct)}%`, 'text-sky-300')}
-              ${row('全隊傷害', `+${Math.round(allDmgPct)}%`, 'text-rose-300')}
+              ${row('全隊傷害', `+${fmtNum(Math.round(allDmgPct))}%`, 'text-rose-300')}
               ${row('全隊覺醒共鳴', `+${getTotalAscensionCount() * 15}%（${getTotalAscensionCount()} ★）`, 'text-amber-300')}
-              ${row('深淵裂隙共鳴', `+${Math.round((getAbyssRiftResonanceMult() - 1) * 100)}%（最高第 ${(g.abyssRift && g.abyssRift.bestTier) || 0} 層 · ✦ ${fmtNum(g.abyssDust || 0)} 星塵）`, 'text-fuchsia-300')}
+              ${row('聖物星界超頻共鳴', `×${ocTeamMultUI.toFixed(2)}（共 ${totalOcLvUI} 階）`, 'text-cyan-300')}
+              ${row('深淵裂隙共鳴', `+${resPctLabelUI}%（最高第 ${(g.abyssRift && g.abyssRift.bestTier) || 0} 層 · ✦ ${fmtNum(g.abyssDust || 0)} 星塵）`, 'text-fuchsia-300')}
               ${row('星界超限獨立終傷', `×${getEquipOverlimitTeamMult().toFixed(2)}（獨立乘區）`, 'text-amber-300')}
               ${(() => {
-                const afx = getEquipAffixSummary();
+                const afx = afxUI;
                 const parts = [];
                 if (afx.allFinalDmg > 0) parts.push(`全隊×${afx.allFinalMult.toFixed(2)}`);
                 if (afx.samuraiFinalDmg > 0) parts.push(`武士×${afx.samuraiFinalMult.toFixed(2)}`);
@@ -14869,10 +15126,11 @@
                 if (afx.offlineFinalMult > 0) parts.push(`離線×${afx.offlineFinalMultVal.toFixed(2)}`);
                 return row('星界詞條獨立倍率', parts.length > 0 ? parts.join(' · ') : '尚未啟動', 'text-fuchsia-200');
               })()}
+              ${row('溢出轉換獨立倍率', ovfPartsUI.length > 0 ? ovfPartsUI.join(' · ') : '尚未溢出', 'text-violet-200')}
               ${row('綜合推估總 DPS', `${fmtNum(getTotalCombinedDps())} / 秒`, 'text-white')}
               ${row('暴擊機率 / 暴擊傷害', `${critChance.toFixed(1)}% · ×${critMult.toFixed(2)}`, 'text-orange-300')}
               ${row('自律超載', lb.overloadActive ? '全隊傷害 ×1.50' : '未啟動', 'text-rose-300')}
-              ${row('對 Boss 傷害', `+${Math.round(bossDmg)}%`, 'text-rose-300')}
+              ${row('對 Boss 傷害', `+${fmtNum(Math.round(bossDmg))}%${ovfUI.mobHpToBossDmgMult > 1 ? ` (溢出×${ovfUI.mobHpToBossDmgMult.toFixed(2)})` : ''}`, 'text-rose-300')}
               ${row('Boss 時間', `${Math.round(bossSec)} 秒`, 'text-rose-300')}
               ${row('破甲削血', `-${mobHpDown.toFixed(1)}%`, 'text-rose-300')}
               ${row('處決傷害', execLabel, 'text-rose-300')}
@@ -14886,21 +15144,23 @@
               ${row('金幣掉落', `×${goldMult.toFixed(2)}`, 'text-amber-300')}
               ${row('暴富金幣', `${jpChance.toFixed(1)}% · ×${jpMult}`, 'text-amber-300')}
               ${row('升級折扣', `-${costDisc.toFixed(1)}%`, 'text-amber-300')}
-              ${row('離線收益', `${Math.round(offMult)}%`, 'text-amber-300')}
-              ${row('轉生聖物點', `${Math.round(relicMult)}%`, 'text-violet-300')}
-              ${row('額外寶箱率', `${bonusChest.toFixed(1)}%` + (bonusChest >= 100 ? ' (上限，保底+1)' : ''), 'text-violet-300')}
+              ${row('離線收益', `${fmtNum(Math.round(offMult))}%`, 'text-amber-300')}
+              ${row('轉生聖物點', `${fmtNum(Math.round(relicMult))}%`, 'text-violet-300')}
+              ${row('額外寶箱率', `${bonusChest.toFixed(1)}%` + (ovfUI.bonusChestOver > 0 ? ` (溢出 +${(ovfUI.bonusChestOver * 100).toFixed(1)}%→聖物×${ovfUI.bonusChestToRelicMult.toFixed(2)})` : (bonusChest >= 100 ? ' (上限，保底+1)' : '')), 'text-violet-300')}
               ${row('魔力上限／回魔', `${maxMp} MP · ${mpRegen.toFixed(2)}/秒`, 'text-violet-300')}
               ${row('技能冷卻', `-${cdrPct.toFixed(1)}%`, 'text-violet-300')}
               ${row('暴擊／擊殺縮冷卻', flatCdrLabel, 'text-violet-300')}
-              ${row('居合必殺倍率', `+${iaidoBonusPct}%`, 'text-violet-300')}
+              ${row('居合必殺倍率', `+${iaidoBonusPct}%${ovfUI.cdrToSkillDmgMult > 1 ? ` (溢出×${ovfUI.cdrToSkillDmgMult.toFixed(2)})` : ''}`, 'text-violet-300')}
             </div>
           </div>
 
           <div class="space-y-1.5">
-            <div class="text-[11px] font-bold text-emerald-300 uppercase tracking-wider">自律連動加成</div>
+            <div class="text-[11px] font-bold text-emerald-300 uppercase tracking-wider">自律連動與 AP 獨立乘區</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-              ${row('生活獎勵倍率', `${Math.round(lifeMult)}%`, 'text-emerald-300')}
-              ${row('四大自律連勝總天數', `${hbAll.waterDays + hbAll.dietDays + hbAll.workoutDays + hbAll.journalDays} 天`, 'text-cyan-300')}
+              ${row('生活獎勵倍率', `${fmtNum(Math.round(lifeMult))}%`, 'text-emerald-300')}
+              ${row('四大自律連勝總天數', `${hbAll.waterDays + hbAll.dietDays + hbAll.workoutDays + hbAll.journalDays} 天（連勝獨立 ×${apM.streakFinalMult.toFixed(2)}）`, 'text-cyan-300')}
+              ${row('AP 獨立戰鬥／轉生乘區', `終傷×${apM.apAllFinalDmgMult.toFixed(2)} · 聖物×${apM.apRelicFinalMult.toFixed(2)} · SP×${apM.prestigeSpFinalMult.toFixed(2)}`, 'text-emerald-200')}
+              ${row('AP 獨立資源乘區', `金幣×${apM.goldFinalMult.toFixed(2)} · 星塵×${apM.abyssDustFinalMult.toFixed(2)} · 離線×${apM.offlineFinalMult.toFixed(2)}`, 'text-emerald-200')}
             </div>
           </div>
 
@@ -14940,8 +15200,8 @@
                     <i data-lucide="flame" class="w-3.5 h-3.5"></i>
                     <span>試煉</span>
                   </button>
-                  <button onclick="openAbyssRiftModal()" class="flex items-center gap-1 px-2 py-1.5 rounded-lg ${(g.maxStage || 1) >= 500 ? 'bg-fuchsia-500/15 hover:bg-fuchsia-500/25 border border-fuchsia-400/40 text-fuchsia-300' : 'lq-locked bg-slate-800/80 border border-slate-700 text-slate-400'} text-[11px] font-bold" title="${(g.maxStage || 1) >= 500 ? '每日深淵裂隙異變討伐' : '最高關卡達第 500 關解鎖'}">
-                    <i data-lucide="${(g.maxStage || 1) >= 500 ? 'orbit' : 'lock'}" class="w-3.5 h-3.5"></i>
+                  <button onclick="openAbyssRiftModal()" class="flex items-center gap-1 px-2 py-1.5 rounded-lg ${(g.maxStage || 1) >= 1000 ? 'bg-fuchsia-500/15 hover:bg-fuchsia-500/25 border border-fuchsia-400/40 text-fuchsia-300' : 'lq-locked bg-slate-800/80 border border-slate-700 text-slate-400'} text-[11px] font-bold" title="${(g.maxStage || 1) >= 1000 ? '每日深淵裂隙異變討伐' : '最高關卡達第 1,000 關解鎖'}">
+                    <i data-lucide="${(g.maxStage || 1) >= 1000 ? 'orbit' : 'lock'}" class="w-3.5 h-3.5"></i>
                     <span>裂隙</span>
                   </button>
                   <button onclick="openAllStatsModal()" class="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-[11px] font-bold" title="查看全部總數值">
@@ -15963,7 +16223,7 @@
                 `).join('')}
               </div>
               <div class="flex items-center gap-1.5 flex-wrap">
-                <button id="btn-equip-forge" onclick="openEquipForgeModal()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${(typeof canAccessEquipForge === 'function' && canAccessEquipForge()) ? 'bg-fuchsia-500/20 border border-fuchsia-400/45 text-fuchsia-200 hover:bg-fuchsia-500/30' : 'lq-locked bg-slate-800/80 border border-slate-700 text-slate-400'} transition">✦ 超限重鑄${(g.abyssDust || 0) > 0 ? ` (${fmtNum(g.abyssDust)})` : ''}</button>
+                <button id="btn-equip-forge" onclick="openEquipForgeModal()" title="${(typeof canAccessEquipForge === 'function' && canAccessEquipForge()) ? '裝備星界超限與詞條重鑄' : '最高關卡達第 1,000 關解鎖'}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${(typeof canAccessEquipForge === 'function' && canAccessEquipForge()) ? 'bg-fuchsia-500/20 border border-fuchsia-400/45 text-fuchsia-200 hover:bg-fuchsia-500/30' : 'lq-locked bg-slate-800/80 border border-slate-700 text-slate-400'} transition">✦ 超限重鑄${(g.abyssDust || 0) > 0 ? ` (${fmtNum(g.abyssDust)})` : ''}</button>
                 <button id="btn-open-equip-codex" onclick="openEquipCodexModal()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-500/15 border border-cyan-400/40 text-cyan-200 hover:bg-cyan-500/25 transition">圖鑑加成 ${getEquipCodexBonusSummary().totalLv}/1000</button>
                 <button id="btn-best-equip" onclick="openBestEquipModal()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/20 border border-amber-400/45 text-amber-200 hover:bg-amber-500/30 transition">一鍵最強</button>
                 <button onclick="switchTab('codex'); setCodexSubtab('equip')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25">圖鑑 (${totalOwnedCount}/100)</button>
@@ -16081,6 +16341,9 @@
           const poolWaiting = allUnowned.length > 0 && availUnowned.length === 0;
           const nextArtStage = poolWaiting ? Math.min(...allUnowned.map(a => a.unlockStage || 3000)) : 0;
           const discCost = getDiscoverArtifactCost();
+          const ocUnlocked = (g.maxStage || 1) >= ARTIFACT_OVERDRIVE_UNLOCK_STAGE;
+          const totalOcLv = getTotalArtifactOverdriveLv();
+          const ocTeamMult = getArtifactOverdriveTeamMult();
           box.innerHTML = `
             <div class="glass-card rounded-2xl p-4 border-purple-500/40 space-y-3">
               <div class="flex items-center justify-between gap-2">
@@ -16090,6 +16353,15 @@
                 </button>
               </div>
               ${poolWaiting ? `<div class="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5">已收齊當前階段全部聖物！剩餘 ${allUnowned.length} 件將於突破第 ${nextArtStage.toLocaleString()} 關後開放抽取。</div>` : ''}
+              <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800 text-xs flex-wrap">
+                <div class="text-slate-300">
+                  <span class="font-bold ${ocUnlocked ? 'text-cyan-300' : 'text-slate-400'}">⚡ 聖物星界超頻</span>
+                  <span class="text-[11px] text-slate-400 ml-1">${ocUnlocked ? `(${totalOcLv}/${totalArtCnt * 5} 階 · 全隊終傷 ×${ocTeamMult.toFixed(2)})` : '（第 5,000 關解鎖）'}</span>
+                </div>
+                <button onclick="openArtifactOverdriveModal()" class="px-3 py-1.5 rounded-lg text-[11px] font-extrabold transition ${ocUnlocked ? 'bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200' : 'lq-locked bg-slate-800/80 border border-slate-700 text-slate-400'}">
+                  ${ocUnlocked ? `⚡ 超頻殿堂 (✦${fmtNum(g.abyssDust || 0)})` : '🔒 5,000關解鎖'}
+                </button>
+              </div>
               <div class="flex items-center justify-between pt-2 border-t border-slate-800 text-xs">
                 <span class="text-slate-400">已轉生 ${g.prestiges} 次 · 目前可轉生聖物點：+${fmtNum(calcPrestigeRelics())}</span>
                 <button onclick="openPrestigeConfirm()" class="px-3 py-1.5 rounded-lg font-bold ${calcPrestigeRelics() > 0 ? 'bg-amber-500 text-obsidian-950' : 'bg-slate-800 text-slate-500'}">執行轉生</button>
@@ -16110,6 +16382,9 @@
                   const aMax = getArtifactMaxLv(a);
                   const isMax = lv >= aMax;
                   const aBulk = calcArtifactBulkCost(a, lv, artBuyMult, g.relics);
+                  const ocLv = getArtifactOverdriveLv(a.id);
+                  const ocCost = ocUnlocked && ocLv < 5 ? getArtifactOverdriveCost(a, ocLv) : null;
+                  const canOc = !!(ocCost && (g.abyssDust || 0) >= ocCost.dust && g.relics >= ocCost.relics);
                   return `
                     <div class="glass-card rounded-xl p-3 flex items-center justify-between gap-2.5">
                       <div class="flex items-center gap-2.5 min-w-0">
@@ -16119,14 +16394,22 @@
                             <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${a.cat}</span>
                             <span class="font-bold text-sm text-white truncate">${esc(a.name)}</span>
                             <span class="text-xs font-bold text-violet-300">Lv.${fmtNum(lv)}${a.maxLv > 0 ? ` / ${a.maxLv}` : ''}</span>
+                            ${ocLv > 0 ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/45 text-cyan-200 font-mono font-extrabold">OC+${ocLv}</span>` : ''}
                           </div>
                           <div class="text-[11px] text-slate-400 mt-0.5">${colorizeStatText(a.desc)}</div>
-                          <div class="text-[10px] text-emerald-300 font-semibold mt-0.5">${formatArtifactCurrentBonus(a, lv)}</div>
+                          <div class="text-[10px] text-emerald-300 font-semibold mt-0.5">${formatArtifactCurrentBonus(a, lv)}${ocLv > 0 ? ` <span class="text-cyan-300">(×${(1 + ocLv * 0.25).toFixed(2)})</span>` : ''}</div>
                         </div>
                       </div>
-                      <button onclick="upgradeArtifact('${a.id}')" ${isMax ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 ${isMax ? 'bg-emerald-500/20 text-emerald-300' : g.relics >= aBulk.cost ? 'bg-purple-600 hover:bg-purple-500 text-white' : 'bg-slate-800 text-slate-500'}">
-                        ${isMax ? (a.maxLv > 0 ? 'MAX' : '極限') : `+${aBulk.levels}<br><span class="text-violet-200">${fmtNum(aBulk.cost)}</span>`}
-                      </button>
+                      <div class="flex flex-col items-end gap-1 shrink-0">
+                        <button onclick="upgradeArtifact('${a.id}')" ${isMax ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 ${isMax ? 'bg-emerald-500/20 text-emerald-300' : g.relics >= aBulk.cost ? 'bg-purple-600 hover:bg-purple-500 text-white' : 'bg-slate-800 text-slate-500'}">
+                          ${isMax ? (a.maxLv > 0 ? 'MAX' : '極限') : `+${aBulk.levels}<br><span class="text-violet-200">${fmtNum(aBulk.cost)}</span>`}
+                        </button>
+                        ${ocUnlocked ? `
+                          <button onclick="upgradeArtifactOverdrive('${a.id}')" ${ocLv >= 5 ? 'disabled' : ''} title="${ocCost ? `需 ✦${fmtNum(ocCost.dust)} 星塵 ＋ ${fmtNum(ocCost.relics)} 聖物點` : '已達 OC+5 滿階'}" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold transition ${ocLv >= 5 ? 'bg-emerald-500/20 text-emerald-300' : canOc ? 'bg-cyan-500/25 hover:bg-cyan-500/40 border border-cyan-400/50 text-cyan-200' : 'bg-slate-800 text-slate-400'}">
+                            ${ocLv >= 5 ? 'OC+5' : `⚡OC+${ocLv + 1}`}
+                          </button>
+                        ` : ''}
+                      </div>
                     </div>
                   `;
                 }).join('')
@@ -16162,7 +16445,7 @@
           const curVal2 = getSkillNodeVal(sk, lv, true);
           const nxtVal = getSkillNodeVal(sk, lv + 1, false);
           const nxtVal2 = getSkillNodeVal(sk, lv + 1, true);
-          const effectText = lv > 0 ? sk.fmt(curVal, curVal2) : `Lv.1：${sk.fmt(nxtVal, nxtVal2)}`;
+          const effectText = lv > 0 ? sk.fmt(curVal, curVal2, lv) : `Lv.1：${sk.fmt(nxtVal, nxtVal2, 1)}`;
           const unit = sk.currency === 'ap' ? 'AP' : 'SP';
           const borderCol = lv > 0 ? meta.color : (tierUnlocked ? 'rgba(100,116,139,0.55)' : 'rgba(51,65,85,0.45)');
           const boxGlow = lv > 0 ? `0 0 14px ${meta.glow}` : 'none';
@@ -16393,6 +16676,24 @@
                 </button>
               `).join('')}
             </div>
+            ${(() => {
+              const dp = typeof getDailyLifeDustPackStatus === 'function' ? getDailyLifeDustPackStatus() : null;
+              if (!dp) return '';
+              return `
+                <div class="p-2.5 rounded-xl bg-obsidian-950/85 border ${!dp.unlocked ? 'border-slate-800' : (dp.claimed ? 'border-emerald-500/35' : (dp.allDone ? 'border-fuchsia-400/60' : 'border-slate-700/80'))} flex items-center justify-between gap-2 flex-wrap">
+                  <div class="min-w-0">
+                    <div class="text-[11px] font-bold text-fuchsia-200 flex items-center gap-1.5">
+                      <span>✦ 四大自律滿貫星塵禮包</span>
+                      <span class="text-[10px] font-mono ${dp.allDone ? 'text-emerald-300' : 'text-slate-400'}">(${dp.doneCount}/4)</span>
+                    </div>
+                    <div class="text-[10px] text-slate-400 mt-0.5">${!dp.unlocked ? '第 1,000 關解鎖（每日完成飲水達標＋飲食＋運動＋日記可領取）' : (dp.claimed ? `今日已領取 ✦ +${dp.dustAmt} 虛空星塵` : `今日四項全達標即可領取 ✦ +${dp.dustAmt} 虛空星塵`)}</div>
+                  </div>
+                  <button onclick="claimDailyLifeDustPack(false); renderBattleDrawer()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold shrink-0 transition ${!dp.unlocked ? 'lq-locked bg-slate-800/80 border border-slate-700 text-slate-400' : (dp.claimed ? 'bg-emerald-500/20 text-emerald-300' : (dp.allDone ? 'bg-fuchsia-500 hover:bg-fuchsia-400 text-white' : 'bg-slate-800 text-slate-400'))}">
+                    ${!dp.unlocked ? '🔒 1,000關解鎖' : (dp.claimed ? '✓ 今日已領' : (dp.allDone ? `領取 ✦${dp.dustAmt}` : `還差 ${4 - dp.doneCount} 項`))}
+                  </button>
+                </div>
+              `;
+            })()}
           </div>
 
           <!-- 4. Gear Sets, Skill Tree & Artifacts Summary -->
@@ -16651,6 +16952,12 @@
             try { confetti({ particleCount: 70, spread: 70, origin: { y: 0.45 } }); } catch (_) {}
           }
           showToast('📋 今日每日任務全數完成！再發放 +1 自律專屬點 (AP)（本日合計 +2 AP）！', 'gold');
+        }
+        if (typeof getDailyLifeDustPackStatus === 'function') {
+          const dustSt = getDailyLifeDustPackStatus();
+          if (dustSt.unlocked && dustSt.allDone && !dustSt.claimed) {
+            claimDailyLifeDustPack(true);
+          }
         }
       } finally {
         _isAutoClaiming = false;
@@ -21985,7 +22292,7 @@
     }
     const BOSS_RUSH_TIERS = [
       {
-        tier: 1, dmg: 7e9, chests: 3, prestigeMult: 3, sp: 1, label: 'T1 新星處刑者',
+        tier: 1, dmg: 5e15, chests: 3, prestigeMult: 3, sp: 4, label: 'T1 新星處刑者',
         color: '#22D3EE', glow: 'rgba(34,211,238,0.34)',
         sprite: {
           name: '新星處刑者・零式',
@@ -22009,7 +22316,7 @@
         }
       },
       {
-        tier: 2, dmg: 1e22, chests: 6, prestigeMult: 7, sp: 2, label: 'T2 深淵影刃・夜叉',
+        tier: 2, dmg: 2e25, chests: 6, prestigeMult: 7, sp: 8, label: 'T2 深淵影刃・夜叉',
         color: '#F43F5E', glow: 'rgba(244,63,94,0.38)',
         sprite: {
           name: '深淵影刃・夜叉',
@@ -22033,7 +22340,7 @@
         }
       },
       {
-        tier: 3, dmg: 1e37, chests: 10, prestigeMult: 12, sp: 3, label: 'T3 修羅炎核・阿修羅',
+        tier: 3, dmg: 5e40, chests: 10, prestigeMult: 12, sp: 14, label: 'T3 修羅炎核・阿修羅',
         color: '#F97316', glow: 'rgba(249,115,22,0.40)',
         sprite: {
           name: '修羅炎核・阿修羅',
@@ -22057,7 +22364,7 @@
         }
       },
       {
-        tier: 4, dmg: 1e42, chests: 15, prestigeMult: 20, sp: 4, label: 'T4 星界審判・熾天使',
+        tier: 4, dmg: 2e56, chests: 15, prestigeMult: 20, sp: 22, label: 'T4 星界審判・熾天使',
         color: '#C084FC', glow: 'rgba(192,132,252,0.40)',
         sprite: {
           name: '星界審判・熾天使',
@@ -22081,7 +22388,7 @@
         }
       },
       {
-        tier: 5, dmg: 5e66, chests: 25, prestigeMult: 35, sp: 6, label: 'T5 終焉吞星者・歐米茄',
+        tier: 5, dmg: 1e73, chests: 25, prestigeMult: 35, sp: 35, label: 'T5 終焉吞星者・歐米茄',
         color: '#FBBF24', glow: 'rgba(251,191,36,0.45)',
         sprite: {
           name: '終焉吞星者・歐米茄',
@@ -22267,7 +22574,8 @@
     // =========================================================================
     // 14. ABYSSAL RIFT (DAILY RANDOM AFFIXES) & EQUIPMENT OVERLIMIT / REFORGE
     // =========================================================================
-    const ABYSS_RIFT_UNLOCK_STAGE = 500;
+    const ABYSS_RIFT_UNLOCK_STAGE = 1000;
+    const EQUIP_REFORGE_UNLOCK_STAGE = 3000;
     const EQUIP_OVERLIMIT_COSTS = [40, 85, 150, 240, 360];
     const EQUIP_REFORGE_COST = 25;
     const EQUIP_REFORGE_PITY = 10;
@@ -22304,7 +22612,7 @@
     ];
 
     let _abyssTimerId = null;
-    let _pendingReforge = null; // { eqId, affix }
+    window._pendingReforge = null; // { itemId, oldAffix, newAffix }
 
     function ensureAbyssState() {
       if (!state.game) return { bestTier: 0, dayKey: '', dayBestTier: 0, dayClaimed: false, totalClears: 0 };
@@ -22315,6 +22623,8 @@
       if (!state.game.equipOverlimit || typeof state.game.equipOverlimit !== 'object') state.game.equipOverlimit = {};
       if (!state.game.equipAffix || typeof state.game.equipAffix !== 'object') state.game.equipAffix = {};
       if (typeof state.game.reforgePity !== 'number' || !isFinite(state.game.reforgePity)) state.game.reforgePity = 0;
+      if (!state.game.artifactOverdrive || typeof state.game.artifactOverdrive !== 'object') state.game.artifactOverdrive = {};
+      if (typeof state.game.dailyLifeDustDate !== 'string') state.game.dailyLifeDustDate = '';
       const today = getTodayStr();
       if (state.game.abyssRift.dayKey !== today) {
         state.game.abyssRift.dayKey = today;
@@ -22363,17 +22673,69 @@
 
     function calcRiftTargetHp(tier) {
       const t = Math.max(1, Math.floor(Number(tier) || 1));
-      const eqStage = 500 + (t - 1) * 50;
+      const eqStage = 1000 + (t - 1) * 75;
       return Math.max(1000, Math.round(calcMonsterMaxHp(eqStage, true) * 2.2));
+    }
+
+    function calcRiftFirstClearDust(tier) {
+      const t = Math.max(1, Math.floor(Number(tier) || 1));
+      const dustMult = typeof getApIndependentMults === 'function' ? getApIndependentMults().abyssDustFinalMult : 1;
+      return Math.round((20 + t * 6) * dustMult);
     }
 
     function getRiftDailyRewardPreview(tier) {
       const t = Math.max(1, Math.floor(Number(tier) || 1));
-      const dust = 15 + t * 8;
-      const refStage = Math.max(500, state.game.maxStage || 500);
+      const dustMult = typeof getApIndependentMults === 'function' ? getApIndependentMults().abyssDustFinalMult : 1;
+      const dust = Math.round((25 + t * 10) * dustMult);
+      const refStage = Math.max(ABYSS_RIFT_UNLOCK_STAGE, (state && state.game && state.game.maxStage) || ABYSS_RIFT_UNLOCK_STAGE);
       const relicMult = Math.min(1.5, 0.5 + t * 0.02);
       const relics = Math.max(10, Math.round(calcPrestigeRelicsForStage(refStage) * relicMult));
       return { dust, relics, tier: t };
+    }
+
+    function getDailyLifeDustPackStatus() {
+      const today = getTodayStr();
+      const maxStg = (state && state.game && state.game.maxStage) || 1;
+      const unlocked = maxStg >= ABYSS_RIFT_UNLOCK_STAGE;
+      const hb = typeof calcHealthStreaks === 'function' ? calcHealthStreaks() : { waterDoneToday: false, dietDoneToday: false, workoutDoneToday: false, journalDoneToday: false };
+      const doneCount = [hb.waterDoneToday, hb.dietDoneToday, hb.workoutDoneToday, hb.journalDoneToday].filter(Boolean).length;
+      const allDone = doneCount === 4;
+      const claimed = !!(state && state.game && state.game.dailyLifeDustDate === today);
+      const bestTier = Math.max(1, (state && state.game && state.game.abyssRift && state.game.abyssRift.bestTier) || 1);
+      const dustAmt = Math.max(20, Math.round(getRiftDailyRewardPreview(bestTier).dust * 0.5));
+      return { today, unlocked, hb, doneCount, allDone, claimed, dustAmt };
+    }
+
+    function claimDailyLifeDustPack(isAuto = false) {
+      const st = getDailyLifeDustPackStatus();
+      if (!st.unlocked) {
+        if (!isAuto) showToast(`歷史最高關卡達第 ${ABYSS_RIFT_UNLOCK_STAGE.toLocaleString()} 關解鎖「四大自律星塵禮包」`, 'info');
+        return false;
+      }
+      if (!st.allDone) {
+        if (!isAuto) showToast(`需完成今日四大自律（飲水達標＋飲食＋運動＋日記），目前 ${st.doneCount}/4`, 'info');
+        return false;
+      }
+      if (st.claimed) {
+        if (!isAuto) showToast('今日四大自律星塵禮包已領取！', 'info');
+        return false;
+      }
+      ensureAbyssState();
+      state.game.dailyLifeDustDate = st.today;
+      state.game.abyssDust = (state.game.abyssDust || 0) + st.dustAmt;
+      state.activityLog.unshift({
+        id: uid('act'),
+        date: st.today,
+        time: new Date().toTimeString().slice(0, 5),
+        reason: `✦ 四大自律滿貫星塵禮包（+${st.dustAmt} 虛空星塵）`,
+        gold: 0, chests: 0, relics: 0
+      });
+      if (state.activityLog.length > 80) state.activityLog.pop();
+      saveState();
+      updateHUD();
+      if (typeof playSfx === 'function') playSfx('chest');
+      showToast(`✦ 四大自律滿貫！獲得 +${st.dustAmt} 虛空星塵！`, 'gold');
+      return true;
     }
 
     function recordAbyssRiftDamage(rawDmg) {
@@ -22389,7 +22751,7 @@
     function openAbyssRiftModal(selectedTier) {
       const maxStg = state.game.maxStage || 1;
       if (maxStg < ABYSS_RIFT_UNLOCK_STAGE) {
-        showToast(`歷史最高關卡達第 ${ABYSS_RIFT_UNLOCK_STAGE} 關解鎖「深淵裂隙」（目前最高第 ${maxStg} 關）`, 'info');
+        showToast(`歷史最高關卡達第 ${ABYSS_RIFT_UNLOCK_STAGE.toLocaleString()} 關解鎖「深淵裂隙」（目前最高第 ${fmtNum(maxStg)} 關）`, 'info');
         return;
       }
       const rf = ensureAbyssState();
@@ -22398,11 +22760,13 @@
       const pickTier = Math.max(1, Math.min(maxSelectable, Number(selectedTier) || maxSelectable));
       const targetHp = calcRiftTargetHp(pickTier);
       const isNewTier = pickTier > (rf.bestTier || 0);
-      const firstClearDust = 20 + pickTier * 6;
+      const firstClearDust = calcRiftFirstClearDust(pickTier);
       const claimTier = rf.dayBestTier > 0 ? rf.dayBestTier : (rf.bestTier >= 1 ? Math.max(1, rf.bestTier - 1) : 0);
       const dailyRw = claimTier > 0 ? getRiftDailyRewardPreview(claimTier) : null;
       const lifeCount = typeof getTodayLifeActionCount === 'function' ? getTodayLifeActionCount() : 0;
-      const resonancePct = Math.round((getAbyssRiftResonanceMult() - 1) * 100);
+      const resPctRaw = (getAbyssRiftResonanceMult() - 1) * 100;
+      const resonancePct = Math.abs(resPctRaw - Math.round(resPctRaw)) < 0.05 ? Math.round(resPctRaw) : resPctRaw.toFixed(1);
+      const dp = getDailyLifeDustPackStatus();
 
       openModal(`
         <div class="space-y-3.5 max-h-[82vh] overflow-y-auto pr-0.5">
@@ -22467,6 +22831,21 @@
                 ${rf.dayBestTier > 0 ? '領取今日結算' : '一鍵掃蕩領取'}
               </button>
             ` : ''}
+          </div>
+
+          <!-- Daily 4-Pillar Life Dust Pack -->
+          <div class="p-3 rounded-xl bg-obsidian-950/80 border ${dp.claimed ? 'border-emerald-500/35' : (dp.allDone ? 'border-fuchsia-400/55' : 'border-slate-800')} flex items-center justify-between gap-2 flex-wrap">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-fuchsia-200">四大自律滿貫星塵禮包 <span class="font-mono text-[10px] ${dp.allDone ? 'text-emerald-300' : 'text-slate-400'}">(${dp.doneCount}/4)</span></div>
+              <div class="text-[11px] text-slate-400 mt-0.5">
+                ${dp.claimed
+                  ? `今日已領取 ✦ +${dp.dustAmt} 虛空星塵`
+                  : `今日完成飲水達標＋飲食＋運動＋日記：✦ +${dp.dustAmt} 虛空星塵`}
+              </div>
+            </div>
+            <button onclick="if (claimDailyLifeDustPack(false)) openAbyssRiftModal(${pickTier})" class="px-3 py-1.5 rounded-lg text-xs font-extrabold shrink-0 transition ${dp.claimed ? 'bg-emerald-500/20 text-emerald-300' : (dp.allDone ? 'bg-fuchsia-500 hover:bg-fuchsia-400 text-white' : 'bg-slate-800 text-slate-400')}">
+              ${dp.claimed ? '✓ 今日已領' : (dp.allDone ? `領取 ✦${dp.dustAmt}` : `還差 ${4 - dp.doneCount} 項`)}
+            </button>
           </div>
 
           <!-- Tier Selector -->
@@ -22538,7 +22917,7 @@
         if (tier > (rf.bestTier || 0)) {
           rf.bestTier = tier;
           isNewRecord = true;
-          firstClearDust = 20 + tier * 6;
+          firstClearDust = calcRiftFirstClearDust(tier);
           state.game.abyssDust = (state.game.abyssDust || 0) + firstClearDust;
         }
       }
@@ -22586,10 +22965,9 @@
       openAbyssRiftModal();
     }
 
-    // --- Equipment Overlimit (+1..+5) & Astral Affix Reforge ---
+    // --- Equipment Overlimit (+1..+5 @ 1,000+) & Astral Affix Reforge (@ 3,000+) ---
     function canAccessEquipForge() {
-      if ((state.game.maxStage || 1) >= ABYSS_RIFT_UNLOCK_STAGE) return true;
-      return Object.values(state.game.ownedEquip || {}).some(lv => lv >= 10);
+      return (state.game.maxStage || 1) >= ABYSS_RIFT_UNLOCK_STAGE;
     }
 
     function rollRandomEquipAffix(pityTriggered) {
@@ -22673,7 +23051,7 @@
 
     function openEquipForgeModal(targetEqId) {
       if (!canAccessEquipForge()) {
-        showToast(`歷史最高關卡達第 ${ABYSS_RIFT_UNLOCK_STAGE} 關（或擁有任一件 Lv.10 裝備）解鎖「超限重鑄」`, 'info');
+        showToast(`歷史最高關卡達第 ${ABYSS_RIFT_UNLOCK_STAGE.toLocaleString()} 關解鎖「裝備星界超限」`, 'info');
         return;
       }
       ensureAbyssState();
@@ -22682,16 +23060,19 @@
       if (ownedList.length === 0) { showToast('尚未持有任何裝備！', 'info'); return; }
       const defaultId = targetEqId && g.ownedEquip[targetEqId] ? targetEqId : (g.equipped.weapon || g.equipped.helmet || g.equipped.armor || g.equipped.aura || ownedList[0].id);
       const eq = EQUIPMENT_CATALOG.find(e => e.id === defaultId) || ownedList[0];
+      if (window._pendingReforge && window._pendingReforge.itemId !== eq.id) {
+        window._pendingReforge = null;
+      }
       const lv = g.ownedEquip[eq.id] || 1;
       const ovLv = getEquipOverlimitLv(eq.id);
       const nextOvCost = ovLv < 5 ? EQUIP_OVERLIMIT_COSTS[ovLv] : null;
       const perStarTeamPct = Math.round((EQUIP_OVERLIMIT_TIER_BONUS[eq.tier] || 0.08) * 100);
       const curPieceTeamPct = Math.round(getEquipOverlimitPieceTeamBonus(eq) * 100);
       const totalOvTeamMult = getEquipOverlimitTeamMult();
-      const afxSum = getEquipAffixSummary();
       const liveDps = getTotalCombinedDps();
       const curAffix = getEquipAffix(eq.id);
-      const pending = (_pendingReforge && _pendingReforge.eqId === eq.id) ? _pendingReforge.affix : null;
+      const pendingObj = (window._pendingReforge && window._pendingReforge.itemId === eq.id) ? window._pendingReforge : null;
+      const reforgeUnlocked = (g.maxStage || 1) >= EQUIP_REFORGE_UNLOCK_STAGE;
       const dust = g.abyssDust || 0;
       const pity = g.reforgePity || 0;
       const tInfo = TIER_INFO[eq.tier] || TIER_INFO.B;
@@ -22772,7 +23153,7 @@
             <div class="flex flex-wrap">${formatItemStatsHtml(eq, lv)}</div>
           </div>
 
-          <!-- Section A: Astral Overlimit -->
+          <!-- Section A: Astral Overlimit (1,000+) -->
           <div class="p-3 rounded-xl bg-obsidian-950/90 border border-amber-500/35 space-y-2">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <div class="text-xs font-extrabold text-amber-300">★ 星界超限突破（${ovLv} / 5 階）</div>
@@ -22791,24 +23172,37 @@
                   </div>`)}
           </div>
 
-          <!-- Section B: Astral Affix Reforge -->
-          <div class="p-3 rounded-xl bg-obsidian-950/90 border border-fuchsia-500/35 space-y-2.5">
+          <!-- Section B: Astral Affix Reforge (3,000+) -->
+          <div class="p-3 rounded-xl bg-obsidian-950/90 border ${reforgeUnlocked ? 'border-fuchsia-500/35' : 'border-slate-700/80'} space-y-2.5">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <div class="flex items-center gap-2">
-                <span class="text-xs font-extrabold text-fuchsia-300">✦ 星界附加詞條重鑄</span>
+                <span class="text-xs font-extrabold ${reforgeUnlocked ? 'text-fuchsia-300' : 'text-slate-300'}">✦ 星界附加詞條重鑄</span>
                 <button onclick="openAffixCatalogModal('${eq.id}')" class="px-2 py-0.5 rounded-md bg-fuchsia-500/20 hover:bg-fuchsia-500/35 border border-fuchsia-400/45 text-fuchsia-200 text-[10px] font-bold transition">📖 詞條圖鑑</button>
               </div>
-              <div class="text-[10px] text-slate-400">SR+ 保底：<span class="font-mono text-fuchsia-200 font-bold">${pity} / ${EQUIP_REFORGE_PITY}</span></div>
+              <div class="text-[10px] text-slate-400">${reforgeUnlocked ? `SR+ 保底：<span class="font-mono text-fuchsia-200 font-bold">${pity} / ${EQUIP_REFORGE_PITY}</span>` : '第 3,000 關解鎖'}</div>
             </div>
             <div class="p-2.5 rounded-lg bg-obsidian-900/90 border border-slate-800 space-y-1">
               <div class="text-[10px] text-slate-400">目前星界詞條</div>
               ${fmtAffixBadge(curAffix)}
             </div>
-            ${pending ? `
-              <div class="p-2.5 rounded-lg bg-fuchsia-500/15 border border-fuchsia-400/60 space-y-2">
-                <div class="text-[10px] font-bold text-fuchsia-200">新重鑄結果（可自由決定是否替換）</div>
-                ${fmtAffixBadge(pending)}
-                <div class="grid grid-cols-2 gap-2 pt-1">
+            ${!reforgeUnlocked ? `
+              <button onclick="rollEquipAffix('${eq.id}')" class="lq-locked w-full py-2.5 rounded-xl text-xs font-extrabold bg-slate-800/85 border border-slate-700 text-slate-400">
+                🔒 第 3,000 關解鎖「星界詞條重鑄」（目前最高第 ${fmtNum(g.maxStage || 1)} 關）
+              </button>
+            ` : pendingObj ? `
+              <div class="p-2.5 rounded-lg bg-fuchsia-500/15 border border-fuchsia-400/60 space-y-2.5">
+                <div class="text-[10px] font-bold text-fuchsia-200">重鑄二選一：請選擇保留「原詞條」或套用「新詞條」（關閉視窗預設保留原詞條）</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div class="p-2 rounded-lg bg-obsidian-950/90 border border-slate-700 space-y-1">
+                    <div class="text-[10px] font-bold text-slate-400">原詞條</div>
+                    ${fmtAffixBadge(pendingObj.oldAffix || curAffix)}
+                  </div>
+                  <div class="p-2 rounded-lg bg-obsidian-950/90 border border-fuchsia-400/60 space-y-1">
+                    <div class="text-[10px] font-bold text-fuchsia-300">新詞條</div>
+                    ${fmtAffixBadge(pendingObj.newAffix)}
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2 pt-0.5">
                   <button onclick="discardPendingEquipAffix('${eq.id}')" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">保留原詞條</button>
                   <button onclick="applyPendingEquipAffix('${eq.id}')" class="py-1.5 rounded-lg bg-fuchsia-500 hover:bg-fuchsia-400 text-white text-xs font-extrabold">套用新詞條</button>
                 </div>
@@ -22824,6 +23218,10 @@
     }
 
     function upgradeEquipOverlimit(eqId) {
+      if ((state.game.maxStage || 1) < ABYSS_RIFT_UNLOCK_STAGE) {
+        showToast(`歷史最高關卡達第 ${ABYSS_RIFT_UNLOCK_STAGE.toLocaleString()} 關解鎖「裝備星界超限」`, 'info');
+        return;
+      }
       ensureAbyssState();
       const lv = state.game.ownedEquip[eqId] || 0;
       if (lv < 10) { showToast('需達 Lv.10 滿級才能進行星界超限！', 'danger'); return; }
@@ -22842,6 +23240,10 @@
     }
 
     function rollEquipAffix(eqId) {
+      if ((state.game.maxStage || 1) < EQUIP_REFORGE_UNLOCK_STAGE) {
+        showToast(`歷史最高關卡達第 ${EQUIP_REFORGE_UNLOCK_STAGE.toLocaleString()} 關解鎖「星界詞條重鑄」`, 'info');
+        return;
+      }
       ensureAbyssState();
       if (!(state.game.ownedEquip[eqId] > 0)) return;
       if ((state.game.abyssDust || 0) < EQUIP_REFORGE_COST) { showToast(`虛空星塵不足（需要 ${EQUIP_REFORGE_COST}）`, 'danger'); return; }
@@ -22851,12 +23253,13 @@
       const rolled = rollRandomEquipAffix(pityHit);
       state.game.reforgePity = (rolled.tier === 'SR' || rolled.tier === 'SSR') ? 0 : nextPity;
       const rMeta = getAffixMeta(rolled.key);
-      if (!getEquipAffix(eqId)) {
+      const oldAffix = getEquipAffix(eqId);
+      if (!oldAffix) {
         state.game.equipAffix[eqId] = rolled;
-        _pendingReforge = null;
+        window._pendingReforge = null;
         showToast(`✦ 獲得星界詞條 [${rolled.tier}] ${rMeta ? `${rMeta.label} ${rMeta.fmt(rolled.val)}` : rolled.key}！`, 'gold');
       } else {
-        _pendingReforge = { eqId, affix: rolled };
+        window._pendingReforge = { itemId: eqId, oldAffix: { ...oldAffix }, newAffix: rolled };
       }
       saveState();
       updateHUD();
@@ -22866,10 +23269,10 @@
     }
 
     function applyPendingEquipAffix(eqId) {
-      if (!_pendingReforge || _pendingReforge.eqId !== eqId) return;
+      if (!window._pendingReforge || window._pendingReforge.itemId !== eqId) return;
       ensureAbyssState();
-      state.game.equipAffix[eqId] = _pendingReforge.affix;
-      _pendingReforge = null;
+      state.game.equipAffix[eqId] = window._pendingReforge.newAffix;
+      window._pendingReforge = null;
       saveState();
       updateHUD();
       if (currentTab === 'battle') renderCurrentView();
@@ -22879,7 +23282,7 @@
     }
 
     function discardPendingEquipAffix(eqId) {
-      _pendingReforge = null;
+      window._pendingReforge = null;
       showToast('已保留原有星界詞條', 'info');
       openEquipForgeModal(eqId);
     }
