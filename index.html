@@ -12824,6 +12824,12 @@
 
     const CHANGELOG_ENTRIES = [
       {
+        ver: 'v6.71', date: '2026-12-27', title: '飲食相關記帳支援一鍵同步記錄至「飲食」板塊',
+        items: [
+          '<strong>記帳 × 飲食雙向連動</strong>：在收支記帳選擇「餐飲」等飲食相關支出分類時，表單內新增「同步記錄到飲食板塊」勾選框；勾選後可自選餐別、餐點名稱（留空自動帶入品項／備註）、熱量、蛋白質或直接套用常用餐點，送出記帳時一次完成記帳與飲食打卡'
+        ]
+      },
+      {
         ver: 'v6.70', date: '2026-12-26', title: '六階段萬關節奏重構、自律覺醒獨立乘區與 5,000 關「聖物星界超頻」登場',
         items: [
           '<strong>六階段關卡節奏重整與三段式系統解鎖</strong>：全面平滑化從新手期到大後期的怪物、金幣、聖物點與 SP 成長曲線（新增階段首破大額 SP 與魔王試煉 SP 大幅調升）；深淵裂隙與裝備星界超限調整為第 1,000 關解鎖、星界詞條重鑄為第 3,000 關解鎖，並於第 5,000 關開放全新「聖物星界超頻」',
@@ -14585,7 +14591,7 @@
                 icon: 'wallet', color: 'text-amber-300', title: '收支記帳與固定收支',
                 summary: '模板快選、預算管理、CSV 匯出與到期自動入帳。',
                 points: [
-                  '支援付款方式、月份切換、明細搜尋編輯與 3 張趨勢圖。',
+                  '支援付款方式、月份切換、明細搜尋編輯與 3 張趨勢圖；選擇「餐飲」等飲食相關支出時，可勾選同步寫入「飲食」板塊一次完成記帳與飲食紀錄。',
                   '固定收支可設每日／每週／每月到期自動入帳；每日最多前 5 筆發放記帳基礎金幣防刷，跨月守預算自動發大獎。'
                 ]
               },
@@ -20774,6 +20780,10 @@
 
       const initCat = activeCats[0] || '其他';
       const initCoolingAllowed = financeTypeInput === 'expense' && coolingCats.includes(initCat);
+      const initDietLinked = financeTypeInput === 'expense' && isDietRelatedFinanceCat(initCat);
+      const mealTypeOpts = typeof getMealTypes === 'function' ? getMealTypes() : ['早餐', '午餐', '晚餐', '點心'];
+      const defMealType = getDefaultMealTypeByTime(mealTypeOpts);
+      const mealPresetsList = state.mealPresets || [];
 
       root.innerHTML = `
         <div class="space-y-4">
@@ -20907,6 +20917,33 @@
                   <div>
                     <label class="text-[11px] text-slate-400">品項／備註</label>
                     <input id="tx-note" type="text" placeholder="買了什麼或收入來源？" class="w-full mt-1 px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-white text-sm" />
+                  </div>
+                  <div id="tx-diet-link-wrap" class="${initDietLinked ? '' : 'hidden'} rounded-xl bg-emerald-500/8 border border-emerald-500/30 p-2.5 space-y-2">
+                    <label class="flex items-center justify-between gap-2 cursor-pointer select-none">
+                      <span class="flex items-center gap-1.5 text-xs font-bold text-emerald-200">
+                        <span>🍱</span>
+                        <span>同步記錄到「飲食」板塊</span>
+                      </span>
+                      <input id="tx-link-diet" type="checkbox" onchange="toggleTxDietFields()" class="w-4 h-4 accent-emerald-400 rounded shrink-0" />
+                    </label>
+                    <div id="tx-diet-fields" class="hidden space-y-2 pt-1 border-t border-emerald-500/20">
+                      ${mealPresetsList.length > 0 ? `
+                        <select id="tx-meal-preset" onchange="applyTxMealPreset(this.value)" class="w-full px-2.5 py-1.5 rounded-lg bg-obsidian-950 border border-slate-700 text-xs text-amber-200">
+                          <option value="">-- 套用常用餐點快選（選填）--</option>
+                          ${mealPresetsList.map(mp => `<option value="${esc(mp.id)}">${esc(mp.type)} · ${esc(mp.name)} (${mp.calories || 0} kcal / ${mp.protein || 0}g)</option>`).join('')}
+                        </select>
+                      ` : ''}
+                      <div class="grid grid-cols-3 gap-2">
+                        <select id="tx-meal-type" class="px-2.5 py-1.5 rounded-lg bg-obsidian-950 border border-slate-700 text-xs text-white">
+                          ${mealTypeOpts.map(mt => `<option value="${esc(mt)}" ${mt === defMealType ? 'selected' : ''}>${esc(mt)}</option>`).join('')}
+                        </select>
+                        <input id="tx-meal-content" type="text" placeholder="餐點名稱（預設同備註）" class="col-span-2 px-2.5 py-1.5 rounded-lg bg-obsidian-950 border border-slate-700 text-xs text-white" />
+                      </div>
+                      <div class="grid grid-cols-2 gap-2">
+                        <input id="tx-meal-cal" type="number" min="0" placeholder="熱量 kcal（選填）" class="px-2.5 py-1.5 rounded-lg bg-obsidian-950 border border-slate-700 text-xs text-white" />
+                        <input id="tx-meal-protein" type="number" min="0" step="0.1" placeholder="蛋白質 g（選填）" class="px-2.5 py-1.5 rounded-lg bg-obsidian-950 border border-slate-700 text-xs text-white" />
+                      </div>
+                    </div>
                   </div>
                   <div class="flex flex-col sm:flex-row gap-2 pt-1">
                     <button type="submit" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-semibold text-sm">立即記帳</button>
@@ -21252,13 +21289,60 @@
       }
     }
 
+    function isDietRelatedFinanceCat(cat) {
+      if (!cat) return false;
+      return /餐飲|飲食|食物|外食|早餐|午餐|晚餐|宵夜|點心|飲料|咖啡|聚餐|吃|food|meal|diet/i.test(String(cat));
+    }
+    function getDefaultMealTypeByTime(opts) {
+      const list = Array.isArray(opts) && opts.length ? opts : ['早餐', '午餐', '晚餐', '點心'];
+      const hr = new Date().getHours();
+      const pick = (kw) => list.find(x => x.includes(kw));
+      if (hr < 10) return pick('早') || list[0];
+      if (hr < 15) return pick('午') || list[0];
+      if (hr < 21) return pick('晚') || list[0];
+      return pick('點心') || pick('宵') || list[list.length - 1];
+    }
+    function toggleTxDietFields() {
+      const cb = document.getElementById('tx-link-diet');
+      const box = document.getElementById('tx-diet-fields');
+      if (!cb || !box) return;
+      box.classList.toggle('hidden', !cb.checked);
+    }
+    function applyTxMealPreset(presetId) {
+      if (!presetId) return;
+      const mp = (state.mealPresets || []).find(x => x.id === presetId);
+      if (!mp) return;
+      const mt = document.getElementById('tx-meal-type');
+      const mc = document.getElementById('tx-meal-content');
+      const mcal = document.getElementById('tx-meal-cal');
+      const mpEl = document.getElementById('tx-meal-protein');
+      const noteEl = document.getElementById('tx-note');
+      if (mt && mp.type) mt.value = mp.type;
+      if (mc) mc.value = mp.name || '';
+      if (mcal) mcal.value = mp.calories || '';
+      if (mpEl) mpEl.value = mp.protein || '';
+      if (noteEl && !noteEl.value.trim() && mp.name) noteEl.value = mp.name;
+    }
     function setFinanceType(t) { financeTypeInput = t; renderCurrentView(); }
     function onFinanceCatChange() {
       const sel = document.getElementById('tx-cat');
+      if (!sel) return;
       const btn = document.getElementById('tx-cooling-btn');
-      if (!sel || !btn) return;
-      const allow = financeTypeInput === 'expense' && (state.coolingEnabledCats || []).includes(sel.value);
-      btn.classList.toggle('hidden', !allow);
+      if (btn) {
+        const allow = financeTypeInput === 'expense' && (state.coolingEnabledCats || []).includes(sel.value);
+        btn.classList.toggle('hidden', !allow);
+      }
+      const dietWrap = document.getElementById('tx-diet-link-wrap');
+      if (dietWrap) {
+        const allowDiet = financeTypeInput === 'expense' && isDietRelatedFinanceCat(sel.value);
+        dietWrap.classList.toggle('hidden', !allowDiet);
+        if (!allowDiet) {
+          const cb = document.getElementById('tx-link-diet');
+          const box = document.getElementById('tx-diet-fields');
+          if (cb) cb.checked = false;
+          if (box) box.classList.add('hidden');
+        }
+      }
     }
 
     function grantBalancedTxReward(amount, label) {
@@ -21287,6 +21371,18 @@
       const note = document.getElementById('tx-note').value.trim();
       state.transactions.unshift({ id: uid('tx'), date, type: financeTypeInput, category, amount: a, pay, note });
       grantBalancedTxReward(a, `記帳：${note || category} NT$${a}`);
+
+      const linkDietCb = document.getElementById('tx-link-diet');
+      if (financeTypeInput === 'expense' && isDietRelatedFinanceCat(category) && linkDietCb && linkDietCb.checked) {
+        const mealType = (document.getElementById('tx-meal-type')?.value) || (typeof getMealTypes === 'function' ? getMealTypes()[0] : '午餐');
+        const mealContent = (document.getElementById('tx-meal-content')?.value || '').trim() || note || category;
+        const calories = Number(document.getElementById('tx-meal-cal')?.value) || 0;
+        const protein = Number(document.getElementById('tx-meal-protein')?.value) || 0;
+        state.meals.unshift({ id: uid('m'), date, type: mealType, content: mealContent, calories, protein });
+        grantLifeReward({ gold: 25, mana: 6, stat: 'vit', statGain: 0, reason: `飲食（記帳連動）：${mealContent}` });
+        checkHealthStreakMilestones('diet');
+        showToast(`🍱 已同步記錄飲食：「${mealType} · ${mealContent}」`, 'success');
+      }
       renderCurrentView();
     }
     function deleteTransaction(id) { state.transactions = state.transactions.filter(t => t.id !== id); saveState(); renderCurrentView(); }
