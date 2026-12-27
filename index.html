@@ -3634,19 +3634,100 @@
       };
     }
 
+    const EQUIP_OVERLIMIT_TIER_BONUS = { B: 0.06, A: 0.08, S: 0.12, SR: 0.18, SSR: 0.25 };
+
+    const ASTRAL_AFFIX_META = {
+      allFinalDmg:      { label: '全隊星界終傷',   mode: 'indep', bucket: 'allFinalDmg',     fmt: v => `+${Math.round(v)}%`,      desc: '獨立乘算全隊（武士＋英雄）總傷害，不受其他詞條稀釋' },
+      samuraiFinalDmg:  { label: '武士星界終傷',   mode: 'indep', bucket: 'samuraiFinalDmg', fmt: v => `+${Math.round(v)}%`,      desc: '獨立乘算武士斬擊與居合總傷害，不受稀釋' },
+      heroFinalDmg:     { label: '英雄星界終傷',   mode: 'indep', bucket: 'heroFinalDmg',    fmt: v => `+${Math.round(v)}%`,      desc: '獨立乘算全體英雄 DPS，不受稀釋' },
+      bossFinalDmg:     { label: '對 Boss 星界終傷', mode: 'indep', bucket: 'bossFinalDmg',    fmt: v => `+${Math.round(v)}%`,      desc: '獨立乘算對魔王、試煉王與裂隙王傷害，不受稀釋' },
+      critFinalDmg:     { label: '暴擊星界終傷',   mode: 'indep', bucket: 'critFinalDmg',    fmt: v => `+${Math.round(v)}%`,      desc: '獨立乘算暴擊傷害倍率，不受聖物稀釋' },
+      goldFinalMult:    { label: '金幣星界倍率',   mode: 'indep', bucket: 'goldFinalMult',   fmt: v => `+${Math.round(v)}%`,      desc: '獨立乘算怪物與魔王金幣掉落倍率' },
+      relicFinalMult:   { label: '聖物星界倍率',   mode: 'indep', bucket: 'relicFinalMult',  fmt: v => `+${Math.round(v)}%`,      desc: '獨立乘算轉生聖物點最終獲取量' },
+      offlineFinalMult: { label: '離線星界倍率',   mode: 'indep', bucket: 'offlineFinalMult',fmt: v => `+${Math.round(v)}%`,      desc: '獨立乘算離線推關與離線收益效率' },
+      critChance:       { label: '暴擊機率',       mode: 'func',  statKey: 'critChance',     fmt: v => `+${Number(v).toFixed(1)}%`, desc: '提升暴擊率（超過 95% 上限自動轉化為暴擊傷害）' },
+      doubleSlash:      { label: '二段殘影斬',     mode: 'func',  statKey: 'doubleSlash',    fmt: v => `+${Number(v).toFixed(1)}%`, desc: '提升殘影連斬機率（超過 90% 上限自動轉化為殘影傷）' },
+      cdr:              { label: '技能冷卻',       mode: 'func',  statKey: 'cdr',            fmt: v => `-${Number(v).toFixed(1)}%`, desc: '縮短主動技冷卻（超過 75% 上限自動轉化為居合倍率）' },
+      mobHpDown:        { label: '破甲削血',       mode: 'func',  statKey: 'mobHpDown',      fmt: v => `-${Number(v).toFixed(1)}%`, desc: '降低小怪血量（超過 55% 上限自動轉化為對 Boss 傷害）' }
+    };
+
+    const LEGACY_AFFIX_KEY_MAP = {
+      samuraiDmg: 'samuraiFinalDmg',
+      heroDmg: 'heroFinalDmg',
+      bossDmg: 'bossFinalDmg',
+      critDmg: 'critFinalDmg',
+      gold: 'goldFinalMult',
+      relicGain: 'relicFinalMult',
+      offline: 'offlineFinalMult',
+      heroRate: 'heroFinalDmg'
+    };
+
+    function getAffixMeta(key) {
+      if (!key) return null;
+      const mapped = LEGACY_AFFIX_KEY_MAP[key] || key;
+      return ASTRAL_AFFIX_META[mapped] || null;
+    }
+
     function getEquipOverlimitLv(id) {
       if (!id || !state || !state.game || !state.game.equipOverlimit) return 0;
       return Math.max(0, Math.min(5, Number(state.game.equipOverlimit[id] || 0)));
     }
 
     function getEquipOverlimitMult(id) {
-      return 1 + getEquipOverlimitLv(id) * 0.12;
+      return 1 + getEquipOverlimitLv(id) * 0.20;
+    }
+
+    function getEquipOverlimitPieceTeamBonus(item) {
+      if (!item) return 0;
+      const ovLv = getEquipOverlimitLv(item.id);
+      if (ovLv <= 0) return 0;
+      const perStar = EQUIP_OVERLIMIT_TIER_BONUS[item.tier] || 0.08;
+      return ovLv * perStar;
+    }
+
+    function getEquipOverlimitTeamMult() {
+      let totalBonus = 0;
+      ['weapon', 'helmet', 'armor', 'aura'].forEach(slot => {
+        const item = getEquipItemObj(slot);
+        if (item) totalBonus += getEquipOverlimitPieceTeamBonus(item);
+      });
+      return 1 + totalBonus;
     }
 
     function getEquipAffix(id) {
       if (!id || !state || !state.game || !state.game.equipAffix) return null;
       const af = state.game.equipAffix[id];
-      return (af && af.key && STAT_META[af.key]) ? af : null;
+      if (!af || !af.key) return null;
+      const mapped = LEGACY_AFFIX_KEY_MAP[af.key] || af.key;
+      if (!ASTRAL_AFFIX_META[mapped]) return null;
+      return { ...af, key: mapped };
+    }
+
+    function getEquipAffixSummary() {
+      const sum = {
+        allFinalDmg: 0, samuraiFinalDmg: 0, heroFinalDmg: 0,
+        bossFinalDmg: 0, critFinalDmg: 0, goldFinalMult: 0,
+        relicFinalMult: 0, offlineFinalMult: 0
+      };
+      ['weapon', 'helmet', 'armor', 'aura'].forEach(slot => {
+        const item = getEquipItemObj(slot);
+        if (!item || !item.affix) return;
+        const meta = getAffixMeta(item.affix.key);
+        if (meta && meta.mode === 'indep' && meta.bucket in sum) {
+          sum[meta.bucket] += Number(item.affix.val || 0) / 100;
+        }
+      });
+      return {
+        ...sum,
+        allFinalMult: 1 + sum.allFinalDmg,
+        samuraiFinalMult: 1 + sum.samuraiFinalDmg,
+        heroFinalMult: 1 + sum.heroFinalDmg,
+        bossFinalMult: 1 + sum.bossFinalDmg,
+        critFinalMult: 1 + sum.critFinalDmg,
+        goldFinalMultVal: 1 + sum.goldFinalMult,
+        relicFinalMultVal: 1 + sum.relicFinalMult,
+        offlineFinalMultVal: 1 + sum.offlineFinalMult
+      };
     }
 
     function getEquipItemObj(slot) {
@@ -3663,7 +3744,7 @@
     function getItemStatVal(statObj, lv, ovLv = 0) {
       const meta = STAT_META[statObj.key];
       const scale = meta ? meta.scale : 0.25;
-      const ovMult = 1 + Math.max(0, Math.min(5, Number(ovLv || 0))) * 0.12;
+      const ovMult = 1 + Math.max(0, Math.min(5, Number(ovLv || 0))) * 0.20;
       return statObj.base * (1 + (Math.max(1, lv) - 1) * scale) * ovMult;
     }
 
@@ -3676,11 +3757,16 @@
         const fStyle = STAT_FAMILY_STYLE[meta.fam] || STAT_FAMILY_STYLE.life;
         return `<span class="inline-block px-1.5 py-0.5 rounded-md ${fStyle.pill} text-[10px] font-bold mr-1 mb-0.5">${meta.label} ${meta.fmt(val)}</span>`;
       }).join('');
+      const ovBonus = getEquipOverlimitPieceTeamBonus(item);
+      const ovHtml = ovBonus > 0
+        ? `<span class="inline-block px-1.5 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[10px] font-bold mr-1 mb-0.5">★+${ovLv} 全隊獨立終傷 +${Math.round(ovBonus * 100)}%</span>`
+        : '';
       const af = getEquipAffix(item.id);
-      if (!af) return baseHtml;
-      const afMeta = STAT_META[af.key];
-      const tInfo = TIER_INFO[af.tier] || TIER_INFO.A;
-      return baseHtml + `<span class="inline-block px-1.5 py-0.5 rounded-md bg-fuchsia-500/20 border border-fuchsia-400/50 text-fuchsia-200 text-[10px] font-bold mr-1 mb-0.5">✦ [${af.tier}] ${afMeta.label} ${afMeta.fmt(af.val)}</span>`;
+      if (!af) return baseHtml + ovHtml;
+      const afMeta = getAffixMeta(af.key);
+      if (!afMeta) return baseHtml + ovHtml;
+      const indepTag = afMeta.mode === 'indep' ? '·獨立' : '';
+      return baseHtml + ovHtml + `<span class="inline-block px-1.5 py-0.5 rounded-md bg-fuchsia-500/20 border border-fuchsia-400/50 text-fuchsia-200 text-[10px] font-bold mr-1 mb-0.5">✦ [${af.tier}${indepTag}] ${afMeta.label} ${afMeta.fmt(af.val)}</span>`;
     }
 
     function formatItemStatsText(item, lv) {
@@ -3690,15 +3776,17 @@
         const meta = STAT_META[st.key];
         return `${meta.label} ${meta.fmt(getItemStatVal(st, lv, ovLv))}`;
       });
+      const ovBonus = getEquipOverlimitPieceTeamBonus(item);
+      if (ovBonus > 0) parts.push(`★+${ovLv} 全隊獨立終傷 +${Math.round(ovBonus * 100)}%`);
       const af = getEquipAffix(item.id);
-      if (af && STAT_META[af.key]) {
-        const afMeta = STAT_META[af.key];
+      const afMeta = af ? getAffixMeta(af.key) : null;
+      if (af && afMeta) {
         parts.push(`✦${afMeta.label} ${afMeta.fmt(af.val)}`);
       }
       return parts.join(' · ');
     }
 
-    // Sum a specific stat across all 4 currently equipped items (includes Overlimit & Astral Affix)
+    // Sum a specific stat across all 4 currently equipped items (base stats w/ Overlimit + functional Astral Affixes)
     function getEquipStatSum(key) {
       let total = 0;
       ['weapon', 'helmet', 'armor', 'aura'].forEach(slot => {
@@ -3706,7 +3794,12 @@
         if (!item || !item.stats) return;
         const found = item.stats.find(s => s.key === key);
         if (found) total += getItemStatVal(found, item.lv, item.ovLv || 0);
-        if (item.affix && item.affix.key === key) total += Number(item.affix.val || 0);
+        if (item.affix) {
+          const afMeta = getAffixMeta(item.affix.key);
+          if (afMeta && afMeta.mode === 'func' && afMeta.statKey === key) {
+            total += Number(item.affix.val || 0);
+          }
+        }
       });
       return total;
     }
@@ -4557,8 +4650,9 @@
       const hb = getHealthStreakBuffs();
       const ovfS = getCombatOverflowSummary();
       const riftMods = typeof getAbyssRiftCombatMods === 'function' ? getAbyssRiftCombatMods() : null;
-      const samOnlyMult = (1 + eqDmg + sb.samuraiDmg + ms.samuraiDmg) * (1 + getArtSum('samuraiDmg') + getSkillTreeSum('samuraiDmg') + ovfS.apsToSamuraiDmg) * (riftMods ? riftMods.samuraiMult : 1);
-      const allGlobalMult = (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * (skMsS.d1_lv15 ? 1.35 : 1) * (1 + getEquipCodexBonusSummary().allDmg) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg')) * getAbyssRiftResonanceMult();
+      const afxS = getEquipAffixSummary();
+      const samOnlyMult = (1 + eqDmg + sb.samuraiDmg + ms.samuraiDmg) * (1 + getArtSum('samuraiDmg') + getSkillTreeSum('samuraiDmg') + ovfS.apsToSamuraiDmg) * afxS.samuraiFinalMult * (riftMods ? riftMods.samuraiMult : 1);
+      const allGlobalMult = (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * (skMsS.d1_lv15 ? 1.35 : 1) * (1 + getEquipCodexBonusSummary().allDmg) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg')) * getAbyssRiftResonanceMult() * getEquipOverlimitTeamMult() * afxS.allFinalMult;
       const resRate = getSamuraiHeroResonanceRate();
       const resonance = resRate > 0 ? getTotalHeroDps() * resRate : 0;
       return Math.max(1, (base * allGlobalMult + resonance) * samOnlyMult);
@@ -4584,7 +4678,8 @@
       const realRes = lb.overloadSec > 0 ? (1 + realResValH) : (synH.legionLife ? (1 + realResValH * 0.35) : 1);
       const hb = getHealthStreakBuffs();
       const riftMods = typeof getAbyssRiftCombatMods === 'function' ? getAbyssRiftCombatMods() : null;
-      const dmgMult = (1 + eqHero + sb.heroDmg + ms.heroDmg) * (1 + getArtSum('heroDmg') + getSkillTreeSum('heroDmg')) * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * (skMsH.d1_lv15 ? 1.35 : 1) * (1 + getEquipCodexBonusSummary().allDmg) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg')) * getAbyssRiftResonanceMult() * (riftMods ? riftMods.heroMult : 1);
+      const afxH = getEquipAffixSummary();
+      const dmgMult = (1 + eqHero + sb.heroDmg + ms.heroDmg) * (1 + getArtSum('heroDmg') + getSkillTreeSum('heroDmg')) * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * (skMsH.d1_lv15 ? 1.35 : 1) * (1 + getEquipCodexBonusSummary().allDmg) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg')) * getAbyssRiftResonanceMult() * getEquipOverlimitTeamMult() * afxH.allFinalMult * afxH.heroFinalMult * (riftMods ? riftMods.heroMult : 1);
       const overclock = Date.now() < (state.game.activeSkills.overclock.activeUntil || 0)
         ? (3.5 + getSkillTreeSum('overclockPower')) : 1.0;
       return rateMult * dmgMult * overclock;
@@ -4616,7 +4711,8 @@
       const sb = getSetBonusSummary();
       const hb = getHealthStreakBuffs();
       const riftMods = typeof getAbyssRiftCombatMods === 'function' ? getAbyssRiftCombatMods() : null;
-      return 3.0 * (1 + getArtSum('critDmg') + getSkillTreeSum('critDmg') + (getEquipStatSum('critDmg') / 100) + sb.critDmg + getMilestoneSummary().critDmg + hb.critDmgBonus + getCombatOverflowSummary().critToCritDmg + getEquipCodexBonusSummary().critDmg + (riftMods ? riftMods.critDmgAdd : 0));
+      const afxC = getEquipAffixSummary();
+      return 3.0 * (1 + getArtSum('critDmg') + getSkillTreeSum('critDmg') + (getEquipStatSum('critDmg') / 100) + sb.critDmg + getMilestoneSummary().critDmg + hb.critDmgBonus + getCombatOverflowSummary().critToCritDmg + getEquipCodexBonusSummary().critDmg + (riftMods ? riftMods.critDmgAdd : 0)) * afxC.critFinalMult;
     }
 
     function getGoldMult() {
@@ -4626,7 +4722,8 @@
       const ms = getMilestoneSummary();
       const lb = getLifeBuffSummary();
       const hb = getHealthStreakBuffs();
-      return (1 + eqGold + sb.goldMult + ms.goldMult) * (1 + getArtSum('gold') + getSkillTreeSum('gold') + getCombatOverflowSummary().costToGold) * hacker * lb.goldMult * (1 + hb.goldBonus) * getAchievementBonusSummary().goldMult * (1 + getEquipCodexBonusSummary().gold);
+      const afxG = getEquipAffixSummary();
+      return (1 + eqGold + sb.goldMult + ms.goldMult) * (1 + getArtSum('gold') + getSkillTreeSum('gold') + getCombatOverflowSummary().costToGold) * hacker * lb.goldMult * (1 + hb.goldBonus) * getAchievementBonusSummary().goldMult * (1 + getEquipCodexBonusSummary().gold) * afxG.goldFinalMultVal;
     }
 
     function getMaxMana() {
@@ -4869,7 +4966,7 @@
       const lbR = getLifeBuffSummary();
       const realRelicVal = getSkillTreeSum('realityRelic');
       const realRelic = lbR.overloadSec > 0 ? (1 + realRelicVal) : (getSkillSynergyStatus().legionLife ? (1 + realRelicVal * 0.35) : 1);
-      const mult = (1 + getArtSum('relicGain') + getSkillTreeSum('relicGain') + (getEquipStatSum('relicGain') / 100) + getSetBonusSummary().relicGain + getMilestoneSummary().relicGain + getEquipCodexBonusSummary().relicGain) * realRelic;
+      const mult = (1 + getArtSum('relicGain') + getSkillTreeSum('relicGain') + (getEquipStatSum('relicGain') / 100) + getSetBonusSummary().relicGain + getMilestoneSummary().relicGain + getEquipCodexBonusSummary().relicGain) * realRelic * getEquipAffixSummary().relicFinalMultVal;
       return Math.max(1, Math.round(base * mult));
     }
 
@@ -5870,7 +5967,7 @@
         }
       }
       if (window._bossRushActive || window._abyssRiftActive || isBossWave()) {
-        dmg *= (1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sb.bossDmg + ms.bossDmg + ovfP.mobHpToBossDmg + getEquipCodexBonusSummary().bossDmg);
+        dmg *= (1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sb.bossDmg + ms.bossDmg + ovfP.mobHpToBossDmg + getEquipCodexBonusSummary().bossDmg) * getEquipAffixSummary().bossFinalMult;
         if (!window._bossRushActive && !window._abyssRiftActive && ms.bossOpeningDouble && (Date.now() - bossSpawnTs) <= 5000) dmg *= 2.0;
         if (!window._bossRushActive && !window._abyssRiftActive && getSkillMilestoneFlags().l5_lv5 && (Date.now() - bossSpawnTs) <= 8000) dmg *= 1.4;
       }
@@ -6174,7 +6271,7 @@
       if (dmg <= 0) return;
       const sbH = getSetBonusSummary(); const msH = getMilestoneSummary();
       if (window._bossRushActive || window._abyssRiftActive || isBossWave()) {
-        dmg *= (1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sbH.bossDmg + msH.bossDmg + getCombatOverflowSummary().mobHpToBossDmg + getEquipCodexBonusSummary().bossDmg);
+        dmg *= (1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sbH.bossDmg + msH.bossDmg + getCombatOverflowSummary().mobHpToBossDmg + getEquipCodexBonusSummary().bossDmg) * getEquipAffixSummary().bossFinalMult;
         if (!window._bossRushActive && !window._abyssRiftActive && msH.bossOpeningDouble && (Date.now() - bossSpawnTs) <= 5000) dmg *= 2.0;
         if (!window._bossRushActive && !window._abyssRiftActive && getSkillMilestoneFlags().l5_lv5 && (Date.now() - bossSpawnTs) <= 8000) dmg *= 1.4;
       }
@@ -6766,9 +6863,10 @@
         + ultDps;
       if (diffSec >= 30 && dps > 0) {
         const capped = Math.min(diffSec, 86400);
-        const offMult = 1 + getArtSum('offline') + getSkillTreeSum('offline') + (getEquipStatSum('offline') / 100) + sbOff.offline;
+        const afxOff = getEquipAffixSummary();
+        const offMult = (1 + getArtSum('offline') + getSkillTreeSum('offline') + (getEquipStatSum('offline') / 100) + sbOff.offline) * afxOff.offlineFinalMultVal;
         const effDps = dps * 1.0 * offMult;
-        const bossDmgMult = 1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sbOff.bossDmg + msOff.bossDmg + ovfOff.mobHpToBossDmg + cxOff.bossDmg;
+        const bossDmgMult = (1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sbOff.bossDmg + msOff.bossDmg + ovfOff.mobHpToBossDmg + cxOff.bossDmg) * afxOff.bossFinalMult;
         const bossEffDps = effDps * bossDmgMult;
         const jpChance = Math.min(1, getArtSum('jackpot') + getSkillTreeSum('jackpot') + (getEquipStatSum('jackpot') / 100) + sbOff.jackpotChance + msOff.jackpotChance);
         const jpMult = (sbOff.jackpotMult + msOff.jackpotMultAdd) * (skMsOff.l3_lv12 ? 1.5 : 1);
@@ -12494,6 +12592,14 @@
 
     const CHANGELOG_ENTRIES = [
       {
+        ver: 'v6.69', date: '2026-12-26', title: '星界超限與詞條重鑄重製為「獨立乘區」，新增詞條圖鑑與即時 DPS 預覽',
+        items: [
+          '<strong>星界超限全面去稀釋</strong>：突破星界超限（★+1～★+5）除強化裝備基礎詞條外，現在會依裝備品階額外提供<strong>不被稀釋的全隊獨立終傷倍率</strong>，高階 SSR 套裝升滿超限後戰力躍升一目了然',
+          '<strong>星界詞條改為獨立乘區＋高階功能強化</strong>：8 大核心傷害與收益詞條改為獨立乘算（不再被聖物或里程碑稀釋），4 大功能詞條同步強化並支援溢出轉增傷；既有已洗出的詞條會自動升級套用新乘區',
+          '<strong>新增「📖 詞條圖鑑」與即時戰力面板</strong>：在「裝備超限重鑄」視窗內新增完整詞條圖鑑（分類說明所有可洗詞條、獨立乘區效果與品階數值區間），並於頂部即時顯示「超限獨立終傷」與「即時綜合 DPS」，總數值面板亦同步補齊'
+        ]
+      },
+      {
         ver: 'v6.68', date: '2026-12-26', title: '大後期雙系統上線：深淵裂隙（每日隨機詞綴）與裝備星界超限重鑄',
         items: [
           '<strong>全新玩法「深淵裂隙」</strong>：歷史最高關卡達第 500 關解鎖（戰場頂部列「裂隙」按鈕），每日自動輪替一組「正面恩賜＋深淵異變」詞綴，接管主戰場展開限時爬層討伐且不影響主線推關進度；支援首通獎勵、每日一鍵掃蕩結算與常駐全隊深淵共鳴',
@@ -14158,10 +14264,10 @@
               },
               {
                 icon: 'sparkles', color: 'text-fuchsia-300', title: '裝備星界超限與詞條重鑄',
-                summary: '消耗虛空星塵強化滿級裝備並附加額外星界詞條，轉生永久保留。',
+                summary: '消耗虛空星塵解鎖不被稀釋的獨立乘區與星界詞條，轉生永久保留。',
                 points: [
-                  '星界超限（★+1～★+5）：滿級 Lv.10 裝備可消耗虛空星塵突破超限階數，進一步放大該裝備的基礎詞條數值。',
-                  '星界詞條重鑄：任意已持有裝備皆可重鑄 1 條額外星界附加詞條（不覆蓋原主詞條）；重鑄後可自由決定套用或保留原詞條，並內建高階品階保底機制。'
+                  '星界超限（★+1～★+5）：滿級 Lv.10 裝備消耗虛空星塵突破後，除放大裝備基礎主詞條外，更會依裝備品階提供不被稀釋的全隊獨立終傷倍率。',
+                  '星界詞條重鑄：任意已持有裝備皆可附加 1 條星界詞條（涵蓋 8 種獨立乘區詞條與 4 種高階功能詞條，點「📖 詞條圖鑑」可隨時查閱全部詞條與區間）；重鑄後可自由決定套用或保留，並內建高階品階保底。'
                 ]
               }
             ]
@@ -14749,6 +14855,20 @@
               ${row('全隊傷害', `+${Math.round(allDmgPct)}%`, 'text-rose-300')}
               ${row('全隊覺醒共鳴', `+${getTotalAscensionCount() * 15}%（${getTotalAscensionCount()} ★）`, 'text-amber-300')}
               ${row('深淵裂隙共鳴', `+${Math.round((getAbyssRiftResonanceMult() - 1) * 100)}%（最高第 ${(g.abyssRift && g.abyssRift.bestTier) || 0} 層 · ✦ ${fmtNum(g.abyssDust || 0)} 星塵）`, 'text-fuchsia-300')}
+              ${row('星界超限獨立終傷', `×${getEquipOverlimitTeamMult().toFixed(2)}（獨立乘區）`, 'text-amber-300')}
+              ${(() => {
+                const afx = getEquipAffixSummary();
+                const parts = [];
+                if (afx.allFinalDmg > 0) parts.push(`全隊×${afx.allFinalMult.toFixed(2)}`);
+                if (afx.samuraiFinalDmg > 0) parts.push(`武士×${afx.samuraiFinalMult.toFixed(2)}`);
+                if (afx.heroFinalDmg > 0) parts.push(`英雄×${afx.heroFinalMult.toFixed(2)}`);
+                if (afx.bossFinalDmg > 0) parts.push(`Boss×${afx.bossFinalMult.toFixed(2)}`);
+                if (afx.critFinalDmg > 0) parts.push(`暴傷×${afx.critFinalMult.toFixed(2)}`);
+                if (afx.goldFinalMult > 0) parts.push(`金幣×${afx.goldFinalMultVal.toFixed(2)}`);
+                if (afx.relicFinalMult > 0) parts.push(`聖物×${afx.relicFinalMultVal.toFixed(2)}`);
+                if (afx.offlineFinalMult > 0) parts.push(`離線×${afx.offlineFinalMultVal.toFixed(2)}`);
+                return row('星界詞條獨立倍率', parts.length > 0 ? parts.join(' · ') : '尚未啟動', 'text-fuchsia-200');
+              })()}
               ${row('綜合推估總 DPS', `${fmtNum(getTotalCombinedDps())} / 秒`, 'text-white')}
               ${row('暴擊機率 / 暴擊傷害', `${critChance.toFixed(1)}% · ×${critMult.toFixed(2)}`, 'text-orange-300')}
               ${row('自律超載', lb.overloadActive ? '全隊傷害 ×1.50' : '未啟動', 'text-rose-300')}
@@ -22169,18 +22289,18 @@
     ];
 
     const EQUIP_AFFIX_POOL = [
-      { key: 'samuraiDmg',  min: 12, max: 60, dec: 0 },
-      { key: 'heroDmg',     min: 12, max: 60, dec: 0 },
-      { key: 'bossDmg',     min: 15, max: 75, dec: 0 },
-      { key: 'critDmg',     min: 15, max: 75, dec: 0 },
-      { key: 'critChance',  min: 2.0, max: 10.0, dec: 1 },
-      { key: 'doubleSlash', min: 3.0, max: 14.0, dec: 1 },
-      { key: 'heroRate',    min: 8, max: 35, dec: 0 },
-      { key: 'gold',        min: 15, max: 75, dec: 0 },
-      { key: 'relicGain',   min: 8, max: 36, dec: 0 },
-      { key: 'offline',     min: 15, max: 70, dec: 0 },
-      { key: 'cdr',         min: 2.0, max: 9.0, dec: 1 },
-      { key: 'mobHpDown',   min: 2.0, max: 8.0, dec: 1 }
+      { key: 'allFinalDmg',      min: 8,   max: 35,   dec: 0 },
+      { key: 'samuraiFinalDmg',  min: 12,  max: 50,   dec: 0 },
+      { key: 'heroFinalDmg',     min: 12,  max: 50,   dec: 0 },
+      { key: 'bossFinalDmg',     min: 12,  max: 55,   dec: 0 },
+      { key: 'critFinalDmg',     min: 10,  max: 45,   dec: 0 },
+      { key: 'goldFinalMult',    min: 15,  max: 65,   dec: 0 },
+      { key: 'relicFinalMult',   min: 6,   max: 22,   dec: 0 },
+      { key: 'offlineFinalMult', min: 15,  max: 65,   dec: 0 },
+      { key: 'critChance',       min: 4.0, max: 16.0, dec: 1 },
+      { key: 'doubleSlash',      min: 5.0, max: 20.0, dec: 1 },
+      { key: 'cdr',              min: 3.0, max: 12.0, dec: 1 },
+      { key: 'mobHpDown',        min: 3.0, max: 11.0, dec: 1 }
     ];
 
     let _abyssTimerId = null;
@@ -22493,6 +22613,64 @@
       return { key: entry.key, val, tier };
     }
 
+    function openAffixCatalogModal(returnEqId) {
+      const indepEntries = EQUIP_AFFIX_POOL.filter(e => {
+        const m = getAffixMeta(e.key);
+        return m && m.mode === 'indep';
+      });
+      const funcEntries = EQUIP_AFFIX_POOL.filter(e => {
+        const m = getAffixMeta(e.key);
+        return m && m.mode === 'func';
+      });
+      const renderRow = (entry) => {
+        const m = getAffixMeta(entry.key);
+        const minTxt = m.fmt(entry.min);
+        const maxTxt = m.fmt(entry.max);
+        return `
+          <div class="p-2.5 rounded-xl bg-obsidian-950/90 border border-slate-800/90 space-y-0.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-xs font-extrabold text-white truncate">${m.label}</span>
+                ${m.mode === 'indep'
+                  ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[9px] font-bold shrink-0">獨立乘區</span>`
+                  : `<span class="px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-[9px] font-bold shrink-0">功能強化</span>`}
+              </div>
+              <span class="font-mono text-[11px] font-extrabold text-fuchsia-300 shrink-0">${minTxt} ～ ${maxTxt}</span>
+            </div>
+            <div class="text-[11px] text-slate-400 leading-snug">${m.desc}</div>
+          </div>
+        `;
+      };
+      openModal(`
+        <div class="space-y-3.5 max-h-[84vh] overflow-y-auto pr-0.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-extrabold text-white flex items-center gap-2"><span class="text-fuchsia-400">📖</span> 星界詞條圖鑑與說明</h3>
+              <p class="text-[11px] text-slate-400">每件裝備可附加 1 條星界詞條，分為 B / A / S / SR / SSR 五階（累計重鑄內建 SR 以上保底）</p>
+            </div>
+            <button onclick="openEquipForgeModal('${returnEqId || ''}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold shrink-0">返回重鑄</button>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-400/35 text-[11px] text-amber-100 leading-relaxed">
+            <strong class="text-amber-300">什麼是「獨立乘區」？</strong><br>
+            一般裝備與聖物詞條在後期容易互相稀釋；標註「獨立乘區」的星界超限與星界詞條會<strong>直接乘在最終傷害／收益上</strong>，不論裝備或聖物多高都能立即放大實戰數字！
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="text-[11px] font-extrabold text-amber-300 tracking-wide">✦ 獨立乘區詞條（8 種・不被稀釋）</div>
+            <div class="space-y-1.5">${indepEntries.map(renderRow).join('')}</div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="text-[11px] font-extrabold text-cyan-300 tracking-wide">✦ 高階功能詞條（4 種・支援溢出轉傷）</div>
+            <div class="space-y-1.5">${funcEntries.map(renderRow).join('')}</div>
+          </div>
+
+          <button onclick="openEquipForgeModal('${returnEqId || ''}')" class="w-full py-2.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-extrabold text-xs transition">返回裝備超限重鑄</button>
+        </div>
+      `);
+    }
+
     function openEquipForgeModal(targetEqId) {
       if (!canAccessEquipForge()) {
         showToast(`歷史最高關卡達第 ${ABYSS_RIFT_UNLOCK_STAGE} 關（或擁有任一件 Lv.10 裝備）解鎖「超限重鑄」`, 'info');
@@ -22507,6 +22685,11 @@
       const lv = g.ownedEquip[eq.id] || 1;
       const ovLv = getEquipOverlimitLv(eq.id);
       const nextOvCost = ovLv < 5 ? EQUIP_OVERLIMIT_COSTS[ovLv] : null;
+      const perStarTeamPct = Math.round((EQUIP_OVERLIMIT_TIER_BONUS[eq.tier] || 0.08) * 100);
+      const curPieceTeamPct = Math.round(getEquipOverlimitPieceTeamBonus(eq) * 100);
+      const totalOvTeamMult = getEquipOverlimitTeamMult();
+      const afxSum = getEquipAffixSummary();
+      const liveDps = getTotalCombinedDps();
       const curAffix = getEquipAffix(eq.id);
       const pending = (_pendingReforge && _pendingReforge.eqId === eq.id) ? _pendingReforge.affix : null;
       const dust = g.abyssDust || 0;
@@ -22515,12 +22698,18 @@
       const slotInfo = EQUIP_SLOTS[eq.slot] || { label: '裝備' };
 
       const fmtAffixBadge = (af) => {
-        if (!af || !STAT_META[af.key]) return '<span class="text-slate-500 text-xs">尚未重鑄星界詞條</span>';
-        const m = STAT_META[af.key];
+        const m = af ? getAffixMeta(af.key) : null;
+        if (!af || !m) return '<span class="text-slate-500 text-xs">尚未重鑄星界詞條</span>';
         const ti = TIER_INFO[af.tier] || TIER_INFO.A;
-        return `<div class="flex items-center gap-1.5 flex-wrap">
-          <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${ti.badge}">${af.tier}</span>
-          <span class="text-xs font-extrabold text-fuchsia-200">✦ ${m.label} ${m.fmt(af.val)}</span>
+        return `<div class="space-y-1">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${ti.badge}">${af.tier}</span>
+            <span class="text-xs font-extrabold text-fuchsia-200">✦ ${m.label} ${m.fmt(af.val)}</span>
+            ${m.mode === 'indep'
+              ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[9px] font-bold">獨立乘區</span>`
+              : `<span class="px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-[9px] font-bold">功能強化</span>`}
+          </div>
+          <div class="text-[10px] text-slate-400">${m.desc}</div>
         </div>`;
       };
 
@@ -22531,22 +22720,33 @@
           <div class="flex items-center justify-between gap-2">
             <div>
               <h3 class="text-lg font-extrabold text-white flex items-center gap-2"><span class="text-fuchsia-400">✦</span> 裝備星界超限 &amp; 詞條重鑄</h3>
-              <p class="text-[11px] text-slate-400">消耗虛空星塵強化滿級裝備並附加額外星界詞條（轉生永久保留）</p>
+              <p class="text-[11px] text-slate-400">超限與星界詞條皆提供不被稀釋的獨立乘區（轉生永久保留）</p>
             </div>
             <button onclick="closeModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
           </div>
 
-          <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-obsidian-950/90 border border-amber-400/35 text-xs">
-            <span class="text-slate-300 font-bold">目前持有虛空星塵</span>
-            <div class="flex items-center gap-2">
-              <span class="font-mono font-black text-amber-300 text-sm">✦ ${fmtNum(dust)}</span>
-              <button onclick="openAbyssRiftModal()" class="px-2 py-0.5 rounded-md bg-fuchsia-500/20 hover:bg-fuchsia-500/35 border border-fuchsia-400/40 text-fuchsia-200 text-[10px] font-bold">去裂隙獲取</button>
+          <!-- Live Power & Dust Strip -->
+          <div class="grid grid-cols-3 gap-1.5 text-center">
+            <div class="p-2 rounded-xl bg-obsidian-950/90 border border-amber-400/35">
+              <div class="text-[10px] text-slate-400">虛空星塵</div>
+              <div class="font-mono font-black text-amber-300 text-xs mt-0.5">✦ ${fmtNum(dust)}</div>
+            </div>
+            <div class="p-2 rounded-xl bg-obsidian-950/90 border border-fuchsia-400/35">
+              <div class="text-[10px] text-slate-400">超限獨立終傷</div>
+              <div class="font-mono font-black text-fuchsia-300 text-xs mt-0.5">×${totalOvTeamMult.toFixed(2)}</div>
+            </div>
+            <div class="p-2 rounded-xl bg-obsidian-950/90 border border-cyan-400/35">
+              <div class="text-[10px] text-slate-400">即時綜合 DPS</div>
+              <div class="font-mono font-black text-cyan-300 text-xs mt-0.5">${fmtNum(liveDps)}/s</div>
             </div>
           </div>
 
           <!-- Quick select equipped 4 slots -->
           <div class="space-y-1.5">
-            <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">快速切換已穿戴裝備</div>
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">快速切換已穿戴裝備</span>
+              <button onclick="openAbyssRiftModal()" class="text-[10px] font-bold text-fuchsia-300 hover:text-fuchsia-200">🌀 去深淵裂隙拿星塵 →</button>
+            </div>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
               ${equippedItems.map(it => {
                 const active = it.id === eq.id;
@@ -22574,28 +22774,31 @@
 
           <!-- Section A: Astral Overlimit -->
           <div class="p-3 rounded-xl bg-obsidian-950/90 border border-amber-500/35 space-y-2">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
               <div class="text-xs font-extrabold text-amber-300">★ 星界超限突破（${ovLv} / 5 階）</div>
-              <div class="text-[11px] text-slate-300 font-mono">基礎主詞條 ×${(1 + ovLv * 0.12).toFixed(2)}</div>
+              <div class="text-[11px] text-slate-300 font-mono">主詞條 ×${(1 + ovLv * 0.20).toFixed(2)} · 獨立終傷 +${curPieceTeamPct}%</div>
             </div>
             <div class="grid grid-cols-5 gap-1">
               ${[1,2,3,4,5].map(step => `<div class="h-1.5 rounded-full ${ovLv >= step ? 'bg-gradient-to-r from-amber-400 to-fuchsia-400' : 'bg-slate-800'}"></div>`).join('')}
             </div>
             ${lv < 10
-              ? `<div class="text-[11px] text-slate-400">需先透過寶箱將此裝備升至滿級 <strong class="text-amber-300">Lv.10</strong> 後，即可開啟星界超限（最高 +5 階）。</div>`
+              ? `<div class="text-[11px] text-slate-400">需先透過寶箱將此裝備升至滿級 <strong class="text-amber-300">Lv.10</strong> 後，即可開啟星界超限（此階每星提供全隊獨立終傷 <strong class="text-amber-300">+${perStarTeamPct}%</strong> 與主詞條 +20%）。</div>`
               : (ovLv >= 5
-                ? `<div class="text-xs font-bold text-emerald-300">✨ 已達星界超限最高階（★+5）！</div>`
+                ? `<div class="text-xs font-bold text-emerald-300">✨ 已達星界超限最高階（★+5・本件全隊獨立終傷 +${curPieceTeamPct}%）！</div>`
                 : `<div class="flex items-center justify-between gap-2 pt-1">
-                    <div class="text-[11px] text-slate-300">突破至 <strong class="text-fuchsia-300">★+${ovLv + 1}</strong>：基礎主詞條再提升</div>
+                    <div class="text-[11px] text-slate-300">突破至 <strong class="text-fuchsia-300">★+${ovLv + 1}</strong>：全隊獨立終傷 <strong class="text-amber-300">+${perStarTeamPct}%</strong>、主詞條 +20%</div>
                     <button onclick="upgradeEquipOverlimit('${eq.id}')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold shrink-0 transition ${dust >= nextOvCost ? 'bg-amber-400 hover:bg-amber-300 text-obsidian-950' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">✦ ${nextOvCost} 超限突破</button>
                   </div>`)}
           </div>
 
           <!-- Section B: Astral Affix Reforge -->
           <div class="p-3 rounded-xl bg-obsidian-950/90 border border-fuchsia-500/35 space-y-2.5">
-            <div class="flex items-center justify-between">
-              <div class="text-xs font-extrabold text-fuchsia-300">✦ 星界附加詞條重鑄</div>
-              <div class="text-[10px] text-slate-400">高階保底進度：<span class="font-mono text-fuchsia-200 font-bold">${pity} / ${EQUIP_REFORGE_PITY}</span></div>
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-extrabold text-fuchsia-300">✦ 星界附加詞條重鑄</span>
+                <button onclick="openAffixCatalogModal('${eq.id}')" class="px-2 py-0.5 rounded-md bg-fuchsia-500/20 hover:bg-fuchsia-500/35 border border-fuchsia-400/45 text-fuchsia-200 text-[10px] font-bold transition">📖 詞條圖鑑</button>
+              </div>
+              <div class="text-[10px] text-slate-400">SR+ 保底：<span class="font-mono text-fuchsia-200 font-bold">${pity} / ${EQUIP_REFORGE_PITY}</span></div>
             </div>
             <div class="p-2.5 rounded-lg bg-obsidian-900/90 border border-slate-800 space-y-1">
               <div class="text-[10px] text-slate-400">目前星界詞條</div>
@@ -22634,7 +22837,7 @@
       updateHUD();
       if (currentTab === 'battle') renderCurrentView();
       if (typeof playSfx === 'function') playSfx('levelup');
-      showToast(`★ 星界超限成功！已突破至 ★+${curOv + 1}`, 'gold');
+      showToast(`★ 星界超限成功！已突破至 ★+${curOv + 1}（獨立終傷立即生效）`, 'gold');
       openEquipForgeModal(eqId);
     }
 
@@ -22647,10 +22850,11 @@
       const pityHit = nextPity >= EQUIP_REFORGE_PITY;
       const rolled = rollRandomEquipAffix(pityHit);
       state.game.reforgePity = (rolled.tier === 'SR' || rolled.tier === 'SSR') ? 0 : nextPity;
+      const rMeta = getAffixMeta(rolled.key);
       if (!getEquipAffix(eqId)) {
         state.game.equipAffix[eqId] = rolled;
         _pendingReforge = null;
-        showToast(`✦ 獲得初始星界詞條 [${rolled.tier}] ${STAT_META[rolled.key].label} ${STAT_META[rolled.key].fmt(rolled.val)}！`, 'gold');
+        showToast(`✦ 獲得星界詞條 [${rolled.tier}] ${rMeta ? `${rMeta.label} ${rMeta.fmt(rolled.val)}` : rolled.key}！`, 'gold');
       } else {
         _pendingReforge = { eqId, affix: rolled };
       }

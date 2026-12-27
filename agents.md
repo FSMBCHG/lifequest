@@ -7,8 +7,8 @@
 ## 1. 專案總覽
 
 - **專案名稱**：LifeQuest OS
-- **目前正式版本**：**v6.68**（`2026-12-26`）
-- **檔案架構**：單檔本地優先 HTML Web App（部署至 GitHub Pages 時檔名固定為 `index.html`，約 **1,375 KB / 23,150 行**）
+- **目前正式版本**：**v6.69**（`2026-12-26`）
+- **檔案架構**：單檔本地優先 HTML Web App（部署至 GitHub Pages 時檔名固定為 `index.html`，約 **1,405 KB / 23,350 行**）
 - **語言與用語**：繁體中文（台灣慣用語）
 - **主力裝置**：Samsung Galaxy Z Fold 7（摺疊單手／展開雙欄）與桌面瀏覽器
 - **存檔方式**：純前端本地存檔（`localStorage` + `IndexedDB` 備援），不含任何後端伺服器或個人隱私資料
@@ -54,7 +54,7 @@
 
 ---
 
-## 3. 目前數值與系統現況（v6.68 快照）
+## 3. 目前數值與系統現況（v6.69 快照）
 
 ### 視覺、音效與介面架構（v6.61–v6.67）
 - **真 2.5D PBR 3D 戰場**（Three.js + 程序化凹凸貼圖 + `PMREMGenerator` 棚燈環境反射，離線或省電模式自動降級 2D）：
@@ -63,9 +63,11 @@
 - **18 種程序化立體音效引擎**（`playSfx` + `DynamicsCompressorNode`）：刀劍破風與非諧波金屬碰撞、試煉王雙段轟鳴、開箱／穿裝／覺醒／轉生／打卡音效，頂部列內建同步一鍵靜音開關（`syncSoundButtons`）。
 - **介面直覺化與品牌視覺（v6.66–v6.67）**：MP 條與 3 招主動技置於戰場正下方、緊湊 DPS 資訊條、英雄頁黏性升級條、總覽頁原地快捷條（`+250ml` 飲水／一鍵打卡／記帳）、日記主欄位上移＋願景感恩折疊區、金屬質感武士與 12 英雄頭像（`renderHeroThumbnails`）、零依賴賽博浪人啟動動畫（`#lq-splash`）與重繪 Favicon／PWA 圖示。
 
-### 深淵裂隙與裝備星界超限重鑄（v6.68）
+### 深淵裂隙與裝備星界超限重鑄（v6.68–v6.69）
 - **深淵裂隙（`openAbyssRiftModal` / `startAbyssRift`）**：第 `500` 關解鎖（未解鎖時保留按鈕並套用 `.lq-locked`），每日依日期固定輪替 1 正面恩賜＋1 深淵異變詞綴（5×5 組合，含「自律迴響」生活紀錄加速）；獨立接管戰場 45 秒（時間壓縮詞綴 35 秒）不影響主線，目標血量對標 `calcMonsterMaxHp(500 + (tier - 1) * 50, true) * 2.2`。產出專屬貨幣 **虛空星塵（`abyssDust`）**、每日結算／一鍵掃蕩（含 `0.5×–1.5×` 單次轉生聖物點，不掉寶箱與 SP）與永久深淵共鳴（每最高層 `+2%` 全隊傷害，上限 `+200%`）。
-- **裝備星界超限與詞條重鑄（`openEquipForgeModal`）**：Schema 升級至 `v6`（`equipOverlimit`、`equipAffix`、`reforgePity`，轉生永久保留）。滿級 `Lv.10` 裝備可消耗星塵（`40/85/150/240/360`）超限至 `★+5`（每階基礎主詞條 `+12%`，滿階 `×1.60`）；任意已持有裝備可花 `25` 星塵重鑄 1 條額外星界詞條（12 詞條池、不含 `bonusChest`/`stageSkip`、10 抽 SR/SSR 保底、可自由決定保留或套用），全部整合進 `getEquipStatSum()` 自動同步戰鬥、離線與總數值面板。
+- **裝備星界超限與詞條重鑄（`openEquipForgeModal` / `openAffixCatalogModal`）**：Schema `v6`（`equipOverlimit`、`equipAffix`、`reforgePity`，轉生永久保留）。
+  - **星界超限（`★+1`～`★+5`，消耗 `40/85/150/240/360` 星塵）**：每星放大該裝備基礎主詞條 `+20%`（滿階 `×2.00`），並依裝備品階提供**獨立乘區全隊終傷**（`B: +6% / A: +8% / S: +12% / SR: +18% / SSR: +25%` 每星；4 件 SSR ★+5 合計 `×6.00` 獨立總傷）。
+  - **星界詞條重鑄（`25` 星塵／次，10 抽 SR+ 保底）**：8 種**獨立乘區詞條**（`allFinalDmg`、`samuraiFinalDmg`、`heroFinalDmg`、`bossFinalDmg`、`critFinalDmg`、`goldFinalMult`、`relicFinalMult`、`offlineFinalMult`，透過 `getEquipAffixSummary()` 獨立乘算不被稀釋，且自動相容映射舊鍵名）＋ 4 種**高階功能詞條**（`critChance`、`doubleSlash`、`cdr`、`mobHpDown`，支援溢出轉傷）；內建 `openAffixCatalogModal` 完整詞條圖鑑與即時 DPS 預覽。
 
 ### 怪物與金幣曲線（v6.55）
 - **`calcMonsterMaxHp`**：`1–100: 1.182`、`101–500: 1.052`、`501–1000: 1.036`、`1001–2000: 1.018`、`2001+: 1.0135`
