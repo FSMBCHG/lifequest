@@ -7,8 +7,8 @@
 ## 1. 專案總覽
 
 - **專案名稱**：LifeQuest OS
-- **目前正式版本**：**v6.72**（`2026-12-29`）
-- **檔案架構**：單檔本地優先 HTML Web App（部署至 GitHub Pages 時檔名固定為 `index.html`，約 **1,469 KB / 24,323 行**）
+- **目前正式版本**：**v6.73**（`2026-12-29`）
+- **檔案架構**：單檔本地優先 HTML Web App（部署至 GitHub Pages 時檔名固定為 `index.html`，約 **1,481 KB / 24,522 行**）
 - **語言與用語**：繁體中文（台灣慣用語）
 - **主力裝置**：Samsung Galaxy Z Fold 7（摺疊單手／展開雙欄）與桌面瀏覽器
 - **存檔方式**：純前端本地存檔（`localStorage` + `IndexedDB` 備援），不含任何後端伺服器或個人隱私資料
@@ -56,13 +56,15 @@
 
 ---
 
-## 3. 目前數值與系統現況（v6.72 快照）
+## 3. 目前數值與系統現況（v6.73 快照）
 
-### 視覺、音效與介面架構（v6.61–v6.67）
+### 視覺、音效與介面架構（v6.61–v6.73）
 - **真 2.5D PBR 3D 戰場**（Three.js + 程序化凹凸貼圖 + `PMREMGenerator` 棚燈環境反射，離線或省電模式自動降級 2D）：
   - 精雕賽博武士（`buildSamurai3D`）、15 隻高細節怪物／魔王（`buildMonster3D`）、12 位 PBR 3D 英雄護衛（`buildHeroGuard3D`）、柔光體積光暈系統、5 大區域專屬 3D 場景與動態氣象。
   - **5 尊超巨型專屬 3D 試煉王**（`buildTrialBoss3D`，T1～T5）搭配 2.1 秒高空降臨進場演出、震動衝擊波與廣角拉遠運鏡。
-- **18 種程序化立體音效引擎**（`playSfx` + `DynamicsCompressorNode`）：刀劍破風與非諧波金屬碰撞、試煉王雙段轟鳴、開箱／穿裝／覺醒／轉生／打卡音效，頂部列內建同步一鍵靜音開關（`syncSoundButtons`）。
+- **沉穩賽博電漿重低音音效引擎（v6.73，`ensureSfxGraph` / `playSfx` / `previewSfx`）**：
+  - 雙匯流排暖聲母帶（`_sfxMaster`：`lowshelf 135Hz` → `lowpass 2650Hz` → 柔壓縮 → 即時主音量 `_sfxMasterGain`；`_sfxBassBus`：`WaveShaper` 軟飽和 → `lowpass 1450Hz`），徹底拔除高頻 `metalRing` 尖叫、`highpass` 嘶嘶聲與未濾波 `sawtooth`/`square`；涵蓋 20 種音色（補齊 `chest` 與 `node_up`）。
+  - **分頁隔離與 4 拍律動**：切離 `battle` 分頁自動靜音 8 種 `AUTO_BATTLE_SFX` 與背景 `ascend ({ fromAuto: true })`；高攻速時依密度縮短尾音並採 4 拍律動音高＋暴擊拍點重音；設定頁內建總音量滑桿（預設 `65%`）、獨立「戰場背景打擊音」開關與 6 顆即時試聽鈕（不更動靜音狀態）。
 - **介面直覺化與品牌視覺（v6.66–v6.67）**：MP 條與 3 招主動技置於戰場正下方、緊湊 DPS 資訊條、英雄頁黏性升級條、總覽頁原地快捷條（`+250ml` 飲水／一鍵打卡／記帳）、日記主欄位上移＋願景感恩折疊區、金屬質感武士與 12 英雄頭像（`renderHeroThumbnails`）、零依賴賽博浪人啟動動畫（`#lq-splash`）與重繪 Favicon／PWA 圖示。
 
 ### 三段式大後期系統（v6.68–v6.72，Schema `v8`）
@@ -113,7 +115,7 @@
 
 ---
 
-## 5. `index.html`（v6.72）關鍵定位表
+## 5. `index.html`（v6.73）關鍵定位表
 
 | 區塊／函式 | 約略行號 | 用途 |
 | :--- | :---: | :--- |
@@ -123,42 +125,44 @@
 | `HERO_MILESTONES` | 1271 | 英雄里程碑 |
 | `ARTIFACT_CATALOG` | 1396 | 30 件聖物（3 波） |
 | `SKILL_TREE_CATALOG` | 1444 | 四大流派天賦樹（含 AP 獨立乘區與 `sk_d_t4`） |
-| `playSfx` / `syncSoundButtons` | 3363 / 3552 | 18 種立體音效引擎與頂部靜音同步 |
-| `openArtifactOverdriveModal` | 3651 | 5,000 關聖物星界超頻系統（含 OC+5 沉底） |
-| `getApIndependentMults` | 3800 | 自律覺醒流 AP 獨立乘區彙總 |
-| `EQUIP_OVERLIMIT_TIER_BONUS` / `getEquipStatSum` | 3873 / 4026 | 裝備超限倍率、星界詞條與詞條加總 |
-| `calcMonsterMaxHp` | 5007 | 六階段怪物血量曲線 |
-| `calcMonsterGold` | 5028 | 六階段怪物金幣曲線 |
-| `calcPrestigeStartGold` | 5065 | 轉生起始金幣 |
-| `runMilestoneUpgradePass` | 5214 | 一鍵／自動開階主邏輯（含無縫星界突破） |
-| `calcPrestigeRelicsForStage` | 5308 | 轉生聖物點計算（3,000+ 平滑連續） |
-| `getDiscoverArtifactCost` | 6077 | 聖物探索成本曲線 |
-| `getUpgradeArtifactCost` | 6086 | 聖物升級成本曲線 |
-| `executePrestige` | 6275 | 轉生重置與自動開階觸發 |
-| `startIdleEngine` | 6952 | 100ms 戰鬥主迴圈（含 1 秒自動開階） |
-| `checkOfflineEarnings` | 7203 | 離線收益結算（含 AP 獨立離線倍率） |
-| `buildSamurai3D` / `buildHeroGuard3D` | 8839 / 9335 | 3D 賽博武士與 12 位英雄護衛建模 |
-| `buildMonster3D` / `buildTrialBoss3D` | 9526 / 10198 | 15 隻 3D 怪物魔王與 5 尊超巨型試煉王 |
-| `renderBattleLoop` | 11097 | 戰鬥主繪製迴圈 |
-| `updateHUD` / `updateBattleHudLive` | 12103 / 12181 | 全域 HUD 與戰鬥數據即時更新 |
-| `EQUIP_PRESET_DEFS` / `applyEquipPreset` | 12831 / 12961 | 四流派混合預設組、戰場快切條與預覽計算 |
-| `CHANGELOG_ENTRIES` | 13247 | 版本更新紀錄（無劇透） |
-| `guideSections` | 14845 | 遊戲指南（無劇透） |
-| `drawThumbCyberFrame` / `renderHeroThumbnails` | 15785 / 16391 | 武士與 12 英雄金屬質感頭像繪製 |
-| `renderBattleDrawer` | 16409 | 英雄／聖物（含滿等沉底）／裝備（含預設組）／天賦抽屜渲染 |
-| `upgradeSamurai` / `upgradeHero` | 17238 / 17248 | 武士／英雄手動升級（含無縫突破） |
-| `BOSS_RUSH_TIERS` | 22835 | 每週試煉王定義與倍率 |
-| `openAbyssRiftModal` / `openEquipForgeModal` | 23302 / 23613 | 深淵裂隙（1,000+）與裝備超限（1,000+）／重鑄（3,000+） |
+| `ensureSfxGraph` / `playSfx` / `previewSfx` | 3380 / 3450 / 3679 | 沉穩賽博電漿重低音雙匯流排音效引擎、分頁隔離與即時試聽 |
+| `syncSoundButtons` | 3700 | 頂部靜音開關同步 |
+| `openArtifactOverdriveModal` | 3799 | 5,000 關聖物星界超頻系統（含 OC+5 沉底） |
+| `getApIndependentMults` | 3948 | 自律覺醒流 AP 獨立乘區彙總 |
+| `EQUIP_OVERLIMIT_TIER_BONUS` / `getEquipStatSum` | 4021 / 4174 | 裝備超限倍率、星界詞條與詞條加總 |
+| `calcMonsterMaxHp` | 5155 | 六階段怪物血量曲線 |
+| `calcMonsterGold` | 5176 | 六階段怪物金幣曲線 |
+| `calcPrestigeStartGold` | 5213 | 轉生起始金幣 |
+| `runMilestoneUpgradePass` | 5362 | 一鍵／自動開階主邏輯（含無縫星界突破） |
+| `calcPrestigeRelicsForStage` | 5456 | 轉生聖物點計算（3,000+ 平滑連續） |
+| `getDiscoverArtifactCost` | 6225 | 聖物探索成本曲線 |
+| `getUpgradeArtifactCost` | 6234 | 聖物升級成本曲線 |
+| `executePrestige` | 6423 | 轉生重置與自動開階觸發 |
+| `startIdleEngine` | 7100 | 100ms 戰鬥主迴圈（含 1 秒自動開階） |
+| `checkOfflineEarnings` | 7351 | 離線收益結算（含 AP 獨立離線倍率） |
+| `buildSamurai3D` / `buildHeroGuard3D` | 8987 / 9483 | 3D 賽博武士與 12 位英雄護衛建模 |
+| `buildMonster3D` / `buildTrialBoss3D` | 9674 / 10346 | 15 隻 3D 怪物魔王與 5 尊超巨型試煉王 |
+| `renderBattleLoop` | 11245 | 戰鬥主繪製迴圈 |
+| `updateHUD` / `updateBattleHudLive` | 12251 / 12329 | 全域 HUD 與戰鬥數據即時更新 |
+| `EQUIP_PRESET_DEFS` / `applyEquipPreset` | 12979 / 13109 | 四流派混合預設組、戰場快切條與預覽計算 |
+| `CHANGELOG_ENTRIES` | 13395 | 版本更新紀錄（無劇透） |
+| `guideSections` | 15002 | 遊戲指南（無劇透） |
+| `drawThumbCyberFrame` / `renderHeroThumbnails` | 15942 / 16548 | 武士與 12 英雄金屬質感頭像繪製 |
+| `renderBattleDrawer` | 16566 | 英雄／聖物（含滿等沉底）／裝備（含預設組）／天賦抽屜渲染 |
+| `upgradeSamurai` / `upgradeHero` | 17395 / 17405 | 武士／英雄手動升級（含無縫突破） |
+| `BOSS_RUSH_TIERS` | 22992 | 每週試煉王定義與倍率 |
+| `openAbyssRiftModal` / `openEquipForgeModal` | 23459 / 23770 | 深淵裂隙（1,000+）與裝備超限（1,000+）／重鑄（3,000+） |
+| `openSettingsModal` | 24058 | 設定視窗（含音效音量滑桿、背景打擊開關與即時試聽） |
 
 ---
 
 ## 6. 每次改版標準流程與省 Token 規範
 
 1. **省 Token 讀取原則**：先查本檔第 5 節行號或用 `rg -n` 精準定位，只讀取需要修改的區段，避免大範圍掃描 `index.html`；除非使用者明確要求，不主動啟動瀏覽器子代理截圖，由使用者直接於線上頁驗證。
-2. **分支與發佈流程**：日常改動在 **`dev`** 分支進行，驗證通過後透過 PR 合併回 **`main`**（合併即自動更新 GitHub Pages 正式站），並同步本機 `main` 與 `dev`。
+2. **分支與發佈流程**：**直接於 `main` 分支進行開發、驗證並 `git commit` / `git push` 發佈**（推送即自動更新 GitHub Pages 正式站），不需另開 `dev` 分支或 PR。
 3. **資源改動連動檢查**：若碰到任何資源類數值，執行第 2 節第 1 條的跨系統平衡驗證。
 4. **同步文案**：在 `CHANGELOG_ENTRIES` 最上方補上無劇透的繁中版本紀錄；若改到遊戲規則或介面動線，同步更新 `guideSections`。
 5. **語法與紅線檢查**：
    - 抽出 `index.html` 內所有 inline `<script>` 區塊執行 `node --check`，確認零語法錯誤。
    - 確認 diff 中無新增 `ctx.shadowBlur` 與原生 `alert/confirm/prompt`。
-6. **確認完成後再 `git commit`、`git push` 並合併 PR**，回覆維持精簡條列。
+6. **確認完成後直接 `git commit` 並 `git push origin main`**，回覆維持精簡條列。

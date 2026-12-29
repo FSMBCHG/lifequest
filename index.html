@@ -2180,6 +2180,8 @@
           monthlyBudget: 25000,
           calorieTarget: 2000,
           soundEnabled: false,
+          sfxVolume: 0.65,
+          combatHitSfxEnabled: true,
           confettiEnabled: true,
           showNavBadges: true,
           showDamageNumbers: true,
@@ -3326,7 +3328,54 @@
     window.addEventListener('pagehide', () => { stampHiddenExit(); suspendAudioContextSafe(); });
 
     let _sfxMaster = null;
+    let _sfxBassBus = null;
+    let _sfxMasterGain = null;
     let _sfxNoiseBuf = null;
+    let _combatBeatIdx = 0;
+    let _lastCombatHitMs = 0;
+    let _lastCritAccentMs = 0;
+    let _killNoteIdx = 0;
+    let _previewComboTimers = [];
+
+    function getSfxVolume() {
+      const raw = state && state.settings && typeof state.settings.sfxVolume === 'number'
+        ? state.settings.sfxVolume
+        : 0.65;
+      if (!isFinite(raw)) return 0.65;
+      return Math.max(0.05, Math.min(1.0, raw));
+    }
+
+    function updateSfxMasterVolume(val) {
+      const num = Number(val);
+      const v = isFinite(num) ? Math.max(0.05, Math.min(1.0, num)) : 0.65;
+      if (state && state.settings) state.settings.sfxVolume = v;
+      if (_sfxMasterGain && audioCtx) {
+        try {
+          _sfxMasterGain.gain.setTargetAtTime(v * 0.80, audioCtx.currentTime, 0.015);
+        } catch (_) {
+          _sfxMasterGain.gain.value = v * 0.80;
+        }
+      }
+      return v;
+    }
+
+    function onSfxVolInput(pctVal) {
+      const pct = Math.max(10, Math.min(100, Math.round(Number(pctVal) || 65)));
+      const lbl = document.getElementById('set-sfx-vol-label');
+      if (lbl) lbl.textContent = `${pct}%`;
+      updateSfxMasterVolume(pct / 100);
+    }
+
+    function makeWarmDriveCurve(drive = 1.8) {
+      const n = 1024;
+      const curve = new Float32Array(n);
+      const denom = Math.tanh(drive) || 1;
+      for (let i = 0; i < n; i++) {
+        const x = (i * 2) / (n - 1) - 1;
+        curve[i] = Math.tanh(x * drive) / denom;
+      }
+      return curve;
+    }
 
     function ensureSfxGraph() {
       if (!audioCtx) {
@@ -3338,17 +3387,48 @@
         try { audioCtx.resume().catch(function() {}); } catch (_) {}
       }
       if (!_sfxMaster) {
+        // Warm Cyber Bass Master Bus: lowshelf warmth -> gentle 2.65 kHz roll-off -> soft compressor -> live master gain
+        const warmShelf = audioCtx.createBiquadFilter();
+        warmShelf.type = 'lowshelf';
+        warmShelf.frequency.value = 135;
+        warmShelf.gain.value = 2.2;
+
+        const highCut = audioCtx.createBiquadFilter();
+        highCut.type = 'lowpass';
+        highCut.frequency.value = 2650;
+        highCut.Q.value = 0.6;
+
         const comp = audioCtx.createDynamicsCompressor();
-        comp.threshold.value = -16;
-        comp.knee.value = 18;
-        comp.ratio.value = 6;
-        comp.attack.value = 0.003;
-        comp.release.value = 0.14;
-        const master = audioCtx.createGain();
-        master.gain.value = 0.85;
-        comp.connect(master);
-        master.connect(audioCtx.destination);
-        _sfxMaster = comp;
+        comp.threshold.value = -18;
+        comp.knee.value = 20;
+        comp.ratio.value = 4;
+        comp.attack.value = 0.004;
+        comp.release.value = 0.15;
+
+        const masterGain = audioCtx.createGain();
+        masterGain.gain.value = getSfxVolume() * 0.80;
+
+        warmShelf.connect(highCut);
+        highCut.connect(comp);
+        comp.connect(masterGain);
+        masterGain.connect(audioCtx.destination);
+
+        // Dedicated Warm Saturated Bass Bus (audible punch on phone speakers + deep sub on headphones)
+        const shaper = audioCtx.createWaveShaper();
+        shaper.curve = makeWarmDriveCurve(1.8);
+        shaper.oversample = '2x';
+
+        const bassLp = audioCtx.createBiquadFilter();
+        bassLp.type = 'lowpass';
+        bassLp.frequency.value = 1450;
+        bassLp.Q.value = 0.7;
+
+        shaper.connect(bassLp);
+        bassLp.connect(warmShelf);
+
+        _sfxMaster = warmShelf;
+        _sfxBassBus = shaper;
+        _sfxMasterGain = masterGain;
       }
       if (!_sfxNoiseBuf) {
         const len = Math.floor(audioCtx.sampleRate * 1.5);
@@ -3360,193 +3440,261 @@
       return true;
     }
 
-    function playSfx(type) {
-      if (!state.settings.soundEnabled || document.hidden) return;
-      const cooldowns = { slash: 62, crit: 75, kill: 90, tab: 50, equip: 70 };
-      if (cooldowns[type]) {
-        const nowMs = Date.now();
-        if (nowMs - (_lastSfxTs[type] || 0) < cooldowns[type]) return;
-        _lastSfxTs[type] = nowMs;
+    const AUTO_BATTLE_SFX = {
+      slash: 1, crit: 1, kill: 1,
+      boss_warn: 1, boss_kill: 1, supernova: 1,
+      trial_descend: 1, trial_slam: 1
+    };
+    const COMBAT_HIT_SFX = { slash: 1, crit: 1, kill: 1 };
+
+    function playSfx(type, opts = {}) {
+      const isPreview = !!(opts && opts.preview);
+      if (!isPreview) {
+        if (!state || !state.settings || !state.settings.soundEnabled || document.hidden) return;
+        if (AUTO_BATTLE_SFX[type] && currentTab !== 'battle') return;
+        if (type === 'ascend' && opts && opts.fromAuto && currentTab !== 'battle') return;
+        if (COMBAT_HIT_SFX[type] && state.settings.combatHitSfxEnabled === false) return;
+      }
+      const nowMs = Date.now();
+      const cooldowns = { slash: 95, crit: 95, kill: 140, tab: 50, equip: 75, node_up: 55, chest: 120 };
+      if (!isPreview) {
+        if ((type === 'slash' || type === 'crit') && nowMs - _lastCombatHitMs < 88) return;
+        if (cooldowns[type] && nowMs - (_lastSfxTs[type] || 0) < cooldowns[type]) return;
+        if (cooldowns[type]) _lastSfxTs[type] = nowMs;
       }
       try {
         if (!ensureSfxGraph()) return;
         const t = audioCtx.currentTime;
-        const out = _sfxMaster;
+        const cleanOut = _sfxMaster;
+        const bassOut = _sfxBassBus || _sfxMaster;
 
-        // Helper: Oscillator tone with pitch ramp & gain envelope
-        const tone = (wave, f1, f2, dur, vol, delay = 0) => {
+        // Warm oscillator envelope (safe attack to prevent clicks)
+        const tone = (wave, f1, f2, dur, vol, delay = 0, useBassBus = false) => {
           const st = t + delay;
           const o = audioCtx.createOscillator();
           const g = audioCtx.createGain();
           o.type = wave;
-          o.frequency.setValueAtTime(Math.max(20, f1), st);
-          if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), st + dur);
+          o.frequency.setValueAtTime(Math.max(24, f1), st);
+          if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(Math.max(24, f2), st + dur);
           g.gain.setValueAtTime(0.0001, st);
-          g.gain.linearRampToValueAtTime(vol, st + Math.min(0.012, dur * 0.18));
+          g.gain.linearRampToValueAtTime(vol, st + Math.min(0.012, dur * 0.2));
           g.gain.exponentialRampToValueAtTime(0.0001, st + dur);
-          o.connect(g); g.connect(out);
-          o.start(st); o.stop(st + dur + 0.02);
+          o.connect(g);
+          g.connect(useBassBus ? bassOut : cleanOut);
+          o.start(st);
+          o.stop(st + dur + 0.03);
         };
 
-        // Helper: Filtered Noise Burst (Blade air whoosh, sparks, explosions, wind)
-        const noise = (filterType, f1, f2, q, dur, vol, delay = 0) => {
+        // Warm filtered noise burst (only lowpass / bandpass — zero harsh highpass hiss)
+        const noise = (filterType, f1, f2, q, dur, vol, delay = 0, useBassBus = false) => {
           const st = t + delay;
           const src = audioCtx.createBufferSource();
           src.buffer = _sfxNoiseBuf;
           const flt = audioCtx.createBiquadFilter();
-          flt.type = filterType;
+          flt.type = filterType === 'highpass' ? 'bandpass' : filterType;
           flt.Q.value = q;
           flt.frequency.setValueAtTime(Math.max(40, f1), st);
           if (f2 !== f1) flt.frequency.exponentialRampToValueAtTime(Math.max(40, f2), st + dur);
           const g = audioCtx.createGain();
           g.gain.setValueAtTime(0.0001, st);
-          g.gain.linearRampToValueAtTime(vol, st + Math.min(0.01, dur * 0.15));
+          g.gain.linearRampToValueAtTime(vol, st + Math.min(0.01, dur * 0.18));
           g.gain.exponentialRampToValueAtTime(0.0001, st + dur);
-          src.connect(flt); flt.connect(g); g.connect(out);
+          src.connect(flt);
+          flt.connect(g);
+          g.connect(useBassBus ? bassOut : cleanOut);
           src.start(st, Math.random() * 0.35, dur + 0.03);
         };
 
-        // Helper: Metallic Inharmonic Ring (Real Katana / Armor Steel Resonance)
-        const metalRing = (baseHz, dur, vol, delay = 0) => {
-          const ratios = [1.0, 1.58, 2.34, 3.17];
-          ratios.forEach((r, idx) => {
-            tone(idx % 2 === 0 ? 'sine' : 'triangle', baseHz * r, baseHz * r * 0.985, dur * (1 - idx * 0.14), vol / (idx + 1.25), delay);
-          });
-        };
+        // 4-Beat Groove & Density Scaling for high-APS comfort
+        let durScale = 1.0, volScale = 1.0, beat = 0, groovePitch = 1.0;
+        if (type === 'slash' || type === 'crit') {
+          const gap = isPreview ? 140 : (nowMs - _lastCombatHitMs);
+          if (gap < 160) { durScale = 0.68; volScale = 0.72; }
+          else if (gap < 320) { durScale = 0.85; volScale = 0.88; }
+          beat = _combatBeatIdx % 4;
+          _combatBeatIdx = (_combatBeatIdx + 1) % 4;
+          const groove = [0.94, 1.02, 0.97, 1.08];
+          groovePitch = groove[beat] * (0.98 + Math.random() * 0.04);
+          if (!isPreview) _lastCombatHitMs = nowMs;
+        }
 
         if (type === 'slash') {
-          // Katana Blade Whoosh + Crisp Steel Clang + Subtle Kinetic Thud
-          const v = 0.93 + Math.random() * 0.15;
-          noise('bandpass', 4200 * v, 900 * v, 2.2, 0.085, 0.16);
-          metalRing(2150 * v, 0.11, 0.085, 0.008);
-          tone('triangle', 175 * v, 58, 0.065, 0.11);
+          // Soft plasma arc + elastic upper-bass pulse
+          noise('bandpass', 920 * groovePitch, 260 * groovePitch, 1.8, 0.075 * durScale, 0.075 * volScale);
+          tone('triangle', 148 * groovePitch, 72 * groovePitch, 0.08 * durScale, 0.095 * volScale, 0, true);
 
         } else if (type === 'crit') {
-          // Heavy Metallic Sword Clash + Plasma Spark Crack + Sub-Bass Punch
-          const v = 0.94 + Math.random() * 0.12;
-          metalRing(1680 * v, 0.24, 0.16, 0);
-          metalRing(2860 * v, 0.19, 0.11, 0.014);
-          noise('highpass', 3200, 1400, 1.4, 0.14, 0.22, 0.005);
-          tone('sine', 195, 42, 0.14, 0.24);
-          tone('sawtooth', 140, 48, 0.10, 0.08);
+          const isAccentedCrit = isPreview
+            ? !!(opts && opts.forceAccent)
+            : (!!(opts && opts.forceAccent) || beat === 0 || (nowMs - _lastCritAccentMs >= 420));
+          if (isAccentedCrit) {
+            if (!isPreview) _lastCritAccentMs = nowMs;
+            // Accented Dual-Layer Warm Cyber Bass Punch (4-beat climax / Boss Rush start)
+            tone('triangle', 195 * groovePitch, 78 * groovePitch, 0.145 * durScale, 0.18 * volScale, 0, true);
+            tone('sine', 115 * groovePitch, 48, 0.18 * durScale, 0.21 * volScale, 0, true);
+            noise('bandpass', 1550 * groovePitch, 320 * groovePitch, 1.5, 0.11 * durScale, 0.105 * volScale, 0.004);
+            tone('sine', 440, 330, 0.12 * durScale, 0.045 * volScale, 0.015);
+          } else {
+            // Soft rhythmic rapid-crit slash (prevents 95% crit fatigue)
+            noise('bandpass', 1250 * groovePitch, 340 * groovePitch, 1.7, 0.075 * durScale, 0.085 * volScale);
+            tone('sine', 178 * groovePitch, 68 * groovePitch, 0.085 * durScale, 0.115 * volScale, 0, true);
+            tone('triangle', 520 * groovePitch, 290 * groovePitch, 0.06 * durScale, 0.035 * volScale, 0.008);
+          }
 
         } else if (type === 'kill') {
-          // Mecha Armor Shatter Pop + Crisp Metallic Coin Clinks
-          noise('lowpass', 1100, 180, 1.2, 0.18, 0.20);
-          tone('sine', 135, 36, 0.16, 0.20);
-          tone('sine', 1980, 2020, 0.09, 0.07, 0.04);
-          tone('sine', 2640, 2680, 0.12, 0.075, 0.085);
+          // Warm bubble dissolve + soft pentatonic single shimmer note
+          const penta = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
+          const note = penta[_killNoteIdx % penta.length];
+          _killNoteIdx = (_killNoteIdx + 1) % penta.length;
+          tone('sine', 128, 52, 0.13, 0.10, 0, true);
+          noise('lowpass', 620, 140, 1.0, 0.12, 0.07);
+          tone('sine', note, note * 1.004, 0.16, 0.042, 0.025);
 
         } else if (type === 'boss_kill') {
-          // Massive Mecha Reactor Detonation + Triumphant Steel Chord
-          noise('lowpass', 950, 90, 1.0, 0.58, 0.34);
-          tone('sine', 110, 24, 0.52, 0.36);
-          metalRing(980, 0.45, 0.14, 0.04);
-          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-            tone('triangle', f, f * 1.005, 0.48, 0.09, 0.12 + i * 0.055);
+          // Reactor suction swell -> Massive Warm Bass Drop -> Triumphant Warm Chord
+          noise('bandpass', 260, 1400, 1.6, 0.085, 0.10, 0);
+          tone('triangle', 220, 440, 0.085, 0.07, 0);
+          tone('sine', 125, 30, 0.50, 0.38, 0.085, true);
+          tone('triangle', 190, 58, 0.40, 0.22, 0.085, true);
+          noise('lowpass', 1100, 110, 0.9, 0.48, 0.28, 0.085);
+          [261.63, 329.63, 392.0, 523.25].forEach((f, i) => {
+            tone('triangle', f, f * 1.003, 0.46, 0.085, 0.15 + i * 0.055);
           });
 
         } else if (type === 'iaido') {
-          // Katana Unsheathe Zing -> Dimensional Air Tear -> Delayed Heavy Sub-Bass Cleave!
-          metalRing(3150, 0.32, 0.16, 0);
-          noise('bandpass', 6200, 680, 3.0, 0.18, 0.26, 0.045);
-          tone('sine', 165, 28, 0.36, 0.36, 0.10);
-          noise('lowpass', 1800, 160, 1.0, 0.34, 0.28, 0.10);
-          metalRing(1420, 0.42, 0.15, 0.11);
+          // Brief energy suction -> Cinematic Warm Sub-Bass Cleave!
+          noise('bandpass', 320, 1850, 2.0, 0.075, 0.12, 0);
+          tone('triangle', 330, 660, 0.075, 0.075, 0);
+          tone('sine', 145, 36, 0.38, 0.36, 0.08, true);
+          tone('triangle', 220, 68, 0.28, 0.22, 0.08, true);
+          noise('lowpass', 1650, 160, 1.0, 0.30, 0.24, 0.08);
+          tone('sine', 220, 218, 0.32, 0.07, 0.095);
+          tone('sine', 330, 327, 0.28, 0.055, 0.105);
 
         } else if (type === 'buff') {
-          // Cyber Overclock Turbine Charge-Up + Digital Lock Chime
-          tone('sawtooth', 190, 1120, 0.28, 0.10);
-          tone('triangle', 380, 1560, 0.26, 0.09, 0.03);
-          noise('bandpass', 900, 4200, 2.5, 0.24, 0.12);
-          tone('sine', 1318.5, 1318.5, 0.16, 0.10, 0.26);
-          tone('sine', 1760, 1760, 0.22, 0.11, 0.33);
+          // Warm turbine charge-up + rounded cyber lock chime
+          tone('triangle', 160, 640, 0.26, 0.10, 0, true);
+          tone('sine', 320, 960, 0.24, 0.075, 0.03);
+          noise('bandpass', 500, 1900, 1.8, 0.22, 0.095);
+          tone('sine', 659.25, 659.25, 0.16, 0.085, 0.24);
+          tone('sine', 880.0, 880.0, 0.22, 0.095, 0.31);
 
         } else if (type === 'supernova') {
-          // Gravity Implosion -> Cataclysmic Sub-Bass Detonation -> Astral Shimmer
-          tone('sine', 860, 95, 0.22, 0.16);
-          noise('bandpass', 2400, 220, 2.0, 0.22, 0.18);
-          tone('sine', 95, 20, 0.72, 0.42, 0.22);
-          noise('lowpass', 1400, 80, 0.8, 0.75, 0.36, 0.22);
-          metalRing(1180, 0.65, 0.14, 0.24);
+          // Gravity implosion -> Deep Warm Bass Drop -> Astral hum
+          tone('sine', 420, 110, 0.16, 0.12, 0);
+          noise('bandpass', 1400, 220, 1.6, 0.16, 0.13, 0);
+          tone('sine', 110, 28, 0.64, 0.40, 0.165, true);
+          tone('triangle', 180, 52, 0.50, 0.22, 0.165, true);
+          noise('lowpass', 1250, 95, 0.85, 0.62, 0.30, 0.165);
+          tone('sine', 220, 216, 0.55, 0.065, 0.20);
+          tone('sine', 329.63, 326, 0.48, 0.05, 0.23);
 
         } else if (type === 'boss_warn') {
-          // Deep Mech Horn + Dual Cyber Warning Ping
-          tone('sawtooth', 98, 92, 0.45, 0.12);
-          tone('sawtooth', 147, 138, 0.45, 0.09);
-          tone('square', 880, 880, 0.09, 0.06, 0.02);
-          tone('square', 880, 880, 0.09, 0.06, 0.17);
+          // Deep mech bass horn + soft rounded radar double ping
+          tone('triangle', 98, 92, 0.42, 0.14, 0, true);
+          tone('sine', 147, 138, 0.42, 0.11, 0, true);
+          tone('sine', 523.25, 523.25, 0.09, 0.065, 0.04);
+          tone('sine', 523.25, 523.25, 0.11, 0.065, 0.19);
 
         } else if (type === 'trial_descend') {
-          // 1.15s Epic Sky-Rift Rumble + High-Altitude Meteor Dive Whoosh
-          tone('sawtooth', 62, 112, 1.12, 0.16);
-          tone('sine', 55, 88, 1.12, 0.22);
-          noise('bandpass', 320, 2900, 1.8, 1.10, 0.22, 0.04);
-          metalRing(680, 0.85, 0.08, 0.25);
+          // Deep sky-rift low rumble & smooth lowpass air dive
+          tone('triangle', 55, 92, 1.08, 0.17, 0, true);
+          tone('sine', 82, 128, 1.08, 0.19, 0, true);
+          noise('lowpass', 320, 1450, 1.2, 1.05, 0.18, 0.04);
 
         } else if (type === 'trial_slam') {
-          // Colossal Trial Boss Ground-Slam Earthquake + Heavy Titan Steel Ring
-          tone('sine', 115, 20, 0.68, 0.45);
-          noise('lowpass', 1250, 75, 0.9, 0.65, 0.38);
-          metalRing(420, 0.58, 0.22, 0.01);
-          metalRing(1120, 0.42, 0.14, 0.02);
+          // Colossal warm ground-slam Bass Drop
+          tone('sine', 120, 28, 0.64, 0.42, 0, true);
+          tone('triangle', 210, 62, 0.46, 0.24, 0, true);
+          noise('lowpass', 1100, 95, 0.9, 0.58, 0.32);
+          tone('sine', 180, 90, 0.35, 0.09, 0.02);
+
+        } else if (type === 'chest') {
+          // Warm magnetic unlock thump + cozy C5-E5-G5-C6 sparkle arpeggio
+          tone('triangle', 180, 85, 0.09, 0.13, 0, true);
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            tone(i % 2 === 0 ? 'sine' : 'triangle', f, f * 1.004, 0.22, 0.08, 0.045 + i * 0.052);
+          });
+
+        } else if (type === 'node_up') {
+          // Dedicated crisp-warm micro-switch confirmation for Artifact / Skill Tree nodes
+          tone('triangle', 190, 120, 0.055, 0.095, 0, true);
+          tone('sine', 520, 780, 0.08, 0.075, 0.015);
 
         } else if (type === 'gacha') {
-          // Mechanical Latch Click + Sparkling Chest Arpeggio
-          metalRing(1900, 0.09, 0.10, 0);
-          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-            tone('triangle', f, f * 1.008, 0.22, 0.11, 0.04 + i * 0.055);
+          // Warm latch thump + soft reward arpeggio
+          tone('triangle', 180, 85, 0.09, 0.12, 0, true);
+          [392.0, 523.25, 659.25, 783.99].forEach((f, i) => {
+            tone('triangle', f, f * 1.005, 0.22, 0.095, 0.04 + i * 0.055);
           });
 
         } else if (type === 'gacha_rare') {
-          // SR / SSR Legendary Gold Pull Fanfare + Starlight Shimmer!
-          noise('bandpass', 1200, 5400, 2.4, 0.26, 0.14);
-          [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98].forEach((f, i) => {
-            tone('triangle', f, f * 1.004, 0.42, 0.12, 0.04 + i * 0.055);
-            tone('sine', f * 2, f * 2, 0.32, 0.05, 0.05 + i * 0.055);
+          // Warm SR / SSR fanfare (no harsh hiss or metal screech, all <= 1568 Hz)
+          noise('bandpass', 650, 1850, 1.8, 0.24, 0.09);
+          [261.63, 329.63, 392.0, 493.88, 587.33, 783.99].forEach((f, i) => {
+            tone('triangle', f, f * 1.003, 0.42, 0.10, 0.04 + i * 0.055);
+            tone('sine', f * 2, f * 2, 0.30, 0.045, 0.05 + i * 0.055);
           });
-          metalRing(2600, 0.45, 0.10, 0.22);
 
         } else if (type === 'equip') {
-          // Crisp Steel Armor Lock-In Clack + Confirmation Ping
-          metalRing(1750, 0.10, 0.12, 0);
-          tone('sine', 240, 95, 0.06, 0.14);
-          tone('sine', 1320, 1760, 0.09, 0.09, 0.045);
+          // Magnetic armor lock-in thump + gentle confirmation dual chime
+          tone('triangle', 210, 82, 0.075, 0.14, 0, true);
+          tone('sine', 660, 880, 0.10, 0.075, 0.035);
 
         } else if (type === 'levelup') {
-          // Punchy Tech Upgrade Rising Chime + Metallic Sheen
-          tone('triangle', 587.33, 880, 0.11, 0.11);
-          tone('sine', 880, 1174.66, 0.16, 0.11, 0.055);
-          metalRing(2340, 0.12, 0.055, 0.06);
+          // Warm rising upgrade chime (D5->A5->D6)
+          tone('triangle', 587.33, 880.0, 0.11, 0.095);
+          tone('sine', 880.0, 1174.66, 0.16, 0.095, 0.055);
 
         } else if (type === 'ascend') {
-          // Celestial Astral Awakening Chord + Harmonic Bell Resonance
-          noise('bandpass', 1600, 5200, 2.2, 0.35, 0.12);
-          [587.33, 880, 1174.66, 1479.98].forEach((f, i) => {
-            tone('sine', f, f, 0.65, 0.12, i * 0.06);
-            tone('triangle', f * 1.5, f * 1.5, 0.42, 0.05, i * 0.06 + 0.02);
+          // Warm celestial breakthrough chord (D4-A4-D5-F#5)
+          noise('bandpass', 600, 1750, 1.8, 0.30, 0.085);
+          [293.66, 440.0, 587.33, 739.99].forEach((f, i) => {
+            tone('sine', f, f, 0.58, 0.10, i * 0.06);
+            tone('triangle', f * 1.5, f * 1.5, 0.38, 0.04, i * 0.06 + 0.02);
           });
 
         } else if (type === 'prestige') {
-          // Time-Space Fold Sweep -> Dimensional Burst -> Rebirth Chord
-          tone('sawtooth', 140, 880, 0.42, 0.12);
-          noise('bandpass', 600, 4600, 2.0, 0.42, 0.18);
-          tone('sine', 120, 28, 0.55, 0.34, 0.40);
-          [440, 554.37, 659.25, 880, 1108.73].forEach((f, i) => {
-            tone('triangle', f, f, 0.62, 0.10, 0.42 + i * 0.055);
+          // Warm time-space fold sweep -> bass release -> rebirth chord
+          tone('triangle', 140, 520, 0.38, 0.11, 0, true);
+          noise('bandpass', 450, 1800, 1.8, 0.38, 0.12);
+          tone('sine', 115, 32, 0.52, 0.32, 0.38, true);
+          [220.0, 277.18, 329.63, 440.0, 554.37].forEach((f, i) => {
+            tone('triangle', f, f, 0.58, 0.09, 0.40 + i * 0.055);
           });
 
         } else if (type === 'habit') {
-          // Rewarding Dopamine Check-In Chime (G5 -> C6 -> E6)
-          tone('sine', 783.99, 783.99, 0.14, 0.12, 0);
-          tone('sine', 1046.5, 1046.5, 0.18, 0.13, 0.065);
-          tone('triangle', 1318.5, 1318.5, 0.28, 0.11, 0.13);
+          // Cozy rounded check-in triad (G4 -> C5 -> E5)
+          tone('sine', 392.0, 392.0, 0.14, 0.10, 0);
+          tone('sine', 523.25, 523.25, 0.18, 0.11, 0.065);
+          tone('triangle', 659.25, 659.25, 0.26, 0.095, 0.13);
 
         } else if (type === 'tab') {
-          // Crisp Subtle Cyber Micro-Switch Click
-          tone('sine', 1450, 720, 0.026, 0.045);
+          // Ultra-soft subtle cyber micro-switch click
+          tone('sine', 680, 380, 0.024, 0.04);
         }
       } catch (_) {}
+    }
+
+    function previewSfx(kind) {
+      _previewComboTimers.forEach(id => clearTimeout(id));
+      _previewComboTimers = [];
+      if (kind === 'combo') {
+        const seq = [
+          { delay: 0, type: 'slash', forceAccent: false },
+          { delay: 135, type: 'slash', forceAccent: false },
+          { delay: 270, type: 'slash', forceAccent: false },
+          { delay: 405, type: 'crit', forceAccent: true }
+        ];
+        seq.forEach(step => {
+          const tid = setTimeout(() => {
+            playSfx(step.type, { preview: true, forceAccent: step.forceAccent });
+          }, step.delay);
+          _previewComboTimers.push(tid);
+        });
+        return;
+      }
+      playSfx(kind, { preview: true, forceAccent: kind === 'crit' });
     }
 
     function syncSoundButtons() {
@@ -3561,7 +3709,7 @@
         btn.innerHTML = on
           ? '<i data-lucide="volume-2" class="w-4 h-4"></i>'
           : '<i data-lucide="volume-x" class="w-4 h-4"></i>';
-        btn.title = on ? '立體音效已開啟（點擊靜音）' : '目前靜音（點擊開啟立體音效）';
+        btn.title = on ? '沉穩賽博重低音音效已開啟（點擊靜音）' : '目前靜音（點擊開啟沉穩賽博重低音音效）';
       });
       if (typeof lucide !== 'undefined' && lucide.createIcons) {
         try { lucide.createIcons(); } catch (_) {}
@@ -3573,7 +3721,7 @@
       saveState();
       syncSoundButtons();
       if (state.settings.soundEnabled) playSfx('equip');
-      showToast(state.settings.soundEnabled ? '已開啟賽博立體戰鬥音效' : '已切換為靜音模式', 'info');
+      showToast(state.settings.soundEnabled ? '已開啟沉穩賽博重低音音效' : '已切換為靜音模式', 'info');
       renderCurrentView();
     }
 
@@ -5141,9 +5289,9 @@
       return { oldLv, newLv, oldAsc, newAsc, reachedPinnacle: oldLv < HERO_MAX_LV && newLv >= HERO_MAX_LV };
     }
 
-    function triggerHeroBreakthroughFx(heroEvents) {
+    function triggerHeroBreakthroughFx(heroEvents, fromAuto = false) {
       if (!Array.isArray(heroEvents) || heroEvents.length === 0) return;
-      if (typeof playSfx === 'function') playSfx('ascend');
+      if (typeof playSfx === 'function') playSfx('ascend', { fromAuto });
       if (typeof checkTitleUnlocks === 'function') checkTitleUnlocks();
       const canvas = typeof document !== 'undefined' ? document.getElementById('battle-canvas') : null;
       if (canvas && currentTab === 'battle' && typeof getBattleBox === 'function' && typeof getGuardSlotPos === 'function') {
@@ -5230,7 +5378,7 @@
         }
       });
       if (breakthroughs.length > 0) {
-        triggerHeroBreakthroughFx(breakthroughs);
+        triggerHeroBreakthroughFx(breakthroughs, !!silent);
         const first = breakthroughs[0];
         if (breakthroughs.length === 1) {
           showToast(
@@ -6180,7 +6328,7 @@
       }
       state.game.relics -= bulk.cost;
       state.game.artifacts[artId] = lv + bulk.levels;
-      playSfx('slash');
+      playSfx('node_up');
       saveState();
       updateHUD();
       renderBattleDrawer();
@@ -6219,7 +6367,7 @@
         return;
       }
       state.game.skillsTree[skId] = lv + 1;
-      playSfx('slash');
+      playSfx('node_up');
       saveState();
       updateHUD();
       renderBattleDrawer();
@@ -13246,6 +13394,15 @@
 
     const CHANGELOG_ENTRIES = [
       {
+        ver: 'v6.73', date: '2026-12-29', title: '沉穩賽博電漿重低音音效引擎重製、分頁靜音隔離與設定頁試聽面板',
+        items: [
+          '<strong>全新沉穩賽博電漿重低音母帶</strong>：徹底移除刺耳高頻金屬聲與電流嘶嘶聲，改以溫厚紮實的電漿低頻脈衝為核心（兼顧手機喇叭外放彈性與耳機下潛感），久聽舒壓不搶聽覺',
+          '<strong>四拍律動重音與電影級爆發層次</strong>：高攻速連打自動縮短尾音並形成律動韻律，暴擊改以拍點重音帶出厚實拳勁；小怪擊殺改為柔和氣泡與微光五聲單音；居合必殺、魔王擊破與終焉超新星加入短暫能量內吸與震撼重低音釋放',
+          '<strong>分頁靜音隔離與音效細節修補</strong>：切離「賽博戰場」分頁時自動靜音所有自動戰鬥音效（保留打卡、開箱、換裝、升級等主動操作音）；修正聖物與天賦升級誤用揮刀音（改為專屬微動確認音），並補齊禮包開箱音效',
+          '<strong>設定頁控音與即時試聽面板</strong>：新增總音量滑桿（預設柔和 65%）、獨立「戰場背景打擊音」開關，以及一鍵即時試聽按鈕（連打 4 拍、暴擊重拳、擊殺、居合、破王、開箱），靜音狀態也能安心試聽'
+        ]
+      },
+      {
         ver: 'v6.72', date: '2026-12-29', title: '聖物滿等自動沉底、英雄星界連續突破（直通 Lv.6000）與四流派一鍵切套',
         items: [
           '<strong>聖物列表與超頻殿堂穩定排序</strong>：已達滿等的聖物會自動排到下方「已滿等聖物」區塊（預設展開並支援手動收合），讓仍可升級的聖物固定留在最上方，連點強化不再跳位；5,000 關「聖物星界超頻」殿堂亦同步將已達 OC+5 的聖物自動沉底',
@@ -15071,9 +15228,9 @@
               },
               {
                 icon: 'sliders', color: 'text-sky-300', title: '設定、音效、稱號與本地備份',
-                summary: '頂部一鍵開關音效，並管理 18 項成就、23 款稱號卡與自動備援。',
+                summary: '頂部一鍵開關音效，設定頁可調音量、背景打擊音與即時試聽。',
                 points: [
-                  '頂部列內建「一鍵音效開關」喇叭按鈕（支援金屬刀劍碰撞與電影級戰場音效），設定頁另可管理跳字顯示、省電戰鬥模式、暱稱與各項生活目標。',
+                  '頂部列內建「一鍵音效開關」喇叭按鈕（全新沉穩賽博重低音音效，切離戰場分頁時自動靜音所有戰鬥音效）；設定頁提供總音量滑桿、背景打擊音獨立開關與即時試聽按鈕，並可管理跳字顯示、省電戰鬥模式、暱稱與各項生活目標。',
                   '內建 23 款 5 階稱號（可下載 PNG 炫耀卡）與 18 項多階成就。',
                   '資料完全儲存在本地並啟用三層自動備援；可隨時匯出／匯入 JSON，或將帳本與運動紀錄匯出 CSV。'
                 ]
@@ -23058,7 +23215,7 @@
       if (currentTab !== 'battle') switchTab('battle');
       else renderCurrentView();
       screenShake = 10;
-      if (typeof playSfx === 'function') playSfx('crit');
+      if (typeof playSfx === 'function') playSfx('crit', { forceAccent: true });
       showToast('🔥 Boss Rush 開始！60 秒全力輸出！', 'gold');
       _brTimerId = setInterval(() => {
         if (!window._bossRushActive) return;
@@ -23925,7 +24082,40 @@
               ${toggleRow('set-compact-dmg', '精簡跳字模式', '僅保留暴擊、殘影與技能大招跳字，隱藏一般小字', !!s.compactDamageNumbers)}
               ${toggleRow('set-screen-fx', '畫面震動與全螢幕閃光', '關閉後停用所有暴擊／大招震動與閃白效果', s.screenEffectsEnabled !== false)}
               ${toggleRow('set-low-power', '省電戰鬥模式', '關閉粒子碎片並大幅減少拖尾殘影，適合長時間掛機', !!s.lowPowerBattle)}
-              ${toggleRow('set-sound', '賽博 8-bit 戰鬥音效', '斬擊、暴擊、擊殺與開箱音效', !!s.soundEnabled)}
+              <div class="p-3 rounded-xl bg-obsidian-950/85 border border-cyan-500/30 space-y-2.5">
+                <label class="flex items-center justify-between gap-3 cursor-pointer">
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold text-white">沉穩賽博重低音音效</div>
+                    <div class="text-[10px] text-slate-400 mt-0.5">暖低通電漿重低音母帶；切離戰場分頁時自動靜音所有戰鬥音效</div>
+                  </div>
+                  <input id="set-sound" type="checkbox" ${s.soundEnabled ? 'checked' : ''} class="w-4 h-4 accent-cyan-400 shrink-0" />
+                </label>
+                <div class="space-y-1 pt-1.5 border-t border-slate-800/80">
+                  <div class="flex items-center justify-between text-[11px]">
+                    <span class="text-slate-300 font-semibold">總音量</span>
+                    <span id="set-sfx-vol-label" class="font-mono font-bold text-cyan-300">${Math.round((typeof getSfxVolume === 'function' ? getSfxVolume() : 0.65) * 100)}%</span>
+                  </div>
+                  <input id="set-sfx-vol" type="range" min="10" max="100" step="5" value="${Math.round((typeof getSfxVolume === 'function' ? getSfxVolume() : 0.65) * 100)}" oninput="onSfxVolInput(this.value)" class="w-full accent-cyan-400 cursor-pointer" />
+                </div>
+                <label class="flex items-center justify-between gap-3 pt-1.5 border-t border-slate-800/80 cursor-pointer">
+                  <div class="min-w-0">
+                    <div class="text-[11px] font-bold text-slate-200">戰場背景打擊音</div>
+                    <div class="text-[10px] text-slate-400 mt-0.5">關閉時仍保留主動技、破王、開箱、換裝與生活打卡音效</div>
+                  </div>
+                  <input id="set-combat-hit-sfx" type="checkbox" ${s.combatHitSfxEnabled !== false ? 'checked' : ''} class="w-4 h-4 accent-cyan-400 shrink-0" />
+                </label>
+                <div class="pt-1.5 border-t border-slate-800/80 space-y-1.5">
+                  <div class="text-[10px] text-slate-400 font-semibold">即時試聽（不更動目前靜音設定）</div>
+                  <div class="grid grid-cols-3 gap-1.5">
+                    <button type="button" onclick="previewSfx('combo')" class="py-1.5 px-2 rounded-lg bg-slate-800/90 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400/50 text-[10px] font-bold text-slate-200 transition">連打4拍</button>
+                    <button type="button" onclick="previewSfx('crit')" class="py-1.5 px-2 rounded-lg bg-slate-800/90 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400/50 text-[10px] font-bold text-slate-200 transition">暴擊重拳</button>
+                    <button type="button" onclick="previewSfx('kill')" class="py-1.5 px-2 rounded-lg bg-slate-800/90 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400/50 text-[10px] font-bold text-slate-200 transition">擊殺</button>
+                    <button type="button" onclick="previewSfx('iaido')" class="py-1.5 px-2 rounded-lg bg-slate-800/90 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400/50 text-[10px] font-bold text-slate-200 transition">居合必殺</button>
+                    <button type="button" onclick="previewSfx('boss_kill')" class="py-1.5 px-2 rounded-lg bg-slate-800/90 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400/50 text-[10px] font-bold text-slate-200 transition">魔王擊破</button>
+                    <button type="button" onclick="previewSfx('chest')" class="py-1.5 px-2 rounded-lg bg-slate-800/90 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400/50 text-[10px] font-bold text-slate-200 transition">禮包開箱</button>
+                  </div>
+                </div>
+              </div>
               ${toggleRow('set-confetti', '里程碑與開箱煙火慶祝', '連勝里程碑、冷卻區忍住不買、成就領獎與高階抽裝煙火', s.confettiEnabled !== false)}
               ${toggleRow('set-nav-badges', '分頁提示紅點與獎勵角標', '未檢視的日常板塊顯示紅點（點開即消），寶箱／聖物／天賦／到期冷卻顯示彩色角標', s.showNavBadges !== false)}
             </div>
@@ -24009,6 +24199,15 @@
       state.settings.screenEffectsEnabled = document.getElementById('set-screen-fx').checked;
       state.settings.lowPowerBattle = document.getElementById('set-low-power').checked;
       state.settings.soundEnabled = document.getElementById('set-sound').checked;
+      const volEl = document.getElementById('set-sfx-vol');
+      if (volEl) {
+        const nextVol = Math.max(0.05, Math.min(1, (Number(volEl.value) || 65) / 100));
+        if (typeof updateSfxMasterVolume === 'function') updateSfxMasterVolume(nextVol);
+        else state.settings.sfxVolume = nextVol;
+      }
+      const chEl = document.getElementById('set-combat-hit-sfx');
+      if (chEl) state.settings.combatHitSfxEnabled = chEl.checked;
+      if (typeof syncSoundButtons === 'function') syncSoundButtons();
       state.settings.confettiEnabled = document.getElementById('set-confetti').checked;
       const nbEl = document.getElementById('set-nav-badges');
       if (nbEl) state.settings.showNavBadges = nbEl.checked;
