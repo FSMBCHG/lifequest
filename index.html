@@ -2206,6 +2206,8 @@
           // Owned gear map: { eq_w_B: level (1..10) }
           ownedEquip: { eq_b_ronin_weapon: 1, eq_b_ronin_aura: 1 },
           equipped: { weapon: 'eq_b_ronin_weapon', helmet: null, armor: null, aura: 'eq_b_ronin_aura' },
+          equipPresets: { dps: null, gold: null, utility: null, life: null },
+          lastEquipPreset: 'dps',
           artifacts: {}, // { art_01: level }
           skillPointsEarned: 0,
           apEarned: 0,
@@ -2777,6 +2779,7 @@
     let audioCtx = null;
     let equipTierFilter = 'ALL';
     let equipSlotsExpanded = false;
+    let maxedArtifactsExpanded = true;
     let equipCatFilter = 'ALL';
     let codexSubtab = 'guide';
     let codexEquipTierFilter = 'ALL';
@@ -2937,7 +2940,7 @@
       return st;
     }
 
-    const DATA_SCHEMA_VERSION = 7;
+    const DATA_SCHEMA_VERSION = 8;
     const STATE_MIGRATIONS = [
       // v0 -> v1: Legacy equipment + baseline schemaVersion stamp
       (st) => migrateLegacyEquip(st),
@@ -3003,6 +3006,36 @@
         if (!st.game) return st;
         if (!st.game.artifactOverdrive || typeof st.game.artifactOverdrive !== 'object') st.game.artifactOverdrive = {};
         if (typeof st.game.dailyLifeDustDate !== 'string') st.game.dailyLifeDustDate = '';
+        return st;
+      },
+      // v7 -> v8: Hero Continuous Breakthrough (Lv.1-6000) & Equipment Loadout Presets
+      (st) => {
+        if (!st.game) return st;
+        if (!st.game.heroAscension || typeof st.game.heroAscension !== 'object') st.game.heroAscension = {};
+        if (st.game.heroes && typeof HERO_CATALOG !== 'undefined') {
+          HERO_CATALOG.forEach(h => {
+            const oldLv = Math.max(0, Math.floor(Number(st.game.heroes[h.id] || 0)));
+            const oldAsc = Math.max(0, Math.min(5, Math.floor(Number(st.game.heroAscension[h.id] || 0))));
+            let newLv = oldLv;
+            if (oldAsc > 0 && oldLv <= 1000) {
+              newLv = Math.min(6000, oldAsc * 1000 + oldLv);
+            } else {
+              newLv = Math.min(6000, oldLv);
+            }
+            st.game.heroes[h.id] = newLv;
+            const derivedAsc = Math.min(5, Math.floor(newLv / 1000));
+            if (derivedAsc > 0) st.game.heroAscension[h.id] = derivedAsc;
+            else delete st.game.heroAscension[h.id];
+          });
+        }
+        if (!st.game.equipPresets || typeof st.game.equipPresets !== 'object') {
+          st.game.equipPresets = { dps: null, gold: null, utility: null, life: null };
+        } else {
+          ['dps', 'gold', 'utility', 'life'].forEach(k => {
+            if (st.game.equipPresets[k] === undefined) st.game.equipPresets[k] = null;
+          });
+        }
+        if (typeof st.game.lastEquipPreset !== 'string') st.game.lastEquipPreset = 'dps';
         return st;
       }
     ];
@@ -3656,29 +3689,40 @@
           </div>
 
           <div class="space-y-2 max-h-[52vh] overflow-y-auto pr-1">
-            ${owned.length === 0 ? `<div class="p-4 text-center text-xs text-slate-400">尚未持有任何聖物，請先抽取聖物！</div>` : owned.map(a => {
-              const ocLv = getArtifactOverdriveLv(a.id);
-              const isMax = ocLv >= 5;
-              const cost = getArtifactOverdriveCost(a, ocLv);
-              const canAfford = !isMax && cost && dust >= cost.dust && relics >= cost.relics;
-              const waveLabel = !a.unlockStage ? '第一波' : (a.unlockStage === 1000 ? '第二波' : '第三波');
-              return `
-                <div class="p-2.5 rounded-xl bg-obsidian-950/90 border ${ocLv > 0 ? 'border-cyan-500/45' : 'border-slate-800'} flex items-center justify-between gap-2">
-                  <div class="min-w-0">
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                      <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[9px] text-slate-300">${waveLabel}</span>
-                      <span class="text-xs font-extrabold text-white truncate">${esc(a.name)}</span>
-                      <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-extrabold ${ocLv >= 5 ? 'bg-emerald-500/20 text-emerald-300' : ocLv > 0 ? 'bg-cyan-500/20 text-cyan-300' : 'bg-slate-800 text-slate-400'}">OC+${ocLv}/5</span>
+            ${(() => {
+              if (owned.length === 0) return `<div class="p-4 text-center text-xs text-slate-400">尚未持有任何聖物，請先抽取聖物！</div>`;
+              const ocUpgradable = owned.filter(a => getArtifactOverdriveLv(a.id) < 5);
+              const ocMaxed = owned.filter(a => getArtifactOverdriveLv(a.id) >= 5);
+              const renderOcRow = (a, isMaxedRow = false) => {
+                const ocLv = getArtifactOverdriveLv(a.id);
+                const isMax = ocLv >= 5;
+                const cost = getArtifactOverdriveCost(a, ocLv);
+                const canAfford = !isMax && cost && dust >= cost.dust && relics >= cost.relics;
+                const waveLabel = !a.unlockStage ? '第一波' : (a.unlockStage === 1000 ? '第二波' : '第三波');
+                return `
+                  <div class="p-2.5 rounded-xl bg-obsidian-950/90 border ${ocLv > 0 ? 'border-cyan-500/45' : 'border-slate-800'} flex items-center justify-between gap-2 ${isMaxedRow ? 'opacity-75' : ''}">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[9px] text-slate-300">${waveLabel}</span>
+                        <span class="text-xs font-extrabold text-white truncate">${esc(a.name)}</span>
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-extrabold ${ocLv >= 5 ? 'bg-emerald-500/20 text-emerald-300' : ocLv > 0 ? 'bg-cyan-500/20 text-cyan-300' : 'bg-slate-800 text-slate-400'}">OC+${ocLv}/5</span>
+                      </div>
+                      <div class="text-[10px] text-slate-300 mt-0.5">單件倍率：<strong class="text-cyan-300">×${(1 + ocLv * 0.25).toFixed(2)}</strong>${!isMax ? ` → ×${(1 + (ocLv + 1) * 0.25).toFixed(2)}` : ''} · 全隊終傷 +${ocLv * 12}%</div>
+                      ${!isMax && cost ? `<div class="text-[10px] font-mono mt-0.5 ${canAfford ? 'text-amber-300' : 'text-slate-400'}">消耗：✦ ${fmtNum(cost.dust)} 星塵 ＋ ${fmtNum(cost.relics)} 聖物點</div>` : ''}
                     </div>
-                    <div class="text-[10px] text-slate-300 mt-0.5">單件倍率：<strong class="text-cyan-300">×${(1 + ocLv * 0.25).toFixed(2)}</strong>${!isMax ? ` → ×${(1 + (ocLv + 1) * 0.25).toFixed(2)}` : ''} · 全隊終傷 +${ocLv * 12}%</div>
-                    ${!isMax && cost ? `<div class="text-[10px] font-mono mt-0.5 ${canAfford ? 'text-amber-300' : 'text-slate-400'}">消耗：✦ ${fmtNum(cost.dust)} 星塵 ＋ ${fmtNum(cost.relics)} 聖物點</div>` : ''}
+                    <button onclick="upgradeArtifactOverdrive('${a.id}', true)" ${isMax ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg text-[11px] font-extrabold shrink-0 transition ${isMax ? 'bg-emerald-500/20 text-emerald-300' : canAfford ? 'bg-cyan-500 hover:bg-cyan-400 text-obsidian-950' : 'bg-slate-800 text-slate-500'}">
+                      ${isMax ? 'OC MAX' : `⚡ OC+${ocLv + 1}`}
+                    </button>
                   </div>
-                  <button onclick="upgradeArtifactOverdrive('${a.id}', true)" ${isMax ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg text-[11px] font-extrabold shrink-0 transition ${isMax ? 'bg-emerald-500/20 text-emerald-300' : canAfford ? 'bg-cyan-500 hover:bg-cyan-400 text-obsidian-950' : 'bg-slate-800 text-slate-500'}">
-                    ${isMax ? 'OC MAX' : `⚡ OC+${ocLv + 1}`}
-                  </button>
-                </div>
-              `;
-            }).join('')}
+                `;
+              };
+              let html = ocUpgradable.map(a => renderOcRow(a, false)).join('');
+              if (ocMaxed.length > 0) {
+                html += `<div class="mt-2 px-2.5 py-1 rounded-lg bg-slate-900/75 border border-slate-800/80 text-[10px] font-semibold text-slate-400">已滿階 OC+5 (${ocMaxed.length})</div>`;
+                html += ocMaxed.map(a => renderOcRow(a, true)).join('');
+              }
+              return html;
+            })()}
           </div>
         </div>
       `);
@@ -4143,10 +4187,10 @@
       return m;
     }
 
-    function getSelfMilestoneMult(list, lv) {
+    function getSelfMilestoneMult(list, lv, includeSamuraiLoop = false) {
       let mult = 1;
       (list || []).forEach(ms => { if (lv >= ms.lv && ms.selfMult) mult *= ms.selfMult; });
-      if (lv > 1000) mult *= Math.pow(5, Math.floor((lv - 1000) / 500));
+      if (includeSamuraiLoop && lv > 1000) mult *= Math.pow(5, Math.floor((lv - 1000) / 500));
       return mult;
     }
 
@@ -4808,8 +4852,15 @@
       return getRawSamuraiAps() * ocSpeed;
     }
 
-    const HERO_MAX_LV = 1000;
+    const HERO_BASE_MAX_LV = 1000;
     const HERO_MAX_ASC = 5;
+    const HERO_MAX_LV = 6000;
+    const HERO_EXP_50 = Math.pow(1.165, 50);
+    const HERO_EXP_999 = HERO_EXP_50 * Math.pow(1.055, 949);
+
+    function getHeroAscensionForLv(lv) {
+      return Math.min(HERO_MAX_ASC, Math.floor(Math.max(0, Number(lv) || 0) / HERO_BASE_MAX_LV));
+    }
 
     function getTotalAscensionCount() {
       return Object.values(state.game.heroAscension || {}).reduce((s, v) => s + (v || 0), 0);
@@ -4835,7 +4886,7 @@
 
     function getSamuraiSlashDamage() {
       const lv = state.game.samuraiLv || 1;
-      const milestone = Math.pow(2.35, Math.floor(lv / 25)) * getSelfMilestoneMult(SAMURAI_MILESTONES, lv);
+      const milestone = Math.pow(2.35, Math.floor(lv / 25)) * getSelfMilestoneMult(SAMURAI_MILESTONES, lv, true);
       const base = (12 + lv * 6.0) * milestone;
       const eqDmg = getEquipStatSum('samuraiDmg') / 100;
       const sb = getSetBonusSummary();
@@ -4859,9 +4910,17 @@
 
     function getHeroSingleDps(hero, lv) {
       if (lv <= 0) return 0;
-      const asc = state.game.heroAscension[hero.id] || 0;
-      const milestone = Math.pow(2.2, Math.floor(lv / 25)) * getSelfMilestoneMult(HERO_MILESTONES[hero.id], lv);
-      return hero.baseDps * lv * milestone * Math.pow(1000 + getSkillTreeSum('ascendBoost'), asc);
+      const clampedLv = Math.min(HERO_MAX_LV, lv);
+      if (clampedLv <= HERO_BASE_MAX_LV) {
+        const milestone = Math.pow(2.2, Math.floor(clampedLv / 25)) * getSelfMilestoneMult(HERO_MILESTONES[hero.id], clampedLv, false);
+        return hero.baseDps * clampedLv * milestone;
+      }
+      const base1000 = hero.baseDps * HERO_BASE_MAX_LV * Math.pow(2.2, 40) * getSelfMilestoneMult(HERO_MILESTONES[hero.id], HERO_BASE_MAX_LV, false);
+      const extra = clampedLv - HERO_BASE_MAX_LV; // 1 .. 5000
+      const starFactor = 1000 + getSkillTreeSum('ascendBoost');
+      const smoothPart = Math.pow(starFactor, 0.60 * (extra / HERO_BASE_MAX_LV));
+      const stepPart = Math.pow(starFactor, 0.40 * (Math.floor(extra / 200) / 5));
+      return base1000 * smoothPart * stepPart;
     }
 
     function getHeroGlobalDpsMult() {
@@ -4992,10 +5051,15 @@
     }
     function getHeroCost(hero, lv, disc = null) {
       const d = disc !== null ? disc : getCostDiscount();
-      const asc = state.game.heroAscension[hero.id] || 0;
-      const ascMult = Math.pow(1e5, asc);
-      const exp = lv <= 50 ? Math.pow(1.165, lv) : Math.pow(1.165, 50) * Math.pow(1.055, lv - 50);
-      return Math.max(1, Math.round(hero.baseCost * exp * ascMult * d));
+      let exp;
+      if (lv <= 50) {
+        exp = Math.pow(1.165, lv);
+      } else if (lv < HERO_BASE_MAX_LV) {
+        exp = HERO_EXP_50 * Math.pow(1.055, lv - 50);
+      } else {
+        exp = HERO_EXP_999 * Math.pow(1e5, (lv - (HERO_BASE_MAX_LV - 1)) / HERO_BASE_MAX_LV);
+      }
+      return Math.max(1, Math.round(hero.baseCost * exp * d));
     }
 
     function calcPrestigeStartGold(stageAtPrestige) {
@@ -5008,6 +5072,9 @@
       const nextMs = (milestones || []).find(m => currentLv < m.lv);
       if (nextMs) return nextMs.lv;
       if (isSamurai) return (Math.floor(currentLv / 500) + 1) * 500;
+      if (currentLv >= HERO_BASE_MAX_LV && currentLv < HERO_MAX_LV) {
+        return Math.min(HERO_MAX_LV, (Math.floor(currentLv / 200) + 1) * 200);
+      }
       return null;
     }
 
@@ -5022,6 +5089,12 @@
         const startLoop = Math.max(1000, (Math.floor(currentLv / 500) + 1) * 500);
         const capLoop = currentLv + 1000;
         for (let lv = startLoop; lv <= capLoop && lv <= maxLv; lv += 500) {
+          if (!candidates.includes(lv)) candidates.push(lv);
+        }
+      } else {
+        const startLoop = Math.max(1200, (Math.floor(currentLv / 200) + 1) * 200);
+        const capLoop = Math.min(maxLv, currentLv + 1000);
+        for (let lv = startLoop; lv <= capLoop; lv += 200) {
           if (!candidates.includes(lv)) candidates.push(lv);
         }
       }
@@ -5054,6 +5127,56 @@
       return getNextMilestoneLv(currentLv, milestones, isSamurai);
     }
 
+    function applyHeroLvAndSyncAscension(heroId, targetLv) {
+      if (!state.game.heroAscension || typeof state.game.heroAscension !== 'object') {
+        state.game.heroAscension = {};
+      }
+      const oldLv = Math.max(0, Math.floor(Number(state.game.heroes[heroId] || 0)));
+      const oldAsc = getHeroAscensionForLv(oldLv);
+      const newLv = Math.max(0, Math.min(HERO_MAX_LV, Math.floor(Number(targetLv) || 0)));
+      state.game.heroes[heroId] = newLv;
+      const newAsc = getHeroAscensionForLv(newLv);
+      if (newAsc > 0) state.game.heroAscension[heroId] = newAsc;
+      else delete state.game.heroAscension[heroId];
+      return { oldLv, newLv, oldAsc, newAsc, reachedPinnacle: oldLv < HERO_MAX_LV && newLv >= HERO_MAX_LV };
+    }
+
+    function triggerHeroBreakthroughFx(heroEvents) {
+      if (!Array.isArray(heroEvents) || heroEvents.length === 0) return;
+      if (typeof playSfx === 'function') playSfx('ascend');
+      if (typeof checkTitleUnlocks === 'function') checkTitleUnlocks();
+      const canvas = typeof document !== 'undefined' ? document.getElementById('battle-canvas') : null;
+      if (canvas && currentTab === 'battle' && typeof getBattleBox === 'function' && typeof getGuardSlotPos === 'function') {
+        const { w: bw, h: bh } = getBattleBox(canvas);
+        const guards = getTopActiveHeroes(4);
+        const capped = heroEvents.slice(0, 4);
+        capped.forEach((ev, idx) => {
+          const h = ev.hero;
+          if (!h) return;
+          const guardIdx = guards.findIndex(x => x.id === h.id);
+          const gp = getGuardSlotPos(guardIdx >= 0 ? guardIdx : (idx % 4), bw, Math.round(bh * 0.78), Date.now() / 1000);
+          const cx = gp.x + 11, cy = gp.y + 11;
+          if (shockwaves.length < 24) {
+            shockwaves.push({ x: cx, y: cy, r: 8, maxR: 118, color: h.color || '#FBBF24', life: 0.95, lineWidth: 4 });
+            shockwaves.push({ x: cx, y: cy, r: 4, maxR: 72, color: h.weapon || '#FFFFFF', life: 0.85, lineWidth: 2.2 });
+          }
+          const burstCnt = capped.length > 1 ? 8 : 16;
+          for (let i = 0; i < burstCnt && particles.length < 130; i++) {
+            const ang = (Math.PI * 2 * i) / burstCnt;
+            const spd = 2.0 + Math.random() * 3.8;
+            particles.push({
+              x: cx, y: cy,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd - 0.7,
+              color: i % 3 === 0 ? '#FFFFFF' : (i % 2 === 0 ? h.weapon : h.color),
+              size: 2.8, life: 0.95
+            });
+          }
+        });
+        screenShake = Math.max(screenShake, 4);
+      }
+    }
+
     function previewMilestoneUpgradePass(goldPool = null, discOverride = null) {
       const d = discOverride !== null ? discOverride : getCostDiscount();
       let remGold = goldPool !== null ? goldPool : (state.game.gold || 0);
@@ -5072,7 +5195,7 @@
         samuraiTarget = sBest.targetLv;
       }
 
-      // Priority 2: Heroes from bottom of HERO_CATALOG upwards (NEVER auto-ascend!)
+      // Priority 2: Heroes from bottom of HERO_CATALOG upwards (with seamless star breakthrough!)
       for (let i = HERO_CATALOG.length - 1; i >= 0; i--) {
         const h = HERO_CATALOG[i];
         const lv = state.game.heroes[h.id] || 0;
@@ -5098,10 +5221,28 @@
       if (plan.samuraiTarget !== null) {
         state.game.samuraiLv = plan.samuraiTarget;
       }
+      const breakthroughs = [];
       plan.heroTargets.forEach(t => {
-        state.game.heroes[t.id] = Math.min(HERO_MAX_LV, t.targetLv);
+        const res = applyHeroLvAndSyncAscension(t.id, Math.min(HERO_MAX_LV, t.targetLv));
+        if (res.newAsc > res.oldAsc || res.reachedPinnacle) {
+          const hero = HERO_CATALOG.find(x => x.id === t.id);
+          if (hero) breakthroughs.push({ hero, ...res });
+        }
       });
-      if (!silent) {
+      if (breakthroughs.length > 0) {
+        triggerHeroBreakthroughFx(breakthroughs);
+        const first = breakthroughs[0];
+        if (breakthroughs.length === 1) {
+          showToast(
+            first.reachedPinnacle
+              ? `👑 星界巔峰！【${first.hero.name}】自動突破至 Lv.${HERO_MAX_LV}（巔峰 ★${HERO_MAX_ASC}）！`
+              : `★ 星界突破！【${first.hero.name}】自動進階 ★${first.newAsc}（Lv.${first.newLv}）！`,
+            'gold'
+          );
+        } else {
+          showToast(`★ 星界突破！【${first.hero.name}】★${first.newAsc} 等共 ${breakthroughs.length} 位英雄自動進階！`, 'gold');
+        }
+      } else if (!silent) {
         const parts = [];
         if (plan.samuraiTarget !== null) parts.push(`武士 Lv.${plan.samuraiTarget}`);
         if (plan.heroTargets.length > 0) parts.push(`${plan.heroTargets.length} 位英雄`);
@@ -5126,7 +5267,7 @@
           if (res.heroTargets.length > 0) parts.push(`${res.heroTargets.length} 位英雄`);
           showToast(`已開啟自動開階，立即升級：${parts.join(' ＋ ')}（共 ${res.totalSteps} 階）`, 'gold');
         } else {
-          showToast('已開啟「自動開階」（不會自動覺醒）', 'info');
+          showToast('已開啟「自動開階」（含自動星界突破）', 'info');
         }
       } else {
         showToast('已關閉「自動開階」', 'info');
@@ -5906,6 +6047,7 @@
       saveState();
       showToast(`已換裝「${cat.name}」（${cat.setName}套）！`, 'success');
       renderCurrentView();
+      if (typeof updateBattlePresetBarLive === 'function') updateBattlePresetBarLive();
     }
 
     function equipNamedSet(setId) {
@@ -5922,6 +6064,7 @@
       saveState();
       showToast(`已一鍵換穿「${setObj.name}」套裝（${pieces.length}/4 部位）！`, 'gold');
       renderCurrentView();
+      if (typeof updateBattlePresetBarLive === 'function') updateBattlePresetBarLive();
     }
 
     // =========================================================================
@@ -12213,7 +12356,7 @@
           }
           const hLvEl = document.getElementById(`btn-hero-lv-${h.id}`);
           const hCostEl = document.getElementById(`btn-hero-cost-${h.id}`);
-          if (hLvEl && hLvEl.textContent !== '已滿等') hLvEl.textContent = '已滿等';
+          if (hLvEl && hLvEl.textContent !== '巔峰') hLvEl.textContent = '巔峰';
           if (hCostEl && hCostEl.textContent !== `Lv.${HERO_MAX_LV}`) hCostEl.textContent = `Lv.${HERO_MAX_LV}`;
           return;
         }
@@ -12562,12 +12705,40 @@
     function toggleMilestonePanel(id) { expandedMilestoneIds[id] = !expandedMilestoneIds[id]; renderBattleDrawer(); refreshIcons(document.getElementById('battle-drawer-content')); }
     function setEquipTierFilter(t) { equipTierFilter = t; renderBattleDrawer(); refreshIcons(document.getElementById('battle-drawer-content')); }
     function toggleEquipSlotsPanel() { equipSlotsExpanded = !equipSlotsExpanded; renderBattleDrawer(); refreshIcons(document.getElementById('battle-drawer-content')); }
+    function toggleMaxedArtifactsSection() { maxedArtifactsExpanded = !maxedArtifactsExpanded; renderBattleDrawer(); refreshIcons(document.getElementById('battle-drawer-content')); }
     function setEquipCatFilter(c) { equipCatFilter = c; renderBattleDrawer(); refreshIcons(document.getElementById('battle-drawer-content')); }
     function scoreEquipItem(item, lv, mode = 'ALL') {
       const tierIdx = TIER_ORDER.indexOf(item.tier);
-      const base = (TIER_INFO[item.tier]?.mult || 1) * (1 + 0.12 * (lv - 1)) * (1 + tierIdx * 0.01);
-      if (mode === 'ALL') return base;
-      return getEquipSetCategory(item.setId) === mode ? base : base * 0.15;
+      const ovLv = typeof getEquipOverlimitLv === 'function' ? getEquipOverlimitLv(item.id) : 0;
+      const ovBonus = typeof getEquipOverlimitPieceTeamBonus === 'function' ? getEquipOverlimitPieceTeamBonus(item) : 0;
+      const baseRaw = (TIER_INFO[item.tier]?.mult || 1) * (1 + 0.12 * (lv - 1)) * (1 + tierIdx * 0.01) * (1 + ovLv * 0.20);
+      const modeMult = mode === 'ALL' ? 1 : (getEquipSetCategory(item.setId) === mode ? 1 : 0.15);
+      const ovWeight = (mode === 'ALL' || mode === 'dps') ? 1.4 : 0.25;
+      let affixFactor = 1;
+      const af = typeof getEquipAffix === 'function' ? getEquipAffix(item.id) : null;
+      if (af && af.key && af.val) {
+        let w = 0.1;
+        if (mode === 'ALL' || mode === 'dps') {
+          if (af.key === 'allFinalDmg') w = 1.6;
+          else if (af.key === 'samuraiFinalDmg' || af.key === 'heroFinalDmg' || af.key === 'bossFinalDmg' || af.key === 'critFinalDmg') w = 1.2;
+          else if (af.key === 'critChance' || af.key === 'doubleSlash') w = 2.0;
+          else if (af.key === 'cdr' || af.key === 'mobHpDown') w = 0.6;
+          else w = mode === 'ALL' ? 0.8 : 0.15;
+        } else if (mode === 'gold') {
+          if (af.key === 'goldFinalMult' || af.key === 'relicFinalMult') w = 1.8;
+          else if (af.key === 'allFinalDmg' || af.key === 'bossFinalDmg') w = 0.25;
+        } else if (mode === 'utility') {
+          if (af.key === 'cdr' || af.key === 'mobHpDown') w = 3.0;
+          else if (af.key === 'allFinalDmg' || af.key === 'bossFinalDmg') w = 0.5;
+          else w = 0.15;
+        } else if (mode === 'life') {
+          if (af.key === 'offlineFinalMult' || af.key === 'relicFinalMult') w = 1.8;
+          else if (af.key === 'goldFinalMult') w = 0.7;
+          else if (af.key === 'allFinalDmg') w = 0.25;
+        }
+        affixFactor = 1 + (Math.max(0, Number(af.val) || 0) / 100) * w;
+      }
+      return baseRaw * modeMult * (1 + ovBonus * ovWeight) * affixFactor;
     }
 
     function computeBestEquipLoadout(mode = 'ALL', preferSet = true) {
@@ -12613,6 +12784,7 @@
       let bestTotal = evalLoadout(bestLoadout);
 
       if (preferSet) {
+        const ownedSetsWith2 = [];
         EQUIPMENT_SETS.forEach(set => {
           const pieces = EQUIPMENT_CATALOG.filter(e => e.setId === set.id && (g.ownedEquip[e.id] || 0) > 0);
           if (pieces.length < 2) return;
@@ -12620,9 +12792,249 @@
           pieces.forEach(p => { cand[p.slot] = p; });
           const t = evalLoadout(cand);
           if (t > bestTotal) { bestTotal = t; bestLoadout = cand; }
+          const bySlot = {};
+          let setScore = 0;
+          pieces.forEach(p => {
+            bySlot[p.slot] = p;
+            setScore += scoreEquipItem(p, g.ownedEquip[p.id] || 1, mode);
+          });
+          ownedSetsWith2.push({ set, pieces, bySlot, score: setScore });
         });
+
+        // Evaluate 2+2 hybrid set pairs among matching-category sets (or top 8 by score for ALL)
+        const pool = mode === 'ALL'
+          ? [...ownedSetsWith2].sort((a, b) => b.score - a.score).slice(0, 8)
+          : ownedSetsWith2.filter(x => getEquipSetCategory(x.set.id) === mode).sort((a, b) => b.score - a.score).slice(0, 8);
+        for (let i = 0; i < pool.length; i++) {
+          const a = pool[i];
+          for (let j = i + 1; j < pool.length; j++) {
+            const b = pool[j];
+            for (let p1 = 0; p1 < a.pieces.length; p1++) {
+              for (let p2 = p1 + 1; p2 < a.pieces.length; p2++) {
+                const it1 = a.pieces[p1];
+                const it2 = a.pieces[p2];
+                const remSlots = slots.filter(sl => sl !== it1.slot && sl !== it2.slot);
+                const b1 = b.bySlot[remSlots[0]];
+                const b2 = b.bySlot[remSlots[1]];
+                if (!b1 || !b2) continue;
+                const cand = { [it1.slot]: it1, [it2.slot]: it2, [remSlots[0]]: b1, [remSlots[1]]: b2 };
+                const t = evalLoadout(cand);
+                if (t > bestTotal) { bestTotal = t; bestLoadout = cand; }
+              }
+            }
+          }
+        }
       }
       return bestLoadout;
+    }
+
+    const EQUIP_PRESET_DEFS = [
+      { id: 'dps',     emoji: '⚔️', short: '輸出', activeBtn: 'bg-rose-600 text-white border-rose-400/80 shadow-[0_0_8px_rgba(244,63,94,0.35)]', activeBorder: 'border-rose-400/65' },
+      { id: 'gold',    emoji: '💰', short: '金錢', activeBtn: 'bg-amber-500 text-obsidian-950 border-amber-300/90 shadow-[0_0_8px_rgba(245,158,11,0.35)]', activeBorder: 'border-amber-400/65' },
+      { id: 'utility', emoji: '⚡', short: '速刷', activeBtn: 'bg-cyan-600 text-white border-cyan-400/80 shadow-[0_0_8px_rgba(34,211,238,0.35)]', activeBorder: 'border-cyan-400/65' },
+      { id: 'life',    emoji: '🌿', short: '生活', activeBtn: 'bg-emerald-600 text-white border-emerald-400/80 shadow-[0_0_8px_rgba(16,185,129,0.35)]', activeBorder: 'border-emerald-400/65' }
+    ];
+
+    function ensureEquipPresets() {
+      if (!state.game.equipPresets || typeof state.game.equipPresets !== 'object') {
+        state.game.equipPresets = { dps: null, gold: null, utility: null, life: null };
+      } else {
+        ['dps', 'gold', 'utility', 'life'].forEach(k => {
+          if (state.game.equipPresets[k] === undefined) state.game.equipPresets[k] = null;
+        });
+      }
+      if (typeof state.game.lastEquipPreset !== 'string') state.game.lastEquipPreset = 'dps';
+      return state.game.equipPresets;
+    }
+
+    function getEquipPresetResolved(roleId) {
+      const g = state.game;
+      const presets = ensureEquipPresets();
+      const saved = presets[roleId];
+      if (saved && typeof saved === 'object') {
+        const loadout = {};
+        let validCount = 0;
+        Object.keys(EQUIP_SLOTS).forEach(slot => {
+          const eid = saved[slot];
+          if (eid && (g.ownedEquip[eid] || 0) > 0) {
+            const cat = EQUIPMENT_CATALOG.find(e => e.id === eid);
+            if (cat && cat.slot === slot) {
+              loadout[slot] = cat;
+              validCount++;
+            }
+          }
+        });
+        if (validCount > 0) return { mode: 'custom', loadout };
+      }
+      return { mode: 'auto', loadout: computeBestEquipLoadout(roleId, true) };
+    }
+
+    function isEquipPresetMatched(roleId) {
+      const g = state.game;
+      const resolved = getEquipPresetResolved(roleId);
+      const slots = Object.keys(EQUIP_SLOTS);
+      let anyTarget = false;
+      for (let i = 0; i < slots.length; i++) {
+        const slot = slots[i];
+        const target = resolved.loadout[slot];
+        if (!target) continue;
+        anyTarget = true;
+        if (g.equipped[slot] !== target.id) return false;
+      }
+      return anyTarget;
+    }
+
+    function getActiveEquipPresetId() {
+      const pref = state.game.lastEquipPreset;
+      const order = ['dps', 'gold', 'utility', 'life'];
+      if (pref && order.includes(pref) && isEquipPresetMatched(pref)) return pref;
+      for (let i = 0; i < order.length; i++) {
+        if (isEquipPresetMatched(order[i])) return order[i];
+      }
+      return null;
+    }
+
+    function formatLoadoutSetBrief(loadout) {
+      if (!loadout) return '無可用裝備';
+      const counts = {};
+      let pieceCnt = 0;
+      Object.values(loadout).forEach(it => {
+        if (!it) return;
+        pieceCnt++;
+        counts[it.setId] = (counts[it.setId] || 0) + 1;
+      });
+      if (pieceCnt === 0) return '無可用裝備';
+      const sets = Object.entries(counts)
+        .filter(([, cnt]) => cnt >= 2)
+        .sort((a, b) => b[1] - a[1])
+        .map(([sid, cnt]) => {
+          const s = EQUIPMENT_SET_MAP[sid];
+          return s ? `${s.name} ${cnt}` : '';
+        }).filter(Boolean);
+      if (sets.length > 0) return sets.join('＋') + '件';
+      return `散裝 ${pieceCnt}件`;
+    }
+
+    function calcPrestigeRelicsWithLoadout(loadout) {
+      const g = state.game;
+      if (!loadout) return calcPrestigeRelics();
+      const backup = { ...g.equipped };
+      try {
+        Object.keys(EQUIP_SLOTS).forEach(slot => {
+          if (loadout[slot]) g.equipped[slot] = loadout[slot].id;
+        });
+        return calcPrestigeRelics();
+      } finally {
+        g.equipped = backup;
+      }
+    }
+
+    function renderBattlePresetBarHtml() {
+      const activeId = typeof getActiveEquipPresetId === 'function' ? getActiveEquipPresetId() : null;
+      const presets = (state && state.game && state.game.equipPresets) || {};
+      return EQUIP_PRESET_DEFS.map(def => {
+        const isActive = activeId === def.id;
+        const isCustom = !!(presets[def.id] && typeof presets[def.id] === 'object');
+        return `<button type="button" onclick="applyEquipPreset('${def.id}')" title="${isCustom ? `自訂【${def.short}】配裝` : `自動最強【${def.short}】配裝`}" class="py-1.5 px-1 rounded-lg border text-[10px] sm:text-[11px] font-bold flex items-center justify-center gap-0.5 truncate transition active:scale-[0.97] ${isActive ? def.activeBtn : 'bg-obsidian-950/90 border-slate-800 text-slate-300 hover:border-slate-600 hover:text-white'}"><span>${def.emoji}</span><span class="truncate">${def.short}</span>${isCustom ? `<span class="w-1 h-1 rounded-full ${isActive ? 'bg-white' : 'bg-amber-400'} shrink-0"></span>` : ''}</button>`;
+      }).join('');
+    }
+
+    function updateBattlePresetBarLive() {
+      const bar = document.getElementById('battle-preset-bar');
+      if (bar) bar.innerHTML = renderBattlePresetBarHtml();
+      const badgeWrap = document.getElementById('battle-active-set-badges');
+      if (badgeWrap) {
+        badgeWrap.innerHTML = getActiveNamedSets().map(a => `<span class="px-2 py-0.5 rounded bg-black/65 border border-slate-700/70 text-[10px] font-bold" style="color:${TIER_INFO[a.set.tier].color}">【${esc(a.set.name)}】${a.count}件</span>`).join('');
+      }
+      const stuck = document.getElementById('battle-stuck-bar');
+      if (stuck && state.game.bossFailed) {
+        stuck.innerHTML = `
+          <div>暫時卡關了，不妨先去完成今天的日常記錄，拿完加成再回來挑戰！</div>
+          <div class="flex items-center justify-center gap-1.5 flex-wrap">
+            <button type="button" onclick="applyEquipPreset('gold')" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 text-[10px] font-bold transition">${isEquipPresetMatched('gold') ? '✓ 金錢農怪中' : '💰 切金錢農怪'}</button>
+            <button type="button" onclick="applyEquipPreset('dps', { silent: true }); retryBoss();" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-extrabold transition">⚔️ 切輸出重戰 Boss</button>
+          </div>
+        `;
+      }
+    }
+
+    function applyEquipPreset(roleId, opts = {}) {
+      const def = EQUIP_PRESET_DEFS.find(d => d.id === roleId);
+      if (!def) return;
+      const g = state.game;
+      const resolved = getEquipPresetResolved(roleId);
+      let changed = 0;
+      Object.keys(EQUIP_SLOTS).forEach(slot => {
+        const item = resolved.loadout[slot];
+        if (!item) return;
+        if (g.equipped[slot] !== item.id) {
+          g.equipped[slot] = item.id;
+          changed++;
+        }
+      });
+      g.lastEquipPreset = roleId;
+      if (typeof markOnboardingFlag === 'function') markOnboardingFlag('equippedOnce');
+      if (typeof playSfx === 'function') playSfx('equip');
+      saveState();
+      updateHUD();
+      updateBattleHudLive();
+      updateBattlePresetBarLive();
+      if (currentTab === 'battle') {
+        if (battleDrawerTab === 'equip' || battleDrawerTab === 'bounty') {
+          renderBattleDrawer();
+          refreshIcons(document.getElementById('battle-drawer-content'));
+        } else if (battleDrawerTab === 'heroes' && typeof renderHeroThumbnails === 'function') {
+          renderHeroThumbnails();
+        }
+      }
+      if (!opts.silent) {
+        const brief = formatLoadoutSetBrief(resolved.loadout);
+        const modeTxt = resolved.mode === 'custom' ? '自訂' : '自動';
+        showToast(changed > 0 ? `已切換至【${def.emoji} ${def.short}（${modeTxt}）】${brief}` : `目前已穿戴【${def.emoji} ${def.short}】配裝`, changed > 0 ? 'gold' : 'info');
+      }
+    }
+
+    function saveCurrentToEquipPreset(roleId) {
+      const def = EQUIP_PRESET_DEFS.find(d => d.id === roleId);
+      if (!def) return;
+      const g = state.game;
+      const presets = ensureEquipPresets();
+      const snapshot = {};
+      let cnt = 0;
+      Object.keys(EQUIP_SLOTS).forEach(slot => {
+        const eid = g.equipped[slot];
+        if (eid && (g.ownedEquip[eid] || 0) > 0) {
+          snapshot[slot] = eid;
+          cnt++;
+        } else {
+          snapshot[slot] = null;
+        }
+      });
+      if (cnt === 0) { showToast('目前尚未穿戴任何裝備', 'info'); return; }
+      presets[roleId] = snapshot;
+      g.lastEquipPreset = roleId;
+      if (typeof playSfx === 'function') playSfx('equip');
+      saveState();
+      updateBattlePresetBarLive();
+      if (currentTab === 'battle' && battleDrawerTab === 'equip') {
+        renderBattleDrawer();
+        refreshIcons(document.getElementById('battle-drawer-content'));
+      }
+      showToast(`已將現穿 4 件鎖定為【${def.emoji} ${def.short}】自訂預設組！`, 'gold');
+    }
+
+    function resetEquipPresetToAuto(roleId) {
+      const def = EQUIP_PRESET_DEFS.find(d => d.id === roleId);
+      if (!def) return;
+      const presets = ensureEquipPresets();
+      presets[roleId] = null;
+      saveState();
+      updateBattlePresetBarLive();
+      if (currentTab === 'battle' && battleDrawerTab === 'equip') {
+        renderBattleDrawer();
+        refreshIcons(document.getElementById('battle-drawer-content'));
+      }
+      showToast(`已將【${def.emoji} ${def.short}】重置為自動最強配裝`, 'info');
     }
 
     let bestEquipMode = 'ALL';
@@ -12715,9 +13127,13 @@
         if (!best) return;
         if (g.equipped[slot] !== best.id) { g.equipped[slot] = best.id; changed++; }
       });
+      if (['dps', 'gold', 'utility', 'life'].includes(mode)) g.lastEquipPreset = mode;
+      if (typeof playSfx === 'function') playSfx('equip');
       saveState();
       renderBattleDrawer();
       updateHUD();
+      updateBattleHudLive();
+      updateBattlePresetBarLive();
       refreshIcons(document.getElementById('battle-drawer-content'));
       const modeName = mode === 'ALL' ? '綜合最強' : (EQUIP_CATEGORY_MAP[mode]?.short || '') + '流';
       showToast(changed > 0 ? `已套用「${modeName}」配裝（更新 ${changed} 個部位）！` : `目前已是「${modeName}」最佳配裝！`, changed > 0 ? 'gold' : 'info');
@@ -12829,6 +13245,15 @@
     function setCodexArtCatFilter(c) { codexArtCatFilter = c; renderCurrentView(); }
 
     const CHANGELOG_ENTRIES = [
+      {
+        ver: 'v6.72', date: '2026-12-29', title: '聖物滿等自動沉底、英雄星界連續突破（直通 Lv.6000）與四流派一鍵切套',
+        items: [
+          '<strong>聖物列表與超頻殿堂穩定排序</strong>：已達滿等的聖物會自動排到下方「已滿等聖物」區塊（預設展開並支援手動收合），讓仍可升級的聖物固定留在最上方，連點強化不再跳位；5,000 關「聖物星界超頻」殿堂亦同步將已達 OC+5 的聖物自動沉底',
+          '<strong>英雄星界連續突破（不再重置等級與輸出）</strong>：英雄自 Lv.1000 起可一路連續升級至 Lv.6000（巔峰 ★5），8 階里程碑與專屬技能永久保留，跨過每千級門檻自動進階 ★1～★5（沿途每 +200 級設有星界突破點）並融入「一鍵／自動開階」；取消阻塞式慶典彈窗，改以戰場同色光波與輕量提示呈現，舊存檔自動無損轉換',
+          '<strong>四流派混合套裝預設組與戰場常駐切套列</strong>：戰場主動技下方新增「輸出／金錢／速刷／生活」四顆單指快切膠囊；預設依超限、詞條與 2+2／4 件套裝智慧挑選最佳搭配，裝備分頁亦可隨時「存現穿」鎖定自訂混搭或重置回自動最強',
+          '<strong>關鍵時機智慧切套捷徑</strong>：轉生視窗偵測非金錢套時顯示預估聖物點差異與「一鍵切金錢套」；每週試煉與深淵裂隙視窗附「一鍵切輸出套」；卡王提示條內建「切金錢農怪」與「切輸出重戰 Boss」雙快捷鈕'
+        ]
+      },
       {
         ver: 'v6.71', date: '2026-12-27', title: '飲食相關記帳支援提示視窗一鍵帶入「飲食」板塊',
         items: [
@@ -14493,27 +14918,27 @@
                 summary: '最高 DPS 的 4 位英雄上陣護衛，其餘英雄仍全額提供傷害。',
                 points: [
                   '支援 x1／x10／下階／MAX 批量升級（捲動時固定於頂部）；「下階」會自動對齊目前金幣買得起的最高里程碑。',
-                  '轉生 1 次後解鎖「一鍵開階」與「自動開階」，會依「武士 → 英雄由下而上」自動開通已負擔得起的里程碑，且永遠不會自動觸發星界覺醒。',
+                  '轉生 1 次後解鎖「一鍵開階」與「自動開階」，會依「武士 → 英雄由下而上」自動開通已負擔得起的里程碑（含自動星界突破）。',
                   '點擊「里程碑」可檢視 Lv.10～1000 共 8 階強化；武士 Lv.50～1000 可將最高 15% 英雄總 DPS 額外併入武士單刀傷害。',
                   '12 位英雄升至 Lv.1000 可解鎖專屬獨特技能（苦無風暴、電磁貫穿砲、軌道光束、因果崩解、終焉超新星等）。'
                 ]
               },
               {
-                icon: 'star', color: 'text-amber-300', title: '英雄滿等星界覺醒',
-                summary: 'Lv.1000 滿等可覺醒（最高 ★5），自身 ×1,000 且全隊 +15%。',
+                icon: 'star', color: 'text-amber-300', title: '英雄星界連續突破（直通 Lv.6000）',
+                summary: 'Lv.1000 起每滿 1,000 級無縫進階 ★1～★5，不重置等級且戰力持續攀升。',
                 points: [
-                  '英雄達 Lv.1000 後解鎖「覺醒 ×1,000」，重置回 Lv.1 並大幅提高升級花費與外觀特效。',
-                  '每次覺醒提供永久「全隊傷害 +15%」共鳴（輪迴轉生時星等一併重置）。'
+                  '英雄達 Lv.1000 後不再重置回 Lv.1，可一路連續升級至 Lv.6000（巔峰 ★5），8 階里程碑與專屬技能永久保留。',
+                  '跨過 Lv.1000／2000／3000／4000／5000 時自動進階星等並觸發光波提示，沿途每 +200 級設有星界突破節點，並提供每星「全隊傷害 +15%」共鳴（輪迴轉生時等級與星等一併重置）。'
                 ]
               },
               {
                 icon: 'package-open', color: 'text-orange-300', title: '裝備寶箱與 2+2 套裝',
-                summary: '支援一鍵最佳配裝、2+2 混搭與圖鑑節點永久加成。',
+                summary: '支援四流派預設組、戰場一鍵切換、2+2 混搭與圖鑑節點永久加成。',
                 points: [
                   '每 100 關魔王、連勝月大獎、習慣連擊、≥15 天短期目標、每週試煉王與跨月守預算皆可取得寶箱。',
                   '重複裝備自動升等，滿級 Lv.10 後移出抽池；全數滿級時多餘寶箱自動轉為金幣、聖物點，達第 1,000 關後還會額外產出虛空星塵。',
-                  '穿戴同套裝 2／4 件啟動特效（支援 2+2 混搭）；點擊寶箱旁「i」可查看即時機率。',
-                  '各階裝備總等級達 50／100／150／200 時，永久解鎖不需穿戴也生效的「圖鑑節點強化」。'
+                  '戰場技能列下方常駐「輸出／金錢／速刷／生活」四流派一鍵切套列；裝備分頁可將目前 4 件存為自訂配置或隨時重置回自動最強，且轉生、試煉、深淵裂隙與卡王提示條皆附智慧切套捷徑。',
+                  '穿戴同套裝 2／4 件啟動特效（支援 2+2 混搭）；點擊寶箱旁「i」可查看即時機率；各階裝備總等級達 50／100／150／200 時永久解鎖「圖鑑節點強化」。'
                 ]
               },
               {
@@ -14538,7 +14963,7 @@
                 summary: '第 100 關開放轉生，第 5,000 關開啟「聖物星界超頻」進一步突破極限。',
                 points: [
                   '轉生會回到第 1 關，但完整保留裝備、聖物、天賦、稱號與全部生活紀錄；轉生後的初始金幣也會依歷史最高關卡動態提升，大幅加快前期重建節奏。',
-                  '30 件不重複遠古聖物依 100／1,000／3,000 關分波開放抽取，支援 x1／x10／x100／MAX 強化。',
+                  '30 件不重複遠古聖物依 100／1,000／3,000 關分波開放抽取，支援 x1／x10／x100／MAX 強化；已滿等聖物會自動排至底部並支援收合（超頻殿堂已達 OC+5 亦會自動沉底），讓可升級項目固定在最上方。',
                   '聖物星界超頻（第 5,000 關解鎖）：消耗虛空星塵與聖物點，為任意已持有聖物注入 1～5 階超頻能量，除放大該聖物本身效果外，還會依總超頻階數提供全隊獨立終傷共鳴（轉生永久保留）。'
                 ]
               },
@@ -14691,7 +15116,7 @@
             items: [
               { name: '英雄總 DPS', desc: '英雄每秒自動總傷害' },
               { name: '英雄攻速', desc: '英雄攻擊頻率加成' },
-              { name: '星界覺醒', desc: '英雄 Lv.1000 滿等覺醒（最高 ★5）獲得自身 ×1,000 倍與全隊 +15% 增傷' }
+              { name: '星界覺醒', desc: '英雄自 Lv.1000 起每滿 1,000 級無縫進階 ★1～★5（直通 Lv.6000 巔峰，不重置等級），每星提供全隊 +15% 增傷' }
             ]
           },
           {
@@ -15233,8 +15658,12 @@
                   <div id="battle-hp-bar" class="h-full ${boss ? 'boss-bar-fill' : 'hp-bar-fill'} rounded-full" style="width:100%"></div>
                 </div>
                 ${g.bossFailed ? `
-                  <div id="battle-stuck-bar" class="mt-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-400/30 text-[11px] text-emerald-300 text-center font-medium">
-                    暫時卡關了，不妨先去完成今天的日常記錄，拿完加成再回來挑戰！
+                  <div id="battle-stuck-bar" class="mt-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-400/30 text-[11px] text-emerald-300 text-center font-medium space-y-1.5">
+                    <div>暫時卡關了，不妨先去完成今天的日常記錄，拿完加成再回來挑戰！</div>
+                    <div class="flex items-center justify-center gap-1.5 flex-wrap">
+                      <button type="button" onclick="applyEquipPreset('gold')" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 text-[10px] font-bold transition">${isEquipPresetMatched('gold') ? '✓ 金錢農怪中' : '💰 切金錢農怪'}</button>
+                      <button type="button" onclick="applyEquipPreset('dps', { silent: true }); retryBoss();" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-extrabold transition">⚔️ 切輸出重戰 Boss</button>
+                    </div>
                   </div>
                 ` : ''}
                 ${window._bossRushActive ? `
@@ -15260,7 +15689,7 @@
               <div id="battle-canvas-wrap" class="relative w-full h-60 sm:h-72 bg-obsidian-950 select-none transition-shadow duration-300">
                 <canvas id="battle-canvas" class="pixel-canvas w-full h-full block"></canvas>
                 <div id="battle-buff-badges" class="absolute top-2 left-2.5 right-2.5 pointer-events-none flex items-center gap-1.5 flex-wrap"></div>
-                <div class="absolute bottom-2 left-3 pointer-events-none flex items-center gap-1.5 flex-wrap">
+                <div id="battle-active-set-badges" class="absolute bottom-2 left-3 pointer-events-none flex items-center gap-1.5 flex-wrap">
                   ${getActiveNamedSets().map(a => `<span class="px-2 py-0.5 rounded bg-black/65 border border-slate-700/70 text-[10px] font-bold" style="color:${TIER_INFO[a.set.tier].color}">【${esc(a.set.name)}】${a.count}件</span>`).join('')}
                 </div>
                 <div id="battle-squad-badge" class="absolute bottom-2 right-3 pointer-events-none flex items-center gap-1.5"></div>
@@ -15295,6 +15724,9 @@
                     <div id="skill-cd-hacker" class="text-[10px] text-sky-300 font-semibold mt-0.5">${g.maxStage >= 50 ? '22 MP' : '第 50 關解鎖'}</div>
                   </button>
                 </div>
+
+                <!-- Persistent 4-Role Loadout Quick Switcher -->
+                <div id="battle-preset-bar" class="grid grid-cols-4 gap-1">${renderBattlePresetBarHtml()}</div>
 
                 <!-- Compact Dual DPS + 4-Cell Tactical Strip -->
                 <div class="rounded-xl bg-obsidian-950/90 border border-slate-800/90 overflow-hidden">
@@ -15996,7 +16428,7 @@
             <div class="flex items-center gap-1.5 flex-wrap">
               ${g.prestiges >= 1 ? `
                 <button id="btn-auto-ms-once" data-can-run="${msPlan.totalSteps > 0 ? '1' : '0'}" onclick="runMilestoneUpgradePass(false)" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${msPlan.totalSteps > 0 ? 'bg-gradient-to-r from-emerald-500 to-cyan-400 text-obsidian-950 shadow-[0_0_10px_rgba(16,185,129,0.4)] hover:brightness-110' : 'bg-slate-800/80 text-slate-500 cursor-default'}">${msPlan.totalSteps > 0 ? `一鍵開階 (${msPlan.totalSteps})` : '一鍵開階'}</button>
-                <button onclick="toggleAutoMilestone()" title="轉生後與推關時，依「武士 → 英雄由下而上」自動開里程碑（不會自動覺醒）" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${autoMsOn ? 'bg-purple-500/25 border-purple-400/70 text-purple-200 shadow-[0_0_8px_rgba(168,85,247,0.35)]' : 'bg-obsidian-900 border-slate-700 text-slate-400 hover:text-slate-200'}">自動開階 ${autoMsOn ? 'ON' : 'OFF'}</button>
+                <button onclick="toggleAutoMilestone()" title="轉生後與推關時，依「武士 → 英雄由下而上」自動開里程碑（含自動星界突破）" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${autoMsOn ? 'bg-purple-500/25 border-purple-400/70 text-purple-200 shadow-[0_0_8px_rgba(168,85,247,0.35)]' : 'bg-obsidian-900 border-slate-700 text-slate-400 hover:text-slate-200'}">自動開階 ${autoMsOn ? 'ON' : 'OFF'}</button>
               ` : ''}
               <div class="inline-flex gap-1 bg-obsidian-900 p-0.5 rounded-lg border border-slate-800">
                 ${[1, 10, 'MS', 'MAX'].map(m => {
@@ -16054,15 +16486,25 @@
               const _heroRawSum = HERO_CATALOG.reduce((acc, hh) => acc + getHeroSingleDps(hh, g.heroes[hh.id] || 0), 0);
               return HERO_CATALOG.map(h => {
               const lv = g.heroes[h.id] || 0;
-              const asc = g.heroAscension[h.id] || 0;
-              const isMaxed = lv >= HERO_MAX_LV;
+              const asc = getHeroAscensionForLv(lv);
+              const isPinnacle = lv >= HERO_MAX_LV;
               const hMs = HERO_MILESTONES[h.id] || [];
               const hTargetLv = buyMult === 'MS' ? getMilestoneTargetForBulk((l, d) => getHeroCost(h, l, d), lv, hMs, g.gold, HERO_MAX_LV, null, false) : getNextMilestoneLv(lv, hMs, false);
               const bulk = calcBulkCost((l, d) => getHeroCost(h, l, d), lv, buyMult, g.gold, HERO_MAX_LV, null, hTargetLv);
-              const canAsc = isMaxed && asc < HERO_MAX_ASC;
-              const isPinnacle = isMaxed && asc >= HERO_MAX_ASC;
               const nextMs = hMs.find(m => lv < m.lv);
               const isOpen = !!expandedMilestoneIds[h.id];
+              const msLineText = isPinnacle
+                ? `8 階全解鎖 · 星界巔峰 ★${HERO_MAX_ASC}（Lv.${HERO_MAX_LV}）`
+                : nextMs
+                  ? `Lv.${nextMs.lv}：${nextMs.desc}`
+                  : (() => {
+                      const nextStep = Math.min(HERO_MAX_LV, (Math.floor(lv / 200) + 1) * 200);
+                      const nextStarLv = Math.min(HERO_MAX_LV, (asc + 1) * HERO_BASE_MAX_LV);
+                      const tail = nextStep === nextStarLv
+                        ? (nextStarLv >= HERO_MAX_LV ? `＋巔峰 ★${HERO_MAX_ASC}` : `＋覺醒 ★${asc + 1}`)
+                        : (asc < HERO_MAX_ASC ? ` · Lv.${nextStarLv} 進階 ★${asc + 1}` : ` · Lv.${HERO_MAX_LV} 巔峰 ★${HERO_MAX_ASC}`);
+                      return `下階 Lv.${nextStep}：星界突破${tail}`;
+                    })();
               return `
                 <div class="glass-card rounded-2xl p-3 space-y-2 ${lv === 0 ? 'opacity-85' : ''}">
                   <div class="flex items-center justify-between gap-2.5">
@@ -16077,13 +16519,13 @@
                           <button onclick="toggleMilestonePanel('${h.id}')" class="px-1.5 py-0.5 rounded bg-slate-800/90 hover:bg-slate-700 text-[10px] text-indigo-300 font-semibold">${isOpen ? '收合' : '里程碑'}</button>
                         </div>
                         <div class="text-[11px] text-slate-400">${esc(h.role)} · ${lv > 0 ? (() => { const raw = getHeroSingleDps(h, lv); const realDps = raw * _heroGlobalMult; const pct = _heroRawSum > 0 ? (raw / _heroRawSum) * 100 : 0; const pctTxt = pct < 0.1 ? '<0.1%' : pct >= 10 ? `${Math.round(pct)}%` : `${pct.toFixed(1)}%`; return `<span class="text-purple-300 font-semibold">DPS ${fmtNum(realDps)}/s</span> <span class="text-slate-500">(${pctTxt})</span>`; })() : `基礎 ${fmtNum(h.baseDps)}/s`}</div>
-                        <div class="text-[10px] text-amber-300/85 truncate">${nextMs ? `Lv.${nextMs.lv}：${nextMs.desc}` : '8 階全解鎖（每 +500 級 ×5）'}</div>
+                        <div class="text-[10px] text-amber-300/85 truncate">${msLineText}</div>
                       </div>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
-                      ${canAsc ? `<button onclick="ascendHero('${h.id}')" class="px-2.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-obsidian-950 text-[11px] font-extrabold shadow-[0_0_14px_rgba(245,158,11,0.45)] animate-pulse">覺醒 ×1,000</button>` : (isPinnacle ? `<span class="px-2 py-1.5 rounded-xl bg-fuchsia-500/20 border border-fuchsia-400/40 text-fuchsia-200 text-[10px] font-extrabold">巔峰 ★${HERO_MAX_ASC}</span>` : '')}
-                      <button id="btn-upgrade-hero-${h.id}" data-can-afford="${isMaxed ? 'max' : (g.gold >= bulk.cost ? '1' : '0')}" onclick="upgradeHero('${h.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${isMaxed ? 'bg-slate-800/80 border border-amber-500/30 text-amber-300/80 cursor-default' : (g.gold >= bulk.cost ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-[0_0_12px_rgba(16,185,129,0.45)]' : 'bg-slate-800 text-slate-500')}">
-                        <span id="btn-hero-lv-${h.id}" class="pointer-events-none">${isMaxed ? '已滿等' : (buyMult === 'MS' && bulk.targetLv ? `Lv.${bulk.targetLv}` : (lv === 0 ? '招募' : `+${bulk.levels}`))}</span><br><span id="btn-hero-cost-${h.id}" class="text-amber-200 pointer-events-none">${isMaxed ? `Lv.${HERO_MAX_LV}` : `${fmtNum(bulk.cost)} G`}</span>
+                      ${isPinnacle ? `<span class="px-2 py-1.5 rounded-xl bg-fuchsia-500/20 border border-fuchsia-400/40 text-fuchsia-200 text-[10px] font-extrabold">巔峰 ★${HERO_MAX_ASC}</span>` : ''}
+                      <button id="btn-upgrade-hero-${h.id}" data-can-afford="${isPinnacle ? 'max' : (g.gold >= bulk.cost ? '1' : '0')}" onclick="upgradeHero('${h.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${isPinnacle ? 'bg-slate-800/80 border border-amber-500/30 text-amber-300/80 cursor-default' : (g.gold >= bulk.cost ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-[0_0_12px_rgba(16,185,129,0.45)]' : 'bg-slate-800 text-slate-500')}">
+                        <span id="btn-hero-lv-${h.id}" class="pointer-events-none">${isPinnacle ? '巔峰' : (buyMult === 'MS' && bulk.targetLv ? `Lv.${bulk.targetLv}` : (lv === 0 ? '招募' : `+${bulk.levels}`))}</span><br><span id="btn-hero-cost-${h.id}" class="text-amber-200 pointer-events-none">${isPinnacle ? `Lv.${HERO_MAX_LV}` : `${fmtNum(bulk.cost)} G`}</span>
                       </button>
                     </div>
                   </div>
@@ -16171,6 +16613,39 @@
                     </div>
                   `;
                 }).join('')}
+          </div>
+
+          <!-- 4-Role Hybrid Equip Presets -->
+          <div class="glass-card rounded-2xl p-3 border border-cyan-500/25 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 text-xs font-bold text-white">
+                <i data-lucide="layers" class="w-3.5 h-3.5 text-cyan-300 shrink-0"></i>
+                <span>流派套裝預設組（一鍵切換）</span>
+              </div>
+              <span class="text-[10px] text-slate-400">可自動最強或鎖定現穿</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              ${EQUIP_PRESET_DEFS.map(def => {
+                const resolved = getEquipPresetResolved(def.id);
+                const isCustom = resolved.mode === 'custom';
+                const isActive = getActiveEquipPresetId() === def.id;
+                const brief = formatLoadoutSetBrief(resolved.loadout);
+                return `
+                  <div class="rounded-xl p-2 bg-obsidian-950/85 border ${isActive ? def.activeBorder : 'border-slate-800/90'} space-y-1.5">
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="text-[11px] font-extrabold ${isActive ? 'text-white' : 'text-slate-200'} truncate">${def.emoji} ${def.short}</span>
+                      <span class="px-1.5 py-0.5 rounded text-[9px] font-bold shrink-0 ${isCustom ? 'bg-amber-500/20 text-amber-200 border border-amber-400/40' : 'bg-cyan-500/15 text-cyan-200 border border-cyan-400/30'}">${isCustom ? '自訂' : '自動'}</span>
+                    </div>
+                    <div class="text-[10px] text-slate-400 truncate" title="${esc(brief)}">${esc(brief)}</div>
+                    <div class="flex items-center gap-1">
+                      <button type="button" onclick="applyEquipPreset('${def.id}')" class="flex-1 py-1 rounded-lg text-[10px] font-extrabold transition ${isActive ? def.activeBtn : 'bg-slate-800 hover:bg-slate-700 text-slate-200'}">${isActive ? '✓ 使用中' : '切換'}</button>
+                      <button type="button" onclick="saveCurrentToEquipPreset('${def.id}')" title="將目前穿戴的 4 件鎖定為「${def.short}」預設組" class="px-1.5 py-1 rounded-lg bg-slate-800 hover:bg-amber-500/25 border border-slate-700 hover:border-amber-400/50 text-[10px] font-bold text-slate-300 hover:text-amber-200 transition">存現穿</button>
+                      ${isCustom ? `<button type="button" onclick="resetEquipPresetToAuto('${def.id}')" title="重置為自動最強配裝" class="px-1.5 py-1 rounded-lg bg-slate-800 hover:bg-cyan-500/25 border border-slate-700 hover:border-cyan-400/50 text-[10px] font-bold text-cyan-300 transition">↺</button>` : ''}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
           </div>
 
           <!-- Equipped 4 Slots (Collapsible Switchers) -->
@@ -16388,8 +16863,14 @@
             </div>
 
             <div data-scroll-keep="artifacts-list" class="space-y-2 max-h-[440px] overflow-y-auto pr-1">
-              ${ARTIFACT_CATALOG.filter(a => (g.artifacts[a.id] || 0) > 0).length === 0 ? `<div class="glass-card rounded-2xl p-6 text-center text-xs text-slate-400">點擊上方「抽取新聖物」解鎖你的第一件遠古聖物！</div>` :
-                ARTIFACT_CATALOG.filter(a => (g.artifacts[a.id] || 0) > 0).map(a => {
+              ${(() => {
+                const ownedArts = ARTIFACT_CATALOG.filter(a => (g.artifacts[a.id] || 0) > 0);
+                if (ownedArts.length === 0) {
+                  return `<div class="glass-card rounded-2xl p-6 text-center text-xs text-slate-400">點擊上方「抽取新聖物」解鎖你的第一件遠古聖物！</div>`;
+                }
+                const upgradableArts = ownedArts.filter(a => (g.artifacts[a.id] || 0) < getArtifactMaxLv(a));
+                const maxedArts = ownedArts.filter(a => (g.artifacts[a.id] || 0) >= getArtifactMaxLv(a));
+                const renderArtCard = (a, isMaxedCard = false) => {
                   const lv = g.artifacts[a.id];
                   const aMax = getArtifactMaxLv(a);
                   const isMax = lv >= aMax;
@@ -16398,7 +16879,7 @@
                   const ocCost = ocUnlocked && ocLv < 5 ? getArtifactOverdriveCost(a, ocLv) : null;
                   const canOc = !!(ocCost && (g.abyssDust || 0) >= ocCost.dust && g.relics >= ocCost.relics);
                   return `
-                    <div class="glass-card rounded-xl p-3 flex items-center justify-between gap-2.5">
+                    <div class="glass-card rounded-xl p-3 flex items-center justify-between gap-2.5 ${isMaxedCard ? 'opacity-75' : ''}">
                       <div class="flex items-center gap-2.5 min-w-0">
                         <div class="w-9 h-9 rounded-lg bg-purple-500/15 text-purple-300 flex items-center justify-center shrink-0"><i data-lucide="${a.icon}" class="w-4 h-4"></i></div>
                         <div class="min-w-0">
@@ -16424,8 +16905,21 @@
                       </div>
                     </div>
                   `;
-                }).join('')
-              }
+                };
+                let html = upgradableArts.map(a => renderArtCard(a, false)).join('');
+                if (maxedArts.length > 0) {
+                  html += `
+                    <button type="button" onclick="toggleMaxedArtifactsSection()" aria-expanded="${maxedArtifactsExpanded}" class="w-full mt-2 px-3 py-1.5 rounded-lg bg-slate-900/75 border border-slate-800/90 hover:border-slate-700 text-[11px] font-semibold text-slate-400 hover:text-slate-200 flex items-center justify-between transition">
+                      <span>已滿等聖物 (${maxedArts.length})</span>
+                      <span>${maxedArtifactsExpanded ? '收合 ▾' : '展開 ▸'}</span>
+                    </button>
+                  `;
+                  if (maxedArtifactsExpanded) {
+                    html += maxedArts.map(a => renderArtCard(a, true)).join('');
+                  }
+                }
+                return html;
+              })()}
             </div>
           `;
         }
@@ -16755,87 +17249,64 @@
       const h = HERO_CATALOG.find(x => x.id === heroId);
       if (!h) return;
       const lv = state.game.heroes[heroId] || 0;
-      if (lv >= HERO_MAX_LV) { showToast(`【${h.name}】已達 Lv.${HERO_MAX_LV} 滿等，可執行星界覺醒！`, 'info'); return; }
+      if (lv >= HERO_MAX_LV) { showToast(`【${h.name}】已達星界巔峰 ★${HERO_MAX_ASC}（Lv.${HERO_MAX_LV}）！`, 'info'); return; }
       const hTargetLv = buyMult === 'MS' ? getMilestoneTargetForBulk((l, d) => getHeroCost(h, l, d), lv, HERO_MILESTONES[heroId] || [], state.game.gold, HERO_MAX_LV, null, false) : getNextMilestoneLv(lv, HERO_MILESTONES[heroId] || [], false);
       const bulk = calcBulkCost((l, d) => getHeroCost(h, l, d), lv, buyMult, state.game.gold, HERO_MAX_LV, null, hTargetLv);
       if (state.game.gold < bulk.cost) { showToast(buyMult === 'MS' && bulk.targetLv ? `金幣不足以直達 Lv.${bulk.targetLv}（需 ${fmtNum(bulk.cost)} G）` : '金幣不足！', 'danger'); return; }
       state.game.gold -= bulk.cost;
-      state.game.heroes[heroId] = Math.min(HERO_MAX_LV, lv + bulk.levels);
-      if (lv === 0) showToast(`已招募新英雄：${h.name}！`, 'gold');
-      playSfx('levelup');
+      const res = applyHeroLvAndSyncAscension(heroId, lv + bulk.levels);
+      if (lv === 0) {
+        showToast(`已招募新英雄：${h.name}！`, 'gold');
+        playSfx('levelup');
+      } else if (res.newAsc > res.oldAsc || res.reachedPinnacle) {
+        triggerHeroBreakthroughFx([{ hero: h, oldAsc: res.oldAsc, newAsc: res.newAsc, reachedPinnacle: res.reachedPinnacle }]);
+        if (res.reachedPinnacle) {
+          showToast(`👑 星界巔峰！【${h.name}】已達 Lv.${HERO_MAX_LV}（巔峰 ★${HERO_MAX_ASC}）！`, 'gold');
+        } else if (res.oldAsc === 0 && res.newAsc >= 1) {
+          showToast(`★ 首次星界覺醒！【${h.name}】突破 ★${res.newAsc}（Lv.${res.newLv}），全隊共鳴同步提升！`, 'gold');
+        } else {
+          showToast(`★ 星界突破！【${h.name}】進階 ★${res.newAsc}（Lv.${res.newLv}）！`, 'gold');
+        }
+      } else {
+        playSfx('levelup');
+      }
       saveState(); updateHUD(); renderBattleDrawer(); updateBattleHudLive();
     }
 
     function ascendHero(heroId) {
       const h = HERO_CATALOG.find(x => x.id === heroId);
-      if (!h || (state.game.heroes[heroId] || 0) < HERO_MAX_LV || (state.game.heroAscension[heroId] || 0) >= HERO_MAX_ASC) return;
-      const beforeDps = getHeroSingleDps(h, state.game.heroes[heroId]);
-      const guardsBefore = getTopActiveHeroes(4);
-      const guardIdx = guardsBefore.findIndex(x => x.id === heroId);
-      state.game.heroAscension[heroId] = (state.game.heroAscension[heroId] || 0) + 1;
-      state.game.heroes[heroId] = 1;
-      const newAsc = state.game.heroAscension[heroId];
-      const afterDps = getHeroSingleDps(h, 1);
-      const totalAsc = getTotalAscensionCount();
-
-      playSfx('ascend');
-      const canvas = document.getElementById('battle-canvas');
-      if (canvas && currentTab === 'battle') {
-        const { w: bw, h: bh } = getBattleBox(canvas);
-        const gp = getGuardSlotPos(guardIdx >= 0 ? guardIdx : 0, bw, Math.round(bh * 0.78), Date.now() / 1000);
-        const cx = gp.x + 11, cy = gp.y + 11;
-        shockwaves.push({ x: cx, y: cy, r: 8, maxR: 135, color: h.color || '#FBBF24', life: 1.0, lineWidth: 4.5 });
-        shockwaves.push({ x: cx, y: cy, r: 4, maxR: 85, color: h.weapon || '#FFFFFF', life: 0.9, lineWidth: 2.5 });
-        for (let i = 0; i < 24; i++) {
-          const ang = (Math.PI * 2 * i) / 24;
-          const spd = 2.2 + Math.random() * 4.5;
-          particles.push({
-            x: cx, y: cy,
-            vx: Math.cos(ang) * spd,
-            vy: Math.sin(ang) * spd - 0.8,
-            color: i % 3 === 0 ? '#FFFFFF' : (i % 2 === 0 ? h.weapon : h.color),
-            size: 3.2, life: 1.0
-          });
-        }
-        screenShake = Math.max(screenShake, 5);
-      }
-
-      saveState(); renderBattleDrawer(); updateBattleHudLive();
-      openModal(`
-        <div class="text-center py-2 space-y-3">
-          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold border" style="background:${h.color}22; border-color:${h.color}66; color:${h.weapon}">
-            ★${newAsc} 星界覺醒突破
-          </div>
-          <h3 class="text-xl font-extrabold text-white">${esc(h.name)} 完成覺醒！</h3>
-          <div class="p-3.5 rounded-xl bg-obsidian-950/90 border border-slate-700/80 space-y-2 text-xs text-left">
-            <div class="flex justify-between items-center">
-              <span class="text-slate-400">自身永久倍率</span>
-              <span class="font-extrabold" style="color:${h.weapon}">×1,000 倍（已覺醒 ★${newAsc}/${HERO_MAX_ASC}）</span>
-            </div>
-            <div class="flex justify-between items-center">
-              <span class="text-slate-400">基礎 Lv.1 起始 DPS</span>
-              <span class="font-mono font-bold text-slate-200">${fmtNum(afterDps)}/s <span class="text-[10px] text-slate-400">(原滿等 ${fmtNum(beforeDps)}/s)</span></span>
-            </div>
-            <div class="flex justify-between items-center pt-1.5 border-t border-slate-800">
-              <span class="text-amber-300 font-bold">全隊覺醒共鳴加成</span>
-              <span class="font-extrabold text-amber-300">+15%（累計 +${totalAsc * 15}% 全隊總傷）</span>
-            </div>
-          </div>
-          <button onclick="closeModal()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-obsidian-950 font-extrabold text-sm">載入戰場，繼續衝鋒！</button>
-        </div>
-      `);
+      if (!h) return;
+      showToast(`【${h.name}】已改為無縫星界連續突破（直通 Lv.${HERO_MAX_LV} 巔峰 ★${HERO_MAX_ASC}，不重置等級）`, 'info');
     }
 
     function openPrestigeConfirm() {
       const gain = calcPrestigeRelics();
       if (gain <= 0) { showToast('需推進至第 100 關才能轉生！', 'info'); return; }
       const spGain = calcPrestigeSp(state.game.stage, state.game.prestiges);
+      const goldMatched = typeof isEquipPresetMatched === 'function' ? isEquipPresetMatched('gold') : true;
+      let goldHintHtml = '';
+      if (goldMatched) {
+        goldHintHtml = `<div class="mb-3 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-400/35 text-[11px] font-bold text-emerald-300">✓ 已穿戴【💰 金錢】套裝</div>`;
+      } else {
+        const goldResolved = typeof getEquipPresetResolved === 'function' ? getEquipPresetResolved('gold') : null;
+        const goldGain = goldResolved && typeof calcPrestigeRelicsWithLoadout === 'function' ? calcPrestigeRelicsWithLoadout(goldResolved.loadout) : gain;
+        const previewTxt = goldGain > gain
+          ? `切換後預估：<strong class="text-amber-200 font-mono">+${fmtNum(gain)} → +${fmtNum(goldGain)} 聖物點</strong>`
+          : `可先切換金錢預設組再確認轉生`;
+        goldHintHtml = `
+          <div class="mb-3 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-400/45 flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-[11px] text-amber-100">${previewTxt}</span>
+            <button type="button" onclick="applyEquipPreset('gold', { silent: true }); openPrestigeConfirm();" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-obsidian-950 text-[11px] font-extrabold shrink-0 transition">💰 一鍵切金錢套</button>
+          </div>
+        `;
+      }
       openModal(`
         <h3 class="text-lg font-bold text-white mb-2">確認執行輪迴轉生？</h3>
-        <p class="text-xs text-slate-300 leading-relaxed mb-4">
+        <p class="text-xs text-slate-300 leading-relaxed mb-3">
           將從第 1 關重新出發，並立即獲得 <strong class="text-violet-300">+${fmtNum(gain)} 聖物點</strong> 與 <strong class="text-indigo-300">+${spGain} 天賦點 (SP)</strong>！<br>
           你的所有<strong>裝備造型、聖物、天賦樹、稱號與生活管理資料</strong>都會完整保留。
         </p>
+        ${goldHintHtml}
         <div class="flex gap-2">
           <button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-sm">再推幾關</button>
           <button onclick="executePrestige()" class="flex-1 py-2.5 rounded-xl bg-amber-500 text-obsidian-950 font-bold text-sm">立即轉生</button>
@@ -22562,6 +23033,15 @@
             }).join('')}
           </div>
           <p class="text-[11px] text-slate-400 leading-relaxed">點擊開始後直接接管主戰場進行 60 秒決戰！突破階段會進化成下一隻專屬巨型魔王（不影響主線推關進度），支援主動技與連攜爆發。</p>
+          ${(() => {
+            const dpsOk = typeof isEquipPresetMatched === 'function' ? isEquipPresetMatched('dps') : true;
+            return dpsOk
+              ? `<div class="px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-400/35 text-[11px] font-bold text-emerald-300 flex items-center gap-1.5"><span>✓ 已穿戴【⚔️ 輸出】套裝</span></div>`
+              : `<div class="px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-400/40 flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-semibold text-rose-200">目前非輸出預設組，建議切換以衝刺最高傷害</span>
+                  <button type="button" onclick="applyEquipPreset('dps', { silent: true }); openBossRushModal();" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-extrabold shrink-0 transition">⚔️ 一鍵切輸出套</button>
+                </div>`;
+          })()}
           <button onclick="startBossRush()" class="w-full py-3 rounded-xl bg-gradient-to-r from-rose-600 via-orange-500 to-amber-400 hover:from-rose-500 hover:to-amber-300 text-white font-extrabold text-sm shadow-lg transition">🔥 接管戰場・開始 60 秒挑戰</button>
         </div>
       `);
@@ -22934,6 +23414,16 @@
               <span>${isNewTier ? `<span class="text-amber-300 font-bold">首通獎 ✦ +${firstClearDust} 星塵</span>` : '<span class="text-slate-400">已首通（可刷新今日層數）</span>'}</span>
             </div>
           </div>
+
+          ${(() => {
+            const dpsOk = typeof isEquipPresetMatched === 'function' ? isEquipPresetMatched('dps') : true;
+            return dpsOk
+              ? `<div class="px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-400/35 text-[11px] font-bold text-emerald-300 flex items-center gap-1.5"><span>✓ 已穿戴【⚔️ 輸出】套裝</span></div>`
+              : `<div class="px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-400/40 flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-semibold text-rose-200">目前非輸出預設組，建議切換以提升通關率</span>
+                  <button type="button" onclick="applyEquipPreset('dps', { silent: true }); openAbyssRiftModal(${pickTier});" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-extrabold shrink-0 transition">⚔️ 一鍵切輸出套</button>
+                </div>`;
+          })()}
 
           <div class="grid grid-cols-2 gap-2">
             <button onclick="openEquipForgeModal()" class="py-2.5 rounded-xl bg-violet-600/25 hover:bg-violet-600/40 border border-violet-400/50 text-violet-200 font-bold text-xs transition">✦ 裝備超限重鑄</button>
