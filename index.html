@@ -1520,6 +1520,13 @@
         byMonth[mk].days.add(t.date);
         if (t.type === 'expense') byMonth[mk].exp += Number(t.amount || 0);
       });
+      Object.keys(s.noSpendDates || {}).forEach(ds => {
+        if (!s.noSpendDates[ds] || !ds || ds.length < 7) return;
+        const mk = ds.slice(0, 7);
+        if (mk >= curMKey) return;
+        if (!byMonth[mk]) byMonth[mk] = { days: new Set(), exp: 0 };
+        byMonth[mk].days.add(ds);
+      });
       Object.entries(byMonth).forEach(([mk, info]) => {
         if (info.days.size >= 15 && info.exp <= budget) kept.add(mk);
       });
@@ -1548,7 +1555,7 @@
       { id: 't_stg1000',  tier: 'S',   name: '千關深淵霸主', desc: '推進至第 1,000 關', group: '關卡稱號', check: (s) => s.game.maxStage >= 1000 },
       { id: 't_art15',    tier: 'S',   name: '聖物蒐藏家',   desc: '累計解鎖 15 件遠古聖物', group: '收藏稱號', check: (s) => Object.values(s.game.artifacts || {}).filter(v => v > 0).length >= 15 },
       { id: 't_asc1',     tier: 'S',   name: '星界喚靈師',   desc: '任一英雄完成星界覺醒 ★1', group: '養成稱號', check: (s) => Object.values(s.game.heroAscension || {}).some(v => v >= 1) },
-      { id: 't_quad21',   tier: 'S',   name: '自律行者',     desc: '四大連勝總同步達 21 天', group: '自律稱號', check: () => (typeof calcQuadResonance === 'function' ? calcQuadResonance().totalSynced : 0) >= 21 },
+      { id: 't_quad21',   tier: 'S',   name: '自律行者',     desc: '四大連勝總同步達 21 天', group: '自律稱號', check: () => (typeof calcQuadResonance === 'function' ? calcQuadResonance().totalSyncedDays : 0) >= 21 },
       // === SSR 神話 ===
       { id: 't_stg2000',  tier: 'SSR', name: '星界武神',     desc: '推進至第 2,000 關（SSR 機率加碼）', group: '關卡稱號', check: (s) => s.game.maxStage >= 2000 },
       { id: 't_stg5000',  tier: 'SSR', name: '五千關半神',   desc: '推進至第 5,000 關', group: '關卡稱號', check: (s) => s.game.maxStage >= 5000 },
@@ -2228,6 +2235,7 @@
           reforgePity: 0,
           artifactOverdrive: {},
           dailyLifeDustDate: '',
+          discipline: { exp: 0, rank: 1, claimedMilestoneRank: 0, dailyExpTracker: {} },
           bonusCompletedTotal: 0,
           lifeBuffs: { overloadUntil: 0, furyUntil: 0, furyMult: 1.0, goldRushUntil: 0 },
           lastActiveTs: Date.now()
@@ -2296,6 +2304,7 @@
         txRewardTracker: {},
         coolingAddTracker: {},
         noSpendDates: {},
+        noSpendRewarded: {},
         financeStreakClaimed: {},
         budgetRewardClaimed: {},
         transactions: [],
@@ -2942,7 +2951,11 @@
       return st;
     }
 
-    const DATA_SCHEMA_VERSION = 8;
+    function calcDisciplineExpToNext(rank) {
+      return 60 + (Math.max(1, Math.floor(Number(rank) || 1)) - 1) * 20;
+    }
+
+    const DATA_SCHEMA_VERSION = 9;
     const STATE_MIGRATIONS = [
       // v0 -> v1: Legacy equipment + baseline schemaVersion stamp
       (st) => migrateLegacyEquip(st),
@@ -3038,6 +3051,64 @@
           });
         }
         if (typeof st.game.lastEquipPreset !== 'string') st.game.lastEquipPreset = 'dps';
+        return st;
+      },
+      // v8 -> v9: Discipline Rank (retroactive EXP calculation) & noSpendRewarded
+      (st) => {
+        if (!st.game) return st;
+        if (!st.noSpendDates || typeof st.noSpendDates !== 'object') st.noSpendDates = {};
+        if (!st.noSpendRewarded || typeof st.noSpendRewarded !== 'object') st.noSpendRewarded = {};
+        if (!st.game.discipline || typeof st.game.discipline !== 'object') {
+          st.game.discipline = { exp: 0, rank: 1, claimedMilestoneRank: 0, dailyExpTracker: {} };
+        }
+        const d = st.game.discipline;
+        if (typeof d.exp !== 'number' || !isFinite(d.exp)) d.exp = 0;
+        if (typeof d.rank !== 'number' || !isFinite(d.rank) || d.rank < 1) d.rank = 1;
+        if (typeof d.claimedMilestoneRank !== 'number' || !isFinite(d.claimedMilestoneRank) || d.claimedMilestoneRank < 0) d.claimedMilestoneRank = 0;
+        if (!d.dailyExpTracker || typeof d.dailyExpTracker !== 'object') d.dailyExpTracker = {};
+
+        // Idempotent retroactive backfill only for untouched v8->v9 states
+        if (d.rank === 1 && d.exp === 0) {
+          const waterGoal = (st.settings && Number(st.settings.waterGoal)) || 2000;
+          const waterDays = Object.values(st.waterLogs || {}).filter(v => Number(v) >= waterGoal).length;
+          const mealDays = new Set((st.meals || []).map(m => m && m.date).filter(Boolean)).size;
+          const weightDays = new Set((st.weights || []).map(w => w && w.date).filter(Boolean)).size;
+          const woDays = new Set((st.workouts || []).map(w => w && w.date).filter(Boolean)).size;
+          const habitLogs = (st.habits || []).reduce((sum, h) => sum + Object.keys((h && h.logs) || {}).length, 0);
+          const doneGoals = (st.shortGoals || []).filter(g => g && g.completed).length;
+          const txDateSet = new Set((st.transactions || []).map(t => t && t.date).filter(Boolean));
+          Object.keys(st.noSpendDates || {}).forEach(ds => { if (st.noSpendDates[ds]) txDateSet.add(ds); });
+          const txDays = txDateSet.size;
+          const coolAband = (st.coolingItems || []).filter(x => x && x.status === 'abandoned').length;
+          const coolPurch = (st.coolingItems || []).filter(x => x && x.status === 'purchased').length;
+          const jrDays = new Set((st.journals || []).map(j => j && j.date).filter(Boolean)).size;
+          const allClearDays = Object.keys(st.dailyAllClearedApClaimed || {}).filter(k => st.dailyAllClearedApClaimed[k]).length;
+          const budgetMonths = Object.keys(st.budgetRewardClaimed || {}).filter(k => st.budgetRewardClaimed[k]).length;
+
+          const totalExp = waterDays * 15
+            + mealDays * 10
+            + weightDays * 10
+            + woDays * 20
+            + habitLogs * 8
+            + doneGoals * 35
+            + txDays * 10
+            + coolAband * 30
+            + coolPurch * 15
+            + jrDays * 20
+            + allClearDays * 25
+            + budgetMonths * 80;
+
+          if (totalExp > 0) {
+            let rank = 1;
+            let rem = totalExp;
+            while (rem >= calcDisciplineExpToNext(rank) && rank < 9999) {
+              rem -= calcDisciplineExpToNext(rank);
+              rank++;
+            }
+            d.rank = rank;
+            d.exp = rem;
+          }
+        }
         return st;
       }
     ];
@@ -3989,6 +4060,277 @@
       };
     }
 
+    // =========================================================================
+    // DISCIPLINE RANK (自律共鳴等級 — Compounding Cheat Perks from All Life Modules)
+    // =========================================================================
+    const DISCIPLINE_TIERS = [
+      { minRank: 200, name: '超越律法者', cls: 'bg-gradient-to-r from-amber-400/30 via-fuchsia-400/30 to-cyan-400/30 text-amber-100 border-amber-300/80', bar: 'from-amber-400 via-fuchsia-400 to-cyan-300', badge: '👑' },
+      { minRank: 100, name: '永恆共鳴者', cls: 'bg-fuchsia-500/20 text-fuchsia-200 border-fuchsia-400/70', bar: 'from-fuchsia-500 via-violet-400 to-cyan-400', badge: '✦' },
+      { minRank: 50,  name: '星界自律師', cls: 'bg-amber-500/20 text-amber-200 border-amber-400/65', bar: 'from-amber-500 via-yellow-300 to-emerald-400', badge: '◈' },
+      { minRank: 25,  name: '鋼鐵核心',   cls: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/60', bar: 'from-cyan-500 to-emerald-400', badge: '⚡' },
+      { minRank: 10,  name: '霓虹行者',   cls: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/55', bar: 'from-emerald-500 to-teal-300', badge: '🌿' },
+      { minRank: 1,   name: '見習自律者', cls: 'bg-slate-800/90 text-slate-200 border-slate-600/70', bar: 'from-teal-500 to-cyan-400', badge: '🌱' }
+    ];
+
+    const DISCIPLINE_PERK_DEFS = [
+      { rank: 5,  key: 'cdCut60',      name: '極速刷新外掛', desc: '每次生活紀錄縮減主動技能剩餘冷卻強化為 -60%' },
+      { rank: 10, key: 'bossSlayer',   name: '自律屠王外掛', desc: '超載或狂暴期間，對魔王／試煉王／深淵裂隙傷害額外獨立翻倍，且王戰時限 +15 秒' },
+      { rank: 20, key: 'offlineCheat', name: '現實放置外掛', desc: '當日完成 ≥3 項生活紀錄時，離線自動巡航效率額外獨立 ×2.5' },
+      { rank: 35, key: 'abyssMaster',  name: '深淵主宰外掛', desc: '深淵裂隙常駐全傷獨立翻倍，且虛空星塵獲取獨立 ×1.5' },
+      { rank: 50, key: 'lifeDomain',   name: '雙倍自律領域', desc: '超載或狂暴期間怪物金幣獨立翻倍、主動技持續 +10 秒；四大連勝與共振加成再獨立 ×1.5' }
+    ];
+
+    function ensureDisciplineState() {
+      if (!state || !state.game) return { exp: 0, rank: 1, claimedMilestoneRank: 0, dailyExpTracker: {} };
+      if (!state.game.discipline || typeof state.game.discipline !== 'object') {
+        state.game.discipline = { exp: 0, rank: 1, claimedMilestoneRank: 0, dailyExpTracker: {} };
+      }
+      const d = state.game.discipline;
+      if (typeof d.exp !== 'number' || !isFinite(d.exp) || d.exp < 0) d.exp = 0;
+      if (typeof d.rank !== 'number' || !isFinite(d.rank) || d.rank < 1) d.rank = 1;
+      if (typeof d.claimedMilestoneRank !== 'number' || !isFinite(d.claimedMilestoneRank) || d.claimedMilestoneRank < 0) d.claimedMilestoneRank = 0;
+      if (!d.dailyExpTracker || typeof d.dailyExpTracker !== 'object') d.dailyExpTracker = {};
+      return d;
+    }
+
+    function getDisciplineTierInfo(rank = null) {
+      const r = rank !== null ? Math.max(1, Math.floor(Number(rank) || 1)) : ensureDisciplineState().rank;
+      return DISCIPLINE_TIERS.find(t => r >= t.minRank) || DISCIPLINE_TIERS[DISCIPLINE_TIERS.length - 1];
+    }
+
+    function getDisciplineDamageMult(rank = null) {
+      const r = rank !== null ? Math.max(1, Math.floor(Number(rank) || 1)) : ensureDisciplineState().rank;
+      const val = r <= 100 ? Math.pow(1.22, r - 1) : Math.pow(1.22, 99) * Math.pow(1.12, r - 100);
+      return isFinite(val) ? val : 1e300;
+    }
+
+    function getDisciplineGoldMult(rank = null) {
+      const r = rank !== null ? Math.max(1, Math.floor(Number(rank) || 1)) : ensureDisciplineState().rank;
+      const val = r <= 100 ? Math.pow(1.12, r - 1) : Math.pow(1.12, 99) * Math.pow(1.06, r - 100);
+      return isFinite(val) ? val : 1e300;
+    }
+
+    function getDisciplinePerks(rank = null) {
+      const r = rank !== null ? Math.max(1, Math.floor(Number(rank) || 1)) : ensureDisciplineState().rank;
+      return {
+        rank: r,
+        cdCut60: r >= 5,
+        bossSlayer: r >= 10,
+        offlineCheat: r >= 20,
+        abyssMaster: r >= 35,
+        lifeDomain: r >= 50
+      };
+    }
+
+    function getDisciplineBossMult() {
+      if (!getDisciplinePerks().bossSlayer) return 1.0;
+      const lb = typeof getLifeBuffSummary === 'function' ? getLifeBuffSummary() : null;
+      return (lb && lb.anyBoostActive) ? 2.0 : 1.0;
+    }
+
+    function getDisciplineBossTimeBonus() {
+      if (!getDisciplinePerks().bossSlayer) return 0;
+      const lb = typeof getLifeBuffSummary === 'function' ? getLifeBuffSummary() : null;
+      return (lb && lb.anyBoostActive) ? 15 : 0;
+    }
+
+    function getPendingDisciplineMilestones() {
+      const d = ensureDisciplineState();
+      const maxMilestone = Math.floor(d.rank / 5) * 5;
+      const start = Math.floor((d.claimedMilestoneRank || 0) / 5) * 5 + 5;
+      let count = 0, ap = 0, chests = 0, dust = 0;
+      const unlockedDust = ((state && state.game && state.game.maxStage) || 1) >= 1000;
+      const bestTier = Math.max(1, (state && state.game && state.game.abyssRift && state.game.abyssRift.bestTier) || 1);
+      const dustPer10 = (unlockedDust && typeof getRiftDailyRewardPreview === 'function')
+        ? Math.max(50, getRiftDailyRewardPreview(bestTier).dust)
+        : (unlockedDust ? 50 : 0);
+      for (let m = start; m <= maxMilestone; m += 5) {
+        count++;
+        if (m % 10 === 0) {
+          ap += 4;
+          chests += 3;
+          dust += dustPer10;
+        } else {
+          ap += 2;
+          chests += 2;
+        }
+      }
+      return { count, ap, chests, dust, upToRank: maxMilestone };
+    }
+
+    function claimDisciplineMilestones(silent = false) {
+      const p = getPendingDisciplineMilestones();
+      if (p.count <= 0) return false;
+      const d = ensureDisciplineState();
+      d.claimedMilestoneRank = p.upToRank;
+      state.game.apEarned = (state.game.apEarned || 0) + p.ap;
+      state.game.chests = (state.game.chests || 0) + p.chests;
+      if (p.dust > 0) state.game.abyssDust = (state.game.abyssDust || 0) + p.dust;
+      const parts = [`+${p.ap} AP`, `+${p.chests} 寶箱`];
+      if (p.dust > 0) parts.push(`+${fmtNum(p.dust)} 星塵`);
+      state.activityLog.unshift({
+        id: uid('act'), date: getTodayStr(), time: new Date().toTimeString().slice(0, 5),
+        reason: `自律共鳴階級補給（至 Lv.${p.upToRank}）：${parts.join('、')}`,
+        gold: 0, chests: p.chests, relics: 0
+      });
+      if (state.activityLog.length > 80) state.activityLog.pop();
+      saveState();
+      updateHUD();
+      if (!silent) {
+        if (typeof playSfx === 'function') playSfx('chest');
+        if (state.settings && state.settings.confettiEnabled && typeof launchConfetti === 'function') launchConfetti();
+        showToast(`✨ 自律共鳴補給入帳（至 Lv.${p.upToRank}）！${parts.join('、')}`, 'gold');
+      }
+      return true;
+    }
+
+    function grantDisciplineExp(amount, sourceKey, dailyCap = 1) {
+      const amt = Math.max(0, Math.round(Number(amount) || 0));
+      if (amt <= 0 || !state || !state.game) return false;
+      const d = ensureDisciplineState();
+      const today = getTodayStr();
+      // Prune tracker entries older than 7 days
+      const cutoff = shiftDateStr(today, -7);
+      Object.keys(d.dailyExpTracker).forEach(k => { if (k < cutoff) delete d.dailyExpTracker[k]; });
+      if (!d.dailyExpTracker[today] || typeof d.dailyExpTracker[today] !== 'object') d.dailyExpTracker[today] = {};
+      const used = Number(d.dailyExpTracker[today][sourceKey] || 0);
+      if (dailyCap > 0 && used >= dailyCap) return false;
+      d.dailyExpTracker[today][sourceKey] = used + 1;
+
+      const oldRank = d.rank;
+      d.exp += amt;
+      let leveled = false;
+      while (d.exp >= calcDisciplineExpToNext(d.rank) && d.rank < 9999) {
+        d.exp -= calcDisciplineExpToNext(d.rank);
+        d.rank++;
+        leveled = true;
+      }
+      if (leveled) {
+        const tier = getDisciplineTierInfo(d.rank);
+        const dmgM = getDisciplineDamageMult(d.rank);
+        const goldM = getDisciplineGoldMult(d.rank);
+        const newPerks = DISCIPLINE_PERK_DEFS.filter(pk => oldRank < pk.rank && d.rank >= pk.rank);
+        if (typeof playSfx === 'function') playSfx('levelup');
+        if (state.settings && state.settings.confettiEnabled && typeof launchConfetti === 'function') launchConfetti();
+        const perkMsg = newPerks.length > 0 ? `｜解鎖特權：${newPerks.map(pk => `【${pk.name}】`).join('')}` : '';
+        showToast(`🚀 自律共鳴升至 Lv.${d.rank}【${tier.name}】！終傷 ×${fmtNum(dmgM)} · 金幣 ×${fmtNum(goldM)}${perkMsg}`, 'gold');
+        const pending = getPendingDisciplineMilestones();
+        if (pending.count > 0 && pending.count <= 2) {
+          claimDisciplineMilestones(false);
+        }
+      }
+      return true;
+    }
+
+    function renderDisciplineRankCardHtml(compact = false) {
+      const d = ensureDisciplineState();
+      const tier = getDisciplineTierInfo(d.rank);
+      const nextExp = calcDisciplineExpToNext(d.rank);
+      const pct = Math.min(100, Math.round((d.exp / Math.max(1, nextExp)) * 100));
+      const dmgM = getDisciplineDamageMult(d.rank);
+      const goldM = getDisciplineGoldMult(d.rank);
+      const pending = getPendingDisciplineMilestones();
+      const unlockedPerks = DISCIPLINE_PERK_DEFS.filter(pk => d.rank >= pk.rank);
+      const nextPerk = DISCIPLINE_PERK_DEFS.find(pk => d.rank < pk.rank) || null;
+      return `
+        <div class="glass-card rounded-2xl ${compact ? 'p-3' : 'p-3.5 sm:p-4'} border-emerald-500/35 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <button type="button" onclick="openDisciplineDetailModal()" class="flex items-center gap-2 min-w-0 text-left group">
+              <span class="px-2 py-0.5 rounded-lg border text-[10px] font-extrabold shrink-0 ${tier.cls}">${tier.badge} ${tier.name}</span>
+              <span class="font-black text-white ${compact ? 'text-xs sm:text-sm' : 'text-sm sm:text-base'} font-mono group-hover:text-emerald-300 transition">Lv.${d.rank}</span>
+              <span class="text-[10px] text-slate-400 font-mono shrink-0">${d.exp}/${nextExp} EXP</span>
+            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${pending.count > 0 ? `<button type="button" onclick="claimDisciplineMilestones(false); renderCurrentView(); if (currentTab==='battle') renderBattleDrawer();" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-400 to-yellow-300 text-obsidian-950 text-[10px] font-black shadow animate-pulse">✨ 領取補給 (${pending.count}階)</button>` : ''}
+              <button type="button" onclick="openDisciplineDetailModal()" class="px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-cyan-200 text-[10px] font-bold">特權詳情</button>
+            </div>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden border border-slate-800">
+            <div class="h-full rounded-full bg-gradient-to-r ${tier.bar} transition-all duration-300" style="width:${pct}%"></div>
+          </div>
+          <div class="flex items-center justify-between gap-2 flex-wrap text-[11px]">
+            <div class="flex items-center gap-2 flex-wrap font-mono font-extrabold">
+              <span class="text-rose-300">終傷 ×${fmtNum(dmgM)}</span>
+              <span class="text-slate-600">·</span>
+              <span class="text-amber-300">金幣 ×${fmtNum(goldM)}</span>
+            </div>
+            <div class="text-[10px] text-emerald-300 font-semibold truncate">
+              ${unlockedPerks.length > 0 ? `已解鎖 ${unlockedPerks.length}/${DISCIPLINE_PERK_DEFS.length} 特權` : (nextPerk ? `Lv.${nextPerk.rank} 解鎖首項特權` : '')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openDisciplineDetailModal() {
+      const d = ensureDisciplineState();
+      const tier = getDisciplineTierInfo(d.rank);
+      const nextExp = calcDisciplineExpToNext(d.rank);
+      const pct = Math.min(100, Math.round((d.exp / Math.max(1, nextExp)) * 100));
+      const dmgM = getDisciplineDamageMult(d.rank);
+      const goldM = getDisciplineGoldMult(d.rank);
+      const nextDmgM = getDisciplineDamageMult(d.rank + 1);
+      const pending = getPendingDisciplineMilestones();
+      openModal(`
+        <div class="space-y-3.5 max-h-[82vh] overflow-y-auto pr-1">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-800">
+            <div class="flex items-center gap-2">
+              <span class="text-xl">${tier.badge}</span>
+              <div>
+                <h3 class="text-base font-extrabold text-white">自律共鳴等級 Lv.${d.rank}</h3>
+                <div class="text-[11px] text-emerald-300 font-semibold">${tier.name} · 永不歸零</div>
+              </div>
+            </div>
+            <button onclick="closeModal()" class="text-slate-400 hover:text-white text-sm px-1">✕</button>
+          </div>
+          <div class="p-3 rounded-xl bg-obsidian-950/90 border border-emerald-500/35 space-y-2">
+            <div class="flex justify-between text-xs font-mono">
+              <span class="text-slate-300">目前經驗</span>
+              <span class="text-emerald-300 font-bold">${d.exp} / ${nextExp} (${pct}%)</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-slate-900 overflow-hidden">
+              <div class="h-full bg-gradient-to-r ${tier.bar}" style="width:${pct}%"></div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1 text-center">
+              <div class="p-2 rounded-lg bg-rose-500/10 border border-rose-400/30">
+                <div class="text-[10px] text-rose-200">全隊終傷獨立複利</div>
+                <div class="text-sm font-black font-mono text-rose-300">×${fmtNum(dmgM)}</div>
+                <div class="text-[9px] text-slate-400 mt-0.5">升等後 ×${fmtNum(nextDmgM)}</div>
+              </div>
+              <div class="p-2 rounded-lg bg-amber-500/10 border border-amber-400/30">
+                <div class="text-[10px] text-amber-200">怪物金幣獨立複利</div>
+                <div class="text-sm font-black font-mono text-amber-300">×${fmtNum(goldM)}</div>
+                <div class="text-[9px] text-slate-400 mt-0.5">永久獨立疊乘</div>
+              </div>
+            </div>
+          </div>
+          ${pending.count > 0 ? `
+            <button type="button" onclick="claimDisciplineMilestones(false); openDisciplineDetailModal(); renderCurrentView(); if (currentTab==='battle') renderBattleDrawer();" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-obsidian-950 font-black text-xs shadow-lg">
+              ✨ 一鍵領取待領補給（${pending.count} 階：+${pending.ap} AP、+${pending.chests} 寶箱${pending.dust > 0 ? `、+${fmtNum(pending.dust)} 星塵` : ''}）
+            </button>
+          ` : ''}
+          <div class="space-y-2">
+            <div class="text-xs font-bold text-cyan-300">階級破規特權</div>
+            ${DISCIPLINE_PERK_DEFS.map(pk => {
+              const on = d.rank >= pk.rank;
+              return `
+                <div class="p-2.5 rounded-xl border ${on ? 'bg-emerald-500/10 border-emerald-400/50' : 'bg-obsidian-950/70 border-slate-800 opacity-70'} flex items-start justify-between gap-2">
+                  <div>
+                    <div class="text-xs font-bold ${on ? 'text-emerald-200' : 'text-slate-300'}">${on ? '✓ ' : '🔒 '}${esc(pk.name)}</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">${esc(pk.desc)}</div>
+                  </div>
+                  <span class="px-2 py-0.5 rounded font-mono text-[10px] font-bold shrink-0 ${on ? 'bg-emerald-500/25 text-emerald-200' : 'bg-slate-800 text-slate-400'}">Lv.${pk.rank}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <div class="p-2.5 rounded-xl bg-obsidian-950/80 border border-slate-800 text-[11px] text-slate-400 leading-relaxed">
+            所有生活紀錄（飲水達標、飲食、體重、運動、習慣打卡、小目標推進與達標、記帳與零消費日、48H 冷卻決策、每日日記、每日全清、守月預算）都會累積自律經驗；每升 5 級領取 AP 與裝備寶箱，逢 10 級額外加碼（第 1,000 關後再加虛空星塵）。
+          </div>
+        </div>
+      `);
+    }
+
     function getSkillMilestoneFlags() {
       const t = (state && state.game && state.game.skillsTree) ? state.game.skillsTree : {};
       return {
@@ -4304,6 +4646,38 @@
       return res;
     }
 
+    function getBestOwnedLifeEquipSummary() {
+      const owned = (state && state.game && state.game.ownedEquip) || {};
+      const bestBySlot = { weapon: 0, helmet: 0, armor: 0, aura: 0 };
+      const setCounts = {};
+      if (typeof EQUIPMENT_CATALOG !== 'undefined') {
+        EQUIPMENT_CATALOG.forEach(item => {
+          const lv = Number(owned[item.id] || 0);
+          if (lv <= 0) return;
+          if (item.setId) setCounts[item.setId] = (setCounts[item.setId] || 0) + 1;
+          if (item.stats && bestBySlot[item.slot] !== undefined) {
+            const st = item.stats.find(s => s.key === 'lifeReward');
+            if (st) {
+              const ovLv = typeof getEquipOverlimitLv === 'function' ? getEquipOverlimitLv(item.id) : 0;
+              const val = getItemStatVal(st, lv, ovLv);
+              if (val > bestBySlot[item.slot]) bestBySlot[item.slot] = val;
+            }
+          }
+        });
+      }
+      const lifeRewardPct = bestBySlot.weapon + bestBySlot.helmet + bestBySlot.armor + bestBySlot.aura;
+      const eternalCnt = setCounts.set_ssr_eternal || 0;
+      const initCnt = setCounts.set_b_init || 0;
+      const willCnt = setCounts.set_sr_will || 0;
+      return {
+        lifeRewardPct,
+        lifeRewardMult: eternalCnt >= 2 ? 2.0 : 1.0,
+        hasEternal4: eternalCnt >= 4,
+        waterHabitManaMult: initCnt >= 4 ? 1.25 : 1.0,
+        hasWill4: willCnt >= 4
+      };
+    }
+
     function getMilestoneSummary() {
       const m = {
         flatAps: 0, apsMult: 0, apsCapBonus: 0,
@@ -4344,35 +4718,55 @@
 
     function getLifeBuffSummary() {
       const now = Date.now();
-      const lb = state.game.lifeBuffs || {};
+      const lb = (state && state.game && state.game.lifeBuffs) || {};
       const overloadActive = (lb.overloadUntil || 0) > now;
       const furyActive = (lb.furyUntil || 0) > now;
       const goldRushActive = (lb.goldRushUntil || 0) > now;
-      const furyMult = furyActive ? Math.max(1.5, Number(lb.furyMult) || 1.8) : 1.0;
+      const furyMult = furyActive ? Math.max(2.0, Number(lb.furyMult) || 3.0) : 1.0;
       return {
         overloadActive,
         overloadSec: overloadActive ? Math.ceil((lb.overloadUntil - now) / 1000) : 0,
         furyActive,
         furySec: furyActive ? Math.ceil((lb.furyUntil - now) / 1000) : 0,
+        furyMult,
         goldRushActive,
         goldRushSec: goldRushActive ? Math.ceil((lb.goldRushUntil - now) / 1000) : 0,
-        dmgMult: (overloadActive ? 1.5 : 1.0) * furyMult,
-        goldMult: goldRushActive ? 2.0 : 1.0
+        anyBoostActive: overloadActive || furyActive,
+        dmgMult: (overloadActive ? 2.0 : 1.0) * furyMult,
+        goldMult: goldRushActive ? 3.0 : 1.0
       };
     }
 
-    function addLifeBuff({ overloadMins = 0, furyMins = 0, furyMult = 1.8, goldRushMins = 0 }) {
+    function addLifeBuff({ overloadMins = 0, furyMins = 0, furyMult = 3.0, goldRushMins = 0, resetSkills = false }) {
       const now = Date.now();
-      if (!state.game.lifeBuffs) state.game.lifeBuffs = { overloadUntil: 0, furyUntil: 0, furyMult: 1.8, goldRushUntil: 0 };
+      const maxCapMs = 12 * 3600 * 1000;
+      if (!state.game.lifeBuffs) state.game.lifeBuffs = { overloadUntil: 0, furyUntil: 0, furyMult: 3.0, goldRushUntil: 0 };
       const lb = state.game.lifeBuffs;
       const durMult = 1 + getSkillTreeSum('buffDur');
-      if (overloadMins > 0) lb.overloadUntil = Math.max(now, lb.overloadUntil || 0) + Math.round(overloadMins * durMult) * 60000;
-      if (furyMins > 0) {
-        lb.furyUntil = Math.max(now, lb.furyUntil || 0) + Math.round(furyMins * durMult) * 60000;
-        lb.furyMult = Math.max(Number(lb.furyMult) || 1.8, Number(furyMult) || 1.8);
+      if (overloadMins > 0) {
+        const nextOv = Math.max(now, lb.overloadUntil || 0) + Math.round(overloadMins * durMult) * 60000;
+        lb.overloadUntil = Math.min(now + maxCapMs, nextOv);
       }
-      if (goldRushMins > 0) lb.goldRushUntil = Math.max(now, lb.goldRushUntil || 0) + Math.round(goldRushMins * durMult) * 60000;
-      if ((overloadMins > 0 || furyMins > 0 || goldRushMins > 0) && getSkillMilestoneFlags().d1_lv5) {
+      if (furyMins > 0) {
+        const wasActive = (lb.furyUntil || 0) > now;
+        const nextFu = Math.max(now, lb.furyUntil || 0) + Math.round(furyMins * durMult) * 60000;
+        lb.furyUntil = Math.min(now + maxCapMs, nextFu);
+        lb.furyMult = wasActive
+          ? Math.max(Number(lb.furyMult) || 2.0, Number(furyMult) || 3.0)
+          : Math.max(2.0, Number(furyMult) || 3.0);
+      }
+      if (goldRushMins > 0) {
+        const nextGr = Math.max(now, lb.goldRushUntil || 0) + Math.round(goldRushMins * durMult) * 60000;
+        lb.goldRushUntil = Math.min(now + maxCapMs, nextGr);
+      }
+      if (resetSkills) {
+        state.game.mana = getMaxMana();
+        if (state.game.activeSkills) {
+          ['iaido', 'overclock', 'hacker'].forEach(k => {
+            if (state.game.activeSkills[k]) state.game.activeSkills[k].cdUntil = 0;
+          });
+        }
+      } else if ((overloadMins > 0 || furyMins > 0 || goldRushMins > 0) && getSkillMilestoneFlags().d1_lv5) {
         state.game.mana = Math.min(getMaxMana(), (state.game.mana || 0) + Math.round(getMaxMana() * 0.20));
       }
     }
@@ -4396,11 +4790,65 @@
       return (1 + totalQuad * perDay) * getApIndependentMults().streakFinalMult;
     }
 
+    function getIsoWeekKeyForDate(dateStr) {
+      const p = String(dateStr || '').split('-').map(Number);
+      if (p.length !== 3 || !p[0] || !p[1] || !p[2]) return '';
+      const tmp = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+      const dayNum = tmp.getUTCDay() || 7;
+      tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
+      const weekNo = Math.ceil((((tmp - yearStart) / 86400000) + 1) / 7);
+      return `${tmp.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+    }
+
+    function calcWorkoutRestProtection(todayStr) {
+      const today = todayStr || getTodayStr();
+      const woDates = new Set((state.workouts || []).map(w => w && w.date).filter(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= today));
+      const restDates = new Set();
+      const todayWk = getIsoWeekKeyForDate(today);
+      if (woDates.size === 0) {
+        return { woDates, restDates, restUsedThisWeek: 0, restLeftThisWeek: 2, todayRestAvailable: false, earliestWoDate: null };
+      }
+      const sorted = Array.from(woDates).sort();
+      const earliestWoDate = sorted[0];
+      const limitStart = shiftDateStr(today, -365);
+      const startDate = earliestWoDate < limitStart ? limitStart : earliestWoDate;
+      const weekRestUsed = {};
+      let lastActualWoDate = null;
+      let cur = startDate;
+      let guard = 0;
+      while (cur < today && guard < 400) {
+        if (woDates.has(cur)) {
+          lastActualWoDate = cur;
+        } else if (lastActualWoDate && daysBetweenStr(lastActualWoDate, cur) <= 7) {
+          const wk = getIsoWeekKeyForDate(cur);
+          const used = weekRestUsed[wk] || 0;
+          if (used < 2) {
+            weekRestUsed[wk] = used + 1;
+            restDates.add(cur);
+          }
+        }
+        cur = shiftDateStr(cur, 1);
+        guard++;
+      }
+      const usedThisWeek = weekRestUsed[todayWk] || 0;
+      const todayRestAvailable = !woDates.has(today) && !!lastActualWoDate && daysBetweenStr(lastActualWoDate, today) <= 7 && usedThisWeek < 2;
+      return {
+        woDates,
+        restDates,
+        restUsedThisWeek: usedThisWeek,
+        restLeftThisWeek: Math.max(0, 2 - usedThisWeek),
+        todayRestAvailable,
+        earliestWoDate
+      };
+    }
+
     function calcHealthStreaks() {
       const today = getTodayStr();
       const waterGoal = state.settings.waterGoal || 2000;
       const mealDates = new Set((state.meals || []).map(m => m.date));
-      const woDates = new Set((state.workouts || []).map(w => w.date));
+      const woProt = calcWorkoutRestProtection(today);
+      const woDates = woProt.woDates;
       const jrDates = new Set((state.journals || []).map(j => j.date));
 
       const countStreak = (checkFn) => {
@@ -4416,12 +4864,15 @@
 
       const water = countStreak(d => (state.waterLogs && state.waterLogs[d] || 0) >= waterGoal);
       const diet = countStreak(d => mealDates.has(d));
-      const workout = countStreak(d => woDates.has(d));
+      const workout = countStreak(d => woDates.has(d) || woProt.restDates.has(d));
       const journal = countStreak(d => jrDates.has(d));
       return {
         waterDays: water.days, waterDoneToday: water.doneToday,
         dietDays: diet.days, dietDoneToday: diet.doneToday,
-        workoutDays: workout.days, workoutDoneToday: workout.doneToday,
+        workoutDays: workout.days, workoutDoneToday: woDates.has(today),
+        workoutRestUsedThisWeek: woProt.restUsedThisWeek,
+        workoutRestLeftThisWeek: woProt.restLeftThisWeek,
+        workoutRestProtectedToday: woProt.todayRestAvailable,
         journalDays: journal.days, journalDoneToday: journal.doneToday
       };
     }
@@ -4430,11 +4881,12 @@
       const today = getTodayStr();
       const waterGoal = state.settings.waterGoal || 2000;
       const mealDates = new Set((state.meals || []).map(m => m.date));
-      const woDates = new Set((state.workouts || []).map(w => w.date));
+      const woProt = calcWorkoutRestProtection(today);
+      const woDates = woProt.woDates;
       const jrDates = new Set((state.journals || []).map(j => j.date));
       const isWater = d => (state.waterLogs && state.waterLogs[d] || 0) >= waterGoal;
       const isDiet = d => mealDates.has(d);
-      const isWorkout = d => woDates.has(d);
+      const isWorkout = d => woDates.has(d) || woProt.restDates.has(d) || (d === today && woProt.todayRestAvailable);
       const isJournal = d => jrDates.has(d);
       const isAllSynced = d => isWater(d) && isDiet(d) && isWorkout(d) && isJournal(d);
 
@@ -4449,6 +4901,7 @@
       const limitStart = shiftDateStr(today, -365);
       const startDate = earliest < limitStart ? limitStart : earliest;
       const syncedToday = isAllSynced(today);
+      const workoutRestSyncedToday = !woDates.has(today) && woProt.todayRestAvailable && isWater(today) && isDiet(today) && isJournal(today);
       const endDate = syncedToday ? today : shiftDateStr(today, -1);
 
       let charge7 = 0;
@@ -4489,6 +4942,7 @@
         seg21Filled,
         is21Full,
         syncedToday,
+        workoutRestSyncedToday,
         rawQuadGoldBonus,
         rawCritBonus: 0, // legacy alias
         rawQuadCritDmg,
@@ -4499,10 +4953,11 @@
     }
 
     function renderQuadResonancePanelHtml(hb, compact = false) {
+      const woRestOn = !hb.workoutDoneToday && !!hb.workoutRestProtectedToday;
       const lights = [
         { label: '飲水', done: hb.waterDoneToday, on: 'bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.85)] border-cyan-200', txt: 'text-cyan-300' },
         { label: '飲食', done: hb.dietDoneToday, on: 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.85)] border-amber-200', txt: 'text-amber-300' },
-        { label: '運動', done: hb.workoutDoneToday, on: 'bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.85)] border-rose-200', txt: 'text-rose-300' },
+        { label: woRestOn ? '運動(休)' : '運動', done: hb.workoutDoneToday || woRestOn, on: woRestOn ? 'bg-teal-400 shadow-[0_0_8px_rgba(45,212,191,0.75)] border-teal-200' : 'bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.85)] border-rose-200', txt: woRestOn ? 'text-teal-300' : 'text-rose-300' },
         { label: '日記', done: hb.journalDoneToday, on: 'bg-orange-400 shadow-[0_0_8px_rgba(251,146,60,0.85)] border-orange-200', txt: 'text-orange-300' }
       ];
       const doneTodayCount = lights.filter(l => l.done).length;
@@ -4602,17 +5057,22 @@
 
     function getHealthStreakBuffs() {
       const s = calcHealthStreaks();
-      const calcTiered = (d, rate1, rate2) => (Math.min(30, d) * rate1) + (Math.max(0, d - 30) * rate2);
+      const domainMult = (typeof getDisciplinePerks === 'function' && getDisciplinePerks().lifeDomain) ? 1.5 : 1.0;
+      const calcTiered = (d, rate1, rate2) => ((Math.min(30, d) * rate1) + (Math.max(0, d - 30) * rate2)) * domainMult;
       const apsBonus = calcTiered(s.waterDays, 0.015, 0.005);          // +1.5%/d (1~30d), +0.5%/d (31d+), ∞
       const dietGoldBonus = calcTiered(s.dietDays, 0.02, 0.008);       // +2.0%/d (1~30d), +0.8%/d (31d+), ∞
       const dmgBonus = calcTiered(s.workoutDays, 0.025, 0.01);         // +2.5%/d (1~30d), +1.0%/d (31d+), ∞
       const journalCritDmg = calcTiered(s.journalDays, 0.03, 0.012);   // +3.0%/d (1~30d), +1.2%/d (31d+), ∞
       const minAll = Math.min(s.waterDays, s.dietDays, s.workoutDays, s.journalDays);
       const qr = calcQuadResonance();
-      const goldBonus = dietGoldBonus + qr.quadGoldBonus;              // diet gold + quad 7d resonance gold, ∞ uncapped
+      const quadGoldBonus = qr.quadGoldBonus * domainMult;
+      const quadCritDmg = qr.quadCritDmg * domainMult;
+      const rawQuadGoldBonus = qr.rawQuadGoldBonus * domainMult;
+      const rawQuadCritDmg = qr.rawQuadCritDmg * domainMult;
+      const goldBonus = dietGoldBonus + quadGoldBonus;                 // diet gold + quad 7d resonance gold, ∞ uncapped
       const critBonus = 0;                                             // quad 7d switched to uncapped gold drop
-      const critDmgBonus = journalCritDmg + qr.quadCritDmg;            // journal crit dmg + quad 21d resonance, ∞
-      return { ...s, ...qr, apsBonus, dietGoldBonus, goldBonus, dmgBonus, journalCritDmg, minAll, critBonus, critDmgBonus };
+      const critDmgBonus = journalCritDmg + quadCritDmg;               // journal crit dmg + quad 21d resonance, ∞
+      return { ...s, ...qr, quadGoldBonus, quadCritDmg, rawQuadGoldBonus, rawQuadCritDmg, domainMult, apsBonus, dietGoldBonus, goldBonus, dmgBonus, journalCritDmg, minAll, critBonus, critDmgBonus };
     }
 
     function checkHealthStreakMilestones(kind) {
@@ -4622,7 +5082,6 @@
       const s = calcHealthStreaks();
       const days = kind === 'water' ? s.waterDays : (kind === 'diet' ? s.dietDays : (kind === 'workout' ? s.workoutDays : s.journalDays));
       const label = kind === 'water' ? '飲水達標連勝' : (kind === 'diet' ? '飲食記錄連勝' : (kind === 'workout' ? '運動持續連勝' : '每日日記連勝'));
-      const statKey = kind === 'diet' ? 'wea' : (kind === 'journal' ? 'spi' : 'vit');
       const today = getTodayStr();
       const idlePerMin = calcIdleGoldPerMin();
       let triggered = false;
@@ -4633,11 +5092,10 @@
         const gold = Math.max(40, Math.round(idlePerMin * 20));
         state.game.gold += gold;
         state.game.apEarned = (state.game.apEarned || 0) + 1;
-        if (state.player.stats[statKey] !== undefined) state.player.stats[statKey] += 2;
         addLifeBuff({ overloadMins: 30 });
         state.activityLog.unshift({
           id: uid('act'), date: today, time: new Date().toTimeString().slice(0, 5),
-          reason: `🔥 ${label} 達成 ${weekStep} 天週獎勵（+1 AP、+2 ${statKey.toUpperCase()}）`,
+          reason: `🔥 ${label} 達成 ${weekStep} 天週獎勵（+1 AP）`,
           gold, chests: 0, relics: 0
         });
         showToast(`🔥 ${label} 達成 ${weekStep} 天週獎勵！+${fmtNum(gold)} 金幣、+1 AP`);
@@ -4651,7 +5109,6 @@
         state.game.gold += gold;
         state.game.apEarned = (state.game.apEarned || 0) + 3;
         state.game.chests = (state.game.chests || 0) + 2;
-        if (state.player.stats[statKey] !== undefined) state.player.stats[statKey] += 5;
         addLifeBuff({ overloadMins: 60 });
         state.activityLog.unshift({
           id: uid('act'), date: today, time: new Date().toTimeString().slice(0, 5),
@@ -4767,15 +5224,16 @@
                   <div class="flex items-center gap-2">
                     <i data-lucide="${c.icon}" class="w-4 h-4 ${c.accent}"></i>
                     <span class="font-bold text-white text-sm">${c.title}</span>
-                    <span class="px-1.5 py-0.5 rounded-full text-[10px] ${c.done ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}">${c.done ? '今日已延續 ✓' : '今日待點亮'}</span>
+                    <span class="px-1.5 py-0.5 rounded-full text-[10px] ${c.done ? 'bg-emerald-500/20 text-emerald-300' : (c.key === 'workout' && hb.workoutRestProtectedToday ? 'bg-teal-500/20 text-teal-200' : 'bg-slate-800 text-slate-400')}">${c.done ? '今日已延續 ✓' : (c.key === 'workout' && hb.workoutRestProtectedToday ? '今日休息保護中' : '今日待點亮')}</span>
                   </div>
                   <span class="font-extrabold text-sm ${c.accent}">🔥 ${c.days} 天</span>
                 </div>
                 <div class="flex items-center justify-between text-xs">
-                  <span class="text-white font-bold">目前增益：${c.buffLabel}</span>
+                  <span class="text-white font-bold">目前增益：${c.buffLabel}${hb.domainMult > 1 ? ' <span class="text-[10px] text-amber-300">(領域×1.5)</span>' : ''}</span>
                   <span class="text-[10px] text-slate-400">週小獎剩 ${c.remW} 天 · 月大獎剩 ${c.remM} 天</span>
                 </div>
                 <div class="text-[11px] text-slate-400">${c.rule} · ${c.rateDesc}</div>
+                ${c.key === 'workout' ? `<div class="text-[10px] text-teal-300 font-semibold">🛡️ 本週自動休息日保護：已用 ${hb.workoutRestUsedThisWeek || 0}/2 天（剩 ${hb.workoutRestLeftThisWeek ?? 2} 天）</div>` : ''}
                 <button onclick="${c.action}" class="w-full py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-cyan-200 text-xs font-semibold">前往${c.shortTitle}打卡 →</button>
               </div>
             `).join('')}
@@ -4791,35 +5249,37 @@
         title: '自律連勝充能規則',
         items: [
           '橫條以 7 天為滿格，實際連勝天數與 Buff 成長無上限（∞）。',
-          '點擊任一橫條可查看 4 大項目詳細加成、每 7 天小獎與每 30 天大獎進度。',
-          '四項同步充能：每 7 天亮滿翡翠綠充能條啟動「四項共振」（金幣掉落 +10%/週，無上限）；每 21 天亮滿 3 段紫羅蘭充能條額外 +15% 暴傷（無上限）。中斷僅依缺天數衰減充能，不掉層數，補回即復活。'
+          '運動每週自動享有最多 2 天恢復休息日保護（有過運動紀錄後生效），休 1～2 天不斷連勝也不扣共振充能。',
+          '四項同步充能：每 7 天亮滿翡翠綠充能條啟動「四項共振」金幣掉落加成；每 21 天亮滿 3 段紫羅蘭充能條額外強化暴傷。中斷僅依缺天數衰減充能，補回即復活。'
         ]
       },
       habits: {
         title: '每日習慣打卡規則',
         items: [
-          '每日完成打卡即自動發放金幣與魔力並累積連擊（Streak）。',
+          '每日完成打卡即自動發放金幣、魔力與自律經驗，並累積連擊（Streak）。',
           '單項習慣連續達 7 / 14 / 30 天將自動發放專屬裝備寶箱。'
         ]
       },
       short_goals: {
         title: '短期小目標規則',
         items: [
-          '每日首次推進進度自動發放打卡獎勵（防刷上限 1 次/日）。',
-          '100% 達標時依目標天數自動發放掛機金幣與自律點 AP（≥15 天再加贈裝備寶箱）。'
+          '每日首次推進進度自動發放打卡獎勵與自律經驗（防刷上限 1 次/日）。',
+          '100% 達標時依目標天數發放掛機金幣、自律點 AP、限時狂暴祝福與滿魔零冷卻（≥15 天再加贈裝備寶箱與黃金狂潮）。'
         ]
       },
       water_diet: {
         title: '飲水・飲食・體重快選',
         items: [
           '點擊常用餐點按鈕即可一鍵加入今日飲食紀錄；可從上方管理按鈕新增或編輯。',
-          '飲水達標維持攻速連勝 Buff、記錄飲食維持金幣連勝 Buff、每日量體重自動領獎。'
+          '飲水達標維持攻速連勝 Buff、記錄飲食維持金幣連勝 Buff、每日量體重自動領獎並累積自律經驗。',
+          '生活獎勵倍率會自動套用你已持有最高的裝備與生活套裝效果，無需手動換裝。'
         ]
       },
       finance_record: {
         title: '收支記帳與冷卻規則',
         items: [
           '每日最多前 5 筆發放基礎記帳金幣與魔力，防刷同時維持記帳連勝。',
+          '當天沒有支出時，可點擊頂部「今日零消費」按鈕延續記帳連勝、完成每日任務並計入月預算天數；若稍後新增當日支出會自動解除。',
           '於「分類與冷卻設定」標記 🧊 的支出類別，記帳時會出現「🧊 加入 48H 冷卻區」按鈕。'
         ]
       },
@@ -4827,7 +5287,7 @@
         title: '48H 衝動消費冷卻區',
         items: [
           '把猶豫想買的商品送進冷卻區即自動領自律小獎（每日上限 2 次）。',
-          '鎖定滿 48 小時後，無論選擇「忍住不買」或「確認購買」皆自動發放 15～25 分金幣＋1 AP。'
+          '鎖定滿 48 小時後，無論選擇「忍住不買」或「確認購買」皆自動發放金幣與 +1 AP；忍住不買還會額外引爆長時間狂暴＋黃金狂潮並重置主動技冷卻！'
         ]
       },
       finance_budget: {
@@ -4835,27 +5295,29 @@
         items: [
           '可透過按鈕開啟彈窗編輯每月總預算與各支出分類上限。',
           '固定收支支援設定每日、每週星期幾或每月固定日，時間到系統即自動寫入帳本。',
-          '單月記帳滿 15 天且總支出未超過月預算，跨月時系統將自動發放守預算大獎（含 AP 與寶箱）。'
+          '單月記帳（含零消費日）滿 15 天且總支出未超過月預算，跨月時系統將自動發放守預算大獎（含 AP、寶箱與高額自律經驗）。'
         ]
       },
       journal: {
         title: '每日日記與連勝規則',
         items: [
           '僅「今日日記」為必填，五年願景與三個感恩皆可留白。',
-          '每日撰寫可累積日記連勝，提供無上限暴擊傷害 Buff，並享每 7 天週獎與每 30 天月大獎。',
+          '每日撰寫可累積日記連勝，立即引爆狂暴祝福、滿魔零冷卻，並領取動態聖物點與自律經驗。',
           '點擊日曆上有標記的日期可開啟浮動詳情視窗回顧或編輯。'
         ]
       },
       battle_mp: {
-        title: '魔力回復與超載 Buff',
+        title: '魔力回復與自律爆發 Buff',
         items: [
-          '在生活板塊喝水、打卡、記帳或寫日記都會自動回復戰場魔力，並有機會觸發超載增益。'
+          '每次生活紀錄都會回復戰場魔力、大幅縮短主動技冷卻，並啟動「自律超載」（全隊傷害 ×2）。',
+          '完成高價值自律（運動、日記、冷卻忍住不買、目標達標、每日全清）會立即啟動強力「自律狂暴」並補滿魔力、主動技冷卻歸零。'
         ]
       },
       battle_gear: {
         title: '裝備套裝效果',
         items: [
-          '穿滿同套裝 2 件或 4 件即可啟動專屬套裝效果，支援 4 件專精或 2+2 混搭。'
+          '穿滿同套裝 2 件或 4 件即可啟動專屬套裝效果，支援 4 件專精或 2+2 混搭。',
+          '生活獎勵倍率與永恆自律者每日首登寶箱只要已持有即自動生效，免手動換裝。'
         ]
       },
       battle_sp: {
@@ -4869,7 +5331,8 @@
       battle_ap: {
         title: '自律點 (AP) 取得來源',
         items: [
-          '每日將「任務中心 → 每日任務」清單全數完成歸零，自動發放 +1 AP（每日上限 1 次）。',
+          '每日任務達成一半自動發放 +1 AP，全數完成再發放 +1 AP（每日合計 +2 AP）。',
+          '自律共鳴等級每升 5 級領取 AP 與寶箱補給（逢 10 級額外加碼）。',
           '自律連勝每 7 天週獎（+1 AP）與每 30 天月大獎（+3 AP）。',
           '48H 冷卻區滿期決策（+1 AP）、短期小目標 100% 達標（+1～2 AP）、跨月守預算大獎（+2 AP）。'
         ]
@@ -5050,7 +5513,7 @@
       const apMultsS = getApIndependentMults();
       const ocTeamMultS = typeof getArtifactOverdriveTeamMult === 'function' ? getArtifactOverdriveTeamMult() : 1;
       const samOnlyMult = (1 + eqDmg + sb.samuraiDmg + ms.samuraiDmg) * (1 + getArtSum('samuraiDmg') + getSkillTreeSum('samuraiDmg') + ovfS.apsToSamuraiDmg) * afxS.samuraiFinalMult * (riftMods ? riftMods.samuraiMult : 1);
-      const allGlobalMult = (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * apMultsS.apAllFinalDmgMult * (1 + getEquipCodexBonusSummary().allDmg) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg')) * ocTeamMultS * getAbyssRiftResonanceMult() * getEquipOverlimitTeamMult() * afxS.allFinalMult;
+      const allGlobalMult = (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * apMultsS.apAllFinalDmgMult * (1 + getEquipCodexBonusSummary().allDmg) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg')) * ocTeamMultS * getAbyssRiftResonanceMult() * getEquipOverlimitTeamMult() * afxS.allFinalMult * getDisciplineDamageMult();
       const resRate = getSamuraiHeroResonanceRate();
       const resonance = resRate > 0 ? getTotalHeroDps() * resRate : 0;
       return Math.max(1, (base * allGlobalMult + resonance) * samOnlyMult);
@@ -5086,7 +5549,7 @@
       const afxH = getEquipAffixSummary();
       const apMultsH = getApIndependentMults();
       const ocTeamMultH = typeof getArtifactOverdriveTeamMult === 'function' ? getArtifactOverdriveTeamMult() : 1;
-      const dmgMult = (1 + eqHero + sb.heroDmg + ms.heroDmg) * (1 + getArtSum('heroDmg') + getSkillTreeSum('heroDmg')) * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * apMultsH.apAllFinalDmgMult * (1 + getEquipCodexBonusSummary().allDmg) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg')) * ocTeamMultH * getAbyssRiftResonanceMult() * getEquipOverlimitTeamMult() * afxH.allFinalMult * afxH.heroFinalMult * (riftMods ? riftMods.heroMult : 1);
+      const dmgMult = (1 + eqHero + sb.heroDmg + ms.heroDmg) * (1 + getArtSum('heroDmg') + getSkillTreeSum('heroDmg')) * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * apMultsH.apAllFinalDmgMult * (1 + getEquipCodexBonusSummary().allDmg) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg')) * ocTeamMultH * getAbyssRiftResonanceMult() * getEquipOverlimitTeamMult() * afxH.allFinalMult * afxH.heroFinalMult * (riftMods ? riftMods.heroMult : 1) * getDisciplineDamageMult();
       const overclock = Date.now() < (state.game.activeSkills.overclock.activeUntil || 0)
         ? (3.5 + getSkillTreeSum('overclockPower')) : 1.0;
       return rateMult * dmgMult * overclock;
@@ -5130,7 +5593,8 @@
       const lb = getLifeBuffSummary();
       const hb = getHealthStreakBuffs();
       const afxG = getEquipAffixSummary();
-      return (1 + eqGold + sb.goldMult + ms.goldMult) * (1 + getArtSum('gold') + getSkillTreeSum('gold')) * getCombatOverflowSummary().costToGoldMult * hacker * lb.goldMult * (1 + hb.goldBonus) * getAchievementBonusSummary().goldMult * (1 + getEquipCodexBonusSummary().gold) * afxG.goldFinalMultVal * getApIndependentMults().goldFinalMult;
+      const discGoldBoost = (getDisciplinePerks().lifeDomain && lb.anyBoostActive) ? 2.0 : 1.0;
+      return (1 + eqGold + sb.goldMult + ms.goldMult) * (1 + getArtSum('gold') + getSkillTreeSum('gold')) * getCombatOverflowSummary().costToGoldMult * hacker * lb.goldMult * (1 + hb.goldBonus) * getAchievementBonusSummary().goldMult * (1 + getEquipCodexBonusSummary().gold) * afxG.goldFinalMultVal * getApIndependentMults().goldFinalMult * getDisciplineGoldMult() * discGoldBoost;
     }
 
     function getMaxMana() {
@@ -5507,7 +5971,7 @@
       const boss = isBossWave();
       monsterMaxHp = calcMonsterMaxHp(state.game.stage, boss);
       monsterHp = monsterMaxHp;
-      bossTimer = 30 + getArtSum('bossTime') + getSkillTreeSum('bossTime') + getEquipStatSum('bossTime') + getSetBonusSummary().bossTime + getMilestoneSummary().bossTime;
+      bossTimer = 30 + getArtSum('bossTime') + getSkillTreeSum('bossTime') + getEquipStatSum('bossTime') + getSetBonusSummary().bossTime + getMilestoneSummary().bossTime + getDisciplineBossTimeBonus();
       bossSpawnTs = Date.now();
       monsterSpawnAnim = 1.0;
       if (boss && !window._bossRushActive && currentTab === 'battle') playSfx('boss_warn');
@@ -5515,21 +5979,25 @@
 
     function grantLifeReward({ gold = 0, mana = 8, stat = null, statGain = 1, chests = 0, relics = 0, reason = '' }) {
       const sb = getSetBonusSummary();
+      const bestLife = getBestOwnedLifeEquipSummary();
       const apMults = getApIndependentMults();
-      const lifeMult = (1 + (getEquipStatSum('lifeReward') / 100)) * sb.lifeRewardMult * apMults.lifeRewardFinalMult;
+      const lifeMult = (1 + (bestLife.lifeRewardPct / 100)) * bestLife.lifeRewardMult * apMults.lifeRewardFinalMult;
       // Real-life rewards scaled by Idle Gold/min with balanced caps on diet (15/day) & journal (1/day)
       const _tdKey = getTodayStr();
       if (!state.game.dailyRewardCounts) state.game.dailyRewardCounts = {};
-      if (!state.game.dailyRewardCounts[_tdKey]) state.game.dailyRewardCounts[_tdKey] = { diet: 0, journal: 0 };
+      if (!state.game.dailyRewardCounts[_tdKey]) state.game.dailyRewardCounts[_tdKey] = { diet: 0, journal: 0, workoutRelic: 0, journalRelic: 0, workoutFury: 0 };
       const _drc = state.game.dailyRewardCounts[_tdKey];
 
       const idlePerMin = calcIdleGoldPerMin();
+      const isWorkout = reason.includes('運動');
+      const isJournal = reason.includes('日記');
       let idleMins = 0;
-      if (reason.includes('運動')) {
+      let triggeredFuryMsg = '';
+      if (isWorkout) {
         const mCnt = reason.match(/完成課表\s*(\d+)\s*項/);
         const actionCount = mCnt ? Math.max(1, parseInt(mCnt[1], 10)) : 1;
         idleMins = actionCount * 3;
-      } else if (reason.includes('日記')) {
+      } else if (isJournal) {
         if ((_drc.journal || 0) >= 1) {
           showToast('今日日記獎勵已領取（每天限 1 次），內容已儲存！', 'info');
           return;
@@ -5551,41 +6019,75 @@
       }
       const scaledGold = Math.round(idlePerMin * idleMins * lifeMult);
       let manaGain = Math.round(mana * lifeMult);
-      if ((reason.includes('喝水') || reason.includes('習慣')) && sb.waterHabitManaMult > 1) {
-        manaGain = Math.round(manaGain * sb.waterHabitManaMult);
+      if ((reason.includes('喝水') || reason.includes('飲水') || reason.includes('習慣')) && bestLife.waterHabitManaMult > 1) {
+        manaGain = Math.round(manaGain * bestLife.waterHabitManaMult);
       }
       state.game.gold += scaledGold;
       state.game.mana = Math.min(getMaxMana(), (state.game.mana || 0) + manaGain);
-      // Every real-life action triggers +10m Self-Discipline Overload (+50% dmg) & cuts 25% remaining skill CD (min 45s)!
-      addLifeBuff({ overloadMins: 10 });
+      // Every real-life action triggers +15m Self-Discipline Overload (x2 dmg) & cuts remaining skill CD (30% or 60% with Lv.5 perk)!
+      addLifeBuff({ overloadMins: 15 });
       const cdNow = Date.now();
+      const hasCdCut60 = getDisciplinePerks().cdCut60;
       ['iaido', 'overclock', 'hacker'].forEach(k => {
         const sk = state.game.activeSkills[k];
         if (sk && sk.cdUntil > cdNow) {
           const rem = sk.cdUntil - cdNow;
-          const cut = Math.max(45000, Math.round(rem * 0.25));
+          const cut = hasCdCut60
+            ? Math.max(60000, Math.round(rem * 0.60))
+            : Math.max(45000, Math.round(rem * 0.30));
           sk.cdUntil = Math.max(cdNow, sk.cdUntil - cut);
         }
       });
+      // High-value daily fury burst + full MP & skill CD reset
+      if (isWorkout && !_drc.workoutFury) {
+        _drc.workoutFury = 1;
+        addLifeBuff({ furyMins: 30, furyMult: 3.0, resetSkills: true });
+        triggeredFuryMsg = ' · ⚡ 狂暴×3＆滿魔零CD';
+      } else if (isJournal && !_drc.journalFury) {
+        _drc.journalFury = 1;
+        addLifeBuff({ furyMins: 30, furyMult: 3.0, resetSkills: true });
+        triggeredFuryMsg = ' · ⚡ 狂暴×3＆滿魔零CD';
+      }
       // Bounty double chest chance from equipment/sets
       if (chests > 0) {
         const dblBountyChance = (getEquipStatSum('bountyDoubleChest') / 100) + sb.bountyDoubleChest + getSkillTreeSum('bountyDoubleChest');
         if (dblBountyChance > 0 && Math.random() < dblBountyChance) chests *= 2;
         state.game.chests = (state.game.chests || 0) + chests;
       }
-      // SR 意志超載 4pc: extra instant relics on workout/journal/bounty
-      if (hasSetBonus('set_sr_will', 4) && state.game.prestiges >= 1 && (reason.includes('運動') || reason.includes('日記') || reason.includes('復盤') || reason.includes('懸賞'))) {
-        relics += 4;
-      }
-      if (relics > 0 && state.game.prestiges >= 1) {
-        const rGain = Math.round(relics * (1 + getArtSum('lifeRelicSynergy')) * sb.lifeRewardMult * apMults.lifeRewardFinalMult);
-        state.game.relics += rGain;
-        relics = rGain;
+      // Dynamic Relics for daily first workout & daily journal (fixes art_24 on journal + late-game scaling)
+      if (state.game.prestiges >= 1) {
+        const refRelics = calcPrestigeRelicsForStage(Math.max(100, state.game.maxStage || 100));
+        const relicCap = Math.max(20, Math.round(refRelics * 0.25));
+        if (isWorkout) {
+          if (!_drc.workoutRelic) {
+            _drc.workoutRelic = 1;
+            const baseR = Math.max(5, Math.round(refRelics * 0.03)) + (bestLife.hasWill4 ? Math.max(4, Math.round(refRelics * 0.02)) : 0);
+            const rGain = Math.min(relicCap, Math.round(baseR * (1 + getArtSum('lifeRelicSynergy')) * bestLife.lifeRewardMult * apMults.lifeRewardFinalMult));
+            state.game.relics += rGain;
+            relics = rGain;
+          } else {
+            relics = 0; // Daily cap: prevent repeated workout entries from farming dynamic relics
+          }
+        } else if (isJournal) {
+          if (!_drc.journalRelic) {
+            _drc.journalRelic = 1;
+            const baseR = Math.max(5, Math.round(refRelics * 0.03)) + (bestLife.hasWill4 ? Math.max(4, Math.round(refRelics * 0.02)) : 0);
+            const rGain = Math.min(relicCap, Math.round(baseR * (1 + getArtSum('lifeRelicSynergy')) * bestLife.lifeRewardMult * apMults.lifeRewardFinalMult));
+            state.game.relics += rGain;
+            relics = rGain;
+          } else {
+            relics = 0;
+          }
+        } else {
+          if (bestLife.hasWill4 && (reason.includes('復盤') || reason.includes('懸賞'))) relics += 4;
+          if (relics > 0) {
+            const rGain = Math.round(relics * (1 + getArtSum('lifeRelicSynergy')) * bestLife.lifeRewardMult * apMults.lifeRewardFinalMult);
+            state.game.relics += rGain;
+            relics = rGain;
+          }
+        }
       } else {
         relics = 0; // Relics unlock after 1st Prestige!
-      }
-      if (stat && state.player.stats[stat] !== undefined) {
-        state.player.stats[stat] = Math.max(1, state.player.stats[stat] + statGain);
       }
       if (scaledGold > 0 || chests > 0 || relics > 0) {
         state.activityLog.unshift({ id: uid('act'), date: getTodayStr(), time: new Date().toTimeString().slice(0, 5), reason: reason || '自律獎勵', gold: scaledGold, chests, relics });
@@ -5596,10 +6098,10 @@
       updateHUD();
       const parts = [];
       if (scaledGold > 0) parts.push(`+${fmtNum(scaledGold)} G`);
-      if (manaGain > 0) parts.push(`+${manaGain} MP`);
+      if (manaGain > 0 && !triggeredFuryMsg) parts.push(`+${manaGain} MP`);
       if (chests > 0) parts.push(`+${chests} 寶箱`);
-      if (relics > 0) parts.push(`+${relics} 聖物點`);
-      if (parts.length) showToast(`${reason ? reason + ' · ' : ''}${parts.join(' ')}`, chests > 0 ? 'gold' : 'reward');
+      if (relics > 0) parts.push(`+${fmtNum(relics)} 聖物點`);
+      if (parts.length || triggeredFuryMsg) showToast(`${reason ? reason + ' · ' : ''}${parts.join(' ')}${triggeredFuryMsg}`, (chests > 0 || triggeredFuryMsg) ? 'gold' : 'reward');
     }
 
     function ensureAchievementsState() {
@@ -6486,7 +6988,7 @@
         }
       }
       if (window._bossRushActive || window._abyssRiftActive || isBossWave()) {
-        dmg *= (1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sb.bossDmg + ms.bossDmg + getEquipCodexBonusSummary().bossDmg) * ovfP.mobHpToBossDmgMult * getEquipAffixSummary().bossFinalMult;
+        dmg *= (1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sb.bossDmg + ms.bossDmg + getEquipCodexBonusSummary().bossDmg) * ovfP.mobHpToBossDmgMult * getEquipAffixSummary().bossFinalMult * getDisciplineBossMult();
         if (!window._bossRushActive && !window._abyssRiftActive && ms.bossOpeningDouble && (Date.now() - bossSpawnTs) <= 5000) dmg *= 2.0;
         if (!window._bossRushActive && !window._abyssRiftActive && getSkillMilestoneFlags().l5_lv5 && (Date.now() - bossSpawnTs) <= 8000) dmg *= 1.4;
       }
@@ -6790,7 +7292,7 @@
       if (dmg <= 0) return;
       const sbH = getSetBonusSummary(); const msH = getMilestoneSummary();
       if (window._bossRushActive || window._abyssRiftActive || isBossWave()) {
-        dmg *= (1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sbH.bossDmg + msH.bossDmg + getEquipCodexBonusSummary().bossDmg) * getCombatOverflowSummary().mobHpToBossDmgMult * getEquipAffixSummary().bossFinalMult;
+        dmg *= (1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sbH.bossDmg + msH.bossDmg + getEquipCodexBonusSummary().bossDmg) * getCombatOverflowSummary().mobHpToBossDmgMult * getEquipAffixSummary().bossFinalMult * getDisciplineBossMult();
         if (!window._bossRushActive && !window._abyssRiftActive && msH.bossOpeningDouble && (Date.now() - bossSpawnTs) <= 5000) dmg *= 2.0;
         if (!window._bossRushActive && !window._abyssRiftActive && getSkillMilestoneFlags().l5_lv5 && (Date.now() - bossSpawnTs) <= 8000) dmg *= 1.4;
       }
@@ -7082,12 +7584,14 @@
         const extraMsg = bonusGold > 0 ? `，並掠奪 +${fmtNum(bonusGold)} G！` : '！';
         showToast(`施放${comboTitle}造成 ${fmtNum(burst)} 爆發傷害${extraMsg}`, 'gold');
       } else if (key === 'overclock') {
-        const dur = (30 + getArtSum('overclockDur') + sb.activeSkillExtraSec) * 1000;
+        const discExtraSec = (getDisciplinePerks().lifeDomain && getLifeBuffSummary().anyBoostActive) ? 10 : 0;
+        const dur = (30 + getArtSum('overclockDur') + sb.activeSkillExtraSec + discExtraSec) * 1000;
         sk.activeUntil = now + dur;
         playSfx('buff');
         showToast(`施放【超頻疾風】英雄 ×3.5 ＆ 武士攻速 +35%（${Number((dur / 1000).toFixed(1))}秒）！`, 'reward');
       } else if (key === 'hacker') {
-        const hDur = (30 + getArtSum('overclockDur') + sb.hackerExtraSec + sb.activeSkillExtraSec) * 1000;
+        const discExtraSecH = (getDisciplinePerks().lifeDomain && getLifeBuffSummary().anyBoostActive) ? 10 : 0;
+        const hDur = (30 + getArtSum('overclockDur') + sb.hackerExtraSec + sb.activeSkillExtraSec + discExtraSecH) * 1000;
         sk.activeUntil = now + hDur;
         playSfx('buff');
         showToast(`施放【黃金駭客】金幣掉落 500%（${Number((hDur / 1000).toFixed(1))}秒）！`, 'gold');
@@ -7386,14 +7890,15 @@
       if (diffSec >= 30 && dps > 0) {
         const capped = Math.min(diffSec, 86400);
         const afxOff = getEquipAffixSummary();
-        const offMult = (1 + getArtSum('offline') + getSkillTreeSum('offline') + (getEquipStatSum('offline') / 100) + sbOff.offline) * afxOff.offlineFinalMultVal * getApIndependentMults().offlineFinalMult;
+        const discOffMult = (getDisciplinePerks().offlineCheat && getTodayLifeActionCount() >= 3) ? 2.5 : 1.0;
+        const offMult = (1 + getArtSum('offline') + getSkillTreeSum('offline') + (getEquipStatSum('offline') / 100) + sbOff.offline) * afxOff.offlineFinalMultVal * getApIndependentMults().offlineFinalMult * discOffMult;
         const effDps = dps * 1.0 * offMult;
-        const bossDmgMult = (1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sbOff.bossDmg + msOff.bossDmg + cxOff.bossDmg) * ovfOff.mobHpToBossDmgMult * afxOff.bossFinalMult;
+        const bossDmgMult = (1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sbOff.bossDmg + msOff.bossDmg + cxOff.bossDmg) * ovfOff.mobHpToBossDmgMult * afxOff.bossFinalMult * getDisciplineBossMult();
         const bossEffDps = effDps * bossDmgMult;
         const jpChance = Math.min(1, getArtSum('jackpot') + getSkillTreeSum('jackpot') + (getEquipStatSum('jackpot') / 100) + sbOff.jackpotChance + msOff.jackpotChance);
         const jpMult = (sbOff.jackpotMult + msOff.jackpotMultAdd) * (skMsOff.l3_lv12 ? 1.5 : 1);
         const jpExpected = 1 + jpChance * Math.max(0, jpMult - 1);
-        const bossTimeCap = 30 + getArtSum('bossTime') + getSkillTreeSum('bossTime') + getEquipStatSum('bossTime') + sbOff.bossTime + msOff.bossTime;
+        const bossTimeCap = 30 + getArtSum('bossTime') + getSkillTreeSum('bossTime') + getEquipStatSum('bossTime') + sbOff.bossTime + msOff.bossTime + getDisciplineBossTimeBonus();
 
         const startStage = state.game.stage;
         let remSec = capped;
@@ -7466,13 +7971,13 @@
         }
       }
       state.game.lastActiveTs = now;
-      if (hasSetBonus('set_ssr_eternal', 4)) {
+      if (getBestOwnedLifeEquipSummary().hasEternal4) {
         const today = getTodayStr();
         if (state.game.lastEternalChestDate !== today) {
           state.game.lastEternalChestDate = today;
           state.game.chests = (state.game.chests || 0) + 1;
           saveState();
-          setTimeout(() => showToast('【永恆自律者】4 件套每日首登贈送 +1 裝備寶箱！', 'gold'), 900);
+          setTimeout(() => showToast('【永恆自律者】4 件套每日首登贈送 +1 裝備寶箱！（已持有自動生效）', 'gold'), 900);
         }
       }
     }
@@ -12447,10 +12952,15 @@
       if (!box) return;
       const nowMs = Date.now();
       const pills = [];
-      const ovRem = ((state.game.lifeBuffs && state.game.lifeBuffs.overloadUntil) || 0) - nowMs;
+      const lb = typeof getLifeBuffSummary === 'function' ? getLifeBuffSummary() : { overloadActive: false, overloadSec: 0, furyActive: false, furySec: 0, furyMult: 1, goldRushActive: false, goldRushSec: 0 };
       const ocRem = (state.game.activeSkills.overclock.activeUntil || 0) - nowMs;
       const hkRem = (state.game.activeSkills.hacker.activeUntil || 0) - nowMs;
-      if (ovRem > 0) pills.push(`<span class="px-2 py-0.5 rounded-full bg-obsidian-950/85 border border-rose-400/60 text-rose-300 text-[10px] font-extrabold shadow-[0_0_10px_rgba(244,63,94,0.45)] flex items-center gap-1">🔥 自律超載 ×1.5 <span class="font-mono text-rose-200">${fmtShortSec(ovRem / 1000)}</span></span>`);
+      if (lb.furyActive) {
+        const fm = lb.furyMult.toFixed(1).replace(/\.0$/, '');
+        pills.push(`<span class="px-2 py-0.5 rounded-full bg-obsidian-950/90 border border-orange-400/75 text-amber-200 text-[10px] font-extrabold shadow-[0_0_12px_rgba(251,146,60,0.55)] flex items-center gap-1">⚡ 自律狂暴 ×${fm} <span class="font-mono text-orange-200">${fmtShortSec(lb.furySec)}</span></span>`);
+      }
+      if (lb.overloadActive) pills.push(`<span class="px-2 py-0.5 rounded-full bg-obsidian-950/85 border border-rose-400/60 text-rose-300 text-[10px] font-extrabold shadow-[0_0_10px_rgba(244,63,94,0.45)] flex items-center gap-1">🔥 自律超載 ×2 <span class="font-mono text-rose-200">${fmtShortSec(lb.overloadSec)}</span></span>`);
+      if (lb.goldRushActive) pills.push(`<span class="px-2 py-0.5 rounded-full bg-obsidian-950/85 border border-amber-400/65 text-amber-300 text-[10px] font-extrabold shadow-[0_0_10px_rgba(251,191,36,0.45)] flex items-center gap-1">💰 黃金狂潮 ×3 <span class="font-mono text-amber-200">${fmtShortSec(lb.goldRushSec)}</span></span>`);
       if (ocRem > 0) pills.push(`<span class="px-2 py-0.5 rounded-full bg-obsidian-950/85 border border-sky-400/60 text-sky-300 text-[10px] font-extrabold shadow-[0_0_10px_rgba(56,189,248,0.45)] flex items-center gap-1">⚡ 超頻疾風 英雄×3.5 <span class="font-mono text-sky-200">${fmtShortSec(ocRem / 1000)}</span></span>`);
       if (hkRem > 0) pills.push(`<span class="px-2 py-0.5 rounded-full bg-obsidian-950/85 border border-amber-400/60 text-amber-300 text-[10px] font-extrabold shadow-[0_0_10px_rgba(251,191,36,0.45)] flex items-center gap-1">💰 黃金駭客 ×5 <span class="font-mono text-amber-200">${fmtShortSec(hkRem / 1000)}</span></span>`);
 
@@ -12467,7 +12977,8 @@
       }
       box.innerHTML = pills.join('');
       if (wrap) {
-        if (ovRem > 0) wrap.style.boxShadow = 'inset 0 0 28px rgba(244,63,94,0.28)';
+        if (lb.furyActive) wrap.style.boxShadow = 'inset 0 0 34px rgba(251,146,60,0.42)';
+        else if (lb.overloadActive) wrap.style.boxShadow = 'inset 0 0 28px rgba(244,63,94,0.28)';
         else if (hkRem > 0) wrap.style.boxShadow = 'inset 0 0 28px rgba(251,191,36,0.24)';
         else if (ocRem > 0) wrap.style.boxShadow = 'inset 0 0 28px rgba(56,189,248,0.26)';
         else wrap.style.boxShadow = '';
@@ -13087,6 +13598,27 @@
       }).join('');
     }
 
+    function renderBattleStuckBarHtml() {
+      const lb = typeof getLifeBuffSummary === 'function' ? getLifeBuffSummary() : null;
+      const boostOn = !!(lb && lb.anyBoostActive);
+      const pending = typeof getUnclaimedDailyRewards === 'function' ? getUnclaimedDailyRewards().slice(0, 3) : [];
+      const shortLabels = { habits: '習慣', water: '飲水', diet: '飲食', weight: '體重', workout: '運動', short_goals: '目標', finance: '記帳', journal: '日記' };
+      const topMsg = boostOn
+        ? `<div class="text-amber-200 font-extrabold">🔥 自律爆發啟動中（全隊傷害 ×${fmtNum(lb.dmgMult)}）— 趁現在切輸出重戰 Boss！</div>`
+        : `<div>暫時卡關了，不妨先去完成今天的日常記錄，拿完外掛加成再回來挑戰！</div>`;
+      const pendingHtml = pending.length > 0
+        ? `<div class="flex items-center justify-center gap-1 flex-wrap pt-0.5">${pending.map(it => `<button type="button" onclick="goToRewardTarget('${it.tab}', ${it.subtab ? `'${it.subtab}'` : 'null'})" class="px-2 py-0.5 rounded-full bg-obsidian-950/90 hover:bg-slate-800 border border-emerald-400/35 text-emerald-200 text-[10px] font-bold transition">${it.icon} ${shortLabels[it.id] || it.badge} →</button>`).join('')}</div>`
+        : `<div class="text-[10px] text-emerald-300/80">今日日常任務已全清 ✓</div>`;
+      return `
+        ${topMsg}
+        <div class="flex items-center justify-center gap-1.5 flex-wrap">
+          <button type="button" onclick="applyEquipPreset('gold')" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 text-[10px] font-bold transition">${isEquipPresetMatched('gold') ? '✓ 金錢農怪中' : '💰 切金錢農怪'}</button>
+          <button type="button" onclick="applyEquipPreset('dps', { silent: true }); retryBoss();" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-extrabold transition">⚔️ 切輸出重戰 Boss</button>
+        </div>
+        ${pendingHtml}
+      `;
+    }
+
     function updateBattlePresetBarLive() {
       const bar = document.getElementById('battle-preset-bar');
       if (bar) bar.innerHTML = renderBattlePresetBarHtml();
@@ -13096,13 +13628,7 @@
       }
       const stuck = document.getElementById('battle-stuck-bar');
       if (stuck && state.game.bossFailed) {
-        stuck.innerHTML = `
-          <div>暫時卡關了，不妨先去完成今天的日常記錄，拿完加成再回來挑戰！</div>
-          <div class="flex items-center justify-center gap-1.5 flex-wrap">
-            <button type="button" onclick="applyEquipPreset('gold')" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 text-[10px] font-bold transition">${isEquipPresetMatched('gold') ? '✓ 金錢農怪中' : '💰 切金錢農怪'}</button>
-            <button type="button" onclick="applyEquipPreset('dps', { silent: true }); retryBoss();" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-extrabold transition">⚔️ 切輸出重戰 Boss</button>
-          </div>
-        `;
+        stuck.innerHTML = renderBattleStuckBarHtml();
       }
     }
 
@@ -13393,6 +13919,15 @@
     function setCodexArtCatFilter(c) { codexArtCatFilter = c; renderCurrentView(); }
 
     const CHANGELOG_ENTRIES = [
+      {
+        ver: 'v6.74', date: '2026-12-30', title: '「自律即外掛」自律共鳴等級、爆發祝福重構、休息保護與生活套裝免換裝',
+        items: [
+          '<strong>全新「自律共鳴等級」複利成長系統</strong>：全面整合所有生活紀錄（飲水達標、飲食、體重、運動、習慣、小目標、記帳／零消費日、48H 冷卻決策、日記、每日全清、守月預算）累積永不歸零的自律等級，升等永久大幅強化全隊終傷與金幣掉落，每 5 級領取 AP 與裝備寶箱補給（逢 10 級再加碼，千關後加贈星塵）；既有玩家登入自動依歷史紀錄溯及既往換算並開放一鍵領取補給',
+          '<strong>階級破規特權與高價值即時爆發</strong>：隨自律等級解鎖冷卻極速刷新、自律屠王增傷與時限延長、現實放置加速、深淵裂隙主宰與雙倍自律領域；每次生活紀錄強化為自律超載，運動、日記、冷卻忍住不買、短期目標達標與每日任務全清更會直接引爆強力「自律狂暴／黃金狂潮」並補滿魔力、重置主動技冷卻',
+          '<strong>生活套裝免切裝＋動態聖物點</strong>：生活獎勵倍率與永恆自律者每日首登寶箱改為已持有自動套用最高效果，不再需要來回切裝；修復鋼鐵意志核心對日記無效問題，運動與日記每日首次改為動態發放聖物點',
+          '<strong>科學容錯與操作修補</strong>：運動連勝／四大共振／星塵禮包新增「每週最多 2 天自動休息日保護」；收支記帳新增一鍵「今日零消費」延續連勝並計入每日任務與月預算天數；修復「自律行者」稱號無法解鎖問題，並於戰場、卡王提示條（新增未完成日常快跳與爆發提醒）、BUFF 抽屜、總數值總表與炫耀圖卡完整同步顯示'
+        ]
+      },
       {
         ver: 'v6.73', date: '2026-12-29', title: '沉穩賽博電漿重低音音效引擎重製、分頁靜音隔離與設定頁試聽面板',
         items: [
@@ -15152,10 +15687,10 @@
             cards: [
               {
                 icon: 'check-circle-2', color: 'text-teal-300', title: '總覽原地打卡、習慣與小目標',
-                summary: '總覽頁可一鍵飲水與打卡，習慣連擊與小目標再領寶箱與 AP。',
+                summary: '總覽頁可一鍵飲水與打卡，習慣連擊與小目標再領寶箱、AP 與狂暴。',
                 points: [
                   '總覽頁快捷動作：不用切換分頁就能原地「飲水 +250ml」、「一鍵打卡下一個未完成習慣」或快速記一筆收支。',
-                  '習慣連擊達 7／14／30 天自動發放專屬寶箱；3～60 天短期目標 100% 達標發放金幣、AP（≥15 天再送寶箱）。',
+                  '習慣連擊達 7／14／30 天自動發放專屬寶箱；3～60 天短期目標 100% 達標發放金幣、AP、限時狂暴與滿魔零冷卻（≥15 天再送寶箱與黃金狂潮）。',
                   '刪除功能收納於各項目「編輯（鉛筆）」視窗內並附二次確認，避免誤觸。'
                 ]
               },
@@ -15164,22 +15699,25 @@
                 summary: '記錄飲水回魔與餐食營養，搭配 14 日熱量與體重趨勢圖。',
                 points: [
                   '一鍵記錄飲水並回魔，飲食支援自訂餐別與常用餐點快選，體重紀錄自動繪製趨勢曲線。',
+                  '生活獎勵倍率與永恆自律者每日首登寶箱只要已持有即自動套用，無需手動換裝。',
                   '右上目標按鈕與設定頁皆可調整每日飲水、熱量與目標體重。'
                 ]
               },
               {
                 icon: 'dumbbell', color: 'text-emerald-300', title: '運動課表與部位分析',
-                summary: '自訂動作與訓練部位，支援大分類總覽 → 細項下鑽分析。',
+                summary: '自訂動作與訓練部位，支援自動休息日保護與細項分析。',
                 points: [
                   '單個動作記錄重量／次數／組數／距離／坡度／速度與備註，並可複選訓練部位標籤。',
+                  '每週自動享有最多 2 天恢復休息日保護（近期有運動紀錄後生效），不斷運動連勝、不扣共振充能。',
                   '健康分析點擊任一運動大分類即可展開細項分布與未訓練部位提醒。'
                 ]
               },
               {
                 icon: 'wallet', color: 'text-amber-300', title: '收支記帳與固定收支',
-                summary: '模板快選、預算管理、CSV 匯出與到期自動入帳。',
+                summary: '模板快選、今日零消費打卡、預算管理、CSV 匯出與自動入帳。',
                 points: [
                   '支援付款方式、月份切換、明細搜尋編輯與 3 張趨勢圖；記錄「餐飲」等飲食相關支出時會彈出詢問視窗，點「是」自動帶入品項名稱跳轉至飲食板塊補填熱量與蛋白質。',
+                  '當日無支出時可一鍵點擊「今日零消費」延續記帳連勝、完成每日任務並計入月預算天數；若同日稍後新增支出會自動解除標記。',
                   '固定收支可設每日／每週／每月到期自動入帳；每日最多前 5 筆發放記帳基礎金幣防刷，跨月守預算自動發大獎。'
                 ]
               },
@@ -15188,7 +15726,7 @@
                 summary: '把想買的東西先鎖 48 小時，倒數後做決定即可領 AP。',
                 points: [
                   '可於分類設定自訂哪些支出類別顯示「加入 48H 冷卻區」按鈕。',
-                  '加入即領自律小獎（每日限 2 次）；48 小時後選擇「忍住不買」（25 分金幣＋1 AP）或「確認購買」（15 分金幣＋1 AP）皆有獎勵。'
+                  '加入即領自律小獎（每日限 2 次）；48 小時後選擇「忍住不買」或「確認購買」皆有金幣與 +1 AP，忍住不買還會引爆長時間狂暴＋黃金狂潮並重置主動技冷卻。'
                 ]
               },
               {
@@ -15196,7 +15734,7 @@
                 summary: '主日記區直覺開寫，願景與感恩可折疊展開，累積暴傷連勝。',
                 points: [
                   '主日記內容欄置於最上方方便立即輸入；選填的「五年內的願景」與「三個感恩的事情」收納於可展開折疊面板中。',
-                  '點擊互動月曆上有紀錄的日期可檢視或編輯；每日撰寫累積無上限暴擊傷害連勝。'
+                  '點擊互動月曆上有紀錄的日期可檢視或編輯；每日撰寫除了累積無上限暴傷連勝，還會領取動態聖物點並引爆狂暴祝福與滿魔零冷卻。'
                 ]
               }
             ]
@@ -15213,17 +15751,18 @@
                 summary: '習慣／目標任 1 項與飲水 70% 即算達標，每日最高 +2 AP。',
                 points: [
                   '放寬單項門檻：習慣打卡任 1 項、短期小目標推進任 1 項、飲水達目標 70% 即算該項完成。',
-                  '分階自動領 AP：完成達一半自動發放 +1 AP，全清再自動發放 +1 AP（每日合計 +2 AP，00:00 刷新）。',
+                  '分階自動領 AP：完成達一半自動發放 +1 AP，全清再自動發放 +1 AP（每日合計 +2 AP），全清再啟動強力狂暴與黃金狂潮並重置主動技冷卻。',
                   '新手任務引導：共 20 步逐一解鎖引導，隨時可在設定內重新查看。'
                 ]
               },
               {
-                icon: 'award', color: 'text-cyan-300', title: '四大自律連勝與即時 Buff',
-                summary: '飲水攻速、飲食金幣、運動全傷、日記暴傷，全部無上限成長。',
+                icon: 'award', color: 'text-cyan-300', title: '自律共鳴等級、連勝與爆發祝福',
+                summary: '全生活模組累積永不歸零的自律等級，解鎖複利成長與破規特權。',
                 points: [
-                  '四大連勝常駐：飲水（武士攻速）、飲食（金幣掉落）、運動（全隊傷害）、日記（暴擊傷害），每滿 7 天發週獎、每滿 30 天發月大獎（金幣＋AP＋寶箱）。',
-                  '共振加成：四項同步推進啟動 7 天金幣 +10%/週、21 天暴傷 +15%/21天（無上限）。',
-                  '即時獎勵：每次紀錄即領掛機分鐘金幣、回魔、技能冷卻 -25%（至少 -45 秒）並疊加 10 分鐘「自律超載」（全隊傷害 ×1.5）。'
+                  '自律共鳴等級：所有日常紀錄都會累積自律經驗（永不歸零），升等永久獨立疊乘全隊終傷與金幣掉落，每升 5 級再領 AP 與寶箱補給（逢 10 級加碼，千關後再贈星塵）。',
+                  '階級破規特權：隨等級依序解鎖冷卻極速刷新、自律屠王增傷與時限延長、現實放置加速、深淵裂隙主宰與雙倍自律領域。',
+                  '四大連勝與共振：飲水（武士攻速）、飲食（金幣掉落）、運動（全隊傷害，享每週 2 天自動休息保護）、日記（暴擊傷害），每滿 7 天發週獎、每滿 30 天發月大獎。',
+                  '即時爆發祝福：每次紀錄縮短主動技冷卻並啟動「自律超載」；運動、日記、冷卻忍住不買、目標達標與每日全清更會立即啟動高倍率「自律狂暴」與滿魔零冷卻。'
                 ]
               },
               {
@@ -15636,7 +16175,7 @@
       const totalOcLvUI = getTotalArtifactOverdriveLv();
       const bossDmg = (getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + getEquipStatSum('bossDmg') / 100 + sb.bossDmg + ms.bossDmg + getEquipCodexBonusSummary().bossDmg) * 100;
       const skMsModal = getSkillMilestoneFlags();
-      const bossSec = 30 + getArtSum('bossTime') + getSkillTreeSum('bossTime') + getEquipStatSum('bossTime') + sb.bossTime + ms.bossTime;
+      const bossSec = 30 + getArtSum('bossTime') + getSkillTreeSum('bossTime') + getEquipStatSum('bossTime') + sb.bossTime + ms.bossTime + getDisciplineBossTimeBonus();
       const mobHpDown = Math.min(55, (getArtSum('mobHpDown') + getEquipStatSum('mobHpDown') / 100 + sb.mobHpDown + ms.mobHpDown) * 100);
       const stageSkip = Math.max((getArtSum('stageSkip') + getSkillTreeSum('stageSkip') + getEquipStatSum('stageSkip') / 100 + ms.stageSkip + (skMsModal.l5_lv10 ? 0.15 : 0)) * 100, sb.bossSkipChance * 100);
       const heroRatePct = (getArtSum('heroRate') + getSkillTreeSum('heroRate') + getEquipStatSum('heroRate') / 100 + sb.heroRate + ms.heroRate) * 100;
@@ -15654,14 +16193,22 @@
       const jpMult = (sb.jackpotMult + ms.jackpotMultAdd) * (skMsModal.l3_lv12 ? 1.5 : 1);
       const costDisc = (1 - getCostDiscount()) * 100;
       const afxUI = getEquipAffixSummary();
-      const offMult = (1 + getArtSum('offline') + getSkillTreeSum('offline') + getEquipStatSum('offline') / 100 + sb.offline) * afxUI.offlineFinalMultVal * apM.offlineFinalMult * 100;
+      const discPerksUI = getDisciplinePerks();
+      const discOffActiveUI = discPerksUI.offlineCheat && getTodayLifeActionCount() >= 3;
+      const offMult = (1 + getArtSum('offline') + getSkillTreeSum('offline') + getEquipStatSum('offline') / 100 + sb.offline) * afxUI.offlineFinalMultVal * apM.offlineFinalMult * (discOffActiveUI ? 2.5 : 1.0) * 100;
       const relicMult = (1 + getArtSum('relicGain') + getSkillTreeSum('relicGain') + getEquipStatSum('relicGain') / 100 + sb.relicGain + getMilestoneSummary().relicGain + getEquipCodexBonusSummary().relicGain) * afxUI.relicFinalMultVal * apM.relicFinalMult * ovfUI.bonusChestToRelicMult * 100;
       const bonusChest = Math.min(100, ovfUI.rawBonusChest * 100);
       const maxMp = getMaxMana();
       const mpRegen = 0.55 * (1 + getArtSum('mana') + getEquipStatSum('mana') / 100 + sb.mana);
       const cdrPct = Math.min(75, (getArtSum('cdr') + getSkillTreeSum('cdr') + getEquipStatSum('cdr') / 100 + sb.cdr + ms.cdr) * 100);
 
-      const lifeMult = (1 + getEquipStatSum('lifeReward') / 100) * sb.lifeRewardMult * apM.lifeRewardFinalMult * 100;
+      const bestLifeUI = getBestOwnedLifeEquipSummary();
+      const lifeMult = (1 + bestLifeUI.lifeRewardPct / 100) * bestLifeUI.lifeRewardMult * apM.lifeRewardFinalMult * 100;
+      const dStateUI = ensureDisciplineState();
+      const dTierUI = getDisciplineTierInfo(dStateUI.rank);
+      const dDmgMUI = getDisciplineDamageMult(dStateUI.rank);
+      const dGoldMUI = getDisciplineGoldMult(dStateUI.rank);
+      const dBossMultUI = getDisciplineBossMult();
       const totalStreak = getTotalStreakDays();
       const streakMult = (getStreakDamageMult() - 1) * 100;
       const bountyDbl = Math.min(100, (getEquipStatSum('bountyDoubleChest') / 100 + sb.bountyDoubleChest) * 100);
@@ -15676,6 +16223,10 @@
       if (ovfUI.cdrToSkillDmgMult > 1) ovfPartsUI.push(`主動技×${ovfUI.cdrToSkillDmgMult.toFixed(2)}`);
       if (ovfUI.mobHpToBossDmgMult > 1) ovfPartsUI.push(`Boss×${ovfUI.mobHpToBossDmgMult.toFixed(2)}`);
       if (ovfUI.bonusChestToRelicMult > 1) ovfPartsUI.push(`聖物×${ovfUI.bonusChestToRelicMult.toFixed(2)}`);
+      const boostPartsUI = [];
+      if (lb.overloadActive) boostPartsUI.push('超載×2');
+      if (lb.furyActive) boostPartsUI.push(`狂暴×${lb.furyMult.toFixed(1).replace(/\.0$/, '')}`);
+      if (lb.goldRushActive) boostPartsUI.push('黃金×3');
 
       const row = (label, val, accent = 'text-white') => `
         <div class="flex items-center justify-between py-1.5 px-2.5 rounded-lg bg-obsidian-950/80 border border-slate-800/70 text-xs">
@@ -15689,7 +16240,7 @@
           <div class="flex items-center justify-between">
             <div>
               <h3 class="text-base font-extrabold text-white flex items-center gap-2"><i data-lucide="bar-chart-3" class="w-4 h-4 text-cyan-400"></i>角色全部數值總表</h3>
-              <p class="text-[11px] text-slate-400 mt-0.5">已整合武士、英雄、裝備套裝、聖物超頻、天賦獨立乘區與自律連勝</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">已整合武士、英雄、裝備套裝、聖物超頻、天賦獨立乘區、自律共鳴與連勝</p>
             </div>
             <button onclick="closeModal()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
           </div>
@@ -15723,9 +16274,9 @@
               ${row('溢出轉換獨立倍率', ovfPartsUI.length > 0 ? ovfPartsUI.join(' · ') : '尚未溢出', 'text-violet-200')}
               ${row('綜合推估總 DPS', `${fmtNum(getTotalCombinedDps())} / 秒`, 'text-white')}
               ${row('暴擊機率 / 暴擊傷害', `${critChance.toFixed(1)}% · ×${critMult.toFixed(2)}`, 'text-orange-300')}
-              ${row('自律超載', lb.overloadActive ? '全隊傷害 ×1.50' : '未啟動', 'text-rose-300')}
-              ${row('對 Boss 傷害', `+${fmtNum(Math.round(bossDmg))}%${ovfUI.mobHpToBossDmgMult > 1 ? ` (溢出×${ovfUI.mobHpToBossDmgMult.toFixed(2)})` : ''}`, 'text-rose-300')}
-              ${row('Boss 時間', `${Math.round(bossSec)} 秒`, 'text-rose-300')}
+              ${row('即時自律爆發', boostPartsUI.length > 0 ? boostPartsUI.join(' · ') + (lb.anyBoostActive ? `（總傷×${fmtNum(lb.dmgMult)}）` : '') : '未啟動', 'text-rose-300')}
+              ${row('對 Boss 傷害', `+${fmtNum(Math.round(bossDmg))}%${ovfUI.mobHpToBossDmgMult > 1 ? ` (溢出×${ovfUI.mobHpToBossDmgMult.toFixed(2)})` : ''}${dBossMultUI > 1 ? ' (屠王×2)' : ''}`, 'text-rose-300')}
+              ${row('Boss 時間', `${Math.round(bossSec)} 秒${getDisciplineBossTimeBonus() > 0 ? ' (含屠王+15s)' : ''}`, 'text-rose-300')}
               ${row('破甲削血', `-${mobHpDown.toFixed(1)}%`, 'text-rose-300')}
               ${row('處決傷害', execLabel, 'text-rose-300')}
               ${row('Boss 跳關率', `${stageSkip.toFixed(1)}%`, 'text-rose-300')}
@@ -15735,10 +16286,10 @@
           <div class="space-y-1.5">
             <div class="text-[11px] font-bold text-amber-300 uppercase tracking-wider">經濟與技能</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-              ${row('金幣掉落', `×${goldMult.toFixed(2)}`, 'text-amber-300')}
+              ${row('金幣掉落', `×${fmtNum(goldMult)}`, 'text-amber-300')}
               ${row('暴富金幣', `${jpChance.toFixed(1)}% · ×${jpMult}`, 'text-amber-300')}
               ${row('升級折扣', `-${costDisc.toFixed(1)}%`, 'text-amber-300')}
-              ${row('離線收益', `${fmtNum(Math.round(offMult))}%`, 'text-amber-300')}
+              ${row('離線收益', `${fmtNum(Math.round(offMult))}%${discOffActiveUI ? ' (放置外掛×2.5)' : ''}`, 'text-amber-300')}
               ${row('轉生聖物點', `${fmtNum(Math.round(relicMult))}%`, 'text-violet-300')}
               ${row('額外寶箱率', `${bonusChest.toFixed(1)}%` + (ovfUI.bonusChestOver > 0 ? ` (溢出 +${(ovfUI.bonusChestOver * 100).toFixed(1)}%→聖物×${ovfUI.bonusChestToRelicMult.toFixed(2)})` : (bonusChest >= 100 ? ' (上限，保底+1)' : '')), 'text-violet-300')}
               ${row('魔力上限／回魔', `${maxMp} MP · ${mpRegen.toFixed(2)}/秒`, 'text-violet-300')}
@@ -15751,8 +16302,9 @@
           <div class="space-y-1.5">
             <div class="text-[11px] font-bold text-emerald-300 uppercase tracking-wider">自律連動與 AP 獨立乘區</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-              ${row('生活獎勵倍率', `${fmtNum(Math.round(lifeMult))}%`, 'text-emerald-300')}
-              ${row('四大自律連勝總天數', `${hbAll.waterDays + hbAll.dietDays + hbAll.workoutDays + hbAll.journalDays} 天（連勝獨立 ×${apM.streakFinalMult.toFixed(2)}）`, 'text-cyan-300')}
+              ${row('自律共鳴等級', `Lv.${dStateUI.rank}【${dTierUI.name}】 · 傷×${fmtNum(dDmgMUI)} · 金×${fmtNum(dGoldMUI)}`, 'text-emerald-300')}
+              ${row('生活獎勵倍率', `${fmtNum(Math.round(lifeMult))}%（自動取最高持有）`, 'text-emerald-300')}
+              ${row('四大自律連勝總天數', `${hbAll.waterDays + hbAll.dietDays + hbAll.workoutDays + hbAll.journalDays} 天（連勝獨立 ×${apM.streakFinalMult.toFixed(2)}${hbAll.domainMult > 1 ? ' · 領域×1.5' : ''}）`, 'text-cyan-300')}
               ${row('AP 獨立戰鬥／轉生乘區', `終傷×${apM.apAllFinalDmgMult.toFixed(2)} · 聖物×${apM.apRelicFinalMult.toFixed(2)} · SP×${apM.prestigeSpFinalMult.toFixed(2)}`, 'text-emerald-200')}
               ${row('AP 獨立資源乘區', `金幣×${apM.goldFinalMult.toFixed(2)} · 星塵×${apM.abyssDustFinalMult.toFixed(2)} · 離線×${apM.offlineFinalMult.toFixed(2)}`, 'text-emerald-200')}
             </div>
@@ -15814,15 +16366,7 @@
                 <div class="w-full h-3 rounded-full bg-slate-800 overflow-hidden">
                   <div id="battle-hp-bar" class="h-full ${boss ? 'boss-bar-fill' : 'hp-bar-fill'} rounded-full" style="width:100%"></div>
                 </div>
-                ${g.bossFailed ? `
-                  <div id="battle-stuck-bar" class="mt-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-400/30 text-[11px] text-emerald-300 text-center font-medium space-y-1.5">
-                    <div>暫時卡關了，不妨先去完成今天的日常記錄，拿完加成再回來挑戰！</div>
-                    <div class="flex items-center justify-center gap-1.5 flex-wrap">
-                      <button type="button" onclick="applyEquipPreset('gold')" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 text-[10px] font-bold transition">${isEquipPresetMatched('gold') ? '✓ 金錢農怪中' : '💰 切金錢農怪'}</button>
-                      <button type="button" onclick="applyEquipPreset('dps', { silent: true }); retryBoss();" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-extrabold transition">⚔️ 切輸出重戰 Boss</button>
-                    </div>
-                  </div>
-                ` : ''}
+                ${g.bossFailed ? `<div id="battle-stuck-bar" class="mt-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-400/30 text-[11px] text-emerald-300 text-center font-medium space-y-1.5">${renderBattleStuckBarHtml()}</div>` : ''}
                 ${window._bossRushActive ? `
                   <div class="mt-2 pt-2 border-t border-rose-500/30 space-y-1.5">
                     <div class="flex items-center justify-between gap-2 text-[10px]">
@@ -17307,24 +17851,35 @@
         ];
 
         box.innerHTML = `
-          <!-- 1. Instant Timed Life Buff (Overload Only) -->
-          <div class="glass-card rounded-2xl p-3.5">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <i data-lucide="zap" class="w-4 h-4 ${lb.overloadActive ? 'text-rose-400' : 'text-slate-500'}"></i>
-                <div>
-                  <div class="text-xs sm:text-sm font-bold text-white">自律超載</div>
-                  <div class="text-[11px] font-bold text-rose-300">全隊傷害 ×1.5</div>
-                </div>
+          <!-- 1. Instant Timed Life Buffs (Overload / Fury / Gold Rush) -->
+          <div class="glass-card rounded-2xl p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <div class="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5"><i data-lucide="zap" class="w-4 h-4 ${lb.anyBoostActive || lb.goldRushActive ? 'text-amber-300' : 'text-slate-500'}"></i>即時自律爆發祝福</div>
+              <span class="text-[10px] font-mono ${lb.anyBoostActive ? 'text-rose-300 font-bold' : 'text-slate-500'}">${lb.anyBoostActive ? `總傷 ×${fmtNum(lb.dmgMult)}` : '未啟動'}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 text-center">
+              <div class="p-2 rounded-xl bg-obsidian-950/85 border ${lb.overloadActive ? 'border-rose-400/55' : 'border-slate-800'}">
+                <div class="text-[10px] font-bold text-rose-300">自律超載 ×2</div>
+                <div class="font-mono text-xs font-extrabold mt-0.5 ${lb.overloadActive ? 'text-white' : 'text-slate-500'}">${lb.overloadActive ? fmtRemain(lb.overloadSec) : '未啟動'}</div>
               </div>
-              <span class="px-2.5 py-1 rounded-lg font-mono text-xs font-bold border ${lb.overloadActive ? 'bg-obsidian-950/90 border-rose-400/50 text-rose-300' : 'bg-obsidian-950/60 border-slate-800 text-slate-500'}">${lb.overloadActive ? fmtRemain(lb.overloadSec) : '未啟動'}</span>
+              <div class="p-2 rounded-xl bg-obsidian-950/85 border ${lb.furyActive ? 'border-orange-400/65' : 'border-slate-800'}">
+                <div class="text-[10px] font-bold text-orange-300">狂暴 ×${lb.furyActive ? lb.furyMult.toFixed(1).replace(/\.0$/, '') : '3'}</div>
+                <div class="font-mono text-xs font-extrabold mt-0.5 ${lb.furyActive ? 'text-amber-200' : 'text-slate-500'}">${lb.furyActive ? fmtRemain(lb.furySec) : '未啟動'}</div>
+              </div>
+              <div class="p-2 rounded-xl bg-obsidian-950/85 border ${lb.goldRushActive ? 'border-amber-400/65' : 'border-slate-800'}">
+                <div class="text-[10px] font-bold text-amber-300">黃金狂潮 ×3</div>
+                <div class="font-mono text-xs font-extrabold mt-0.5 ${lb.goldRushActive ? 'text-amber-200' : 'text-slate-500'}">${lb.goldRushActive ? fmtRemain(lb.goldRushSec) : '未啟動'}</div>
+              </div>
             </div>
           </div>
+
+          <!-- 1.5 Discipline Rank Compounding Card -->
+          ${renderDisciplineRankCardHtml(true)}
 
           <!-- 2. Four-Pillar Uncapped Streak Buffs -->
           <div class="glass-card rounded-2xl p-3.5 space-y-2">
             <div class="flex items-center justify-between">
-              <h4 class="font-bold text-white text-xs sm:text-sm flex items-center gap-1.5"><i data-lucide="flame" class="w-4 h-4 text-cyan-400"></i>四大自律連勝 BUFF</h4>
+              <h4 class="font-bold text-white text-xs sm:text-sm flex items-center gap-1.5"><i data-lucide="flame" class="w-4 h-4 text-cyan-400"></i>四大自律連勝 BUFF${hb.domainMult > 1 ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-bold ml-1">領域×1.5</span>' : ''}</h4>
               <button onclick="openStreakDetailModal()" class="text-[10px] font-mono ${hb.quadActive ? 'text-emerald-300 font-bold' : (hb.quadWeeks > 0 ? 'text-rose-300 font-bold' : 'text-slate-300')}">${hb.quadActive ? '⚡ ' : (hb.quadWeeks > 0 ? '⏸ ' : '')}總同步 ${hb.totalSyncedDays} 天</button>
             </div>
             <div onclick="openStreakDetailModal()" class="cursor-pointer">${renderQuadResonancePanelHtml(hb, true)}</div>
@@ -17349,7 +17904,7 @@
                       <span>✦ 四大自律滿貫星塵禮包</span>
                       <span class="text-[10px] font-mono ${dp.allDone ? 'text-emerald-300' : 'text-slate-400'}">(${dp.doneCount}/4)</span>
                     </div>
-                    <div class="text-[10px] text-slate-400 mt-0.5">${!dp.unlocked ? '第 1,000 關解鎖（每日完成飲水達標＋飲食＋運動＋日記可領取）' : (dp.claimed ? `今日已領取 ✦ +${dp.dustAmt} 虛空星塵` : `今日四項全達標即可領取 ✦ +${dp.dustAmt} 虛空星塵`)}</div>
+                    <div class="text-[10px] text-slate-400 mt-0.5">${!dp.unlocked ? '第 1,000 關解鎖（每日完成飲水達標＋飲食＋運動＋日記可領取）' : (dp.claimed ? `今日已領取 ✦ +${dp.dustAmt} 虛空星塵` : `今日四項全達標即可領取 ✦ +${dp.dustAmt} 虛空星塵${dp.usedWorkoutRest ? '（已啟用運動休息保護）' : ''}`)}</div>
                   </div>
                   <button onclick="claimDailyLifeDustPack(false); renderBattleDrawer()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold shrink-0 transition ${!dp.unlocked ? 'lq-locked bg-slate-800/80 border border-slate-700 text-slate-400' : (dp.claimed ? 'bg-emerald-500/20 text-emerald-300' : (dp.allDone ? 'bg-fuchsia-500 hover:bg-fuchsia-400 text-white' : 'bg-slate-800 text-slate-400'))}">
                     ${!dp.unlocked ? '🔒 1,000關解鎖' : (dp.claimed ? '✓ 今日已領' : (dp.allDone ? `領取 ✦${dp.dustAmt}` : `還差 ${4 - dp.doneCount} 項`))}
@@ -17545,11 +18100,21 @@
         // Auto-claim eligible past months' budget-kept rewards
         const curMKey = getMonthStr(today);
         const budget = state.settings.monthlyBudget || 25000;
-        const pastMonths = [...new Set((state.transactions || []).map(t => (t.date || '').slice(0, 7)).filter(m => m && m < curMKey))];
-        pastMonths.forEach(mKey => {
+        const pastMonthSet = new Set((state.transactions || []).map(t => (t.date || '').slice(0, 7)).filter(m => m && m < curMKey));
+        Object.keys(state.noSpendDates || {}).forEach(ds => {
+          if (state.noSpendDates[ds] && ds && ds.length >= 7) {
+            const mk = ds.slice(0, 7);
+            if (mk < curMKey) pastMonthSet.add(mk);
+          }
+        });
+        [...pastMonthSet].forEach(mKey => {
           if (state.budgetRewardClaimed && state.budgetRewardClaimed[mKey]) return;
           const mTx = (state.transactions || []).filter(t => t.date && t.date.startsWith(mKey));
-          const days = new Set(mTx.map(t => t.date)).size;
+          const daySet = new Set(mTx.map(t => t.date));
+          Object.keys(state.noSpendDates || {}).forEach(ds => {
+            if (state.noSpendDates[ds] && ds && ds.startsWith(mKey)) daySet.add(ds);
+          });
+          const days = daySet.size;
           const exp = mTx.filter(t => t.type === 'expense').reduce((a, b) => a + Number(b.amount || 0), 0);
           if (days >= 15 && exp <= budget) {
             claimMonthlyBudgetReward(mKey, true);
@@ -17578,11 +18143,13 @@
         if (!state.dailyAllClearedApClaimed[today] && dqSum.allDone) {
           state.dailyAllClearedApClaimed[today] = true;
           state.game.apEarned = (state.game.apEarned || 0) + 1;
+          addLifeBuff({ furyMins: 60, furyMult: 5.0, goldRushMins: 60, resetSkills: true });
+          grantDisciplineExp(25, 'daily_all', 1);
           state.activityLog.unshift({
             id: uid('act'),
             date: today,
             time: new Date().toTimeString().slice(0, 5),
-            reason: '📋 今日每日任務全數達成（+1 AP，本日合計 +2 AP）',
+            reason: '📋 今日每日任務全數達成（+1 AP、合計 +2 AP · 60分狂暴×5＆黃金×3）',
             gold: 0, chests: 0, relics: 0
           });
           if (state.activityLog.length > 80) state.activityLog.pop();
@@ -17591,7 +18158,7 @@
           if (state.settings.confettiEnabled && typeof confetti === 'function') {
             try { confetti({ particleCount: 70, spread: 70, origin: { y: 0.45 } }); } catch (_) {}
           }
-          showToast('📋 今日每日任務全數完成！再發放 +1 自律專屬點 (AP)（本日合計 +2 AP）！', 'gold');
+          showToast('📋 今日每日任務全數完成！+1 AP（合計 +2 AP）· 60分狂暴×5＆黃金×3＋滿魔零CD！', 'gold');
         }
         if (typeof getDailyLifeDustPackStatus === 'function') {
           const dustSt = getDailyLifeDustPackStatus();
@@ -17770,7 +18337,7 @@
       }
 
       // 8. Finance Log
-      const hasTxToday = (state.transactions || []).some(t => t.date === today);
+      const hasTxToday = (state.transactions || []).some(t => t.date === today) || !!(state.noSpendDates && state.noSpendDates[today]);
       if (!hasTxToday) {
         items.push({
           id: 'finance',
@@ -18974,6 +19541,9 @@
 
           <!-- 1. Daily Self-Discipline Grand Slam -->
           ${renderDailySlamCardHtml()}
+
+          <!-- 1.5 Discipline Rank Progress -->
+          ${renderDisciplineRankCardHtml(false)}
 
           <!-- 2. Four-Pillar Compact 7-Day Streak Charge Bars -->
           ${renderHealthStreaksCardHtml()}
@@ -20219,6 +20789,7 @@
         [[30, 4], [14, 2], [7, 1]].forEach(([days, ch]) => {
           if (streak >= days && !h.streakClaimed[days]) { h.streakClaimed[days] = true; streakChests += ch; streakTag = `（達成連續 ${days} 天連擊大禮 +${ch} 寶箱！）`; }
         });
+        if (d === getTodayStr()) grantDisciplineExp(8, 'habit', 4);
         grantLifeReward({ gold: h.gold || 40, mana: 10, chests: streakChests, stat: h.stat, statGain: 1, reason: `習慣打卡：${h.name}${streakTag}` });
       }
       renderCurrentView();
@@ -20343,6 +20914,7 @@
       if (!g.dailyRewarded) g.dailyRewarded = {};
       if (!g.dailyRewarded[today]) {
         g.dailyRewarded[today] = true;
+        grantDisciplineExp(10, 'goal_adv', 1);
         grantLifeReward({ gold: 30, mana: 8, stat: 'dis', statGain: 1, reason: `短期目標推進：${g.title} (+${delta}${g.unit})` });
       }
       if (g.current >= g.target && !g.rewardClaimed) {
@@ -20356,13 +20928,16 @@
         state.game.gold += bonusGold;
         state.game.apEarned = (state.game.apEarned || 0) + apGain;
         if (chestGain > 0) state.game.chests = (state.game.chests || 0) + chestGain;
+        addLifeBuff({ furyMins: 45, furyMult: 4.0, goldRushMins: days >= 15 ? 45 : 0, resetSkills: true });
+        grantDisciplineExp(35, 'goal_done', 10);
+        const buffNote = days >= 15 ? ' · 45分狂暴×4＆黃金×3＋滿魔零CD' : ' · 45分狂暴×4＋滿魔零CD';
         state.activityLog.unshift({
           id: uid('act'), date: today, time: new Date().toTimeString().slice(0, 5),
-          reason: `短期目標達標：${g.title}（+${apGain} AP${chestGain ? ` +${chestGain} 寶箱` : ''}）`,
+          reason: `短期目標達標：${g.title}（+${apGain} AP${chestGain ? ` +${chestGain} 寶箱` : ''}${buffNote}）`,
           gold: bonusGold, chests: chestGain, relics: 0
         });
         if (typeof launchConfetti === 'function') launchConfetti();
-        showToast(`🎉 短期目標達成！+${fmtNum(bonusGold)} 金幣、+${apGain} 自律點 AP${chestGain ? `、+${chestGain} 裝備寶箱` : ''}`);
+        showToast(`🎉 短期目標達成！+${fmtNum(bonusGold)} 金幣、+${apGain} AP${chestGain ? `、+${chestGain} 裝備寶箱` : ''}${buffNote}`, 'gold');
       }
       saveState();
       renderCurrentView();
@@ -20432,7 +21007,7 @@
       if (ml > 0) {
         const syn = 1 + getArtSum('waterSynergy');
         let gold = Math.round(14 * syn), mana = Math.round(10 * syn), reason = `飲水 +${ml}ml`;
-        if (next >= goal && !state.waterGoalRewarded[today]) { state.waterGoalRewarded[today] = true; gold += Math.round(80 * syn); mana += 25; reason = `飲水達標 ${goal}ml！`; }
+        if (next >= goal && !state.waterGoalRewarded[today]) { state.waterGoalRewarded[today] = true; gold += Math.round(80 * syn); mana += 25; reason = `飲水達標 ${goal}ml！`; grantDisciplineExp(15, 'water_goal', 1); }
         grantLifeReward({ gold, mana, stat: 'vit', statGain: next >= goal && prev < goal ? 2 : 0, reason });
         if (next >= goal) checkHealthStreakMilestones('water');
       } else saveState();
@@ -20460,6 +21035,7 @@
       else { state.weights.unshift({ id: uid('wt'), date: today, kg, note }); }
       if (!state.weightRewarded[today]) {
         state.weightRewarded[today] = true;
+        grantDisciplineExp(10, 'weight', 1);
         grantLifeReward({ gold: 25, mana: 8, stat: 'vit', statGain: 1, reason: `體重追蹤：${kg} kg` });
       } else {
         saveState();
@@ -20810,6 +21386,7 @@
     function quickLogMealPreset(id) {
       const mp = (state.mealPresets || []).find(x => x.id === id); if (!mp) return;
       state.meals.unshift({ id: uid('m'), date: getTodayStr(), type: mp.type, content: mp.name, calories: mp.calories || 0, protein: mp.protein || 0 });
+      grantDisciplineExp(5, 'meal', 3);
       grantLifeReward({ gold: 25, mana: 6, stat: 'vit', statGain: 0, reason: `飲食快選：${mp.name}` });
       checkHealthStreakMilestones('diet');
       renderCurrentView();
@@ -20819,6 +21396,7 @@
       const c = document.getElementById('meal-content').value.trim(); if (!c) return;
       const protein = Number(document.getElementById('meal-protein').value) || 0;
       state.meals.unshift({ id: uid('m'), date: getTodayStr(), type: document.getElementById('meal-type').value, content: c, calories: Number(document.getElementById('meal-cal').value) || 0, protein });
+      grantDisciplineExp(5, 'meal', 3);
       grantLifeReward({ gold: 25, mana: 6, stat: 'vit', statGain: 0, reason: `飲食：${c}` });
       checkHealthStreakMilestones('diet');
       renderCurrentView();
@@ -21124,6 +21702,7 @@
       fields.forEach(k => { if (p[k] !== undefined && p[k] !== '') entry[k] = Number(p[k]); });
       if (!fields.includes('sets')) delete entry.sets;
       state.workouts.unshift(entry);
+      grantDisciplineExp(20, 'workout', 1);
       grantLifeReward({ gold: 25, mana: 12, relics: 2, stat: 'vit', statGain: 2, reason: `運動快選：${p.name}` });
       checkHealthStreakMilestones('workout');
       renderCurrentView();
@@ -21205,6 +21784,7 @@
         totalRelics += 2;
         totalVit += 2;
       });
+      grantDisciplineExp(20, 'workout', 1);
       grantLifeReward({ gold: totalGold, mana: totalMana, relics: totalRelics, stat: 'vit', statGain: totalVit, reason: `完成課表 ${bound.length} 項運動` });
       checkHealthStreakMilestones('workout');
       renderCurrentView();
@@ -21226,6 +21806,7 @@
         if (el && el.value !== '') entry[k] = Number(el.value);
       });
       state.workouts.unshift(entry);
+      grantDisciplineExp(20, 'workout', 1);
       grantLifeReward({ gold: 25, mana: 15, relics: 2, stat: 'vit', statGain: 2, reason: `運動：${t}` });
       checkHealthStreakMilestones('workout');
       renderCurrentView();
@@ -21295,7 +21876,7 @@
     function calcFinanceStreak() {
       const today = getTodayStr();
       const txDates = new Set((state.transactions || []).map(t => t.date));
-      const hasAct = (d) => txDates.has(d);
+      const hasAct = (d) => txDates.has(d) || !!(state.noSpendDates && state.noSpendDates[d]);
       const doneToday = hasAct(today);
       let cur = doneToday ? today : shiftDateStr(today, -1);
       let days = 0;
@@ -21314,8 +21895,7 @@
         const gold = Math.max(30, Math.round(idlePerMin * 15));
         state.game.gold += gold;
         state.game.apEarned = (state.game.apEarned || 0) + 1;
-        state.player.stats.wea = (state.player.stats.wea || 10) + 2;
-        state.activityLog.unshift({ id: uid('act'), date: today, time: new Date().toTimeString().slice(0, 5), reason: `💰 記帳連勝 ${wStep} 天週小獎（+1 AP、+2 WEA）`, gold, chests: 0, relics: 0 });
+        state.activityLog.unshift({ id: uid('act'), date: today, time: new Date().toTimeString().slice(0, 5), reason: `💰 記帳連勝 ${wStep} 天週小獎（+1 AP）`, gold, chests: 0, relics: 0 });
         showToast(`💰 記帳連勝 ${wStep} 天週獎勵！+${fmtNum(gold)} 金幣、+1 AP`);
       }
       const mStep = Math.floor(days / 30) * 30;
@@ -21325,7 +21905,6 @@
         state.game.gold += gold;
         state.game.apEarned = (state.game.apEarned || 0) + 2;
         state.game.chests = (state.game.chests || 0) + 1;
-        state.player.stats.wea = (state.player.stats.wea || 10) + 4;
         state.activityLog.unshift({ id: uid('act'), date: today, time: new Date().toTimeString().slice(0, 5), reason: `🏆 記帳連勝 ${mStep} 天月大獎（+2 AP、+1 寶箱）`, gold, chests: 1, relics: 0 });
         if (typeof launchConfetti === 'function') launchConfetti();
         showToast(`🏆 記帳連勝 ${mStep} 天月大獎！+${fmtNum(gold)} 金幣、+2 AP、+1 裝備寶箱！`);
@@ -21408,7 +21987,13 @@
         return true;
       });
 
-      const loggedDaysInMonth = new Set(mTx.map(t => t.date)).size;
+      const loggedDaySet = new Set(mTx.map(t => t.date));
+      Object.keys(state.noSpendDates || {}).forEach(ds => {
+        if (state.noSpendDates[ds] && ds && ds.startsWith(mKey)) loggedDaySet.add(ds);
+      });
+      const loggedDaysInMonth = loggedDaySet.size;
+      const hasExpenseToday = (state.transactions || []).some(t => t && t.date === today && t.type === 'expense');
+      const noSpendTodayOn = !!(state.noSpendDates && state.noSpendDates[today]);
       const canClaimBudget = mKey < curMKey && loggedDaysInMonth >= 15 && exp <= budget && !(state.budgetRewardClaimed && state.budgetRewardClaimed[mKey]);
       const alreadyClaimedBudget = !!(state.budgetRewardClaimed && state.budgetRewardClaimed[mKey]);
 
@@ -21467,6 +22052,7 @@
             <div class="flex flex-wrap items-center gap-1.5 text-xs">
               <span class="px-2.5 py-1 rounded-lg bg-obsidian-900 border ${exp <= budget ? 'border-emerald-500/35 text-emerald-300' : 'border-rose-500/40 text-rose-300'} font-bold">🛡️ 預算守護 ${loggedDaysInMonth}/15天${exp <= budget ? ' (達標中)' : ' (已超支)'}</span>
               <span class="px-2.5 py-1 rounded-lg bg-obsidian-900 border border-amber-500/35 text-amber-300 font-bold">🔥 記帳連勝 ${fStreak.days} 天</span>
+              ${!hasExpenseToday ? `<button type="button" onclick="toggleNoSpendToday()" class="px-2.5 py-1 rounded-lg border font-bold transition ${noSpendTodayOn ? 'bg-teal-500/25 border-teal-400/65 text-teal-200' : 'bg-obsidian-900 hover:bg-slate-800 border-teal-500/35 text-teal-300'}">🛡️ 今日零消費${noSpendTodayOn ? ' ✓' : ''}</button>` : ''}
             </div>
           </div>
 
@@ -21964,6 +22550,7 @@
       const tr = state.txRewardTracker[today];
       const weaGain = tr.firstWea ? 0 : 1;
       tr.firstWea = true;
+      grantDisciplineExp(5, 'tx', 3);
       if (tr.count < 5) {
         tr.count += 1;
         grantLifeReward({ gold: 25, mana: 5, stat: 'wea', statGain: weaGain, reason: label || `記帳 NT$${amount}` });
@@ -21974,14 +22561,48 @@
       checkFinanceStreakMilestones();
     }
 
+    function toggleNoSpendToday() {
+      const today = getTodayStr();
+      if (!state.noSpendDates || typeof state.noSpendDates !== 'object') state.noSpendDates = {};
+      if (!state.noSpendRewarded || typeof state.noSpendRewarded !== 'object') state.noSpendRewarded = {};
+      const hasExpenseToday = (state.transactions || []).some(t => t && t.date === today && t.type === 'expense');
+      if (hasExpenseToday) {
+        showToast('今日已有支出紀錄，無法標記為零消費日！', 'info');
+        return;
+      }
+      if (state.noSpendDates[today]) {
+        delete state.noSpendDates[today];
+        saveState();
+        renderCurrentView();
+        showToast('已取消「今日零消費」標記', 'info');
+        return;
+      }
+      state.noSpendDates[today] = true;
+      if (typeof playSfx === 'function') playSfx('habit');
+      if (!state.noSpendRewarded[today]) {
+        state.noSpendRewarded[today] = true;
+        grantBalancedTxReward(0, '今日零消費自律打卡');
+      } else {
+        saveState();
+        checkFinanceStreakMilestones();
+        showToast('🛡️ 已標記為「今日零消費」（連勝已延續）', 'success');
+      }
+      renderCurrentView();
+    }
+
     function addTransaction(e) {
       e.preventDefault();
       const a = Number(document.getElementById('tx-amount').value); if (!a || a <= 0) return;
       const date = document.getElementById('tx-date').value || getTodayStr();
+      const today = getTodayStr();
       const category = document.getElementById('tx-cat').value;
       const pay = document.getElementById('tx-pay') ? document.getElementById('tx-pay').value : '行動支付';
       const note = document.getElementById('tx-note').value.trim();
       state.transactions.unshift({ id: uid('tx'), date, type: financeTypeInput, category, amount: a, pay, note });
+      if (financeTypeInput === 'expense' && date === today && state.noSpendDates && state.noSpendDates[today]) {
+        delete state.noSpendDates[today];
+        showToast('今日已新增支出，已自動解除「今日零消費」標記', 'info');
+      }
       grantBalancedTxReward(a, `記帳：${note || category} NT$${a}`);
       renderCurrentView();
       if (financeTypeInput === 'expense' && isDietRelatedFinanceCat(category)) {
@@ -22052,7 +22673,7 @@
         const gold = Math.max(20, Math.round(calcIdleGoldPerMin() * 10));
         state.game.gold += gold;
         state.game.mana = Math.min(getMaxMana(), (state.game.mana || 0) + 15);
-        state.player.stats.dis = (state.player.stats.dis || 10) + 1;
+        grantDisciplineExp(5, 'cool_add', 2);
         state.activityLog.unshift({ id: uid('act'), date: today, time: new Date().toTimeString().slice(0, 5), reason: `🧊 加入 48H 冷卻區：${name || category}`, gold, chests: 0, relics: 0 });
         showToast(`🧊 已鎖定 48 小時冷靜！獲得自律小獎 +${fmtNum(gold)} 金幣`);
       } else {
@@ -22094,17 +22715,18 @@
         const gold = Math.max(60, Math.round(idlePerMin * 25));
         state.game.gold += gold;
         state.game.apEarned = (state.game.apEarned || 0) + 1;
-        state.player.stats.wea = (state.player.stats.wea || 10) + 2;
-        state.player.stats.dis = (state.player.stats.dis || 10) + 1;
-        state.activityLog.unshift({ id: uid('act'), date: today, time: new Date().toTimeString().slice(0, 5), reason: `🛡️ 48H 冷卻成功忍住不買「${it.name}」省下 NT$${Number(it.amount).toLocaleString()}（+1 AP）`, gold, chests: 0, relics: 0 });
+        addLifeBuff({ furyMins: 45, furyMult: 4.0, goldRushMins: 45, resetSkills: true });
+        grantDisciplineExp(30, 'cool_abandoned', 10);
+        state.activityLog.unshift({ id: uid('act'), date: today, time: new Date().toTimeString().slice(0, 5), reason: `🛡️ 48H 冷卻成功忍住不買「${it.name}」省下 NT$${Number(it.amount).toLocaleString()}（+1 AP · 45分狂暴×4＆黃金×3）`, gold, chests: 0, relics: 0 });
         if (typeof launchConfetti === 'function') launchConfetti();
-        showToast(`🛡️ 漂亮！忍住不買省下 NT$${Number(it.amount).toLocaleString()}，獲得 +${fmtNum(gold)} 金幣、+1 AP！`);
+        showToast(`🛡️ 漂亮！忍住不買省下 NT$${Number(it.amount).toLocaleString()}，+${fmtNum(gold)} 金幣、+1 AP · 45分狂暴×4＆黃金×3＋滿魔零CD！`, 'gold');
       } else {
         state.transactions.unshift({ id: uid('tx'), date: today, type: 'expense', category: it.category, amount: it.amount, pay: '行動支付', note: `${it.name}（48H冷卻確認購入）` });
+        if (state.noSpendDates && state.noSpendDates[today]) delete state.noSpendDates[today];
         const gold = Math.max(40, Math.round(idlePerMin * 15));
         state.game.gold += gold;
         state.game.apEarned = (state.game.apEarned || 0) + 1;
-        state.player.stats.wea = (state.player.stats.wea || 10) + 1;
+        grantDisciplineExp(15, 'cool_purchased', 10);
         state.activityLog.unshift({ id: uid('act'), date: today, time: new Date().toTimeString().slice(0, 5), reason: `🛍️ 48H 冷卻後理性購入「${it.name}」（+1 AP）`, gold, chests: 0, relics: 0 });
         showToast(`🛍️ 經過 48 小時深思後確認購入並已記帳！獲得理性決策獎 +${fmtNum(gold)} 金幣、+1 AP`);
       }
@@ -22237,7 +22859,12 @@
     function deleteTxPreset(id) { state.txPresets = (state.txPresets || []).filter(x => x.id !== id); saveState(); renderCurrentView(); }
     function quickLogTxPreset(id) {
       const p = (state.txPresets || []).find(x => x.id === id); if (!p) return;
-      state.transactions.unshift({ id: uid('tx'), date: getTodayStr(), type: p.type, category: p.category, amount: p.amount, pay: p.pay || '行動支付', note: p.note || p.category });
+      const today = getTodayStr();
+      state.transactions.unshift({ id: uid('tx'), date: today, type: p.type, category: p.category, amount: p.amount, pay: p.pay || '行動支付', note: p.note || p.category });
+      if (p.type === 'expense' && state.noSpendDates && state.noSpendDates[today]) {
+        delete state.noSpendDates[today];
+        showToast('今日已新增支出，已自動解除「今日零消費」標記', 'info');
+      }
       grantBalancedTxReward(p.amount, `快選記帳：${p.note || p.category} NT$${p.amount}`);
       renderCurrentView();
     }
@@ -22535,7 +23162,7 @@
       state.game.gold += gold;
       state.game.apEarned = (state.game.apEarned || 0) + 2;
       state.game.chests = (state.game.chests || 0) + 1;
-      state.player.stats.wea = (state.player.stats.wea || 10) + 3;
+      grantDisciplineExp(80, 'budget_kept', 5);
       state.activityLog.unshift({ id: uid('act'), date: getTodayStr(), time: new Date().toTimeString().slice(0, 5), reason: `🏆 ${mKey} 守住月預算大獎（+2 AP、+1 寶箱）`, gold, chests: 1, relics: 0 });
       if (typeof launchConfetti === 'function') launchConfetti();
       showToast(`🏆 ${mKey} 守預算大獎入帳！+${fmtNum(gold)} 金幣、+2 AP、+1 裝備寶箱！`);
@@ -22801,6 +23428,7 @@
         state.journals.unshift({ id: uid('jr'), kind: 'daily', date, vision, gratitudes, content, wins: content, reflect: '', next: '' });
         if (!state.journalRewarded[date]) {
           state.journalRewarded[date] = true;
+          grantDisciplineExp(20, 'journal', 1);
           grantLifeReward({ gold: 50, mana: 15, stat: 'spi', statGain: 1, reason: `撰寫每日日記 (${date})` });
           checkHealthStreakMilestones('journal');
         } else {
@@ -22844,8 +23472,8 @@
       if (titlesModalTab === 'titles') {
         bodyHtml = `
           <div class="p-3.5 rounded-xl bg-gradient-to-br from-obsidian-950 via-indigo-950/70 to-purple-950/60 border border-amber-500/35 mb-4">
-            <div class="flex items-center justify-between gap-2 mb-2.5">
-              <div class="flex items-center gap-2"><input type="text" value="${esc(p.name)}" onchange="updatePlayerName(this.value)" class="w-28 px-2 py-1 rounded-lg bg-black/40 border border-slate-700 text-sm font-bold text-white" /><span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold">${esc(t.name)}</span></div>
+            <div class="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
+              <div class="flex items-center gap-2 flex-wrap"><input type="text" value="${esc(p.name)}" onchange="updatePlayerName(this.value)" class="w-28 px-2 py-1 rounded-lg bg-black/40 border border-slate-700 text-sm font-bold text-white" /><span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold">${esc(t.name)}</span>${(() => { const dR = ensureDisciplineState().rank, dT = getDisciplineTierInfo(dR); return `<span class="px-2 py-0.5 rounded-full border text-[10px] font-extrabold ${dT.cls}">${dT.badge} 自律 Lv.${dR}【${dT.name}】</span>`; })()}</div>
               <span class="text-xs font-mono text-cyan-300">最高第 ${g.maxStage} 關</span>
             </div>
             <div class="grid grid-cols-3 gap-2 text-center text-[11px] mb-3">
@@ -23376,6 +24004,9 @@
         const elapsed = (window._abyssRiftDuration || 45) - (window._abyssRiftRemain || 0);
         def.dmgTakenMult *= (elapsed < 10 ? 0.75 : 1.25);
       }
+      if (typeof getDisciplinePerks === 'function' && getDisciplinePerks().abyssMaster) {
+        def.dmgTakenMult *= 2.0;
+      }
       return def;
     }
 
@@ -23387,13 +24018,15 @@
 
     function calcRiftFirstClearDust(tier) {
       const t = Math.max(1, Math.floor(Number(tier) || 1));
-      const dustMult = typeof getApIndependentMults === 'function' ? getApIndependentMults().abyssDustFinalMult : 1;
+      const dustMult = (typeof getApIndependentMults === 'function' ? getApIndependentMults().abyssDustFinalMult : 1)
+        * (typeof getDisciplinePerks === 'function' && getDisciplinePerks().abyssMaster ? 1.5 : 1);
       return Math.round((20 + t * 6) * dustMult);
     }
 
     function getRiftDailyRewardPreview(tier) {
       const t = Math.max(1, Math.floor(Number(tier) || 1));
-      const dustMult = typeof getApIndependentMults === 'function' ? getApIndependentMults().abyssDustFinalMult : 1;
+      const dustMult = (typeof getApIndependentMults === 'function' ? getApIndependentMults().abyssDustFinalMult : 1)
+        * (typeof getDisciplinePerks === 'function' && getDisciplinePerks().abyssMaster ? 1.5 : 1);
       const dust = Math.round((25 + t * 10) * dustMult);
       const refStage = Math.max(ABYSS_RIFT_UNLOCK_STAGE, (state && state.game && state.game.maxStage) || ABYSS_RIFT_UNLOCK_STAGE);
       const relicMult = Math.min(1.5, 0.5 + t * 0.02);
@@ -23405,13 +24038,15 @@
       const today = getTodayStr();
       const maxStg = (state && state.game && state.game.maxStage) || 1;
       const unlocked = maxStg >= ABYSS_RIFT_UNLOCK_STAGE;
-      const hb = typeof calcHealthStreaks === 'function' ? calcHealthStreaks() : { waterDoneToday: false, dietDoneToday: false, workoutDoneToday: false, journalDoneToday: false };
-      const doneCount = [hb.waterDoneToday, hb.dietDoneToday, hb.workoutDoneToday, hb.journalDoneToday].filter(Boolean).length;
+      const hb = typeof calcHealthStreaks === 'function' ? calcHealthStreaks() : { waterDoneToday: false, dietDoneToday: false, workoutDoneToday: false, workoutRestProtectedToday: false, journalDoneToday: false };
+      const workoutEffective = !!(hb.workoutDoneToday || (hb.workoutRestProtectedToday && hb.waterDoneToday && hb.dietDoneToday && hb.journalDoneToday));
+      const doneCount = [hb.waterDoneToday, hb.dietDoneToday, workoutEffective, hb.journalDoneToday].filter(Boolean).length;
       const allDone = doneCount === 4;
+      const usedWorkoutRest = !hb.workoutDoneToday && workoutEffective;
       const claimed = !!(state && state.game && state.game.dailyLifeDustDate === today);
       const bestTier = Math.max(1, (state && state.game && state.game.abyssRift && state.game.abyssRift.bestTier) || 1);
       const dustAmt = Math.max(20, Math.round(getRiftDailyRewardPreview(bestTier).dust * 0.5));
-      return { today, unlocked, hb, doneCount, allDone, claimed, dustAmt };
+      return { today, unlocked, hb, doneCount, allDone, usedWorkoutRest, claimed, dustAmt };
     }
 
     function claimDailyLifeDustPack(isAuto = false) {
@@ -23431,18 +24066,19 @@
       ensureAbyssState();
       state.game.dailyLifeDustDate = st.today;
       state.game.abyssDust = (state.game.abyssDust || 0) + st.dustAmt;
+      const restNote = st.usedWorkoutRest ? '（含運動休息保護）' : '';
       state.activityLog.unshift({
         id: uid('act'),
         date: st.today,
         time: new Date().toTimeString().slice(0, 5),
-        reason: `✦ 四大自律滿貫星塵禮包（+${st.dustAmt} 虛空星塵）`,
+        reason: `✦ 四大自律滿貫星塵禮包${restNote}（+${st.dustAmt} 虛空星塵）`,
         gold: 0, chests: 0, relics: 0
       });
       if (state.activityLog.length > 80) state.activityLog.pop();
       saveState();
       updateHUD();
       if (typeof playSfx === 'function') playSfx('chest');
-      showToast(`✦ 四大自律滿貫！獲得 +${st.dustAmt} 虛空星塵！`, 'gold');
+      showToast(`✦ 四大自律滿貫${restNote}！獲得 +${st.dustAmt} 虛空星塵！`, 'gold');
       return true;
     }
 
@@ -23548,7 +24184,7 @@
               <div class="text-[11px] text-slate-400 mt-0.5">
                 ${dp.claimed
                   ? `今日已領取 ✦ +${dp.dustAmt} 虛空星塵`
-                  : `今日完成飲水達標＋飲食＋運動＋日記：✦ +${dp.dustAmt} 虛空星塵`}
+                  : `今日完成飲水達標＋飲食＋運動＋日記：✦ +${dp.dustAmt} 虛空星塵${dp.usedWorkoutRest ? '（已啟用本週運動休息日保護）' : ''}`}
               </div>
             </div>
             <button onclick="if (claimDailyLifeDustPack(false)) openAbyssRiftModal(${pickTier})" class="px-3 py-1.5 rounded-lg text-xs font-extrabold shrink-0 transition ${dp.claimed ? 'bg-emerald-500/20 text-emerald-300' : (dp.allDone ? 'bg-fuchsia-500 hover:bg-fuchsia-400 text-white' : 'bg-slate-800 text-slate-400')}">
@@ -24020,19 +24656,21 @@
     }
     function copyFlexText() {
       const g = state.game, t = getEquippedTitleObj();
-      const txt = `⚔️【LifeQuest OS 賽博武士戰績】\n冒險者：${state.player.name}｜稱號：《${t.name}》\n🏰 最高推關：第 ${g.maxStage} 關（已轉生 ${g.prestiges} 次）\n⚡ 總輸出：${fmtNum(getTotalCombinedDps())}/s｜武士攻速：${getSamuraiAps().toFixed(2)} 刀/秒\n💎 遠古聖物：${getOwnedArtifactCount()}/${ARTIFACT_CATALOG.length}｜解鎖稱號：${state.player.unlockedTitles.length}/${TITLES_CATALOG.length}\n自律每一天，現實與賽博深淵同步進化！`;
+      const dRank = ensureDisciplineState().rank, dTier = getDisciplineTierInfo(dRank);
+      const txt = `⚔️【LifeQuest OS 賽博武士戰績】\n冒險者：${state.player.name}｜稱號：《${t.name}》\n🌿 自律共鳴：Lv.${dRank}【${dTier.name}】（終傷 ×${fmtNum(getDisciplineDamageMult(dRank))}）\n🏰 最高推關：第 ${g.maxStage} 關（已轉生 ${g.prestiges} 次）\n⚡ 總輸出：${fmtNum(getTotalCombinedDps())}/s｜武士攻速：${getSamuraiAps().toFixed(2)} 刀/秒\n💎 遠古聖物：${getOwnedArtifactCount()}/${ARTIFACT_CATALOG.length}｜解鎖稱號：${state.player.unlockedTitles.length}/${TITLES_CATALOG.length}\n自律每一天，現實與賽博深淵同步進化！`;
       try { if (navigator.clipboard) navigator.clipboard.writeText(txt); else { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); } } catch (_) {}
       showToast('已複製社群炫耀文案！', 'success');
     }
     function downloadFlexCardPNG() {
       const c = document.createElement('canvas'); c.width = 900; c.height = 500;
       const ctx = c.getContext('2d'), g = state.game, t = getEquippedTitleObj();
+      const dRank = ensureDisciplineState().rank, dTier = getDisciplineTierInfo(dRank);
       const bg = ctx.createLinearGradient(0, 0, 900, 500); bg.addColorStop(0, '#05070E'); bg.addColorStop(0.5, '#0F172A'); bg.addColorStop(1, '#1E1038');
       ctx.fillStyle = bg; ctx.fillRect(0, 0, 900, 500);
       ctx.strokeStyle = '#22D3EE'; ctx.lineWidth = 5; ctx.strokeRect(18, 18, 864, 464);
       ctx.fillStyle = '#22D3EE'; ctx.font = '700 18px sans-serif'; ctx.fillText('LIFEQUEST OS · CYBERPUNK SAMURAI IDLE RPG', 52, 70);
       ctx.fillStyle = '#FFFFFF'; ctx.font = '800 44px sans-serif'; ctx.fillText(state.player.name, 52, 130);
-      ctx.fillStyle = '#FBBF24'; ctx.font = '700 26px sans-serif'; ctx.fillText(`《 ${t.name} 》`, 52, 174);
+      ctx.fillStyle = '#FBBF24'; ctx.font = '700 24px sans-serif'; ctx.fillText(`《 ${t.name} 》  ·  自律共鳴 Lv.${dRank}【${dTier.name}】`, 52, 174);
       ctx.save(); ctx.scale(2.2, 2.2); drawCyberSamurai(ctx, 315, 34, 1.2, 0.4, 1.0, null); ctx.restore();
       const boxes = [
         { k: '最高推關', v: `STAGE ${g.maxStage}`, c: '#FBBF24' },
@@ -24051,7 +24689,7 @@
       ctx.fillText(`四大自律連勝｜飲水 ${hbCard.waterDays}天 · 飲食 ${hbCard.dietDays}天 · 運動 ${hbCard.workoutDays}天 · 日記 ${hbCard.journalDays}天`, 52, 408);
       ctx.fillStyle = '#64748B'; ctx.font = '500 14px sans-serif';
       const brBest = (g.bossRush && g.bossRush.allTimeBestDamage) || 0;
-      ctx.fillText(`Boss Rush 巔峰：${fmtNum(brBest)} · 輪迴轉生 ${g.prestiges} 次 · ${getTodayStr()}`, 52, 444);
+      ctx.fillText(`Boss Rush 巔峰：${fmtNum(brBest)} · 輪迴轉生 ${g.prestiges} 次 · 自律終傷 ×${fmtNum(getDisciplineDamageMult(dRank))} · ${getTodayStr()}`, 52, 444);
       c.toBlob(blob => { if (blob) { downloadBlob(blob, `LifeQuest_CyberSamurai_Stage${g.maxStage}.png`); showToast('已下載賽博武士炫耀圖卡 PNG！', 'gold'); } });
     }
 
@@ -24412,7 +25050,7 @@
       'workoutPresets', 'workoutGroups', 'workouts', 'financeCategories',
       'coolingEnabledCats', 'txPresets', 'recurringTx', 'recurringImported',
       'categoryBudgets', 'coolingItems', 'txRewardTracker', 'coolingAddTracker',
-      'noSpendDates', 'financeStreakClaimed', 'budgetRewardClaimed',
+      'noSpendDates', 'noSpendRewarded', 'financeStreakClaimed', 'budgetRewardClaimed',
       'transactions', 'journals', 'activityLog'
     ];
     function openBackupModal() {
