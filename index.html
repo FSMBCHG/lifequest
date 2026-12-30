@@ -15983,6 +15983,11 @@
           </div>
         `;
       } else if (codexSubtab === 'changelog') {
+        const formatChangelogItemHtml = (it) => esc(it)
+          .replace(/&lt;strong&gt;/g, '<strong class="text-white font-bold">')
+          .replace(/&lt;\/strong&gt;/g, '</strong>')
+          .replace(/&lt;code&gt;/g, '<code class="px-1 py-0.5 rounded bg-slate-800/90 text-cyan-300 font-mono text-[11px]">')
+          .replace(/&lt;\/code&gt;/g, '</code>');
         contentHtml = `
           <div class="space-y-3">
             ${CHANGELOG_ENTRIES.map((log, idx) => `
@@ -15995,7 +16000,7 @@
                   <span class="text-[11px] font-mono text-slate-400">${esc(log.date)}</span>
                 </div>
                 <ul class="space-y-1 text-xs text-slate-300 leading-relaxed">
-                  ${log.items.map(it => `<li class="flex items-start gap-2"><span class="text-cyan-400 mt-0.5">•</span><span>${esc(it)}</span></li>`).join('')}
+                  ${log.items.map(it => `<li class="flex items-start gap-2"><span class="text-cyan-400 mt-0.5">•</span><span>${formatChangelogItemHtml(it)}</span></li>`).join('')}
                 </ul>
               </div>
             `).join('')}
