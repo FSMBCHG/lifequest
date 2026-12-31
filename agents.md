@@ -7,8 +7,8 @@
 ## 1. 專案總覽
 
 - **專案名稱**：LifeQuest OS
-- **目前正式版本**：**v6.76**（`2026-12-31`）
-- **檔案架構**：單檔本地優先 HTML Web App（部署至 GitHub Pages 時檔名固定為 `index.html`，約 **1,585 KB / 26,065 行**）
+- **目前正式版本**：**v6.77**（`2026-12-31`）
+- **檔案架構**：單檔本地優先 HTML Web App（部署至 GitHub Pages 時檔名固定為 `index.html`，約 **1,610 KB / 26,405 行**）
 - **語言與用語**：繁體中文（台灣慣用語）
 - **主力裝置**：Samsung Galaxy Z Fold 7（摺疊單手／展開雙欄）與桌面瀏覽器
 - **存檔方式**：純前端本地存檔（`localStorage` + `IndexedDB` 備援），不含任何後端伺服器或個人隱私資料
@@ -56,7 +56,21 @@
 
 ---
 
-## 3. 目前數值與系統現況（v6.76 快照）
+## 3. 目前數值與系統現況（v6.77 快照）
+
+### 「🌿 生活副裝備槽」全自動生效、三大戰鬥流派與全 25 套體檢重製（v6.77，Schema `v11`）
+- **生活副裝備槽（`getLifeSubSlotItems` / `getBestOwnedLifeEquipSummary` / `getAllActiveEquipItems`）**：
+  - 5 套生活套裝（`set_b_init` / `set_a_walker` / `set_s_iron` / `set_sr_will` / `set_ssr_eternal`）完全獨立於戰鬥 4 格，改由 4 個唯讀副槽自動掛載每部位最強持有生活裝（分數 `TIER_INFO.mult * (1 + 0.12*(lv-1)) * (1 + ovLv*0.20)`）。
+  - `getEquipStatSum`、`getEquipOverlimitTeamMult`、`getEquipAffixSummary` 統一經 `getAllActiveEquipItems()` 以 `item.id` 去重計算，零雙算；`getActiveNamedSets()` 排除 `life` 類。
+  - **5 套 2/4 件收藏永久疊加生效**（不需穿戴）：`set_b_init`（2pc 離線 +25% / 4pc 喝水習慣魔力 ×1.25）、`set_a_walker`（2pc 魔力上限與回魔 +25%＋每次打卡自律超載 +5 分鐘 / 4pc 連勝傷 +2%/天）、`set_s_iron`（2pc 額外掉箱 +10% / 4pc 當日 3 項紀錄後 `allDmgIndepMult ×1.6`）、`set_sr_will`（2pc 聖物 +30% / 4pc 動態聖物加成＋主動技 +10s）、`set_ssr_eternal`（2pc 生活獎勵 ×2 / 4pc 連勝傷 +5%/天＋每日首登 1 寶箱）。
+  - 裝備抽屜頂部新增可展開翡翠綠光環卡（`lifeAuraExpanded`、`toggleLifeAuraPanel()`）；超限重鑄視窗新增生活副槽快速切換列；軍械庫與裝備圖鑑標註「🌿 自動生效中／副槽啟用中／收藏光環」。
+- **三大戰鬥流派精簡與 Schema `v10 -> v11` 遷移**：
+  - `EQUIP_PRESET_DEFS`、`#battle-preset-bar`（3 欄）、`#equip-presets-card`（保留 `infoTipBtn('equip_presets')`）、`computeBestEquipLoadout`、`openBestEquipModal`、`openEquipSlotModal`、`equipOwnedItem`、`equipNamedSet`、`openChests` 均排除 `life` 類。
+  - `STATE_MIGRATIONS` 第 11 項（TDZ 安全，僅用預先初始化常數）自動將舊存檔戰鬥槽中的生活裝替換為最強戰鬥裝，清除 `equipPresets.life` 與自訂組殘留生活裝，並修正 `lastEquipPreset`。
+- **全 20 套戰鬥裝體檢重製與 Bug 修復**：
+  - 速刷 3 套：`onMonsterKilled`／`checkOfflineEarnings` 將套裝跳關與 `stageSkip` 改為疊加在碾壓跳關之上（上限提高至 **`65` 關**，沿途百關寶箱照常補發）；`set_ssr_chrono` 4pc 新增 `waveReduction = 4`（`getWavesPerStage()` 最低 4 波，線上／離線同步）且修復開技暴擊溢出負優化 Bug（`Math.max(1.0, baseRawCrit + 0.35)`）；`set_s_mage` 4pc 改為 `allDmgIndepMult ×2.0`。
+  - 輸出／金錢 4 處修補：`set_ssr_astral` 2pc 移除過時攻速上限文案，改為攻速 +45%＋`cloneDmgIndepMult ×1.40`；`set_sr_quant` 4pc 改為超頻期間 `heroDmgIndepMult ×2.0`；`set_sr_tycoon` 4pc 改為擊殺 Boss 額外掉 Boss 自身 10× 金幣（可吃暴富倍率）；`set_s_legion` 2pc 補上對 Boss 傷害 +35%。
+  - 修復 `BUFF 來源` 抽屜 `bonus4Text`/`bonus2Text` 誤讀導致空白問題（改為 `desc4`/`desc2`）並附生活副槽跳轉入口。
 
 ### 三層引導架構重構與動態六階段路線圖（v6.76，Onboarding `version: 2`）
 - **第一層：精簡核心引導（`MAIN_GUIDE_TOTAL = 7`）＋全長線條件解鎖（`13` 項）**：

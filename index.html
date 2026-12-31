@@ -1143,7 +1143,7 @@
         desc2: '對 Boss 傷害 +35%', desc4: '暴擊附加目標 3% 當前血量傷害（Boss 減半）' },
       { id: 'set_a_walker', tier: 'A', name: '晨間行者', role: '生活放置',
         stats: [{ key: 'offline', base: 22 }, { key: 'lifeReward', base: 22 }],
-        desc2: '魔力上限與回魔 +25%', desc4: '四大自律連勝每累計 1 天全隊傷害 +2%' },
+        desc2: '魔力上限與回魔 +25%，每次打卡自律超載 +5 分鐘', desc4: '四大自律連勝每累計 1 天全隊傷害 +2%' },
 
       // === S TIER (3 stat lines, Stage 100+) ===
       { id: 'set_s_volt', tier: 'S', name: '紫電劍聖', role: '雷霆武士',
@@ -1151,16 +1151,16 @@
         desc2: '暴擊傷害 +60%', desc4: '普攻 22% 觸發紫電連鎖閃電，擊殺減技能冷卻 0.8 秒' },
       { id: 'set_s_legion', tier: 'S', name: '重裝軍團', role: '軌道轟炸',
         stats: [{ key: 'heroDmg', base: 55 }, { key: 'heroRate', base: 14 }, { key: 'bossDmg', base: 32 }],
-        desc2: 'Boss 時間 +8 秒', desc4: '每 5 秒發動全英雄軌道齊射（5 倍英雄總 DPS）' },
+        desc2: 'Boss 時間 +8 秒，對 Boss 傷害 +35%', desc4: '每 5 秒發動全英雄軌道齊射（5 倍英雄總 DPS）' },
       { id: 'set_s_vault', tier: 'S', name: '金庫掠奪者', role: '雙資源流',
         stats: [{ key: 'gold', base: 50 }, { key: 'jackpot', base: 2.5 }, { key: 'relicGain', base: 20 }],
         desc2: '升級費用 -10%', desc4: '每 100 關 Boss 額外寶箱率 +15%' },
       { id: 'set_s_mage', tier: 'S', name: '超頻魔導', role: '技能爆發',
         stats: [{ key: 'mana', base: 25 }, { key: 'cdr', base: 3.5 }, { key: 'critDmg', base: 45 }],
-        desc2: '【居合必殺】倍率 +80%', desc4: '施放任一主動技能後 8 秒內全傷害翻倍' },
+        desc2: '【居合必殺】倍率 +80%', desc4: '施放任一主動技能後 8 秒內全傷害獨立翻倍（×2）' },
       { id: 'set_s_iron', tier: 'S', name: '鋼鐵紀律', role: '自律複利',
         stats: [{ key: 'lifeReward', base: 40 }, { key: 'streakSynergy', base: 0.8 }, { key: 'offline', base: 42 }],
-        desc2: '額外寶箱率 +10%', desc4: '當日完成 3 項生活紀錄後，獲得全隊傷害 +80%' },
+        desc2: '額外寶箱率 +10%', desc4: '當日完成 3 項生活紀錄後，全隊最終傷害獨立 ×1.6' },
 
       // === SR TIER (4 stat lines, Stage 500+) ===
       { id: 'set_sr_asura', tier: 'SR', name: '血月修羅', role: '殘血處決',
@@ -1168,10 +1168,10 @@
         desc2: '二段殘影斬機率 +15%', desc4: '處決強化：對血量 35% 以下怪物造成 2.2 倍傷害' },
       { id: 'set_sr_quant', tier: 'SR', name: '量子統帥', role: '放置軍團',
         stats: [{ key: 'heroDmg', base: 135 }, { key: 'heroRate', base: 22 }, { key: 'costDown', base: 4.0 }, { key: 'offline', base: 75 }],
-        desc2: '全英雄 DPS 額外 +120%', desc4: '【超頻疾風】期間英雄火力額外翻倍＋擊殺減冷卻 1 秒' },
+        desc2: '全英雄 DPS 額外 +120%', desc4: '【超頻疾風】期間英雄火力獨立翻倍（×2）＋擊殺減冷卻 1 秒' },
       { id: 'set_sr_tycoon', tier: 'SR', name: '深淵大亨', role: '財富聖物',
         stats: [{ key: 'gold', base: 120 }, { key: 'jackpot', base: 4.0 }, { key: 'relicGain', base: 25 }, { key: 'bonusChest', base: 2.5 }],
-        desc2: '怪物與生活金幣 +100%', desc4: '擊殺 Boss 額外掉落 25 倍金幣並回復 30% 魔力' },
+        desc2: '怪物與生活金幣 +100%', desc4: '擊殺 Boss 額外掉落 Boss 10 倍金幣（可觸發暴富）並回復 30% 魔力' },
       { id: 'set_sr_hunter', tier: 'SR', name: '破界獵殺者', role: '速刷跳關',
         stats: [{ key: 'bossDmg', base: 85 }, { key: 'bossTime', base: 2.5 }, { key: 'mobHpDown', base: 3.0 }, { key: 'stageSkip', base: 3.5 }],
         desc2: '普通怪血量額外削弱 12%', desc4: '擊敗 Boss 35% 機率直接跳過 2 關' },
@@ -1182,7 +1182,7 @@
       // === SSR TIER (5 stat lines, Stage 800+) ===
       { id: 'set_ssr_astral', tier: 'SSR', name: '星界永夜', role: '終極武士',
         stats: [{ key: 'samuraiDmg', base: 320 }, { key: 'aps', base: 0.36 }, { key: 'critChance', base: 5.0 }, { key: 'critDmg', base: 160 }, { key: 'doubleSlash', base: 6.0 }],
-        desc2: '攻速上限突破至 10.0/s 且攻速 +45%', desc4: '普攻 40% 觸發星界雷暴＋殘血斬殺，擊殺減冷卻 1.5 秒' },
+        desc2: '攻速 +45%，且二段殘影斬獨立增傷 +40%', desc4: '普攻 40% 觸發星界雷暴＋殘血斬殺，擊殺減冷卻 1.5 秒' },
       { id: 'set_ssr_omega', tier: 'SSR', name: '零號機神', role: '終極軍團',
         stats: [{ key: 'heroDmg', base: 340 }, { key: 'heroRate', base: 34 }, { key: 'bossDmg', base: 150 }, { key: 'offline', base: 140 }, { key: 'costDown', base: 5.5 }],
         desc2: '全英雄 DPS 額外 +250%', desc4: '浮游軌道砲常駐自動轟炸，離線推關效率突破 100%' },
@@ -1191,7 +1191,7 @@
         desc2: '暴富金幣升級為 25 倍', desc4: '轉生聖物點 +70%，每 100 關 Boss 額外寶箱率 +40%' },
       { id: 'set_ssr_chrono', tier: 'SSR', name: '時空織者', role: '終極速刷',
         stats: [{ key: 'cdr', base: 5.5 }, { key: 'mana', base: 65 }, { key: 'mobHpDown', base: 4.5 }, { key: 'bossTime', base: 4.0 }, { key: 'stageSkip', base: 6.0 }],
-        desc2: '技能冷卻再 -20%', desc4: '擊敗 Boss 50% 機率跳過 3 關，技能期間必暴擊' },
+        desc2: '技能冷卻再 -20%', desc4: '每關小怪波數 -4、擊敗 Boss 50% 額外跳 3 關（與碾壓疊加），技能期間必暴擊且暴率 +35%' },
       { id: 'set_ssr_eternal', tier: 'SSR', name: '永恆自律者', role: '終極生活',
         stats: [{ key: 'lifeReward', base: 140 }, { key: 'streakSynergy', base: 2.5 }, { key: 'bonusChest', base: 5.0 }, { key: 'relicGain', base: 60 }, { key: 'offline', base: 130 }],
         desc2: '所有生活獎勵（金幣/聖物/魔力）翻倍', desc4: '四大自律連勝每累計 1 天全傷害 +5%（無上限）＋每日首登贈 1 寶箱' }
@@ -2252,7 +2252,7 @@
           // Owned gear map: { eq_w_B: level (1..10) }
           ownedEquip: { eq_b_ronin_weapon: 1, eq_b_ronin_aura: 1 },
           equipped: { weapon: 'eq_b_ronin_weapon', helmet: null, armor: null, aura: 'eq_b_ronin_aura' },
-          equipPresets: { dps: null, gold: null, utility: null, life: null },
+          equipPresets: { dps: null, gold: null, utility: null },
           lastEquipPreset: 'dps',
           artifacts: {}, // { art_01: level }
           skillPointsEarned: 0,
@@ -2827,6 +2827,7 @@
     let audioCtx = null;
     let equipTierFilter = 'ALL';
     let equipSlotsExpanded = false;
+    let lifeAuraExpanded = false;
     let maxedArtifactsExpanded = true;
     let equipCatFilter = 'ALL';
     let codexSubtab = 'guide';
@@ -3029,7 +3030,7 @@
       return 80 + Math.min(r - 1, 20) * 6;
     }
 
-    const DATA_SCHEMA_VERSION = 10;
+    const DATA_SCHEMA_VERSION = 11;
     const STATE_MIGRATIONS = [
       // v0 -> v1: Legacy equipment + baseline schemaVersion stamp
       (st) => migrateLegacyEquip(st),
@@ -3243,6 +3244,67 @@
           d.rank = rank;
           d.exp = rem;
           d.expCurveV = 10;
+        }
+        return st;
+      },
+      // v10 -> v11: Life sets moved to dedicated auto-active sub-slots; trim equipPresets to 3 combat roles
+      (st) => {
+        if (!st.game) return st;
+        const slots = ['weapon', 'helmet', 'armor', 'aura'];
+        const owned = (st.game.ownedEquip && typeof st.game.ownedEquip === 'object') ? st.game.ownedEquip : {};
+        const ovMap = (st.game.equipOverlimit && typeof st.game.equipOverlimit === 'object') ? st.game.equipOverlimit : {};
+        const isLifeId = (eid) => {
+          if (!eid) return false;
+          const cat = EQUIPMENT_CATALOG.find(e => e.id === eid);
+          return !!(cat && getEquipSetCategory(cat.setId) === 'life');
+        };
+        const findBestCombatForSlot = (slot) => {
+          const cands = EQUIPMENT_CATALOG.filter(e => e.slot === slot && getEquipSetCategory(e.setId) !== 'life' && (owned[e.id] || 0) > 0);
+          if (cands.length === 0) return null;
+          cands.sort((a, b) => {
+            const aDps = getEquipSetCategory(a.setId) === 'dps' ? 1 : 0;
+            const bDps = getEquipSetCategory(b.setId) === 'dps' ? 1 : 0;
+            if (aDps !== bDps) return bDps - aDps;
+            const tr = TIER_ORDER.indexOf(b.tier) - TIER_ORDER.indexOf(a.tier);
+            if (tr !== 0) return tr;
+            const lvDiff = (owned[b.id] || 0) - (owned[a.id] || 0);
+            if (lvDiff !== 0) return lvDiff;
+            return (ovMap[b.id] || 0) - (ovMap[a.id] || 0);
+          });
+          return cands[0].id;
+        };
+
+        if (!st.game.equipped || typeof st.game.equipped !== 'object') {
+          st.game.equipped = { weapon: null, helmet: null, armor: null, aura: null };
+        }
+        slots.forEach(slot => {
+          const eid = st.game.equipped[slot];
+          if (eid && isLifeId(eid)) {
+            st.game.equipped[slot] = findBestCombatForSlot(slot);
+          }
+        });
+
+        const validRoles = ['dps', 'gold', 'utility'];
+        const oldPresets = (st.game.equipPresets && typeof st.game.equipPresets === 'object') ? st.game.equipPresets : {};
+        const nextPresets = { dps: null, gold: null, utility: null };
+        validRoles.forEach(role => {
+          const saved = oldPresets[role];
+          if (saved && typeof saved === 'object') {
+            const cleaned = {};
+            let cnt = 0;
+            slots.forEach(slot => {
+              const eid = saved[slot];
+              if (eid && (owned[eid] || 0) > 0 && !isLifeId(eid)) {
+                const cat = EQUIPMENT_CATALOG.find(e => e.id === eid && e.slot === slot);
+                if (cat) { cleaned[slot] = eid; cnt++; }
+              }
+            });
+            nextPresets[role] = cnt > 0 ? cleaned : null;
+          }
+        });
+        st.game.equipPresets = nextPresets;
+        if (!validRoles.includes(st.game.lastEquipPreset)) {
+          st.game.lastEquipPreset = 'dps';
         }
         return st;
       }
@@ -4842,10 +4904,65 @@
       return ovLv * perStar;
     }
 
+    function scoreLifeSubSlotItem(item, lv, ovLv = 0) {
+      if (!item) return -1;
+      const tierMult = (typeof TIER_INFO !== 'undefined' && TIER_INFO[item.tier]) ? TIER_INFO[item.tier].mult : 1;
+      return tierMult * (1 + 0.12 * Math.max(0, (lv || 1) - 1)) * (1 + Math.max(0, ovLv || 0) * 0.20);
+    }
+
+    function getLifeSubSlotItems() {
+      const slots = { weapon: null, helmet: null, armor: null, aura: null };
+      const owned = (state && state.game && state.game.ownedEquip) || {};
+      if (typeof EQUIPMENT_CATALOG === 'undefined') return slots;
+      ['weapon', 'helmet', 'armor', 'aura'].forEach(slot => {
+        const cands = EQUIPMENT_CATALOG.filter(e => e.slot === slot && getEquipSetCategory(e.setId) === 'life' && (owned[e.id] || 0) > 0);
+        if (cands.length === 0) return;
+        cands.sort((a, b) => {
+          const lvA = Number(owned[a.id] || 0);
+          const lvB = Number(owned[b.id] || 0);
+          const ovA = getEquipOverlimitLv(a.id);
+          const ovB = getEquipOverlimitLv(b.id);
+          const sDiff = scoreLifeSubSlotItem(b, lvB, ovB) - scoreLifeSubSlotItem(a, lvA, ovA);
+          if (Math.abs(sDiff) > 1e-9) return sDiff;
+          const tDiff = TIER_ORDER.indexOf(b.tier) - TIER_ORDER.indexOf(a.tier);
+          if (tDiff !== 0) return tDiff;
+          if (lvB !== lvA) return lvB - lvA;
+          if (ovB !== ovA) return ovB - ovA;
+          return a.id.localeCompare(b.id);
+        });
+        const best = cands[0];
+        const lv = Number(owned[best.id] || 1);
+        const ovLv = getEquipOverlimitLv(best.id);
+        const affix = getEquipAffix(best.id);
+        slots[slot] = { ...best, lv, ovLv, affix };
+      });
+      return slots;
+    }
+
+    function getAllActiveEquipItems() {
+      const items = [];
+      const seen = new Set();
+      ['weapon', 'helmet', 'armor', 'aura'].forEach(slot => {
+        const cItem = getEquipItemObj(slot);
+        if (cItem && !seen.has(cItem.id)) {
+          seen.add(cItem.id);
+          items.push(cItem);
+        }
+      });
+      const lifeSlots = getLifeSubSlotItems();
+      ['weapon', 'helmet', 'armor', 'aura'].forEach(slot => {
+        const lItem = lifeSlots[slot];
+        if (lItem && !seen.has(lItem.id)) {
+          seen.add(lItem.id);
+          items.push(lItem);
+        }
+      });
+      return items;
+    }
+
     function getEquipOverlimitTeamMult() {
       let totalBonus = 0;
-      ['weapon', 'helmet', 'armor', 'aura'].forEach(slot => {
-        const item = getEquipItemObj(slot);
+      getAllActiveEquipItems().forEach(item => {
         if (item) totalBonus += getEquipOverlimitPieceTeamBonus(item);
       });
       return 1 + totalBonus;
@@ -4866,8 +4983,7 @@
         bossFinalDmg: 0, critFinalDmg: 0, goldFinalMult: 0,
         relicFinalMult: 0, offlineFinalMult: 0
       };
-      ['weapon', 'helmet', 'armor', 'aura'].forEach(slot => {
-        const item = getEquipItemObj(slot);
+      getAllActiveEquipItems().forEach(item => {
         if (!item || !item.affix) return;
         const meta = getAffixMeta(item.affix.key);
         if (meta && meta.mode === 'indep' && meta.bucket in sum) {
@@ -4943,11 +5059,10 @@
       return parts.join(' · ');
     }
 
-    // Sum a specific stat across all 4 currently equipped items (base stats w/ Overlimit + functional Astral Affixes)
+    // Sum a specific stat across all active items (4 combat slots + 4 auto life sub-slots, deduplicated)
     function getEquipStatSum(key) {
       let total = 0;
-      ['weapon', 'helmet', 'armor', 'aura'].forEach(slot => {
-        const item = getEquipItemObj(slot);
+      getAllActiveEquipItems().forEach(item => {
         if (!item || !item.stats) return;
         const found = item.stats.find(s => s.key === key);
         if (found) total += getItemStatVal(found, item.lv, item.ovLv || 0);
@@ -4961,12 +5076,14 @@
       return total;
     }
 
-    // Named Set Resonance (Supports 4-piece mono-set OR 2+2 hybrid sets!)
+    // Named Combat Set Resonance (Life sets auto-apply via collection aura)
     function getActiveNamedSets() {
       const counts = {};
       ['weapon', 'helmet', 'armor', 'aura'].forEach(slot => {
         const item = getEquipItemObj(slot);
-        if (item && item.setId) counts[item.setId] = (counts[item.setId] || 0) + 1;
+        if (item && item.setId && getEquipSetCategory(item.setId) !== 'life') {
+          counts[item.setId] = (counts[item.setId] || 0) + 1;
+        }
       });
       const active = [];
       Object.entries(counts).forEach(([setId, count]) => {
@@ -4996,14 +5113,17 @@
     }
 
     function getSetBonusSummary() {
+      const bestLife = getBestOwnedLifeEquipSummary();
+      const lc = bestLife.setCounts || {};
       const res = {
         flatAps: 0, apsMult: 0, apsCap: 8.0,
         samuraiDmg: 0, heroDmg: 0, heroRate: 0, allDmg: 0,
+        allDmgIndepMult: 1.0, heroDmgIndepMult: 1.0, cloneDmgIndepMult: 1.0,
         critChance: 0, critDmg: 0, doubleSlash: 0, bossDmg: 0,
         costDown: 0, goldMult: 0, jackpotChance: 0, jackpotMult: 10,
         relicGain: 0, offline: 0, mana: 0, cdr: 0, bossTime: 0, mobHpDown: 0,
         bonusChest: 0, bountyDoubleChest: 0, iaidoMult: 0,
-        hackerExtraSec: 0, activeSkillExtraSec: 0,
+        hackerExtraSec: 0, activeSkillExtraSec: 0, overloadExtraMins: 0, waveReduction: 0,
         chainLightningChance: 0, chainColor: '#C084FC', killCdrSec: 0,
         executeMult: 1.0, executeThreshold: 0,
         critPctHp: 0, heroPlasmaChance: 0, orbitalSalvo: false, omegaCannon: false,
@@ -5012,7 +5132,19 @@
         waterHabitManaMult: 1.0, activeLists: getActiveNamedSets()
       };
 
-      // B Tier
+      // 5 Life Sets: Permanent collection-based auto-active aura (no equipping required, stackable!)
+      if ((lc.set_b_init || 0) >= 2) res.offline += 0.25;
+      if ((lc.set_b_init || 0) >= 4) res.waterHabitManaMult = 1.25;
+      if ((lc.set_a_walker || 0) >= 2) { res.mana += 0.25; res.overloadExtraMins += 5; }
+      if ((lc.set_a_walker || 0) >= 4) res.extraStreakPerDay += 0.02;
+      if ((lc.set_s_iron || 0) >= 2) res.bonusChest += 0.10;
+      if ((lc.set_s_iron || 0) >= 4 && getTodayLifeActionCount() >= 3) { res.allDmgIndepMult *= 1.6; res.ironFuryActive = true; }
+      if ((lc.set_sr_will || 0) >= 2) res.relicGain += 0.30;
+      if ((lc.set_sr_will || 0) >= 4) res.activeSkillExtraSec += 10;
+      if ((lc.set_ssr_eternal || 0) >= 2) res.lifeRewardMult *= 2.0;
+      if ((lc.set_ssr_eternal || 0) >= 4) res.extraStreakPerDay += 0.05;
+
+      // Combat Sets — B Tier
       if (hasSetBonus('set_b_ronin', 2)) res.flatAps += 0.15;
       if (hasSetBonus('set_b_ronin', 4)) res.samuraiDmg += 0.35;
       if (hasSetBonus('set_b_mech', 2)) res.heroRate += 0.15;
@@ -5021,8 +5153,6 @@
       if (hasSetBonus('set_b_scav', 4)) { res.jackpotChance += 0.08; if (res.jackpotMult < 5) res.jackpotMult = 5; }
       if (hasSetBonus('set_b_neuro', 2)) res.critChance += 0.06;
       if (hasSetBonus('set_b_neuro', 4)) res.doubleSlash += 0.10;
-      if (hasSetBonus('set_b_init', 2)) res.offline += 0.25;
-      if (hasSetBonus('set_b_init', 4)) res.waterHabitManaMult += 0.25;
 
       // A Tier
       if (hasSetBonus('set_a_gale', 2)) res.apsMult += 0.15;
@@ -5033,79 +5163,95 @@
       if (hasSetBonus('set_a_hack', 4)) res.hackerExtraSec += 10;
       if (hasSetBonus('set_a_sniper', 2)) res.bossDmg += 0.35;
       if (hasSetBonus('set_a_sniper', 4)) res.critPctHp += 0.03;
-      if (hasSetBonus('set_a_walker', 2)) res.mana += 0.25;
-      if (hasSetBonus('set_a_walker', 4)) res.extraStreakPerDay += 0.02;
 
       // S Tier
       if (hasSetBonus('set_s_volt', 2)) res.critDmg += 0.60;
       if (hasSetBonus('set_s_volt', 4)) { res.chainLightningChance += 0.22; res.chainColor = '#C084FC'; res.killCdrSec += 0.8; }
-      if (hasSetBonus('set_s_legion', 2)) res.bossTime += 8;
+      if (hasSetBonus('set_s_legion', 2)) { res.bossTime += 8; res.bossDmg += 0.35; }
       if (hasSetBonus('set_s_legion', 4)) res.orbitalSalvo = true;
       if (hasSetBonus('set_s_vault', 2)) res.costDown += 0.10;
       if (hasSetBonus('set_s_vault', 4)) res.bonusChest += 0.15;
       if (hasSetBonus('set_s_mage', 2)) res.iaidoMult += 0.80;
-      if (hasSetBonus('set_s_mage', 4) && Date.now() < mageSkillBuffUntil) res.allDmg += 1.00;
-      if (hasSetBonus('set_s_iron', 2)) res.bonusChest += 0.10;
-      if (hasSetBonus('set_s_iron', 4) && getTodayLifeActionCount() >= 3) { res.allDmg += 0.80; res.ironFuryActive = true; }
+      if (hasSetBonus('set_s_mage', 4) && Date.now() < mageSkillBuffUntil) res.allDmgIndepMult *= 2.0;
 
       // SR Tier
       if (hasSetBonus('set_sr_asura', 2)) res.doubleSlash += 0.15;
       if (hasSetBonus('set_sr_asura', 4)) { res.executeThreshold = 0.35; res.executeMult = 2.2; }
       if (hasSetBonus('set_sr_quant', 2)) res.heroDmg += 1.20;
       if (hasSetBonus('set_sr_quant', 4)) {
-        if (Date.now() < (state.game.activeSkills.overclock.activeUntil || 0)) res.heroDmg += 1.0;
+        if (Date.now() < (state.game.activeSkills.overclock.activeUntil || 0)) res.heroDmgIndepMult *= 2.0;
         res.killCdrSec += 1.0;
       }
       if (hasSetBonus('set_sr_tycoon', 2)) res.goldMult += 1.00;
       if (hasSetBonus('set_sr_hunter', 2)) res.mobHpDown += 0.12;
       if (hasSetBonus('set_sr_hunter', 4)) { res.bossSkipChance = Math.max(res.bossSkipChance, 0.35); res.bossSkipAmt = Math.max(res.bossSkipAmt, 2); }
-      if (hasSetBonus('set_sr_will', 2)) res.relicGain += 0.30;
-      if (hasSetBonus('set_sr_will', 4)) res.activeSkillExtraSec += 10;
 
       // SSR Tier
-      if (hasSetBonus('set_ssr_astral', 2)) { res.apsCap = 10.0; res.apsMult += 0.45; }
+      if (hasSetBonus('set_ssr_astral', 2)) { res.apsMult += 0.45; res.cloneDmgIndepMult *= 1.40; }
       if (hasSetBonus('set_ssr_astral', 4)) { res.chainLightningChance += 0.40; res.chainColor = '#FBBF24'; res.executeThreshold = Math.max(res.executeThreshold, 0.30); res.executeMult = Math.max(res.executeMult, 2.5); res.killCdrSec += 1.5; }
       if (hasSetBonus('set_ssr_omega', 2)) res.heroDmg += 2.50;
       if (hasSetBonus('set_ssr_omega', 4)) { res.omegaCannon = true; res.offline += 2.0; }
       if (hasSetBonus('set_ssr_gold', 2)) res.jackpotMult = 25;
       if (hasSetBonus('set_ssr_gold', 4)) { res.relicGain += 0.70; res.bonusChest += 0.40; }
       if (hasSetBonus('set_ssr_chrono', 2)) res.cdr += 0.20;
-      if (hasSetBonus('set_ssr_chrono', 4)) { res.bossSkipChance = Math.max(res.bossSkipChance, 0.50); res.bossSkipAmt = Math.max(res.bossSkipAmt, 3); }
-      if (hasSetBonus('set_ssr_eternal', 2)) res.lifeRewardMult *= 2.0;
-      if (hasSetBonus('set_ssr_eternal', 4)) res.extraStreakPerDay += 0.05;
+      if (hasSetBonus('set_ssr_chrono', 4)) { res.bossSkipChance = Math.max(res.bossSkipChance, 0.50); res.bossSkipAmt = Math.max(res.bossSkipAmt, 3); res.waveReduction = Math.max(res.waveReduction, 4); }
 
       return res;
     }
 
     function getBestOwnedLifeEquipSummary() {
       const owned = (state && state.game && state.game.ownedEquip) || {};
-      const bestBySlot = { weapon: 0, helmet: 0, armor: 0, aura: 0 };
+      const slots = getLifeSubSlotItems();
+      const mountedIds = [];
+      let lifeRewardPct = 0;
+      ['weapon', 'helmet', 'armor', 'aura'].forEach(slot => {
+        const it = slots[slot];
+        if (!it) return;
+        mountedIds.push(it.id);
+        const st = it.stats && it.stats.find(s => s.key === 'lifeReward');
+        if (st) lifeRewardPct += getItemStatVal(st, it.lv, it.ovLv || 0);
+      });
       const setCounts = {};
       if (typeof EQUIPMENT_CATALOG !== 'undefined') {
         EQUIPMENT_CATALOG.forEach(item => {
           const lv = Number(owned[item.id] || 0);
-          if (lv <= 0) return;
-          if (item.setId) setCounts[item.setId] = (setCounts[item.setId] || 0) + 1;
-          if (item.stats && bestBySlot[item.slot] !== undefined) {
-            const st = item.stats.find(s => s.key === 'lifeReward');
-            if (st) {
-              const ovLv = typeof getEquipOverlimitLv === 'function' ? getEquipOverlimitLv(item.id) : 0;
-              const val = getItemStatVal(st, lv, ovLv);
-              if (val > bestBySlot[item.slot]) bestBySlot[item.slot] = val;
-            }
+          if (lv <= 0 || !item.setId) return;
+          if (getEquipSetCategory(item.setId) === 'life') {
+            setCounts[item.setId] = (setCounts[item.setId] || 0) + 1;
           }
         });
       }
-      const lifeRewardPct = bestBySlot.weapon + bestBySlot.helmet + bestBySlot.armor + bestBySlot.aura;
+      const lifeSetOrder = ['set_b_init', 'set_a_walker', 'set_s_iron', 'set_sr_will', 'set_ssr_eternal'];
+      const lifeSets = lifeSetOrder
+        .map(sid => {
+          const setObj = (typeof EQUIPMENT_SET_MAP !== 'undefined') ? EQUIPMENT_SET_MAP[sid] : null;
+          if (!setObj) return null;
+          const count = setCounts[sid] || 0;
+          return { set: setObj, count, pc2: count >= 2, pc4: count >= 4 };
+        })
+        .filter(Boolean);
+      const activeLifeSets = lifeSets.filter(x => x.pc2);
       const eternalCnt = setCounts.set_ssr_eternal || 0;
       const initCnt = setCounts.set_b_init || 0;
+      const walkerCnt = setCounts.set_a_walker || 0;
+      const ironCnt = setCounts.set_s_iron || 0;
       const willCnt = setCounts.set_sr_will || 0;
+      const ironFuryActive = ironCnt >= 4 && getTodayLifeActionCount() >= 3;
       return {
+        slots,
+        mountedIds,
+        mountedCount: mountedIds.length,
+        setCounts,
+        lifeSets,
+        activeLifeSets,
         lifeRewardPct,
         lifeRewardMult: eternalCnt >= 2 ? 2.0 : 1.0,
         hasEternal4: eternalCnt >= 4,
         waterHabitManaMult: initCnt >= 4 ? 1.25 : 1.0,
-        hasWill4: willCnt >= 4
+        hasWill4: willCnt >= 4,
+        walkerOverloadExtraMins: walkerCnt >= 2 ? 5 : 0,
+        ironFuryActive,
+        ironFuryMult: ironFuryActive ? 1.6 : 1.0
       };
     }
 
@@ -5186,7 +5332,8 @@
       const lb = state.game.lifeBuffs;
       const durMult = 1 + getSkillTreeSum('buffDur');
       if (overloadMins > 0) {
-        const nextOv = Math.max(now, lb.overloadUntil || 0) + Math.round(overloadMins * durMult) * 60000;
+        const extraOvMins = (typeof getSetBonusSummary === 'function' ? (getSetBonusSummary().overloadExtraMins || 0) : 0);
+        const nextOv = Math.max(now, lb.overloadUntil || 0) + Math.round((overloadMins + extraOvMins) * durMult) * 60000;
         lb.overloadUntil = Math.min(now + maxCapMs, nextOv);
       }
       if (furyMins > 0) {
@@ -5760,7 +5907,7 @@
         items: [
           '點擊常用餐點按鈕即可一鍵加入今日飲食紀錄；可從上方管理按鈕新增或編輯。',
           '飲水達標維持攻速連勝 Buff、記錄飲食維持金幣連勝 Buff、每日量體重自動領獎並累積自律經驗。',
-          '生活獎勵倍率會自動套用你已持有最高的裝備與生活套裝效果，無需手動換裝。'
+          '生活套裝已改為專屬「生活副裝備槽」全自動生效，並保留 5 套生活光環永久疊加，無需手動換裝。'
         ]
       },
       finance_record: {
@@ -5808,10 +5955,10 @@
       },
       battle_gear: {
         guideId: 'heroes_equip',
-        title: '裝備套裝效果',
+        title: '裝備套裝與生活副裝備槽',
         items: [
-          '穿滿同套裝 2 件或 4 件即可啟動專屬套裝效果，支援 4 件專精或 2+2 混搭。',
-          '生活獎勵倍率與永恆自律者每日首登寶箱只要已持有即自動生效，免手動換裝。'
+          '戰鬥 4 格專注於「輸出／金錢／速刷」三大流派，穿滿同套裝 2 件或 4 件即啟動專屬效果（支援 2+2 混搭）。',
+          '5 套生活套裝擁有獨立的「🌿 生活副裝備槽」：每部位自動掛載最強生活裝並生效主詞條、超限與星界詞條，湊齊 2／4 件光環永久疊加生效，完全免佔戰鬥格。'
         ]
       },
       battle_sp: {
@@ -5844,11 +5991,11 @@
       },
       equip_presets: {
         guideId: 'heroes_equip',
-        title: '四流派套裝預設組',
+        title: '三大戰鬥流派預設組',
         items: [
-          '輸出／金錢／速刷／生活四大預設組支援 2+2 混搭與自動挑選出目前最強組合。',
+          '輸出／金錢／速刷三大預設組支援 2+2 混搭與自動挑選出目前最強戰鬥組合。',
           '點「存現穿」可鎖定自訂 4 件配裝，點「↺」隨時重置回自動最強；戰場技能列下方可直接一鍵切套。',
-          '生活獎勵倍率與永恆自律者每日首登寶箱只要已持有即自動套用，無需手動換裝。'
+          '5 套生活套裝已獨立至「🌿 生活副裝備槽」全自動生效並永久疊加光環，無需手動換裝或佔用戰鬥欄位。'
         ]
       },
       battle_heroes: {
@@ -5977,9 +6124,9 @@
       const rawDbl = getArtSum('doubleSlash') + getSkillTreeSum('doubleSlash') + (getEquipStatSum('doubleSlash') / 100) + sb.doubleSlash + ms.doubleSlash;
       const dblOver = Math.max(0, rawDbl - 0.90);
       const ocCrit = Date.now() < (state.game.activeSkills.overclock.activeUntil || 0) ? ms.overclockCrit : 0;
-      const rawCrit = (hasSetBonus('set_ssr_chrono', 4) && (Date.now() < (state.game.activeSkills.overclock.activeUntil || 0) || Date.now() < (state.game.activeSkills.hacker.activeUntil || 0)))
-        ? 1.0
-        : (0.08 + (getEquipStatSum('critChance') / 100) + sb.critChance + ms.critChance + ocCrit + getArtSum('critChance') + getSkillTreeSum('critChance') + hb.critBonus);
+      const skillActiveOvf = Date.now() < (state.game.activeSkills.overclock.activeUntil || 0) || Date.now() < (state.game.activeSkills.hacker.activeUntil || 0);
+      const baseRawCrit = 0.08 + (getEquipStatSum('critChance') / 100) + sb.critChance + ms.critChance + ocCrit + getArtSum('critChance') + getSkillTreeSum('critChance') + hb.critBonus;
+      const rawCrit = (hasSetBonus('set_ssr_chrono', 4) && skillActiveOvf) ? Math.max(1.0, baseRawCrit + 0.35) : baseRawCrit;
       const critOver = Math.max(0, rawCrit - 0.95);
       const rawCostDown = getArtSum('costDown') + getSkillTreeSum('costDown') + (getEquipStatSum('costDown') / 100) + sb.costDown + ms.costDown;
       const costOver = Math.max(0, rawCostDown - 0.75);
@@ -6064,6 +6211,7 @@
       const ocTeamMultS = typeof getArtifactOverdriveTeamMult === 'function' ? getArtifactOverdriveTeamMult() : 1;
       const samOnlyMult = (1 + eqDmg + sb.samuraiDmg + ms.samuraiDmg) * (1 + getArtSum('samuraiDmg') + getSkillTreeSum('samuraiDmg') + ovfS.apsToSamuraiDmg) * afxS.samuraiFinalMult * (riftMods ? riftMods.samuraiMult : 1);
       const nonDiscAllGlobalMult = (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg'))
+        * (sb.allDmgIndepMult || 1)
         * apMultsS.apAllFinalDmgMult
         * (1 + getEquipCodexBonusSummary().allDmg)
         * getStreakDamageMult()
@@ -6118,6 +6266,8 @@
         (1 + eqHero + sb.heroDmg + ms.heroDmg)
           * (1 + getArtSum('heroDmg') + getSkillTreeSum('heroDmg'))
           * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg'))
+          * (sb.allDmgIndepMult || 1)
+          * (sb.heroDmgIndepMult || 1)
           * apMultsH.apAllFinalDmgMult
           * (1 + getEquipCodexBonusSummary().allDmg)
           * getStreakDamageMult(),
@@ -6210,7 +6360,8 @@
     }
 
     function getWavesPerStage() {
-      return 10;
+      const wr = (typeof getSetBonusSummary === 'function' ? (getSetBonusSummary().waveReduction || 0) : 0);
+      return Math.max(4, 10 - wr);
     }
 
     function isBossWave() {
@@ -7177,7 +7328,7 @@
         state.game.ownedEquip[picked.id] = newLv;
 
         if (picked.tier === 'SSR' || picked.tier === 'SR') hasHighTier = true;
-        if (!state.game.equipped[picked.slot]) {
+        if (getEquipSetCategory(picked.setId) !== 'life' && !state.game.equipped[picked.slot]) {
           state.game.equipped[picked.slot] = picked.id;
         }
         const curBest = bestPulledBySlot[picked.slot];
@@ -7304,6 +7455,10 @@
     function equipOwnedItem(id) {
       const cat = EQUIPMENT_CATALOG.find(e => e.id === id);
       if (!cat || !state.game.ownedEquip[id]) return;
+      if (getEquipSetCategory(cat.setId) === 'life') {
+        showToast(`「${cat.name}」屬於生活副裝備槽，持有即自動生效，無須佔用戰鬥欄位！`, 'info');
+        return;
+      }
       state.game.equipped[cat.slot] = id;
       if (typeof markOnboardingFlag === 'function') markOnboardingFlag('equippedOnce');
       playSfx('equip');
@@ -7316,6 +7471,10 @@
     function equipNamedSet(setId) {
       const setObj = EQUIPMENT_SET_MAP[setId];
       if (!setObj) return;
+      if (getEquipSetCategory(setId) === 'life') {
+        showToast(`「${setObj.name}」屬於生活副裝備槽，持有即自動生效，無須佔用戰鬥欄位！`, 'info');
+        return;
+      }
       const pieces = EQUIPMENT_CATALOG.filter(e => e.setId === setId && (state.game.ownedEquip[e.id] || 0) > 0);
       if (pieces.length === 0) {
         showToast(`尚未擁有「${setObj.name}」套裝的任何部位`, 'info');
@@ -7583,7 +7742,7 @@
       const sb = getSetBonusSummary();
       const ms = getMilestoneSummary();
       const ovfP = getCombatOverflowSummary();
-      let dmg = getSamuraiSlashDamage() * (isBonusSlash ? ovfP.dblToCloneDmgMult : 1) * speedScale;
+      let dmg = getSamuraiSlashDamage() * (isBonusSlash ? (ovfP.dblToCloneDmgMult * (sb.cloneDmgIndepMult || 1)) : 1) * speedScale;
       let isCrit = Math.random() < getCritChance();
       if (isCrit) {
         dmg *= getCritMult();
@@ -7947,9 +8106,11 @@
       }
       if (boss && ms.bossExtraGold20) goldDrop = safeClampNum(goldDrop + safeMulCap(calcMonsterGold(state.game.stage, false), 20, 1e292), 1e292);
 
-      // SR 深淵大亨 4pc: Boss kill drops extra 25x stage gold + 30% mana
+      // SR 深淵大亨 4pc: Boss kill drops extra 10x Boss gold (eligible for jackpot) + 30% mana
       if (boss && hasSetBonus('set_sr_tycoon', 4)) {
-        goldDrop = safeClampNum(goldDrop + safeMulCap(calcMonsterGold(state.game.stage, false), 25, 1e292), 1e292);
+        const tycoonBase = safeMulCap(calcMonsterGold(state.game.stage, true), 10, 1e292);
+        const tycoonDrop = isJackpot ? safeMulCap(tycoonBase, jpMult, 1e292) : tycoonBase;
+        goldDrop = safeClampNum(goldDrop + tycoonDrop, 1e292);
         state.game.mana = Math.min(getMaxMana(), (state.game.mana || 0) + Math.round(getMaxMana() * 0.30));
       }
 
@@ -8041,14 +8202,14 @@
 
       if (boss) {
         const clearedStage = state.game.stage;
-        let normalSkip = 1;
-        const baseSkipChance = getArtSum('stageSkip') + getSkillTreeSum('stageSkip') + (getEquipStatSum('stageSkip') / 100) + ms.stageSkip + (getSkillMilestoneFlags().l5_lv10 ? 0.15 : 0);
+        let bonusSkip = 0;
+        const baseSkipChance = Math.max(0, getArtSum('stageSkip') + getSkillTreeSum('stageSkip') + (getEquipStatSum('stageSkip') / 100) + ms.stageSkip + (getSkillMilestoneFlags().l5_lv10 ? 0.15 : 0));
         if (sb.bossSkipChance > 0 && Math.random() < sb.bossSkipChance) {
-          normalSkip = 1 + sb.bossSkipAmt;
-        } else if (Math.random() < baseSkipChance) {
-          normalSkip = 2;
+          bonusSkip += sb.bossSkipAmt;
         }
-        if (ms.voidExtraSkip && Math.random() < 0.30) normalSkip += 1;
+        const guaranteedSkip = Math.floor(baseSkipChance);
+        bonusSkip += guaranteedSkip + (Math.random() < (baseSkipChance - guaranteedSkip) ? 1 : 0);
+        if (ms.voidExtraSkip && Math.random() < 0.30) bonusSkip += 1;
 
         let overkillSkip = 1;
         const effBossDps = safeMulCap(getTotalCombinedDps(), getDisciplineBossMult(), 1e294);
@@ -8063,17 +8224,17 @@
           }
           overkillSkip = 1 + maxExtra;
         }
-        const skip = Math.min(50, Math.max(normalSkip, overkillSkip));
+        const skip = Math.min(65, overkillSkip + bonusSkip);
         state.game.stage += skip;
         state.game.wave = 1;
-        if (overkillSkip > normalSkip && skip >= 3 && floatTexts.length < 24 && currentTab === 'battle') {
+        if (skip >= 3 && (overkillSkip > 1 || bonusSkip >= 2) && floatTexts.length < 24 && currentTab === 'battle') {
           const _skC = document.getElementById('battle-canvas');
           if (_skC) {
             const _w = _skC.clientWidth || 360;
             const _h = _skC.clientHeight || 220;
             floatTexts.push({
               x: _w * 0.54, y: _h * 0.16,
-              text: `⚡ 碾壓跳關 +${skip}！`,
+              text: bonusSkip > 0 ? `⚡ 極速跳關 +${skip}！` : `⚡ 碾壓跳關 +${skip}！`,
               color: '#F472B6', size: 17, life: 1.45
             });
           }
@@ -8517,7 +8678,7 @@
       const dblChance = Math.min(0.90, getArtSum('doubleSlash') + getSkillTreeSum('doubleSlash') + (getEquipStatSum('doubleSlash') / 100) + sbOff.doubleSlash + msOff.doubleSlash);
       const skMsOff = getSkillMilestoneFlags();
       const synOff = getSkillSynergyStatus();
-      const samExpectedMult = 1 + dblChance * (1 + (skMsOff.s4_lv12 ? 0.25 : 0)) * ovfOff.dblToCloneDmgMult;
+      const samExpectedMult = 1 + dblChance * (1 + (skMsOff.s4_lv12 ? 0.25 : 0)) * ovfOff.dblToCloneDmgMult * (sbOff.cloneDmgIndepMult || 1);
       // 劍聖領域 (T4): 暴擊追加劍氣期望倍率（s4_lv5 殘影亦觸發）
       const ssChance = getSkillTreeSum('swordSaintChance');
       const ssMult = ssChance > 0 ? Math.max(1.5, getSkillTreeSum('swordSaintMult')) : 0;
@@ -8568,13 +8729,23 @@
           const bossRailgunDps = msOff.railgunSalvo ? (bossHp * 0.5 * 0.05) / 12.0 : 0;
           const timeToKillMob = Math.max(minKillSec, mobHp / Math.max(1, effDps + mobRailgunDps));
           const timeToKillBoss = Math.max(minKillSec, bossHp / Math.max(1, bossEffDps + bossRailgunDps));
-          const timeToClearStage = timeToKillMob * 9 + timeToKillBoss;
+          const offMobWaves = Math.max(1, getWavesPerStage() - 1);
+          const timeToClearStage = timeToKillMob * offMobWaves + timeToKillBoss;
 
           if (timeToKillBoss <= bossTimeCap && remSec >= timeToClearStage) {
             remSec -= timeToClearStage;
-            const stageGold = safeMulCap(calcMonsterGold(prevStage, false) * 9 + calcMonsterGold(prevStage, true), jpExpected, 1e292);
+            const stageGold = safeMulCap(calcMonsterGold(prevStage, false) * offMobWaves + calcMonsterGold(prevStage, true), jpExpected, 1e292);
             totalGold = safeClampNum(totalGold + stageGold, 1e292);
-            let offSkip = 1;
+            let offBonusSkip = 0;
+            const baseSkipChanceOff = Math.max(0, getArtSum('stageSkip') + getSkillTreeSum('stageSkip') + (getEquipStatSum('stageSkip') / 100) + msOff.stageSkip + (skMsOff.l5_lv10 ? 0.15 : 0));
+            if (sbOff.bossSkipChance > 0 && Math.random() < sbOff.bossSkipChance) {
+              offBonusSkip += sbOff.bossSkipAmt;
+            }
+            const guaranteedSkipOff = Math.floor(baseSkipChanceOff);
+            offBonusSkip += guaranteedSkipOff + (Math.random() < (baseSkipChanceOff - guaranteedSkipOff) ? 1 : 0);
+            if (msOff.voidExtraSkip && Math.random() < 0.30) offBonusSkip += 1;
+
+            let offOverkillSkip = 1;
             if (bossEffDps >= bossHp * 10) {
               let maxExtra = 0;
               for (let extra = 1; extra <= 49; extra++) {
@@ -8584,9 +8755,9 @@
                   break;
                 }
               }
-              offSkip = 1 + maxExtra;
+              offOverkillSkip = 1 + maxExtra;
             }
-            offSkip = Math.min(offSkip, maxOfflineAdvance - stagesCleared);
+            const offSkip = Math.min(maxOfflineAdvance - stagesCleared, Math.min(65, offOverkillSkip + offBonusSkip));
             state.game.stage += offSkip;
             stagesCleared += offSkip;
             const crossed100 = Math.floor((state.game.stage - 1) / 100) - Math.floor((prevStage - 1) / 100);
@@ -14041,6 +14212,7 @@
     function toggleMilestonePanel(id) { expandedMilestoneIds[id] = !expandedMilestoneIds[id]; renderBattleDrawer(); refreshIcons(document.getElementById('battle-drawer-content')); }
     function setEquipTierFilter(t) { equipTierFilter = t; renderBattleDrawer(); refreshIcons(document.getElementById('battle-drawer-content')); }
     function toggleEquipSlotsPanel() { equipSlotsExpanded = !equipSlotsExpanded; renderBattleDrawer(); refreshIcons(document.getElementById('battle-drawer-content')); }
+    function toggleLifeAuraPanel() { lifeAuraExpanded = !lifeAuraExpanded; renderBattleDrawer(); refreshIcons(document.getElementById('battle-drawer-content')); }
     function toggleMaxedArtifactsSection() { maxedArtifactsExpanded = !maxedArtifactsExpanded; renderBattleDrawer(); refreshIcons(document.getElementById('battle-drawer-content')); }
     function setEquipCatFilter(c) { equipCatFilter = c; renderBattleDrawer(); refreshIcons(document.getElementById('battle-drawer-content')); }
     function scoreEquipItem(item, lv, mode = 'ALL') {
@@ -14078,11 +14250,12 @@
     }
 
     function computeBestEquipLoadout(mode = 'ALL', preferSet = true) {
+      if (mode === 'life') mode = 'ALL';
       const g = state.game;
       const slots = Object.keys(EQUIP_SLOTS);
       const indBest = {};
       slots.forEach(slot => {
-        const cands = EQUIPMENT_CATALOG.filter(e => e.slot === slot && (g.ownedEquip[e.id] || 0) > 0);
+        const cands = EQUIPMENT_CATALOG.filter(e => e.slot === slot && getEquipSetCategory(e.setId) !== 'life' && (g.ownedEquip[e.id] || 0) > 0);
         if (cands.length === 0) return;
         let best = cands[0], bestS = -1;
         cands.forEach(item => {
@@ -14122,6 +14295,7 @@
       if (preferSet) {
         const ownedSetsWith2 = [];
         EQUIPMENT_SETS.forEach(set => {
+          if (getEquipSetCategory(set.id) === 'life') return;
           const pieces = EQUIPMENT_CATALOG.filter(e => e.setId === set.id && (g.ownedEquip[e.id] || 0) > 0);
           if (pieces.length < 2) return;
           const cand = { ...indBest };
@@ -14167,19 +14341,19 @@
     const EQUIP_PRESET_DEFS = [
       { id: 'dps',     emoji: '⚔️', short: '輸出', activeBtn: 'bg-rose-600 text-white border-rose-400/80 shadow-[0_0_8px_rgba(244,63,94,0.35)]', activeBorder: 'border-rose-400/65' },
       { id: 'gold',    emoji: '💰', short: '金錢', activeBtn: 'bg-amber-500 text-obsidian-950 border-amber-300/90 shadow-[0_0_8px_rgba(245,158,11,0.35)]', activeBorder: 'border-amber-400/65' },
-      { id: 'utility', emoji: '⚡', short: '速刷', activeBtn: 'bg-cyan-600 text-white border-cyan-400/80 shadow-[0_0_8px_rgba(34,211,238,0.35)]', activeBorder: 'border-cyan-400/65' },
-      { id: 'life',    emoji: '🌿', short: '生活', activeBtn: 'bg-emerald-600 text-white border-emerald-400/80 shadow-[0_0_8px_rgba(16,185,129,0.35)]', activeBorder: 'border-emerald-400/65' }
+      { id: 'utility', emoji: '⚡', short: '速刷', activeBtn: 'bg-cyan-600 text-white border-cyan-400/80 shadow-[0_0_8px_rgba(34,211,238,0.35)]', activeBorder: 'border-cyan-400/65' }
     ];
 
     function ensureEquipPresets() {
       if (!state.game.equipPresets || typeof state.game.equipPresets !== 'object') {
-        state.game.equipPresets = { dps: null, gold: null, utility: null, life: null };
+        state.game.equipPresets = { dps: null, gold: null, utility: null };
       } else {
-        ['dps', 'gold', 'utility', 'life'].forEach(k => {
+        ['dps', 'gold', 'utility'].forEach(k => {
           if (state.game.equipPresets[k] === undefined) state.game.equipPresets[k] = null;
         });
+        delete state.game.equipPresets.life;
       }
-      if (typeof state.game.lastEquipPreset !== 'string') state.game.lastEquipPreset = 'dps';
+      if (!['dps', 'gold', 'utility'].includes(state.game.lastEquipPreset)) state.game.lastEquipPreset = 'dps';
       return state.game.equipPresets;
     }
 
@@ -14194,7 +14368,7 @@
           const eid = saved[slot];
           if (eid && (g.ownedEquip[eid] || 0) > 0) {
             const cat = EQUIPMENT_CATALOG.find(e => e.id === eid);
-            if (cat && cat.slot === slot) {
+            if (cat && cat.slot === slot && getEquipSetCategory(cat.setId) !== 'life') {
               loadout[slot] = cat;
               validCount++;
             }
@@ -14222,7 +14396,7 @@
 
     function getActiveEquipPresetId() {
       const pref = state.game.lastEquipPreset;
-      const order = ['dps', 'gold', 'utility', 'life'];
+      const order = ['dps', 'gold', 'utility'];
       if (pref && order.includes(pref) && isEquipPresetMatched(pref)) return pref;
       for (let i = 0; i < order.length; i++) {
         if (isEquipPresetMatched(order[i])) return order[i];
@@ -14395,6 +14569,7 @@
       if (typeof markOnboardingFlag === 'function') markOnboardingFlag('openedBestEquip');
       if (modeOverride !== null) bestEquipMode = modeOverride;
       else if (equipCatFilter) bestEquipMode = equipCatFilter;
+      if (bestEquipMode === 'life') bestEquipMode = 'ALL';
       if (preferSetOverride !== null) bestEquipPreferSet = preferSetOverride;
 
       const g = state.game;
@@ -14417,9 +14592,9 @@
             <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">⚡ 一鍵最強配裝設定</h3>
           </div>
           <div class="space-y-1.5">
-            <div class="text-[11px] text-slate-400 font-semibold">目標流派</div>
+            <div class="text-[11px] text-slate-400 font-semibold">目標戰鬥流派（生活裝已獨立自動生效）</div>
             <div class="flex gap-1.5 flex-wrap">
-              ${EQUIP_CATEGORIES.map(c => {
+              ${EQUIP_CATEGORIES.filter(c => c.id !== 'life').map(c => {
                 const label = c.id === 'ALL' ? '綜合最強' : c.label;
                 return `<button type="button" onclick="openBestEquipModal('${c.id}', ${bestEquipPreferSet})" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition ${bestEquipMode === c.id ? c.cls : 'bg-slate-800/80 border-slate-700 text-slate-400 hover:text-white'}">${label}</button>`;
               }).join('')}
@@ -14470,6 +14645,7 @@
     }
 
     function equipBestSet(mode = 'ALL', preferSet = true) {
+      if (mode === 'life') mode = 'ALL';
       const g = state.game;
       const bestLoadout = computeBestEquipLoadout(mode, preferSet);
       let changed = 0;
@@ -14478,7 +14654,7 @@
         if (!best) return;
         if (g.equipped[slot] !== best.id) { g.equipped[slot] = best.id; changed++; }
       });
-      if (['dps', 'gold', 'utility', 'life'].includes(mode)) g.lastEquipPreset = mode;
+      if (['dps', 'gold', 'utility'].includes(mode)) g.lastEquipPreset = mode;
       if (typeof playSfx === 'function') playSfx('equip');
       saveState();
       renderBattleDrawer();
@@ -14750,6 +14926,15 @@
     function setCodexArtCatFilter(c) { codexArtCatFilter = c; renderCurrentView(); }
 
     const CHANGELOG_ENTRIES = [
+      {
+        ver: 'v6.77', date: '2026-12-31', title: '「🌿 生活副裝備槽」全自動生效光環、三大戰鬥流派精簡與全 25 套裝備體檢重製',
+        items: [
+          '<strong>全新「🌿 生活副裝備槽」醒目光環卡</strong>：裝備抽屜新增獨立翡翠綠「生活副裝備槽」卡片，常駐顯示亮燈狀態、總生活獎勵倍率與已點亮套裝徽章；點擊即可展開檢視 4 個部位各自自動掛載的最強生活裝，以及全部 5 套生活套裝的 2／4 件光環點燈進度（支援「超限重鑄」視窗直接快速切換生活副槽裝備）',
+          '<strong>5 套生活套裝 100% 自動生效＋收藏永久疊加</strong>：持有任一生活套裝即自動掛載主詞條、星界超限與重鑄詞條，湊齊 2／4 件更會永久點亮疊加生效，升階不倒退；同步強化「晨間行者」2 件（每次打卡自律超載額外延長）與「鋼鐵紀律」4 件（當日完成 3 項紀錄後全隊最終傷害獨立放大）；舊存檔若原本穿著生活裝將自動無痛替換為最強戰鬥裝',
+          '<strong>預設組與換裝精簡為三大戰鬥流派</strong>：移除重複的「生活」切換鈕，戰場快速列與裝備抽屜專注「⚔️ 輸出／💰 金錢／⚡ 速刷」三大流派；單件換裝與「一鍵最強」僅排列戰鬥裝，軍械庫與裝備圖鑑內的生活裝統一標註「🌿 自動生效中／副槽啟用中／收藏光環」',
+          '<strong>救活速刷流派與修補 4 處戰鬥套裝弱點</strong>：套裝與裝備跳關率改為疊加於碾壓跳關之上（單殺上限提高至 65 關，線上／離線同步）；「時空織者」4 件新增減少每關小怪波數並修復開技暴擊溢出倒扣問題；「超頻魔導」4 件與「量子統帥」4 件改為真正獨立翻倍；「星界永夜」2 件移除過時攻速上限說明並補上二段殘影斬獨立增傷；「深淵大亨」4 件改掉 Boss 本身 10 倍金幣（可觸發暴富）；「重裝軍團」2 件補上對 Boss 增傷；同步修復「BUFF 來源」抽屜套裝敘述空白問題'
+        ]
+      },
       {
         ver: 'v6.76', date: '2026-12-31', title: '三層引導架構重構：7 步核心引導、動態六階段路線圖、全長線條件教學與 ⓘ 串接',
         items: [
@@ -16491,13 +16676,13 @@
               {
                 id: 'heroes_equip',
                 icon: 'package-open', color: 'text-orange-300', title: '裝備寶箱與 2+2 套裝',
-                summary: '支援四流派預設組、戰場一鍵切換、2+2 混搭與圖鑑節點永久加成。',
+                summary: '三大戰鬥流派預設組、獨立生活副裝備槽（自動生效）與圖鑑節點永久加成。',
                 jump: { tab: 'battle', sub: 'equip', label: '前往裝備與切套' },
                 points: [
                   '每 100 關魔王、連勝月大獎、習慣連擊、≥15 天短期目標、每週試煉王與跨月守預算皆可取得寶箱。',
                   '重複裝備自動升等，滿級 Lv.10 後移出抽池；全數滿級時多餘寶箱自動轉為金幣、聖物點，達第 1,000 關後還會額外產出虛空星塵。',
-                  '戰場技能列下方常駐「輸出／金錢／速刷／生活」四流派一鍵切套列；裝備分頁可將目前 4 件存為自訂配置或隨時重置回自動最強，且轉生、試煉、深淵裂隙與卡王提示條皆附智慧切套捷徑。',
-                  '穿戴同套裝 2／4 件啟動特效（支援 2+2 混搭）；點擊寶箱旁「i」可查看即時機率；各階裝備總等級達 50／100／150／200 時永久解鎖「圖鑑節點強化」。'
+                  '戰場技能列下方常駐「輸出／金錢／速刷」三大戰鬥流派一鍵切套列；裝備分頁可將目前 4 件存為自訂配置或隨時重置回自動最強，且轉生、試煉、深淵裂隙與卡王提示條皆附智慧切套捷徑。',
+                  '5 套生活套裝專屬獨立「🌿 生活副裝備槽」：每部位自動掛載最強生活裝並生效主詞條、超限與星界詞條，湊齊 2／4 件光環永久疊加、完全免佔戰鬥格；戰鬥 4 格亦支援 2+2 混搭與圖鑑節點強化。'
                 ]
               },
               {
@@ -16578,7 +16763,7 @@
                 jump: { tab: 'health', hsub: 'water_diet', label: '前往飲水與飲食' },
                 points: [
                   '一鍵記錄飲水並回魔，飲食支援自訂餐別與常用餐點快選，體重紀錄自動繪製趨勢曲線。',
-                  '生活獎勵倍率與永恆自律者每日首登寶箱只要已持有即自動套用，無需手動換裝。',
+                  '生活套裝已獨立為「🌿 生活副裝備槽」全自動生效並疊加 5 套生活光環（含永恆自律者每日首登寶箱），完全免佔戰鬥格。',
                   '右上目標按鈕與設定頁皆可調整每日飲水、熱量與目標體重。'
                 ]
               },
@@ -16846,6 +17031,7 @@
                       <span class="px-2 py-0.5 rounded text-[10px] font-bold ${tInfo.badge}">${set.tier} 級</span>
                       <span class="text-sm font-extrabold text-white">【${esc(set.name)}】</span>
                       <span class="text-[11px] text-slate-400">${esc(set.role)}</span>
+                      ${getEquipSetCategory(set.id) === 'life' ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[10px] font-bold">🌿 自動生效</span>` : ''}
                     </div>
                     <span class="text-[11px] text-cyan-300 font-bold shrink-0">${ownedCnt} / 4 件</span>
                   </div>
@@ -16987,12 +17173,13 @@
       `;
     }
     function openEquipSlotModal(slot, catFilter = 'ALL') {
+      if (catFilter === 'life') catFilter = 'ALL';
       if (typeof markOnboardingFlag === 'function') markOnboardingFlag('openedEquipSlot');
       const sInfo = EQUIP_SLOTS[slot];
       if (!sInfo) return;
       const g = state.game;
       const tierRank = { SSR: 5, SR: 4, S: 3, A: 2, B: 1 };
-      const allSlotItems = EQUIPMENT_CATALOG.filter(e => e.slot === slot);
+      const allSlotItems = EQUIPMENT_CATALOG.filter(e => e.slot === slot && getEquipSetCategory(e.setId) !== 'life');
       const ownedAll = allSlotItems.filter(e => (g.ownedEquip[e.id] || 0) > 0);
       const owned = ownedAll
         .filter(e => catFilter === 'ALL' || getEquipSetCategory(e.setId) === catFilter)
@@ -17014,7 +17201,7 @@
           </div>
         </div>
         <div class="flex gap-1 flex-wrap mb-3">
-          ${EQUIP_CATEGORIES.map(c => `
+          ${EQUIP_CATEGORIES.filter(c => c.id !== 'life').map(c => `
             <button type="button" onclick="openEquipSlotModal('${slot}', '${c.id}')" class="px-2 py-1 rounded-lg text-[10px] font-bold border transition ${catFilter === c.id ? c.cls : 'bg-slate-800/80 border-slate-700/70 text-slate-400 hover:text-white'}">${c.label}</button>
           `).join('')}
         </div>
@@ -17081,9 +17268,10 @@
       const skMsModal = getSkillMilestoneFlags();
       const bossSec = 30 + getArtSum('bossTime') + getSkillTreeSum('bossTime') + getEquipStatSum('bossTime') + sb.bossTime + ms.bossTime + getDisciplineBossTimeBonus();
       const mobHpDown = Math.min(55, (getArtSum('mobHpDown') + getEquipStatSum('mobHpDown') / 100 + sb.mobHpDown + ms.mobHpDown) * 100);
-      const stageSkip = Math.max((getArtSum('stageSkip') + getSkillTreeSum('stageSkip') + getEquipStatSum('stageSkip') / 100 + ms.stageSkip + (skMsModal.l5_lv10 ? 0.15 : 0)) * 100, sb.bossSkipChance * 100);
+      const stageSkipBase = (getArtSum('stageSkip') + getSkillTreeSum('stageSkip') + getEquipStatSum('stageSkip') / 100 + ms.stageSkip + (skMsModal.l5_lv10 ? 0.15 : 0)) * 100;
+      const wavesNowUI = getWavesPerStage();
       const heroRatePct = (getArtSum('heroRate') + getSkillTreeSum('heroRate') + getEquipStatSum('heroRate') / 100 + sb.heroRate + ms.heroRate) * 100;
-      const allDmgPct = ((1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * apM.apAllFinalDmgMult * (1 + getEquipCodexBonusSummary().allDmg) * (1 + getArtSum('allFinalDmg')) * ocTeamMultUI - 1) * 100;
+      const allDmgPct = ((1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * (sb.allDmgIndepMult || 1) * apM.apAllFinalDmgMult * (1 + getEquipCodexBonusSummary().allDmg) * (1 + getArtSum('allFinalDmg')) * ocTeamMultUI - 1) * 100;
       const resRatePct = Math.round(getSamuraiHeroResonanceRate() * 100);
       const execParts = [];
       if (ms.execute30 > 0) execParts.push(`30%血以下 +${Math.round(ms.execute30 * 100)}%`);
@@ -17191,7 +17379,7 @@
               ${row('Boss 時間', `${Math.round(bossSec)} 秒${getDisciplineBossTimeBonus() > 0 ? ' (含屠王+15s)' : ''}`, 'text-rose-300')}
               ${row('破甲削血', `-${mobHpDown.toFixed(1)}%`, 'text-rose-300')}
               ${row('處決傷害', execLabel, 'text-rose-300')}
-              ${row('Boss 跳關率', `${stageSkip.toFixed(1)}%`, 'text-rose-300')}
+              ${row('Boss 跳關率', `${stageSkipBase.toFixed(1)}%${sb.bossSkipChance > 0 ? ` · 套裝${Math.round(sb.bossSkipChance * 100)}%跳+${sb.bossSkipAmt}` : ''}${wavesNowUI < 10 ? ` · 每關 ${wavesNowUI} 波` : ''}`, 'text-rose-300')}
             </div>
           </div>
 
@@ -17216,7 +17404,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
               ${row('自律共鳴等級', `Lv.${dStateUI.rank}【${dTierUI.name}】 · ${dHeatBadgeUI.text}`, 'text-emerald-300')}
               ${row('雙引擎膨脹倍率', `傷${fmtMultCompact(dDmgMUI)} · ^${dPwrEUI.toFixed(2)} · 金${fmtMultCompact(dGoldMUI)} · 聖${fmtMultCompact(dRelicMUI)}`, 'text-fuchsia-300')}
-              ${row('生活獎勵倍率', `${fmtNum(Math.round(lifeMult))}%（自動取最高持有）`, 'text-emerald-300')}
+              ${row('生活獎勵倍率', `${fmtNum(Math.round(lifeMult))}%（生活副槽自動生效）`, 'text-emerald-300')}
               ${row('四大自律連勝總天數', `${hbAll.waterDays + hbAll.dietDays + hbAll.workoutDays + hbAll.journalDays} 天（連勝獨立 ×${apM.streakFinalMult.toFixed(2)}${hbAll.domainMult > 1 ? ' · 領域×1.5' : ''}）`, 'text-cyan-300')}
               ${row('AP 獨立戰鬥／轉生乘區', `終傷×${apM.apAllFinalDmgMult.toFixed(2)} · 聖物×${apM.apRelicFinalMult.toFixed(2)} · SP×${apM.prestigeSpFinalMult.toFixed(2)}`, 'text-emerald-200')}
               ${row('AP 獨立資源乘區', `金幣×${apM.goldFinalMult.toFixed(2)} · 星塵×${apM.abyssDustFinalMult.toFixed(2)} · 離線×${apM.offlineFinalMult.toFixed(2)}`, 'text-emerald-200')}
@@ -17224,12 +17412,29 @@
           </div>
 
           <div class="space-y-1.5">
-            <div class="text-[11px] font-bold text-purple-300 uppercase tracking-wider">啟動中套裝特效</div>
+            <div class="text-[11px] font-bold text-purple-300 uppercase tracking-wider">啟動中戰鬥套裝特效</div>
             ${activeSets.length === 0
-              ? `<div class="text-xs text-slate-500 px-2">目前尚未啟動任何 2 件或 4 件套裝特效</div>`
+              ? `<div class="text-xs text-slate-500 px-2">目前尚未啟動任何 2 件或 4 件戰鬥套裝特效</div>`
               : activeSets.map(a => `
                   <div class="p-2.5 rounded-xl bg-obsidian-950/85 border ${TIER_INFO[a.set.tier].cls} text-xs space-y-0.5">
                     <div class="font-bold text-white">【${esc(a.set.name)}】${a.set.tier} 級 (${a.count}/4 件)</div>
+                    <div class="text-slate-200 text-[11px]"><span class="text-slate-400">2件：</span>${colorizeStatText(a.set.desc2)}</div>
+                    ${a.pc4 ? `<div class="text-slate-200 text-[11px]"><span class="text-slate-400">4件：</span>${colorizeStatText(a.set.desc4)}</div>` : ''}
+                  </div>
+                `).join('')}
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="text-[11px] font-bold text-emerald-300 uppercase tracking-wider">🌿 生活副槽自動生效光環（永久疊加）</div>
+            ${bestLifeUI.activeLifeSets.length === 0
+              ? `<div class="text-xs text-slate-500 px-2">尚未啟動生活套裝光環（副槽已自動掛載 ${bestLifeUI.mountedCount}/4 格）</div>`
+              : bestLifeUI.activeLifeSets.map(a => `
+                  <div class="p-2.5 rounded-xl bg-emerald-950/25 border border-emerald-500/40 text-xs space-y-0.5">
+                    <div class="font-bold text-emerald-200 flex items-center gap-1.5">
+                      <span class="px-1.5 py-0.5 rounded text-[10px] ${TIER_INFO[a.set.tier].badge}">${a.set.tier}</span>
+                      <span>【${esc(a.set.name)}】${a.count}/4 件</span>
+                      <span class="text-[10px] text-emerald-400 font-semibold">· 自動生效</span>
+                    </div>
                     <div class="text-slate-200 text-[11px]"><span class="text-slate-400">2件：</span>${colorizeStatText(a.set.desc2)}</div>
                     ${a.pc4 ? `<div class="text-slate-200 text-[11px]"><span class="text-slate-400">4件：</span>${colorizeStatText(a.set.desc4)}</div>` : ''}
                   </div>
@@ -17339,8 +17544,8 @@
                   </button>
                 </div>
 
-                <!-- Persistent 4-Role Loadout Quick Switcher -->
-                <div id="battle-preset-bar" class="grid grid-cols-4 gap-1">${renderBattlePresetBarHtml()}</div>
+                <!-- Persistent 3-Role Combat Loadout Quick Switcher -->
+                <div id="battle-preset-bar" class="grid grid-cols-3 gap-1.5">${renderBattlePresetBarHtml()}</div>
 
                 <!-- Compact Dual DPS + 4-Cell Tactical Strip -->
                 <div class="rounded-xl bg-obsidian-950/90 border border-slate-800/90 overflow-hidden">
@@ -18167,6 +18372,10 @@
           : g.maxStage >= 100 ? `已開放 B / A / S（第 500 關解鎖 SR）`
           : `已開放 B / A（第 100 關解鎖 S 級裝備）`;
         const activeSets = getActiveNamedSets();
+        const bestLifeUI = getBestOwnedLifeEquipSummary();
+        const apMultsUI = getApIndependentMults();
+        const lifeTotalMultUI = (1 + bestLifeUI.lifeRewardPct / 100) * bestLifeUI.lifeRewardMult * apMultsUI.lifeRewardFinalMult * 100;
+        const todayLifeCntUI = getTodayLifeActionCount();
         const totalOwnedCount = Object.values(g.ownedEquip || {}).filter(v => v > 0).length;
         const ownedSets = EQUIPMENT_SETS.filter(set => {
           const ownedInSet = EQUIPMENT_CATALOG.filter(e => e.setId === set.id && (g.ownedEquip[e.id] || 0) > 0).length;
@@ -18207,14 +18416,105 @@
             </button>
           </div>
 
-          <!-- Active Named Set Bonuses -->
+          <!-- Dedicated Auto-Active Life Sub-Slots & Collection Aura Card -->
+          <div class="glass-card rounded-2xl p-3.5 border border-emerald-500/45 bg-emerald-950/15 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="w-2 h-2 rounded-full shrink-0 ${bestLifeUI.mountedCount > 0 ? 'bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.85)]' : 'bg-slate-500'}"></span>
+                  <span class="text-xs sm:text-sm font-extrabold text-emerald-200">🌿 生活副裝備槽</span>
+                  <span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold border ${bestLifeUI.mountedCount > 0 ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200' : 'bg-slate-800/80 border-slate-700 text-slate-400'}">${bestLifeUI.mountedCount > 0 ? '自動生效中（免穿戴）' : '開箱解鎖後自動生效'}</span>
+                </div>
+                <div class="mt-1.5 flex items-center gap-x-3 gap-y-1 flex-wrap text-[11px]">
+                  <span class="text-slate-300">生活獎勵倍率 <strong class="font-mono font-extrabold text-emerald-300">${fmtNum(Math.round(lifeTotalMultUI))}%</strong></span>
+                  <span class="text-slate-400 font-mono text-[10px]">副槽掛載 ${bestLifeUI.mountedCount}/4 · 光環套裝 ${bestLifeUI.activeLifeSets.length}/5</span>
+                </div>
+              </div>
+              <button type="button" onclick="toggleLifeAuraPanel()" aria-expanded="${lifeAuraExpanded}" class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-[10px] font-bold text-emerald-200 transition">
+                ${lifeAuraExpanded ? '收合' : '展開詳情'}
+                <i data-lucide="${lifeAuraExpanded ? 'chevron-up' : 'chevron-down'}" class="w-3 h-3"></i>
+              </button>
+            </div>
+            ${bestLifeUI.activeLifeSets.length > 0 || (bestLifeUI.setCounts.set_s_iron || 0) >= 4 ? `
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${bestLifeUI.activeLifeSets.map(a => `
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-obsidian-950/85 border border-emerald-500/40 text-[10px] font-bold text-emerald-200">
+                    <span class="px-1 rounded text-[9px] ${TIER_INFO[a.set.tier].badge}">${a.set.tier}</span>
+                    <span>【${esc(a.set.name)}】${a.count}/4</span>
+                  </span>
+                `).join('')}
+                ${(bestLifeUI.setCounts.set_s_iron || 0) >= 4 ? `
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-lg border text-[10px] font-extrabold ${bestLifeUI.ironFuryActive ? 'bg-rose-500/20 border-rose-400/55 text-rose-200' : 'bg-slate-900/80 border-slate-700 text-slate-300'}">${bestLifeUI.ironFuryActive ? '🔥 鋼鐵 ×1.6 生效' : `鋼鐵 4件 今日 ${todayLifeCntUI}/3`}</span>
+                ` : ''}
+              </div>
+            ` : `
+              <div class="text-[10px] text-emerald-200/70">持有任一生活套裝即可自動掛載主詞條／超限／星界詞條，湊齊 2／4 件後 5 套生活光環永久疊加、免佔戰鬥格。</div>
+            `}
+            ${lifeAuraExpanded ? `
+              <div class="pt-2.5 border-t border-emerald-500/25 space-y-3">
+                <div class="space-y-1.5">
+                  <div class="text-[10px] font-bold text-emerald-300 uppercase tracking-wider">自動掛載副槽（4 部位各取最強）</div>
+                  <div class="grid grid-cols-2 gap-2">
+                    ${Object.entries(EQUIP_SLOTS).map(([slot, info]) => {
+                      const item = bestLifeUI.slots[slot];
+                      if (!item) {
+                        return `
+                          <div class="rounded-xl p-2 bg-obsidian-950/60 border border-slate-800/80 text-[10px] text-slate-500">
+                            <div class="flex items-center gap-1"><i data-lucide="${info.icon}" class="w-3 h-3 shrink-0"></i>${info.label}</div>
+                            <div class="mt-1">尚未取得${info.label}生活裝</div>
+                          </div>
+                        `;
+                      }
+                      const tInfo = TIER_INFO[item.tier];
+                      return `
+                        <div class="rounded-xl p-2 bg-obsidian-950/85 border ${tInfo.cls} space-y-1">
+                          <div class="flex items-center justify-between gap-1 text-[10px]">
+                            <span class="flex items-center gap-1 text-slate-400 truncate"><i data-lucide="${info.icon}" class="w-3 h-3 shrink-0"></i>${info.label}</span>
+                            <div class="flex items-center gap-1 shrink-0">
+                              <span class="px-1 py-0.5 rounded text-[9px] font-bold ${tInfo.badge}">${item.tier} Lv.${item.lv}${(item.ovLv || 0) > 0 ? ` ★+${item.ovLv}` : ''}</span>
+                              ${(typeof canAccessEquipForge === 'function' && canAccessEquipForge()) ? `<button type="button" onclick="openEquipForgeModal('${item.id}')" class="px-1.5 py-0.5 rounded bg-fuchsia-500/20 hover:bg-fuchsia-500/35 border border-fuchsia-400/40 text-fuchsia-200 text-[9px] font-bold" title="超限重鑄">✦</button>` : ''}
+                            </div>
+                          </div>
+                          <div class="font-bold text-[11px] text-white truncate">${esc(item.name)}</div>
+                          <div class="flex flex-wrap">${formatItemStatsHtml(item, item.lv)}</div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+                <div class="space-y-1.5">
+                  <div class="text-[10px] font-bold text-emerald-300 uppercase tracking-wider">5 套生活套裝收藏光環（永久疊加）</div>
+                  <div class="space-y-1.5">
+                    ${bestLifeUI.lifeSets.map(ls => {
+                      const tInfo = TIER_INFO[ls.set.tier];
+                      return `
+                        <div class="p-2 rounded-lg bg-obsidian-950/85 border ${ls.pc2 ? 'border-emerald-500/45' : 'border-slate-800/80'} text-[11px] space-y-0.5">
+                          <div class="flex items-center justify-between gap-1.5 flex-wrap">
+                            <div class="flex items-center gap-1.5 font-bold ${ls.pc2 ? 'text-emerald-200' : 'text-slate-400'}">
+                              <span class="px-1.5 py-0.5 rounded text-[9px] ${tInfo.badge}">${ls.set.tier}</span>
+                              <span>【${esc(ls.set.name)}】</span>
+                            </div>
+                            <span class="text-[10px] font-mono ${ls.pc4 ? 'text-amber-300 font-bold' : (ls.pc2 ? 'text-emerald-300 font-bold' : 'text-slate-500')}">${ls.count}/4 件${ls.pc4 ? ' · 全啟動' : (ls.pc2 ? ' · 已啟動' : ' · 未啟動')}</span>
+                          </div>
+                          <div class="${ls.pc2 ? 'text-slate-200' : 'text-slate-500'}"><span class="px-1 rounded bg-slate-800/90 text-[9px] mr-1 ${ls.pc2 ? 'text-emerald-300' : 'text-slate-500'}">2件</span>${ls.pc2 ? colorizeStatText(ls.set.desc2) : esc(ls.set.desc2)}</div>
+                          <div class="${ls.pc4 ? 'text-amber-200' : 'text-slate-500'}"><span class="px-1 rounded bg-slate-800/90 text-[9px] mr-1 ${ls.pc4 ? 'text-amber-300' : 'text-slate-500'}">4件</span>${ls.pc4 ? colorizeStatText(ls.set.desc4) : esc(ls.set.desc4)}</div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Active Named Combat Set Bonuses -->
           <div class="glass-card rounded-xl p-3 space-y-1.5 text-xs">
             <div class="flex items-center justify-between">
-              <span class="text-slate-300 font-semibold">啟動中的同名套裝特效</span>
+              <span class="text-slate-300 font-semibold">啟動中的戰鬥同名套裝特效</span>
               ${infoTipBtn('battle_gear')}
             </div>
             ${activeSets.length === 0
-              ? `<div class="text-[11px] text-slate-500">尚未啟動套裝效果</div>`
+              ? `<div class="text-[11px] text-slate-500">尚未啟動戰鬥套裝效果</div>`
               : activeSets.map(a => {
                   const tInfo = TIER_INFO[a.set.tier];
                   return `
@@ -18230,16 +18530,16 @@
                 }).join('')}
           </div>
 
-          <!-- 4-Role Hybrid Equip Presets -->
+          <!-- 3-Role Combat Hybrid Equip Presets -->
           <div id="equip-presets-card" class="glass-card rounded-2xl p-3 border border-cyan-500/25 space-y-2">
-            <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
               <div class="flex items-center gap-1.5 text-xs font-bold text-white">
                 <i data-lucide="layers" class="w-3.5 h-3.5 text-cyan-300 shrink-0"></i>
-                <span class="flex items-center">流派套裝預設組（一鍵切換）${infoTipBtn('equip_presets')}</span>
+                <span class="flex items-center">戰鬥流派預設組（一鍵切換）${infoTipBtn('equip_presets')}</span>
               </div>
-              <span class="text-[10px] text-slate-400">可自動最強或鎖定現穿</span>
+              <span class="text-[10px] text-emerald-300/90">生活裝已獨立自動生效</span>
             </div>
-            <div class="grid grid-cols-2 gap-2">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
               ${EQUIP_PRESET_DEFS.map(def => {
                 const resolved = getEquipPresetResolved(def.id);
                 const isCustom = resolved.mode === 'custom';
@@ -18293,7 +18593,7 @@
                     ${slotEntries.map(([slot, info]) => {
                       const item = getEquipItemObj(slot);
                       const tInfo = item ? TIER_INFO[item.tier] : null;
-                      const ownedSlotCount = EQUIPMENT_CATALOG.filter(e => e.slot === slot && (g.ownedEquip[e.id] || 0) > 0).length;
+                      const ownedSlotCount = EQUIPMENT_CATALOG.filter(e => e.slot === slot && getEquipSetCategory(e.setId) !== 'life' && (g.ownedEquip[e.id] || 0) > 0).length;
                       return `
                         <button type="button" onclick="openEquipSlotModal('${slot}')" class="glass-card rounded-xl p-2.5 border ${tInfo ? tInfo.cls : 'border-slate-800'} text-left w-full hover:border-indigo-400/70 hover:bg-slate-800/50 active:scale-[0.98] transition cursor-pointer">
                           <div class="flex items-center justify-between gap-1 text-[10px] text-slate-400">
@@ -18344,10 +18644,15 @@
                     const items = EQUIPMENT_CATALOG.filter(e => e.setId === set.id);
                     const ownedItems = items.filter(e => (g.ownedEquip[e.id] || 0) > 0);
                     const eqCount = items.filter(e => g.equipped[e.slot] === e.id).length;
-                    const isOpen = expandedSetIds[set.id] !== undefined ? expandedSetIds[set.id] : (eqCount > 0);
+                    const isLifeSet = getEquipSetCategory(set.id) === 'life';
+                    const activeCount = isLifeSet ? ownedItems.length : eqCount;
+                    const isOpen = expandedSetIds[set.id] !== undefined ? expandedSetIds[set.id] : (isLifeSet ? equipCatFilter === 'life' : eqCount > 0);
                     const catObj = EQUIP_CATEGORY_MAP[getEquipSetCategory(set.id)] || EQUIP_CATEGORIES[1];
+                    const cardBorder = isLifeSet
+                      ? (ownedItems.length >= 2 ? 'border-emerald-500/55 bg-emerald-950/10' : 'border-emerald-500/25')
+                      : (eqCount >= 2 ? tInfo.cls : 'border-slate-800');
                     return `
-                      <div class="rounded-xl bg-obsidian-950/85 border ${eqCount >= 2 ? tInfo.cls : 'border-slate-800'} overflow-hidden">
+                      <div class="rounded-xl bg-obsidian-950/85 border ${cardBorder} overflow-hidden">
                         <div class="p-3 flex items-start justify-between gap-2 cursor-pointer" onclick="toggleSetCard('${set.id}')">
                           <div class="min-w-0 flex-1">
                             <div class="flex items-center gap-1.5 flex-wrap">
@@ -18356,19 +18661,21 @@
                               <span class="text-xs font-extrabold text-white">【${esc(set.name)}】</span>
                               <span class="text-[10px] text-slate-400">${esc(set.role)}</span>
                               <span class="text-[10px] text-cyan-300 font-semibold">${ownedItems.length}/4 已取得</span>
-                              ${eqCount > 0 ? `<span class="text-[10px] text-emerald-300 font-bold">· 穿戴 ${eqCount}</span>` : ''}
+                              ${!isLifeSet && eqCount > 0 ? `<span class="text-[10px] text-emerald-300 font-bold">· 穿戴 ${eqCount}</span>` : ''}
                             </div>
                             <div class="mt-1.5 space-y-1 text-[11px] leading-snug">
-                              <div class="${eqCount >= 2 ? 'text-cyan-300 font-semibold' : 'text-slate-400'}">
-                                <span class="inline-block px-1 py-0.5 rounded bg-slate-800/90 text-slate-300 text-[10px] mr-1">2件</span><span class="text-slate-200">${colorizeStatText(set.desc2)}</span>
+                              <div class="${activeCount >= 2 ? (isLifeSet ? 'text-emerald-300 font-semibold' : 'text-cyan-300 font-semibold') : 'text-slate-400'}">
+                                <span class="inline-block px-1 py-0.5 rounded bg-slate-800/90 text-slate-300 text-[10px] mr-1">2件</span><span class="${activeCount >= 2 ? 'text-slate-200' : 'text-slate-400'}">${colorizeStatText(set.desc2)}</span>
                               </div>
-                              <div class="${eqCount >= 4 ? 'text-amber-300 font-semibold' : 'text-slate-400'}">
-                                <span class="inline-block px-1 py-0.5 rounded bg-slate-800/90 text-[10px] mr-1">4件</span>${esc(set.desc4)}
+                              <div class="${activeCount >= 4 ? 'text-amber-300 font-semibold' : 'text-slate-400'}">
+                                <span class="inline-block px-1 py-0.5 rounded bg-slate-800/90 text-slate-300 text-[10px] mr-1">4件</span>${esc(set.desc4)}
                               </div>
                             </div>
                           </div>
                           <div class="flex items-center gap-1.5 shrink-0 pt-0.5">
-                            <button onclick="event.stopPropagation(); equipNamedSet('${set.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-[10px] font-bold text-white">一鍵穿套</button>
+                            ${isLifeSet
+                              ? `<span class="px-2 py-1 rounded-lg text-[10px] font-bold border ${ownedItems.length >= 2 ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200' : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300/90'}">${ownedItems.length >= 2 ? '🌿 自動生效中' : `🌿 副槽持有 ${ownedItems.length}/4`}</span>`
+                              : `<button onclick="event.stopPropagation(); equipNamedSet('${set.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-[10px] font-bold text-white">一鍵穿套</button>`}
                             <i data-lucide="${isOpen ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 text-slate-400"></i>
                           </div>
                         </div>
@@ -18377,6 +18684,7 @@
                             ${items.map(e => {
                               const lv = g.ownedEquip[e.id] || 0;
                               const isEq = g.equipped[e.slot] === e.id;
+                              const isLifeMounted = isLifeSet && bestLifeUI.mountedIds.includes(e.id);
                               const sInfo = EQUIP_SLOTS[e.slot];
                               if (lv === 0) {
                                 return `
@@ -18405,7 +18713,9 @@
                                   </div>
                                   <div class="flex items-center gap-1 shrink-0">
                                     ${(typeof canAccessEquipForge === 'function' && canAccessEquipForge()) ? `<button onclick="openEquipForgeModal('${e.id}')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-fuchsia-500/15 hover:bg-fuchsia-500/30 border border-fuchsia-400/40 text-fuchsia-200" title="星界超限與詞條重鑄">✦</button>` : ''}
-                                    <button onclick="equipOwnedItem('${e.id}')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold ${isEq ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-700 hover:bg-indigo-600 text-white'}">${isEq ? '穿戴中' : '換裝'}</button>
+                                    ${isLifeSet
+                                      ? `<span class="px-2 py-1 rounded-lg text-[10px] font-bold border ${isLifeMounted ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200' : 'bg-teal-500/15 border-teal-400/35 text-teal-200'}">${isLifeMounted ? '🌿 副槽啟用中' : '🌿 收藏光環'}</span>`
+                                      : `<button onclick="equipOwnedItem('${e.id}')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold ${isEq ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-700 hover:bg-indigo-600 text-white'}">${isEq ? '穿戴中' : '換裝'}</button>`}
                                   </div>
                                 </div>
                               `;
@@ -18844,11 +19154,21 @@
                 ${activeSets.map(a => `
                   <button onclick="setBattleDrawer('equip')" class="w-full px-2.5 py-1.5 rounded-lg bg-purple-500/10 border border-purple-500/30 flex items-center justify-between text-[11px] hover:border-purple-400/60">
                     <span class="font-bold text-purple-200">【${esc(a.set.name)}】${a.count}件</span>
-                    <span class="text-slate-300 truncate ml-2">${esc(a.count >= 4 ? a.set.bonus4Text : a.set.bonus2Text)}</span>
+                    <span class="text-slate-300 truncate ml-2">${esc(a.count >= 4 ? a.set.desc4 : a.set.desc2)}</span>
                   </button>
                 `).join('')}
               </div>
-            ` : `<button onclick="setBattleDrawer('equip')" class="w-full py-1.5 rounded-lg bg-obsidian-950/70 border border-slate-800 text-[11px] text-slate-500 hover:text-slate-300">尚未啟動套裝特效（點此檢視裝備）</button>`}
+            ` : `<button onclick="setBattleDrawer('equip')" class="w-full py-1.5 rounded-lg bg-obsidian-950/70 border border-slate-800 text-[11px] text-slate-500 hover:text-slate-300">尚未啟動戰鬥套裝特效（點此檢視裝備）</button>`}
+            ${(() => {
+              const bl = getBestOwnedLifeEquipSummary();
+              if (bl.mountedCount <= 0) return '';
+              return `
+                <button onclick="setBattleDrawer('equip')" class="w-full px-2.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-between text-[11px] hover:border-emerald-300/70 transition">
+                  <span class="font-bold text-emerald-200">🌿 生活副槽自動生效中（${bl.mountedCount}/4 格）</span>
+                  <span class="text-emerald-300 font-mono shrink-0 ml-2">光環 ${bl.activeLifeSets.length}/5 套 →</span>
+                </button>
+              `;
+            })()}
           </div>
         `;
       }
@@ -25346,6 +25666,8 @@
       };
 
       const equippedItems = ['weapon', 'helmet', 'armor', 'aura'].map(s => getEquipItemObj(s)).filter(Boolean);
+      const lifeSlotsForge = getLifeSubSlotItems();
+      const lifeMountedItems = ['weapon', 'helmet', 'armor', 'aura'].map(s => lifeSlotsForge[s]).filter(Boolean);
 
       openModal(`
         <div class="space-y-3.5 max-h-[84vh] overflow-y-auto pr-0.5">
@@ -25390,6 +25712,25 @@
               }).join('')}
             </div>
           </div>
+
+          ${lifeMountedItems.length > 0 ? `
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold text-emerald-300 tracking-wider">🌿 快速切換生活副槽裝備（自動生效）</span>
+                <span class="text-[9px] text-emerald-400/80">超限／詞條同步生效</span>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                ${lifeMountedItems.map(it => {
+                  const active = it.id === eq.id;
+                  const ov = getEquipOverlimitLv(it.id);
+                  return `<button onclick="openEquipForgeModal('${it.id}')" class="p-2 rounded-xl border text-left transition ${active ? 'bg-emerald-500/25 border-emerald-400 text-white' : 'bg-emerald-950/25 border-emerald-500/35 text-emerald-100 hover:border-emerald-400/70'}">
+                    <div class="text-[10px] text-emerald-300/80 flex items-center justify-between"><span>${EQUIP_SLOTS[it.slot].label}</span><span class="font-mono text-amber-300">Lv.${it.lv}${ov > 0 ? ` ★+${ov}` : ''}</span></div>
+                    <div class="text-[11px] font-bold truncate mt-0.5">${esc(it.name)}</div>
+                  </button>`;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
 
           <!-- Selected Item Card -->
           <div class="p-3 rounded-xl bg-obsidian-950/90 border ${tInfo.cls} space-y-2">
