@@ -7,8 +7,8 @@
 ## 1. 專案總覽
 
 - **專案名稱**：LifeQuest OS
-- **目前正式版本**：**v6.74**（`2026-12-30`）
-- **檔案架構**：單檔本地優先 HTML Web App（部署至 GitHub Pages 時檔名固定為 `index.html`，約 **1,524 KB / 25,160 行**）
+- **目前正式版本**：**v6.75**（`2026-12-31`）
+- **檔案架構**：單檔本地優先 HTML Web App（部署至 GitHub Pages 時檔名固定為 `index.html`，約 **1,559 KB / 25,754 行**）
 - **語言與用語**：繁體中文（台灣慣用語）
 - **主力裝置**：Samsung Galaxy Z Fold 7（摺疊單手／展開雙欄）與桌面瀏覽器
 - **存檔方式**：純前端本地存檔（`localStorage` + `IndexedDB` 備援），不含任何後端伺服器或個人隱私資料
@@ -56,18 +56,23 @@
 
 ---
 
-## 3. 目前數值與系統現況（v6.74 快照）
+## 3. 目前數值與系統現況（v6.75 快照）
 
-### 「自律即外掛」複利連動與科學容錯重構（v6.74，Schema `v9`）
-- **自律共鳴等級（`game.discipline`，取代五維屬性雜訊，保留舊 `player.stats` 相容讀取）**：
-  - 升級需求 `calcDisciplineExpToNext(rank) = 60 + (rank - 1) * 20`；涵蓋全 11 項生活入口（飲水達標 15 / 飲食 5×3 / 體重 10 / 運動 20 / 習慣 8×4 / 目標推進 10＋達標 35 / 記帳或零消費 5×3 / 冷卻加入 5×2＋忍住不買 30 或理性購入 15 / 日記 20 / 每日全清 25 / 守月預算 80）。
-  - **獨立複利乘區**：全隊終傷 `<=100: 1.22^(r-1)`（超過平滑 `1.12`）、怪物金幣 `<=100: 1.12^(r-1)`（超過平滑 `1.06`）；`v8 -> v9` 冪等遷移依歷史紀錄溯及既往回算 EXP（不彈窗，由玩家一鍵領取每 5 級補給：逢 5 級 `+2 AP +2 寶箱`，逢 10 級 `+4 AP +3 寶箱` 且 1,000+ 關加贈當日深淵預覽星塵保底 50）。
-  - **5 項全自動破規特權（`DISCIPLINE_PERK_DEFS`）**：Lv.5 `cdCut60`（縮冷卻 `-60%` 保底 60s）、Lv.10 `bossSlayer`（超載／狂暴期間 Boss／試煉王／深淵裂隙傷害獨立 `×2.0`＋時限 `+15s`，僅於 `applySamuraiDamage`/`applyHeroDamage`/`checkOfflineEarnings` 乘算避免重複計算）、Lv.20 `offlineCheat`（當日 ≥3 項生活紀錄離線獨立 `×2.5`）、Lv.35 `abyssMaster`（裂隙常駐全傷 `×2.0`＋星塵 `×1.5`）、Lv.50 `lifeDomain`（超載／狂暴期間金幣 `×2.0`＋主動技持續 `+10s`＋四大連勝與共振加成 `×1.5`）。
-- **高價值即時爆發祝福（`getLifeBuffSummary` / `addLifeBuff`）**：
-  - 基礎超載強化為 `15m / ×2.0`、黃金狂潮 `×3.0`（各限時 Buff 上限 12h，修正過期狂暴倍率殘留）；運動首筆＆日記首筆觸發 `30m 狂暴 ×3.0 ＋ resetSkills`、48H 冷卻忍住不買 `45m 狂暴 ×4.0 ＋ 45m 黃金 ×3.0 ＋ resetSkills`、短期目標達標 `45m 狂暴 ×4.0`（≥15 天再加 `45m 黃金 ×3.0`）`＋ resetSkills`、每日任務全清 `60m 狂暴 ×5.0 ＋ 60m 黃金 ×3.0 ＋ resetSkills`。
-- **生活套裝自動套用最高持有（`getBestOwnedLifeEquipSummary`）**：免手動切裝自動取四格最高 `lifeReward`（含超限倍率）、永恆 2pc（獎勵 ×2）／4pc（每日首登寶箱）、自律初學者 4pc（喝水／飲水／習慣回魔 ×1.25）、意志超載 4pc。
-- **動態聖物點（修復 `art_24`）**：轉生後每日首次運動與日記皆依 `calcPrestigeRelicsForStage(maxStage)` 計算動態聖物點（基礎 `3%`，意志超載 4pc 再 `+2%`，吃 `art_24` 與生活倍率，單項上限 `25%`，同日重複運動不重領）。
-- **科學容錯與斷鏈修復**：運動採「每週最多 2 天自動休息日保護」且須距上次實際運動 `<= 7 天`（`calcWorkoutRestProtection`），連動運動連勝、四大共振（`運動(休)` 燈號）與 1,000+ 關星塵禮包；記帳提供一鍵「今日零消費」（`toggleNoSpendToday`、`noSpendDates`、`noSpendRewarded` 防重複刷獎，當日新增支出自動解除）；修復 `t_quad21`（改讀 `totalSyncedDays`）；卡王橫條抽出 `renderBattleStuckBarHtml()` 加入爆發提醒與最多 3 顆未完成日常快跳鈕。
+### 「數值超級膨脹」雙引擎升維、引擎熱度與溢傷跳關（v6.75，Schema `v10`）
+- **雙引擎超級膨脹（`game.discipline`，`expCurveV: 10`，等級永不歸零）**：
+  - 平緩升級門檻：`calcDisciplineExpToNext(rank) = 80 + min(r - 1, 20) * 6`（Lv.21+ 鎖定 200 EXP／級）；`v9 -> v10` 冪等遷移保留 `claimedMilestoneRank`，以 `max(v9TotalExp, histExp)` 無損重算等級。
+  - **全軸獨立膨脹**：全隊終傷 `10^(min(140, (r-1)*0.36) * h)` × 基礎戰力次方升維 `^(1 + min(0.60, floor((r-1)/5)*0.015) * h)`（`applyDisciplineHyperPower`，武士與英雄皆套用，英雄單卡同步 `getHeroGlobalDpsMultNoDisc`）；怪物金幣 `10^(min(100, (r-1)*0.25) * h)`；轉生聖物點 `10^(min(18, (r-1)*0.07) * h)`（`calcPrestigeRelicsForStage`）；深淵星塵 `1 + (r-1)*0.12*h`（`calcRiftFirstClearDust` / `getRiftDailyRewardPreview`）。階級顯示更新為 `Lv.1 / 10 / 30 / 80 / 160 / 300`。
+- **外掛引擎熱度（`getDisciplineEngineHeat` — 2 模組維護與震撼對比提醒）**：
+  - 掃描 9 大生活模組（飲水達標、飲食、體重、運動、習慣、小目標 `lastProgressDate`/`completedDate`、記帳／零消費日、冷卻 `createdDate`/`decidedDate`、日記）；每日完成 **≥2 個不同模組**即鎖定 `100%` 滿載（`full`）；允許寬限 1～2 天（`grace1`/`grace2` 仍 `100%`），第 3 天 `50%`（`cool1`）、第 4 天 `25%`（`cool2`）、第 5 天起 `10%`（`dormant`）；補齊 2 個不同模組立刻 100% 滿血復活。
+  - `grace2` 與降載／休眠期間，開啟 App／切回分頁時每日自動觸發 `openDisciplineEngineWarnModal` 震撼對比視窗（`lastEngineWarnDate`＋`_pendingEngineWarnModal` 不搶其他視窗）。
+- **四大連勝／共振指數化與動態爆發**：
+  - 飲水 APS 保持平滑（避免攻速撞上限）；其餘改為指數複利：運動傷害 `1.06^min(90,d) * 1.03^max(0,d-90)`（上限 `1e30`）、飲食金幣 `1.055/1.028`（上限 `1e25`）、日記暴傷 `1.05/1.025`（上限 `1e20`，移出加區改獨立乘算於 `getCritMult`）；7 天共振金幣 `2.5^min(13,w) * 1.6^max(0,w-13)`（上限 `1e25`）、21 天共振暴傷 `2.5^min(6,c) * 1.8^max(0,c-6)`（上限 `1e15`），並皆吃 `lifeDomain ×1.5`。
+  - **動態即時爆發（`getLifeBuffSummary`）**：超載 `10^(min(6, 0.70 + (r-1)*0.045)*h)`、狂暴 `furyBase * 10^(min(10, (r-1)*0.075)*h)`、黃金狂潮 `10^(min(8, 0.70 + (r-1)*0.06)*h)`，全面以 `fmtMultCompact`／`fmtBonusLabel` 排版。
+- **Boss 溢傷跳關與全線防溢位**：
+  - 小怪維持 10 波；線上與離線擊敗 Boss 時，若 `effBossDps >= 10 * bossHp` 可依溢傷連跳最高 **`50` 關**（`maxOfflineAdvance` 升至 `2000`），沿途跨過的百關 Boss 寶箱全數補發（`floor((stage-1)/100) - floor((clearedStage-1)/100)`）。
+  - 新增 `safeClampNum`、`safeMulCap`、`fmtMultCompact`、`fmtBonusLabel`；`calcMonsterMaxHp`（封頂 `1e296`）與 `calcMonsterGold`（封頂 `1e292`）改為 `log10` 計算；`calcIdleGoldPerMin` 封頂 `killsPerMin <= 600` 與 `1e290`；全部戰鬥／生活／離線／冷卻金幣累加皆封頂 `1e292`。
+- **承襲 v6.74 基礎（Schema `v9`）**：
+  - 5 項破規特權（`cdCut60` / `bossSlayer` / `offlineCheat` / `abyssMaster` / `lifeDomain`）、生活套裝免切裝（`getBestOwnedLifeEquipSummary`）、運動/日記動態聖物點（修復 `art_24`）、運動每週 2 天自動休息保護（距上次運動 `<= 7 天`，`calcWorkoutRestProtection`）、一鍵今日零消費（`toggleNoSpendToday`）、修復 `t_quad21`、卡王橫條 `renderBattleStuckBarHtml`。
 
 ### 視覺、音效與介面架構（v6.61–v6.73）
 - **真 2.5D PBR 3D 戰場**（Three.js + 程序化凹凸貼圖 + `PMREMGenerator` 棚燈環境反射，離線或省電模式自動降級 2D）：
@@ -126,7 +131,7 @@
 
 ---
 
-## 5. `index.html`（v6.74）關鍵定位表
+## 5. `index.html`（v6.75）關鍵定位表
 
 | 區塊／函式 | 約略行號 | 用途 |
 | :--- | :---: | :--- |
@@ -136,38 +141,40 @@
 | `HERO_MILESTONES` | 1271 | 英雄里程碑 |
 | `ARTIFACT_CATALOG` | 1396 | 30 件聖物（3 波） |
 | `SKILL_TREE_CATALOG` | 1444 | 四大流派天賦樹（含 AP 獨立乘區與 `sk_d_t4`） |
-| `ensureSfxGraph` / `playSfx` / `previewSfx` | 3451 / 3521 / 3750 | 沉穩賽博電漿重低音雙匯流排音效引擎、分頁隔離與即時試聽 |
-| `syncSoundButtons` | 3771 | 頂部靜音開關同步 |
-| `openArtifactOverdriveModal` | 3870 | 5,000 關聖物星界超頻系統（含 OC+5 沉底） |
-| `getApIndependentMults` | 4019 | 自律覺醒流 AP 獨立乘區彙總 |
-| `getDisciplineDamageMult` | 4101 | 自律共鳴等級複利倍率、破規特權與卡片／彈窗 |
-| `EQUIP_OVERLIMIT_TIER_BONUS` / `getEquipStatSum` | 4363 / 4516 | 裝備超限倍率、星界詞條與詞條加總 |
-| `getBestOwnedLifeEquipSummary` | 4649 | 生活套裝免切裝自動取最高持有倍率 |
-| `calcWorkoutRestProtection` | 4804 | 運動每週 2 天自動休息日保護（須 7 天內活躍） |
-| `calcMonsterMaxHp` | 5619 | 六階段怪物血量曲線 |
-| `calcMonsterGold` | 5640 | 六階段怪物金幣曲線 |
-| `calcPrestigeStartGold` | 5677 | 轉生起始金幣 |
-| `runMilestoneUpgradePass` | 5826 | 一鍵／自動開階主邏輯（含無縫星界突破） |
-| `calcPrestigeRelicsForStage` | 5920 | 轉生聖物點計算（3,000+ 平滑連續） |
-| `getDiscoverArtifactCost` | 6727 | 聖物探索成本曲線 |
-| `getUpgradeArtifactCost` | 6736 | 聖物升級成本曲線 |
-| `executePrestige` | 6925 | 轉生重置與自動開階觸發 |
-| `startIdleEngine` | 7604 | 100ms 戰鬥主迴圈（含 1 秒自動開階） |
-| `checkOfflineEarnings` | 7855 | 離線收益結算（含 AP／自律放置外掛獨立離線倍率） |
-| `buildSamurai3D` / `buildHeroGuard3D` | 9492 / 9988 | 3D 賽博武士與 12 位英雄護衛建模 |
-| `buildMonster3D` / `buildTrialBoss3D` | 10179 / 10851 | 15 隻 3D 怪物魔王與 5 尊超巨型試煉王 |
-| `renderBattleLoop` | 11750 | 戰鬥主繪製迴圈 |
-| `updateHUD` / `updateBattleHudLive` | 12756 / 12834 | 全域 HUD 與戰鬥數據即時更新 |
-| `EQUIP_PRESET_DEFS` / `renderBattleStuckBarHtml` / `applyEquipPreset` | 13490 / 13601 / 13635 | 四流派預設組、卡王爆發／日常快跳提示條與切裝 |
-| `CHANGELOG_ENTRIES` | 13921 | 版本更新紀錄（無劇透） |
-| `guideSections` | 15537 | 遊戲指南（無劇透） |
-| `drawThumbCyberFrame` / `renderHeroThumbnails` | 16486 / 17092 | 武士與 12 英雄金屬質感頭像繪製 |
-| `renderBattleDrawer` | 17110 | 英雄／聖物／裝備／天賦／自律抽屜渲染 |
-| `upgradeSamurai` / `upgradeHero` | 17950 / 17960 | 武士／英雄手動升級（含無縫突破） |
-| `toggleNoSpendToday` | 22564 | 記帳一鍵今日零消費切換（含防重複刷獎） |
-| `BOSS_RUSH_TIERS` | 23620 | 每週試煉王定義與倍率 |
-| `openAbyssRiftModal` / `openEquipForgeModal` | 24095 / 24406 | 深淵裂隙（1,000+）與裝備超限（1,000+）／重鑄（3,000+） |
-| `openSettingsModal` | 24696 | 設定視窗（含音效音量滑桿、背景打擊開關與即時試聽） |
+| `safeClampNum` | 2171 | 安全防溢位與 `fmtMultCompact`／`fmtBonusLabel` 格式化 |
+| `ensureSfxGraph` / `playSfx` / `previewSfx` | 3553 / 3623 / 3852 | 沉穩賽博電漿重低音雙匯流排音效引擎、分頁隔離與即時試聽 |
+| `syncSoundButtons` | 3873 | 頂部靜音開關同步 |
+| `openArtifactOverdriveModal` | 3972 | 5,000 關聖物星界超頻系統（含 OC+5 沉底） |
+| `getApIndependentMults` | 4121 | 自律覺醒流 AP 獨立乘區彙總 |
+| `getDisciplineEngineHeat` / `getDisciplineDamageMult` | 4223 / 4297 | 外掛引擎熱度（2 模組）、雙引擎複利／次方升維與聖物／星塵膨脹 |
+| `openDisciplineEngineWarnModal` | 4479 | 降載震撼對比視窗與一鍵補救捷徑 |
+| `EQUIP_OVERLIMIT_TIER_BONUS` / `getEquipStatSum` | 4733 / 4886 | 裝備超限倍率、星界詞條與詞條加總 |
+| `getBestOwnedLifeEquipSummary` | 5019 | 生活套裝免切裝自動取最高持有倍率 |
+| `calcWorkoutRestProtection` / `getHealthStreakBuffs` | 5186 / 5440 | 運動每週 2 天自動休息保護與指數連勝／共振倍率 |
+| `calcMonsterMaxHp` | 6094 | 六階段怪物血量曲線（`log10` 防溢位） |
+| `calcMonsterGold` | 6118 | 六階段怪物金幣曲線（`log10` 防溢位） |
+| `calcPrestigeStartGold` | 6159 | 轉生起始金幣 |
+| `runMilestoneUpgradePass` | 6308 | 一鍵／自動開階主邏輯（含無縫星界突破） |
+| `calcPrestigeRelicsForStage` | 6402 | 轉生聖物點計算（3,000+ 平滑連續，含自律聖物倍率） |
+| `getDiscoverArtifactCost` | 7211 | 聖物探索成本曲線 |
+| `getUpgradeArtifactCost` | 7220 | 聖物升級成本曲線 |
+| `executePrestige` | 7409 | 轉生重置與自動開階觸發 |
+| `startIdleEngine` | 8125 | 100ms 戰鬥主迴圈（含 Boss 溢傷跳關與 1 秒自動開階） |
+| `checkOfflineEarnings` | 8376 | 離線收益結算（含溢傷跳關至 2,000 關上限與防溢位） |
+| `buildSamurai3D` / `buildHeroGuard3D` | 10032 / 10528 | 3D 賽博武士與 12 位英雄護衛建模 |
+| `buildMonster3D` / `buildTrialBoss3D` | 10719 / 11391 | 15 隻 3D 怪物魔王與 5 尊超巨型試煉王 |
+| `renderBattleLoop` | 12290 | 戰鬥主繪製迴圈 |
+| `updateHUD` / `updateBattleHudLive` | 13299 / 13377 | 全域 HUD 與戰鬥數據即時更新 |
+| `EQUIP_PRESET_DEFS` / `renderBattleStuckBarHtml` / `applyEquipPreset` | 14037 / 14148 / 14182 | 四流派預設組、卡王爆發／日常快跳提示條與切裝 |
+| `CHANGELOG_ENTRIES` | 14468 | 版本更新紀錄（無劇透） |
+| `guideSections` | 16093 | 遊戲指南（無劇透） |
+| `drawThumbCyberFrame` / `renderHeroThumbnails` | 17056 / 17662 | 武士與 12 英雄金屬質感頭像繪製 |
+| `renderBattleDrawer` | 17680 | 英雄／聖物／裝備／天賦／自律抽屜渲染 |
+| `upgradeSamurai` / `upgradeHero` | 18521 / 18531 | 武士／英雄手動升級（含無縫突破） |
+| `toggleNoSpendToday` | 23142 | 記帳一鍵今日零消費切換（含防重複刷獎） |
+| `BOSS_RUSH_TIERS` | 24204 | 每週試煉王定義與倍率 |
+| `openAbyssRiftModal` / `openEquipForgeModal` | 24681 / 24992 | 深淵裂隙（1,000+）與裝備超限（1,000+）／重鑄（3,000+） |
+| `openSettingsModal` | 25286 | 設定視窗（含音效音量滑桿、背景打擊開關與即時試聽） |
 
 ---
 

@@ -2168,6 +2168,43 @@
       return n.toExponential(2);
     }
 
+    function safeClampNum(n, cap = 1e292) {
+      if (typeof n !== 'number' || isNaN(n)) return 0;
+      if (!isFinite(n)) return n < 0 ? 0 : cap;
+      if (n <= 0) return 0;
+      return n > cap ? cap : n;
+    }
+
+    function safeMulCap(a, b, cap = 1e292) {
+      const na = Number(a);
+      const nb = Number(b);
+      if (!isFinite(na) || !isFinite(nb)) {
+        if (na > 0 && nb > 0) return cap;
+        return 0;
+      }
+      if (na <= 0 || nb <= 0) return 0;
+      const capLg = Math.log10(cap);
+      const lg = Math.log10(na) + Math.log10(nb);
+      if (!isFinite(lg) || lg >= capLg) return cap;
+      return Math.pow(10, lg);
+    }
+
+    function fmtMultCompact(m) {
+      const val = Number(m);
+      if (!isFinite(val)) return '×MAX';
+      if (val <= 1) return '×1';
+      if (val < 10) return `×${val.toFixed(2).replace(/\.?0+$/, '')}`;
+      if (val < 1000) return `×${val.toFixed(1).replace(/\.0$/, '')}`;
+      return `×${fmtNum(val)}`;
+    }
+
+    function fmtBonusLabel(bonusVal) {
+      const b = Math.max(0, Number(bonusVal) || 0);
+      const m = 1 + b;
+      if (!isFinite(m) || m >= 10) return fmtMultCompact(m);
+      return `+${(b * 100).toFixed(1)}%`;
+    }
+
     function createDefaultState(clean = false) {
       const today = getTodayStr();
       const base = {
@@ -2235,7 +2272,7 @@
           reforgePity: 0,
           artifactOverdrive: {},
           dailyLifeDustDate: '',
-          discipline: { exp: 0, rank: 1, claimedMilestoneRank: 0, dailyExpTracker: {} },
+          discipline: { exp: 0, rank: 1, claimedMilestoneRank: 0, dailyExpTracker: {}, expCurveV: 10, lastEngineWarnDate: '' },
           bonusCompletedTotal: 0,
           lifeBuffs: { overloadUntil: 0, furyUntil: 0, furyMult: 1.0, goldRushUntil: 0 },
           lastActiveTs: Date.now()
@@ -2952,10 +2989,11 @@
     }
 
     function calcDisciplineExpToNext(rank) {
-      return 60 + (Math.max(1, Math.floor(Number(rank) || 1)) - 1) * 20;
+      const r = Math.max(1, Math.floor(Number(rank) || 1));
+      return 80 + Math.min(r - 1, 20) * 6;
     }
 
-    const DATA_SCHEMA_VERSION = 9;
+    const DATA_SCHEMA_VERSION = 10;
     const STATE_MIGRATIONS = [
       // v0 -> v1: Legacy equipment + baseline schemaVersion stamp
       (st) => migrateLegacyEquip(st),
@@ -3108,6 +3146,67 @@
             d.rank = rank;
             d.exp = rem;
           }
+          d.expCurveV = 10;
+          if (typeof d.lastEngineWarnDate !== 'string') d.lastEngineWarnDate = '';
+        }
+        return st;
+      },
+      // v9 -> v10: Flat/gentle Discipline EXP curve recalculation & Engine Heat fields
+      (st) => {
+        if (!st.game) return st;
+        if (!st.game.discipline || typeof st.game.discipline !== 'object') {
+          st.game.discipline = { exp: 0, rank: 1, claimedMilestoneRank: 0, dailyExpTracker: {}, expCurveV: 10, lastEngineWarnDate: '' };
+          return st;
+        }
+        const d = st.game.discipline;
+        if (typeof d.exp !== 'number' || !isFinite(d.exp) || d.exp < 0) d.exp = 0;
+        if (typeof d.rank !== 'number' || !isFinite(d.rank) || d.rank < 1) d.rank = 1;
+        if (typeof d.claimedMilestoneRank !== 'number' || !isFinite(d.claimedMilestoneRank) || d.claimedMilestoneRank < 0) d.claimedMilestoneRank = 0;
+        if (!d.dailyExpTracker || typeof d.dailyExpTracker !== 'object') d.dailyExpTracker = {};
+        if (typeof d.lastEngineWarnDate !== 'string') d.lastEngineWarnDate = '';
+
+        if (d.expCurveV !== 10) {
+          let v9TotalExp = d.exp;
+          for (let k = 1; k < Math.floor(d.rank); k++) {
+            v9TotalExp += 60 + (k - 1) * 20;
+          }
+          const waterGoal = (st.settings && Number(st.settings.waterGoal)) || 2000;
+          const waterDays = Object.values(st.waterLogs || {}).filter(v => Number(v) >= waterGoal).length;
+          const mealDays = new Set((st.meals || []).map(m => m && m.date).filter(Boolean)).size;
+          const weightDays = new Set((st.weights || []).map(w => w && w.date).filter(Boolean)).size;
+          const woDays = new Set((st.workouts || []).map(w => w && w.date).filter(Boolean)).size;
+          const habitLogs = (st.habits || []).reduce((sum, h) => sum + Object.keys((h && h.logs) || {}).length, 0);
+          const doneGoals = (st.shortGoals || []).filter(g => g && g.completed).length;
+          const txDateSet = new Set((st.transactions || []).map(t => t && t.date).filter(Boolean));
+          Object.keys(st.noSpendDates || {}).forEach(ds => { if (st.noSpendDates[ds]) txDateSet.add(ds); });
+          const txDays = txDateSet.size;
+          const coolAband = (st.coolingItems || []).filter(x => x && x.status === 'abandoned').length;
+          const coolPurch = (st.coolingItems || []).filter(x => x && x.status === 'purchased').length;
+          const jrDays = new Set((st.journals || []).map(j => j && j.date).filter(Boolean)).size;
+          const allClearDays = Object.keys(st.dailyAllClearedApClaimed || {}).filter(k => st.dailyAllClearedApClaimed[k]).length;
+          const budgetMonths = Object.keys(st.budgetRewardClaimed || {}).filter(k => st.budgetRewardClaimed[k]).length;
+          const histExp = waterDays * 15
+            + mealDays * 10
+            + weightDays * 10
+            + woDays * 20
+            + habitLogs * 8
+            + doneGoals * 35
+            + txDays * 10
+            + coolAband * 30
+            + coolPurch * 15
+            + jrDays * 20
+            + allClearDays * 25
+            + budgetMonths * 80;
+          const totalExp = Math.max(v9TotalExp, histExp);
+          let rank = 1;
+          let rem = totalExp;
+          while (rem >= calcDisciplineExpToNext(rank) && rank < 9999) {
+            rem -= calcDisciplineExpToNext(rank);
+            rank++;
+          }
+          d.rank = rank;
+          d.exp = rem;
+          d.expCurveV = 10;
         }
         return st;
       }
@@ -3391,6 +3490,9 @@
             checkOfflineEarnings();
             if (state.game.stage !== _prevStage) { try { spawnMonster(); } catch (_) {} }
             try { updateHUD(); } catch (_) {}
+          }
+          if (typeof scheduleDisciplineEngineWarning === 'function') {
+            setTimeout(() => scheduleDisciplineEngineWarning(false), 450);
           }
         }
       }
@@ -4064,10 +4166,10 @@
     // DISCIPLINE RANK (自律共鳴等級 — Compounding Cheat Perks from All Life Modules)
     // =========================================================================
     const DISCIPLINE_TIERS = [
-      { minRank: 200, name: '超越律法者', cls: 'bg-gradient-to-r from-amber-400/30 via-fuchsia-400/30 to-cyan-400/30 text-amber-100 border-amber-300/80', bar: 'from-amber-400 via-fuchsia-400 to-cyan-300', badge: '👑' },
-      { minRank: 100, name: '永恆共鳴者', cls: 'bg-fuchsia-500/20 text-fuchsia-200 border-fuchsia-400/70', bar: 'from-fuchsia-500 via-violet-400 to-cyan-400', badge: '✦' },
-      { minRank: 50,  name: '星界自律師', cls: 'bg-amber-500/20 text-amber-200 border-amber-400/65', bar: 'from-amber-500 via-yellow-300 to-emerald-400', badge: '◈' },
-      { minRank: 25,  name: '鋼鐵核心',   cls: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/60', bar: 'from-cyan-500 to-emerald-400', badge: '⚡' },
+      { minRank: 300, name: '超越律法者', cls: 'bg-gradient-to-r from-amber-400/30 via-fuchsia-400/30 to-cyan-400/30 text-amber-100 border-amber-300/80', bar: 'from-amber-400 via-fuchsia-400 to-cyan-300', badge: '👑' },
+      { minRank: 160, name: '永恆共鳴者', cls: 'bg-fuchsia-500/20 text-fuchsia-200 border-fuchsia-400/70', bar: 'from-fuchsia-500 via-violet-400 to-cyan-400', badge: '✦' },
+      { minRank: 80,  name: '星界自律師', cls: 'bg-amber-500/20 text-amber-200 border-amber-400/65', bar: 'from-amber-500 via-yellow-300 to-emerald-400', badge: '◈' },
+      { minRank: 30,  name: '鋼鐵核心',   cls: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/60', bar: 'from-cyan-500 to-emerald-400', badge: '⚡' },
       { minRank: 10,  name: '霓虹行者',   cls: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/55', bar: 'from-emerald-500 to-teal-300', badge: '🌿' },
       { minRank: 1,   name: '見習自律者', cls: 'bg-slate-800/90 text-slate-200 border-slate-600/70', bar: 'from-teal-500 to-cyan-400', badge: '🌱' }
     ];
@@ -4080,17 +4182,105 @@
       { rank: 50, key: 'lifeDomain',   name: '雙倍自律領域', desc: '超載或狂暴期間怪物金幣獨立翻倍、主動技持續 +10 秒；四大連勝與共振加成再獨立 ×1.5' }
     ];
 
+    let _pendingEngineWarnModal = false;
+
     function ensureDisciplineState() {
-      if (!state || !state.game) return { exp: 0, rank: 1, claimedMilestoneRank: 0, dailyExpTracker: {} };
+      if (!state || !state.game) return { exp: 0, rank: 1, claimedMilestoneRank: 0, dailyExpTracker: {}, expCurveV: 10, lastEngineWarnDate: '' };
       if (!state.game.discipline || typeof state.game.discipline !== 'object') {
-        state.game.discipline = { exp: 0, rank: 1, claimedMilestoneRank: 0, dailyExpTracker: {} };
+        state.game.discipline = { exp: 0, rank: 1, claimedMilestoneRank: 0, dailyExpTracker: {}, expCurveV: 10, lastEngineWarnDate: '' };
       }
       const d = state.game.discipline;
       if (typeof d.exp !== 'number' || !isFinite(d.exp) || d.exp < 0) d.exp = 0;
       if (typeof d.rank !== 'number' || !isFinite(d.rank) || d.rank < 1) d.rank = 1;
       if (typeof d.claimedMilestoneRank !== 'number' || !isFinite(d.claimedMilestoneRank) || d.claimedMilestoneRank < 0) d.claimedMilestoneRank = 0;
       if (!d.dailyExpTracker || typeof d.dailyExpTracker !== 'object') d.dailyExpTracker = {};
+      if (typeof d.lastEngineWarnDate !== 'string') d.lastEngineWarnDate = '';
       return d;
+    }
+
+    function getLifeModulesInfoForDate(ds) {
+      const doneKeys = new Set();
+      if (!state || !ds) return { count: 0, doneKeys };
+      const d = (state.game && state.game.discipline) || {};
+      const trk = (d.dailyExpTracker && d.dailyExpTracker[ds]) || {};
+      const waterGoal = (state.settings && Number(state.settings.waterGoal)) || 2000;
+      if ((state.waterLogs && Number(state.waterLogs[ds] || 0) >= waterGoal) || trk.water_goal > 0) doneKeys.add('water');
+      if ((state.meals || []).some(m => m && m.date === ds) || trk.meal > 0) doneKeys.add('diet');
+      if ((state.weights || []).some(w => w && w.date === ds) || trk.weight > 0) doneKeys.add('weight');
+      if ((state.workouts || []).some(w => w && w.date === ds) || trk.workout > 0) doneKeys.add('workout');
+      if ((state.habits || []).some(h => h && h.logs && h.logs[ds]) || trk.habit > 0) doneKeys.add('habits');
+      if ((trk.goal_adv > 0 || trk.goal_done > 0) || (state.shortGoals || []).some(g => g && (g.lastProgressDate === ds || g.completedDate === ds))) doneKeys.add('goals');
+      if ((state.transactions || []).some(t => t && t.date === ds) || !!(state.noSpendDates && state.noSpendDates[ds]) || trk.tx > 0) doneKeys.add('finance');
+      if ((trk.cool_add > 0 || trk.cool_abandoned > 0 || trk.cool_purchased > 0) || (state.coolingItems || []).some(c => c && (c.createdDate === ds || c.decidedDate === ds))) doneKeys.add('cooling');
+      if ((state.journals || []).some(j => j && j.date === ds) || trk.journal > 0) doneKeys.add('journal');
+      return { count: doneKeys.size, doneKeys };
+    }
+
+    function getLifeModulesCountForDate(ds) {
+      return getLifeModulesInfoForDate(ds).count;
+    }
+
+    function getDisciplineEngineHeat(todayStr = null) {
+      const today = todayStr || (typeof getTodayStr === 'function' ? getTodayStr() : '');
+      const d = ensureDisciplineState();
+      const todayInfo = getLifeModulesInfoForDate(today);
+      const todayModules = todayInfo.count;
+      const neededToday = Math.max(0, 2 - todayModules);
+      const quickCandidates = [
+        { key: 'water', icon: '💧', label: '飲水達標', tab: 'health', subtab: 'water_diet' },
+        { key: 'diet', icon: '🍱', label: '飲食紀錄', tab: 'health', subtab: 'water_diet' },
+        { key: 'workout', icon: '🔥', label: '運動打卡', tab: 'health', subtab: 'workout' },
+        { key: 'habits', icon: '✅', label: '習慣打卡', tab: 'habits', subtab: 'habits' },
+        { key: 'finance', icon: '💰', label: '記帳／零消費', tab: 'finance', subtab: 'tx' },
+        { key: 'journal', icon: '📖', label: '每日日記', tab: 'review', subtab: null }
+      ];
+      const missingModules = quickCandidates.filter(c => !todayInfo.doneKeys.has(c.key)).slice(0, 4);
+
+      if (!today || typeof shiftDateStr !== 'function') {
+        return { heat: 1.0, heatPct: 100, status: 'full', idleDays: 0, todayModules, neededToday, lastQualifiedDate: today, needsWarning: false, missingModules };
+      }
+
+      let lastQualifiedDate = null;
+      let idleDays = 30;
+      for (let off = 0; off <= 30; off++) {
+        const ds = off === 0 ? today : shiftDateStr(today, -off);
+        const cnt = off === 0 ? todayModules : getLifeModulesCountForDate(ds);
+        if (cnt >= 2) {
+          lastQualifiedDate = ds;
+          idleDays = off;
+          break;
+        }
+      }
+
+      if (d.rank <= 1 && d.exp === 0 && !lastQualifiedDate) {
+        return { heat: 1.0, heatPct: 100, status: 'fresh', idleDays: 0, todayModules, neededToday, lastQualifiedDate: null, needsWarning: false, missingModules };
+      }
+
+      let heat = 1.0, status = 'full', needsWarning = false;
+      if (idleDays === 0) {
+        heat = 1.0; status = 'full';
+      } else if (idleDays === 1) {
+        heat = 1.0; status = 'grace1';
+      } else if (idleDays === 2) {
+        heat = 1.0; status = 'grace2'; needsWarning = true;
+      } else if (idleDays === 3) {
+        heat = 0.50; status = 'cool1'; needsWarning = true;
+      } else if (idleDays === 4) {
+        heat = 0.25; status = 'cool2'; needsWarning = true;
+      } else {
+        heat = 0.10; status = 'dormant'; needsWarning = true;
+      }
+      return {
+        heat,
+        heatPct: Math.round(heat * 100),
+        status,
+        idleDays,
+        todayModules,
+        neededToday,
+        lastQualifiedDate,
+        needsWarning,
+        missingModules
+      };
     }
 
     function getDisciplineTierInfo(rank = null) {
@@ -4098,16 +4288,59 @@
       return DISCIPLINE_TIERS.find(t => r >= t.minRank) || DISCIPLINE_TIERS[DISCIPLINE_TIERS.length - 1];
     }
 
-    function getDisciplineDamageMult(rank = null) {
+    function getDisciplineDamageLog10(rank = null, heatOverride = null) {
       const r = rank !== null ? Math.max(1, Math.floor(Number(rank) || 1)) : ensureDisciplineState().rank;
-      const val = r <= 100 ? Math.pow(1.22, r - 1) : Math.pow(1.22, 99) * Math.pow(1.12, r - 100);
-      return isFinite(val) ? val : 1e300;
+      const h = heatOverride !== null ? Math.max(0, Math.min(1, Number(heatOverride))) : getDisciplineEngineHeat().heat;
+      return Math.min(140, Math.max(0, r - 1) * 0.36) * h;
     }
 
-    function getDisciplineGoldMult(rank = null) {
+    function getDisciplineDamageMult(rank = null, heatOverride = null) {
+      const lg = getDisciplineDamageLog10(rank, heatOverride);
+      return Math.pow(10, Math.min(140, Math.max(0, lg)));
+    }
+
+    function getDisciplineGoldLog10(rank = null, heatOverride = null) {
       const r = rank !== null ? Math.max(1, Math.floor(Number(rank) || 1)) : ensureDisciplineState().rank;
-      const val = r <= 100 ? Math.pow(1.12, r - 1) : Math.pow(1.12, 99) * Math.pow(1.06, r - 100);
-      return isFinite(val) ? val : 1e300;
+      const h = heatOverride !== null ? Math.max(0, Math.min(1, Number(heatOverride))) : getDisciplineEngineHeat().heat;
+      return Math.min(100, Math.max(0, r - 1) * 0.25) * h;
+    }
+
+    function getDisciplineGoldMult(rank = null, heatOverride = null) {
+      const lg = getDisciplineGoldLog10(rank, heatOverride);
+      return Math.pow(10, Math.min(100, Math.max(0, lg)));
+    }
+
+    function getDisciplineRelicLog10(rank = null, heatOverride = null) {
+      const r = rank !== null ? Math.max(1, Math.floor(Number(rank) || 1)) : ensureDisciplineState().rank;
+      const h = heatOverride !== null ? Math.max(0, Math.min(1, Number(heatOverride))) : getDisciplineEngineHeat().heat;
+      return Math.min(18, Math.max(0, r - 1) * 0.07) * h;
+    }
+
+    function getDisciplineRelicMult(rank = null, heatOverride = null) {
+      const lg = getDisciplineRelicLog10(rank, heatOverride);
+      return Math.pow(10, Math.min(18, Math.max(0, lg)));
+    }
+
+    function getDisciplineDustMult(rank = null, heatOverride = null) {
+      const r = rank !== null ? Math.max(1, Math.floor(Number(rank) || 1)) : ensureDisciplineState().rank;
+      const h = heatOverride !== null ? Math.max(0, Math.min(1, Number(heatOverride))) : getDisciplineEngineHeat().heat;
+      return 1 + Math.max(0, r - 1) * 0.12 * h;
+    }
+
+    function getDisciplinePowerExp(rank = null, heatOverride = null) {
+      const r = rank !== null ? Math.max(1, Math.floor(Number(rank) || 1)) : ensureDisciplineState().rank;
+      const h = heatOverride !== null ? Math.max(0, Math.min(1, Number(heatOverride))) : getDisciplineEngineHeat().heat;
+      return 1 + Math.min(0.60, Math.floor(Math.max(0, r - 1) / 5) * 0.015) * h;
+    }
+
+    function applyDisciplineHyperPower(rawVal, discMult, maxLog10 = 292) {
+      const base = Math.max(1, Number(rawVal) || 1);
+      if (!isFinite(base)) return Math.pow(10, maxLog10);
+      const powExp = getDisciplinePowerExp();
+      const dMult = Math.max(1, Number(discMult) || 1);
+      const dLg = isFinite(dMult) ? Math.log10(dMult) : 140;
+      const totalLg = Math.min(maxLog10, Math.log10(base) * powExp + dLg);
+      return Math.pow(10, totalLg);
     }
 
     function getDisciplinePerks(rank = null) {
@@ -4189,6 +4422,7 @@
       if (amt <= 0 || !state || !state.game) return false;
       const d = ensureDisciplineState();
       const today = getTodayStr();
+      const prevHeat = getDisciplineEngineHeat(today);
       // Prune tracker entries older than 7 days
       const cutoff = shiftDateStr(today, -7);
       Object.keys(d.dailyExpTracker).forEach(k => { if (k < cutoff) delete d.dailyExpTracker[k]; });
@@ -4205,15 +4439,24 @@
         d.rank++;
         leveled = true;
       }
+      const nextHeat = getDisciplineEngineHeat(today);
+      if (prevHeat.heat < 1.0 && nextHeat.heat >= 1.0) {
+        if (typeof playSfx === 'function') playSfx('levelup');
+        if (state.settings && state.settings.confettiEnabled && typeof launchConfetti === 'function') launchConfetti();
+        showToast('🔥 外掛引擎 100% 滿血復活！全部自律倍率瞬間回歸滿載！', 'gold');
+      } else if (prevHeat.status === 'grace2' && nextHeat.status === 'full') {
+        showToast('🛡️ 今日已達 2 個自律模組，外掛引擎鎖定 100% 滿載！', 'success');
+      }
       if (leveled) {
         const tier = getDisciplineTierInfo(d.rank);
         const dmgM = getDisciplineDamageMult(d.rank);
         const goldM = getDisciplineGoldMult(d.rank);
+        const pwrE = getDisciplinePowerExp(d.rank);
         const newPerks = DISCIPLINE_PERK_DEFS.filter(pk => oldRank < pk.rank && d.rank >= pk.rank);
         if (typeof playSfx === 'function') playSfx('levelup');
         if (state.settings && state.settings.confettiEnabled && typeof launchConfetti === 'function') launchConfetti();
         const perkMsg = newPerks.length > 0 ? `｜解鎖特權：${newPerks.map(pk => `【${pk.name}】`).join('')}` : '';
-        showToast(`🚀 自律共鳴升至 Lv.${d.rank}【${tier.name}】！終傷 ×${fmtNum(dmgM)} · 金幣 ×${fmtNum(goldM)}${perkMsg}`, 'gold');
+        showToast(`🚀 自律共鳴升至 Lv.${d.rank}【${tier.name}】！終傷 ${fmtMultCompact(dmgM)} · 次方 ^${pwrE.toFixed(2)} · 金幣 ${fmtMultCompact(goldM)}${perkMsg}`, 'gold');
         const pending = getPendingDisciplineMilestones();
         if (pending.count > 0 && pending.count <= 2) {
           claimDisciplineMilestones(false);
@@ -4222,25 +4465,123 @@
       return true;
     }
 
+    function getEngineHeatBadgeInfo(heatInfo) {
+      const h = heatInfo || getDisciplineEngineHeat();
+      if (h.status === 'fresh') return { text: '🌱 引擎就緒', cls: 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200' };
+      if (h.status === 'full') return { text: '🔥 滿載 100%', cls: 'bg-emerald-500/20 border-emerald-400/55 text-emerald-200' };
+      if (h.status === 'grace1') return { text: `🟢 寬限第1天 (${h.todayModules}/2)`, cls: 'bg-cyan-500/15 border-cyan-400/45 text-cyan-200' };
+      if (h.status === 'grace2') return { text: `⚠️ 寬限最後1天 (${h.todayModules}/2)`, cls: 'bg-amber-500/25 border-amber-400/70 text-amber-200 animate-pulse' };
+      if (h.status === 'cool1') return { text: `🧊 降載 50% (${h.todayModules}/2)`, cls: 'bg-rose-500/20 border-rose-400/60 text-rose-200 animate-pulse' };
+      if (h.status === 'cool2') return { text: `🧊 降載 25% (${h.todayModules}/2)`, cls: 'bg-rose-600/25 border-rose-400/75 text-rose-100 animate-pulse' };
+      return { text: `❄️ 休眠 10% (${h.todayModules}/2)`, cls: 'bg-rose-950/90 border-rose-500/80 text-rose-200 animate-pulse' };
+    }
+
+    function openDisciplineEngineWarnModal() {
+      const d = ensureDisciplineState();
+      const h = getDisciplineEngineHeat();
+      const isGrace2 = h.status === 'grace2';
+      const cmpHeat = isGrace2 ? 0.50 : h.heat;
+      const fullDmgLg = getDisciplineDamageLog10(d.rank, 1.0);
+      const cmpDmgLg = getDisciplineDamageLog10(d.rank, cmpHeat);
+      const fullPow = getDisciplinePowerExp(d.rank, 1.0);
+      const cmpPow = getDisciplinePowerExp(d.rank, cmpHeat);
+      const fullGoldM = getDisciplineGoldMult(d.rank, 1.0);
+      const cmpGoldM = getDisciplineGoldMult(d.rank, cmpHeat);
+      const fullDmgM = Math.pow(10, fullDmgLg);
+      const cmpDmgM = Math.pow(10, cmpDmgLg);
+      const lostDigits = Math.max(0, fullDmgLg - cmpDmgLg);
+      const firstTarget = h.missingModules[0] || { tab: 'health', subtab: 'water_diet' };
+      const title = isGrace2 ? '⚠️ 外掛引擎即將降載！寬限期最後 1 天' : (h.status === 'dormant' ? '❄️ 外掛引擎已進入休眠（僅剩 10% 功率）' : `🧊 外掛引擎降載中（目前 ${h.heatPct}% 功率）`);
+      const subtitle = isGrace2
+        ? `你已連續 2 天未達標；若今日仍未完成 2 個不同生活模組，明日功率將直接腰斬至 50%！`
+        : `你已連續 ${h.idleDays} 天未達標，自律外掛大幅折減中；只要今日補齊 2 個不同生活模組，立刻 100% 滿血喚醒！`;
+      const jumpButtons = h.missingModules.map(m => {
+        const subArg = m.subtab ? `'${m.subtab}'` : 'null';
+        return `<button type="button" onclick="closeModal(); goToRewardTarget('${m.tab}', ${subArg})" class="px-2.5 py-2 rounded-xl bg-obsidian-950/90 hover:bg-slate-800 border border-emerald-400/45 text-emerald-200 text-xs font-bold transition">${m.icon} ${esc(m.label)} →</button>`;
+      }).join('');
+      openModal(`
+        <div class="space-y-3.5 max-h-[84vh] overflow-y-auto pr-1">
+          <div class="flex items-start justify-between gap-2 pb-2 border-b border-rose-500/40">
+            <div>
+              <div class="text-[10px] font-black uppercase tracking-widest text-rose-300">Discipline Engine Alert</div>
+              <h3 class="text-base font-extrabold text-white mt-0.5">${title}</h3>
+              <p class="text-[11px] text-slate-300 mt-1 leading-relaxed">${subtitle}</p>
+            </div>
+            <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white text-sm px-1">✕</button>
+          </div>
+          <div class="p-3 rounded-xl bg-rose-950/45 border border-rose-500/50 text-center space-y-1">
+            <div class="text-[11px] text-rose-200 font-bold">${isGrace2 ? '明日一旦降載，將直接蒸發' : '與滿載狀態相比，目前正在損失'}</div>
+            <div class="text-2xl font-black font-mono text-amber-300">-${lostDigits.toFixed(1)} 個位數終傷</div>
+            <div class="text-[10px] text-slate-300">今日進度：<strong class="text-white font-mono">${h.todayModules} / 2</strong> 個不同生活模組（還差 <strong class="text-amber-300 font-mono">${h.neededToday}</strong> 個）</div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-center">
+            <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-400/45 space-y-1">
+              <div class="text-[10px] font-bold text-emerald-300">🔥 滿載 100%</div>
+              <div class="text-xs font-black font-mono text-white">終傷 ${fmtMultCompact(fullDmgM)}</div>
+              <div class="text-[11px] font-mono text-fuchsia-300">次方 ^${fullPow.toFixed(2)}</div>
+              <div class="text-[10px] font-mono text-amber-300">金幣 ${fmtMultCompact(fullGoldM)}</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-rose-950/60 border border-rose-500/60 space-y-1">
+              <div class="text-[10px] font-bold text-rose-300">${isGrace2 ? '⚠️ 明日 50%' : `🧊 目前 ${h.heatPct}%`}</div>
+              <div class="text-xs font-black font-mono text-rose-200">終傷 ${fmtMultCompact(cmpDmgM)}</div>
+              <div class="text-[11px] font-mono text-rose-300/85">次方 ^${cmpPow.toFixed(2)}</div>
+              <div class="text-[10px] font-mono text-amber-200/75">金幣 ${fmtMultCompact(cmpGoldM)}</div>
+            </div>
+          </div>
+          ${jumpButtons ? `<div class="space-y-1.5"><div class="text-[11px] font-bold text-slate-300">一鍵補打卡（任選 ${h.neededToday} 項）：</div><div class="grid grid-cols-2 gap-1.5">${jumpButtons}</div></div>` : ''}
+          <div class="flex gap-2 pt-1">
+            <button type="button" onclick="closeModal(); goToRewardTarget('${firstTarget.tab}', ${firstTarget.subtab ? `'${firstTarget.subtab}'` : 'null'})" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 via-orange-400 to-rose-500 text-obsidian-950 font-black text-xs shadow-lg">⚡ 立即前往自律滿血喚醒</button>
+            <button type="button" onclick="closeModal()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">稍後</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function scheduleDisciplineEngineWarning(force = false) {
+      if (!state || !state.game) return false;
+      const d = ensureDisciplineState();
+      if (d.rank < 2) return false;
+      const today = getTodayStr();
+      const h = getDisciplineEngineHeat(today);
+      if (!h.needsWarning) return false;
+      if (!force && d.lastEngineWarnDate === today) return false;
+      const root = document.getElementById('modal-root');
+      if (root && !root.classList.contains('hidden')) {
+        _pendingEngineWarnModal = true;
+        return false;
+      }
+      _pendingEngineWarnModal = false;
+      d.lastEngineWarnDate = today;
+      saveState();
+      openDisciplineEngineWarnModal();
+      return true;
+    }
+
     function renderDisciplineRankCardHtml(compact = false) {
       const d = ensureDisciplineState();
       const tier = getDisciplineTierInfo(d.rank);
       const nextExp = calcDisciplineExpToNext(d.rank);
       const pct = Math.min(100, Math.round((d.exp / Math.max(1, nextExp)) * 100));
+      const h = getDisciplineEngineHeat();
+      const hBadge = getEngineHeatBadgeInfo(h);
       const dmgM = getDisciplineDamageMult(d.rank);
       const goldM = getDisciplineGoldMult(d.rank);
+      const relicM = getDisciplineRelicMult(d.rank);
+      const pwrE = getDisciplinePowerExp(d.rank);
       const pending = getPendingDisciplineMilestones();
       const unlockedPerks = DISCIPLINE_PERK_DEFS.filter(pk => d.rank >= pk.rank);
       const nextPerk = DISCIPLINE_PERK_DEFS.find(pk => d.rank < pk.rank) || null;
+      const cardBorder = h.heat < 1.0 ? 'border-rose-500/55' : (h.status === 'grace2' ? 'border-amber-400/55' : 'border-emerald-500/35');
       return `
-        <div class="glass-card rounded-2xl ${compact ? 'p-3' : 'p-3.5 sm:p-4'} border-emerald-500/35 space-y-2.5">
+        <div class="glass-card rounded-2xl ${compact ? 'p-3' : 'p-3.5 sm:p-4'} ${cardBorder} space-y-2.5">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <button type="button" onclick="openDisciplineDetailModal()" class="flex items-center gap-2 min-w-0 text-left group">
               <span class="px-2 py-0.5 rounded-lg border text-[10px] font-extrabold shrink-0 ${tier.cls}">${tier.badge} ${tier.name}</span>
               <span class="font-black text-white ${compact ? 'text-xs sm:text-sm' : 'text-sm sm:text-base'} font-mono group-hover:text-emerald-300 transition">Lv.${d.rank}</span>
               <span class="text-[10px] text-slate-400 font-mono shrink-0">${d.exp}/${nextExp} EXP</span>
             </button>
-            <div class="flex items-center gap-1.5 shrink-0">
+            <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+              <button type="button" onclick="${h.needsWarning ? 'openDisciplineEngineWarnModal()' : 'openDisciplineDetailModal()'}" class="px-2 py-0.5 rounded-full border text-[10px] font-extrabold transition ${hBadge.cls}">${hBadge.text}</button>
               ${pending.count > 0 ? `<button type="button" onclick="claimDisciplineMilestones(false); renderCurrentView(); if (currentTab==='battle') renderBattleDrawer();" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-400 to-yellow-300 text-obsidian-950 text-[10px] font-black shadow animate-pulse">✨ 領取補給 (${pending.count}階)</button>` : ''}
               <button type="button" onclick="openDisciplineDetailModal()" class="px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-cyan-200 text-[10px] font-bold">特權詳情</button>
             </div>
@@ -4249,10 +4590,14 @@
             <div class="h-full rounded-full bg-gradient-to-r ${tier.bar} transition-all duration-300" style="width:${pct}%"></div>
           </div>
           <div class="flex items-center justify-between gap-2 flex-wrap text-[11px]">
-            <div class="flex items-center gap-2 flex-wrap font-mono font-extrabold">
-              <span class="text-rose-300">終傷 ×${fmtNum(dmgM)}</span>
+            <div class="flex items-center gap-1.5 flex-wrap font-mono font-extrabold">
+              <span class="text-rose-300">終傷 ${fmtMultCompact(dmgM)}</span>
               <span class="text-slate-600">·</span>
-              <span class="text-amber-300">金幣 ×${fmtNum(goldM)}</span>
+              <span class="text-fuchsia-300">次方 ^${pwrE.toFixed(2)}</span>
+              <span class="text-slate-600">·</span>
+              <span class="text-amber-300">金幣 ${fmtMultCompact(goldM)}</span>
+              <span class="text-slate-600">·</span>
+              <span class="text-violet-300">聖物 ${fmtMultCompact(relicM)}</span>
             </div>
             <div class="text-[10px] text-emerald-300 font-semibold truncate">
               ${unlockedPerks.length > 0 ? `已解鎖 ${unlockedPerks.length}/${DISCIPLINE_PERK_DEFS.length} 特權` : (nextPerk ? `Lv.${nextPerk.rank} 解鎖首項特權` : '')}
@@ -4267,8 +4612,13 @@
       const tier = getDisciplineTierInfo(d.rank);
       const nextExp = calcDisciplineExpToNext(d.rank);
       const pct = Math.min(100, Math.round((d.exp / Math.max(1, nextExp)) * 100));
+      const h = getDisciplineEngineHeat();
+      const hBadge = getEngineHeatBadgeInfo(h);
       const dmgM = getDisciplineDamageMult(d.rank);
       const goldM = getDisciplineGoldMult(d.rank);
+      const relicM = getDisciplineRelicMult(d.rank);
+      const dustM = getDisciplineDustMult(d.rank);
+      const pwrE = getDisciplinePowerExp(d.rank);
       const nextDmgM = getDisciplineDamageMult(d.rank + 1);
       const pending = getPendingDisciplineMilestones();
       openModal(`
@@ -4278,12 +4628,12 @@
               <span class="text-xl">${tier.badge}</span>
               <div>
                 <h3 class="text-base font-extrabold text-white">自律共鳴等級 Lv.${d.rank}</h3>
-                <div class="text-[11px] text-emerald-300 font-semibold">${tier.name} · 永不歸零</div>
+                <div class="text-[11px] text-emerald-300 font-semibold">${tier.name} · 等級永不歸零</div>
               </div>
             </div>
             <button onclick="closeModal()" class="text-slate-400 hover:text-white text-sm px-1">✕</button>
           </div>
-          <div class="p-3 rounded-xl bg-obsidian-950/90 border border-emerald-500/35 space-y-2">
+          <div class="p-3 rounded-xl bg-obsidian-950/90 border border-emerald-500/35 space-y-2.5">
             <div class="flex justify-between text-xs font-mono">
               <span class="text-slate-300">目前經驗</span>
               <span class="text-emerald-300 font-bold">${d.exp} / ${nextExp} (${pct}%)</span>
@@ -4293,16 +4643,36 @@
             </div>
             <div class="grid grid-cols-2 gap-2 pt-1 text-center">
               <div class="p-2 rounded-lg bg-rose-500/10 border border-rose-400/30">
-                <div class="text-[10px] text-rose-200">全隊終傷獨立複利</div>
-                <div class="text-sm font-black font-mono text-rose-300">×${fmtNum(dmgM)}</div>
-                <div class="text-[9px] text-slate-400 mt-0.5">升等後 ×${fmtNum(nextDmgM)}</div>
+                <div class="text-[10px] text-rose-200">全隊終傷指數複利</div>
+                <div class="text-sm font-black font-mono text-rose-300">${fmtMultCompact(dmgM)}</div>
+                <div class="text-[9px] text-slate-400 mt-0.5">升等後 ${fmtMultCompact(nextDmgM)}</div>
+              </div>
+              <div class="p-2 rounded-lg bg-fuchsia-500/10 border border-fuchsia-400/35">
+                <div class="text-[10px] text-fuchsia-200">基礎戰力次方升維</div>
+                <div class="text-sm font-black font-mono text-fuchsia-300">^${pwrE.toFixed(2)}</div>
+                <div class="text-[9px] text-slate-400 mt-0.5">隨階級躍升升維</div>
               </div>
               <div class="p-2 rounded-lg bg-amber-500/10 border border-amber-400/30">
-                <div class="text-[10px] text-amber-200">怪物金幣獨立複利</div>
-                <div class="text-sm font-black font-mono text-amber-300">×${fmtNum(goldM)}</div>
-                <div class="text-[9px] text-slate-400 mt-0.5">永久獨立疊乘</div>
+                <div class="text-[10px] text-amber-200">怪物金幣指數複利</div>
+                <div class="text-sm font-black font-mono text-amber-300">${fmtMultCompact(goldM)}</div>
+                <div class="text-[9px] text-slate-400 mt-0.5">獨立疊乘金幣獲取</div>
+              </div>
+              <div class="p-2 rounded-lg bg-violet-500/10 border border-violet-400/30">
+                <div class="text-[10px] text-violet-200">聖物＆星塵膨脹</div>
+                <div class="text-sm font-black font-mono text-violet-300">聖物 ${fmtMultCompact(relicM)}</div>
+                <div class="text-[9px] text-cyan-300/90 mt-0.5">星塵 ${fmtMultCompact(dustM)}</div>
               </div>
             </div>
+          </div>
+          <div class="p-3 rounded-xl bg-obsidian-950/90 border ${h.heat < 1.0 ? 'border-rose-500/60' : (h.status === 'grace2' ? 'border-amber-400/60' : 'border-cyan-500/35')} space-y-1.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="text-xs font-bold text-white">外掛引擎熱度</div>
+              <span class="px-2 py-0.5 rounded-full border text-[10px] font-extrabold ${hBadge.cls}">${hBadge.text}</span>
+            </div>
+            <div class="text-[11px] text-slate-300 leading-relaxed">
+              每日完成 <strong class="text-emerald-300">2 個不同生活模組</strong> 即可維持 100% 滿載；允許偶爾偷懶 1～2 天，連續 3 天以上將階梯降載（最低保留底盤），補滿 2 個模組立刻 100% 滿血復活。
+            </div>
+            ${h.needsWarning ? `<button type="button" onclick="openDisciplineEngineWarnModal()" class="mt-1 px-2.5 py-1.5 rounded-lg bg-rose-600/85 hover:bg-rose-500 text-white text-[10px] font-extrabold">⚡ 檢視降載震撼對比與補救捷徑</button>` : ''}
           </div>
           ${pending.count > 0 ? `
             <button type="button" onclick="claimDisciplineMilestones(false); openDisciplineDetailModal(); renderCurrentView(); if (currentTab==='battle') renderBattleDrawer();" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-obsidian-950 font-black text-xs shadow-lg">
@@ -4722,18 +5092,29 @@
       const overloadActive = (lb.overloadUntil || 0) > now;
       const furyActive = (lb.furyUntil || 0) > now;
       const goldRushActive = (lb.goldRushUntil || 0) > now;
-      const furyMult = furyActive ? Math.max(2.0, Number(lb.furyMult) || 3.0) : 1.0;
+      const r = typeof ensureDisciplineState === 'function' ? ensureDisciplineState().rank : 1;
+      const h = typeof getDisciplineEngineHeat === 'function' ? getDisciplineEngineHeat().heat : 1.0;
+      const ovLg = Math.min(6, 0.70 + Math.max(0, r - 1) * 0.045) * h;
+      const overloadMult = overloadActive ? Math.pow(10, ovLg) : 1.0;
+      const furyBase = Math.max(2.0, Number(lb.furyMult) || 3.0);
+      const fuLg = Math.min(10, Math.max(0, r - 1) * 0.075) * h;
+      const furyMult = furyActive ? safeMulCap(furyBase, Math.pow(10, fuLg), 1e12) : 1.0;
+      const grLg = Math.min(8, 0.70 + Math.max(0, r - 1) * 0.06) * h;
+      const goldRushMult = goldRushActive ? Math.pow(10, grLg) : 1.0;
       return {
         overloadActive,
         overloadSec: overloadActive ? Math.ceil((lb.overloadUntil - now) / 1000) : 0,
+        overloadMult,
         furyActive,
         furySec: furyActive ? Math.ceil((lb.furyUntil - now) / 1000) : 0,
+        furyBase,
         furyMult,
         goldRushActive,
         goldRushSec: goldRushActive ? Math.ceil((lb.goldRushUntil - now) / 1000) : 0,
+        goldRushMult,
         anyBoostActive: overloadActive || furyActive,
-        dmgMult: (overloadActive ? 2.0 : 1.0) * furyMult,
-        goldMult: goldRushActive ? 3.0 : 1.0
+        dmgMult: safeMulCap(overloadMult, furyMult, 1e20),
+        goldMult: goldRushMult
       };
     }
 
@@ -4774,8 +5155,9 @@
     function calcIdleGoldPerMin() {
       const dps = Math.max(1, getTotalCombinedDps());
       const hp = Math.max(10, calcMonsterMaxHp(state.game.stage, false));
-      const killsPerMin = Math.max(1, (dps * 60) / hp);
-      return Math.max(10, Math.round(killsPerMin * calcMonsterGold(state.game.stage, false)));
+      const killsPerMin = Math.min(600, Math.max(1, (dps * 60) / hp));
+      const val = safeMulCap(killsPerMin, calcMonsterGold(state.game.stage, false), 1e290);
+      return Math.max(10, val < 1e15 ? Math.round(val) : val);
     }
 
     function getTotalStreakDays() {
@@ -4989,30 +5371,30 @@
         return `<div class="h-2.5 rounded-sm bg-slate-900/90 border border-slate-700/80 transition-all"></div>`;
       }).join('');
 
-      const curGoldPct = Math.round(hb.quadGoldBonus * 100);
-      const rawGoldPct = Math.round(hb.rawQuadGoldBonus * 100);
-      const curCritDmgPct = Math.round(hb.quadCritDmg * 100);
-      const rawCritDmgPct = Math.round(hb.rawQuadCritDmg * 100);
+      const curGoldLabel = fmtBonusLabel(hb.quadGoldBonus);
+      const rawGoldLabel = fmtBonusLabel(hb.rawQuadGoldBonus);
+      const curCritLabel = fmtBonusLabel(hb.quadCritDmg);
+      const rawCritLabel = fmtBonusLabel(hb.rawQuadCritDmg);
 
       const badge7Text = hb.quadActive
-        ? `⚡ 金幣掉落 +${curGoldPct}%`
-        : (rawGoldPct > 0
-            ? `金幣掉落 +0%（休眠儲 +${rawGoldPct}%・補 ${hb.missDays} 天）`
+        ? `⚡ 金幣掉落 ${curGoldLabel}`
+        : (hb.rawQuadGoldBonus > 0
+            ? `金幣掉落 +0%（休眠儲 ${rawGoldLabel}・補 ${hb.missDays} 天）`
             : `金幣掉落 +0%`);
       const badge7Cls = hb.quadActive
         ? 'bg-emerald-500/20 border-emerald-400/50 text-amber-300'
-        : (rawGoldPct > 0
+        : (hb.rawQuadGoldBonus > 0
             ? 'bg-rose-950/60 border-rose-400/40 text-rose-300'
             : 'bg-emerald-500/10 border-emerald-400/25 text-emerald-200/75');
 
       const badge21Text = (hb.quadCycles21 > 0 && hb.quadActive)
-        ? `✨ 暴擊傷害 +${curCritDmgPct}%`
-        : (rawCritDmgPct > 0
-            ? `暴擊傷害 +0%（休眠儲 +${rawCritDmgPct}%）`
+        ? `✨ 暴擊傷害 ${curCritLabel}`
+        : (hb.rawQuadCritDmg > 0
+            ? `暴擊傷害 +0%（休眠儲 ${rawCritLabel}）`
             : `暴擊傷害 +0%`);
       const badge21Cls = (hb.quadCycles21 > 0 && hb.quadActive)
         ? 'bg-fuchsia-500/20 border-fuchsia-400/50 text-fuchsia-200'
-        : (rawCritDmgPct > 0
+        : (hb.rawQuadCritDmg > 0
             ? 'bg-violet-950/60 border-violet-400/40 text-violet-300'
             : 'bg-fuchsia-500/10 border-fuchsia-400/25 text-fuchsia-200/75');
 
@@ -5059,20 +5441,60 @@
       const s = calcHealthStreaks();
       const domainMult = (typeof getDisciplinePerks === 'function' && getDisciplinePerks().lifeDomain) ? 1.5 : 1.0;
       const calcTiered = (d, rate1, rate2) => ((Math.min(30, d) * rate1) + (Math.max(0, d - 30) * rate2)) * domainMult;
-      const apsBonus = calcTiered(s.waterDays, 0.015, 0.005);          // +1.5%/d (1~30d), +0.5%/d (31d+), ∞
-      const dietGoldBonus = calcTiered(s.dietDays, 0.02, 0.008);       // +2.0%/d (1~30d), +0.8%/d (31d+), ∞
-      const dmgBonus = calcTiered(s.workoutDays, 0.025, 0.01);         // +2.5%/d (1~30d), +1.0%/d (31d+), ∞
-      const journalCritDmg = calcTiered(s.journalDays, 0.03, 0.012);   // +3.0%/d (1~30d), +1.2%/d (31d+), ∞
+      const apsBonus = calcTiered(s.waterDays, 0.015, 0.005);          // kept smooth due to APS combat cap
+
+      const woDays = Math.max(0, s.workoutDays || 0);
+      const diDays = Math.max(0, s.dietDays || 0);
+      const jrDays = Math.max(0, s.journalDays || 0);
+      const workoutDmgMult = safeClampNum(
+        Math.pow(1.06, Math.min(90, woDays) * domainMult) * Math.pow(1.03, Math.max(0, woDays - 90) * domainMult),
+        1e30
+      );
+      const dietGoldMult = safeClampNum(
+        Math.pow(1.055, Math.min(90, diDays) * domainMult) * Math.pow(1.028, Math.max(0, diDays - 90) * domainMult),
+        1e25
+      );
+      const journalCritMult = safeClampNum(
+        Math.pow(1.05, Math.min(90, jrDays) * domainMult) * Math.pow(1.025, Math.max(0, jrDays - 90) * domainMult),
+        1e20
+      );
+      const dmgBonus = workoutDmgMult - 1;
+      const dietGoldBonus = dietGoldMult - 1;
+      const journalCritDmg = journalCritMult - 1;
       const minAll = Math.min(s.waterDays, s.dietDays, s.workoutDays, s.journalDays);
       const qr = calcQuadResonance();
-      const quadGoldBonus = qr.quadGoldBonus * domainMult;
-      const quadCritDmg = qr.quadCritDmg * domainMult;
-      const rawQuadGoldBonus = qr.rawQuadGoldBonus * domainMult;
-      const rawQuadCritDmg = qr.rawQuadCritDmg * domainMult;
-      const goldBonus = dietGoldBonus + quadGoldBonus;                 // diet gold + quad 7d resonance gold, ∞ uncapped
-      const critBonus = 0;                                             // quad 7d switched to uncapped gold drop
-      const critDmgBonus = journalCritDmg + quadCritDmg;               // journal crit dmg + quad 21d resonance, ∞
-      return { ...s, ...qr, quadGoldBonus, quadCritDmg, rawQuadGoldBonus, rawQuadCritDmg, domainMult, apsBonus, dietGoldBonus, goldBonus, dmgBonus, journalCritDmg, minAll, critBonus, critDmgBonus };
+      const rawQuadGoldMult = qr.quadWeeks > 0
+        ? safeClampNum(
+            Math.pow(2.5, Math.min(13, qr.quadWeeks) * domainMult) * Math.pow(1.6, Math.max(0, qr.quadWeeks - 13) * domainMult),
+            1e25
+          )
+        : 1;
+      const quadGoldMult = qr.quadActive ? rawQuadGoldMult : 1;
+      const rawQuadCritMult = qr.quadCycles21 > 0
+        ? safeClampNum(
+            Math.pow(2.5, Math.min(6, qr.quadCycles21) * domainMult) * Math.pow(1.8, Math.max(0, qr.quadCycles21 - 6) * domainMult),
+            1e15
+          )
+        : 1;
+      const quadCritMult = qr.quadActive ? rawQuadCritMult : 1;
+
+      const quadGoldBonus = quadGoldMult - 1;
+      const quadCritDmg = quadCritMult - 1;
+      const rawQuadGoldBonus = rawQuadGoldMult - 1;
+      const rawQuadCritDmg = rawQuadCritMult - 1;
+      const goldMult = safeMulCap(dietGoldMult, quadGoldMult, 1e40);
+      const goldBonus = goldMult - 1;
+      const critBonus = 0;
+      const critDmgMult = safeMulCap(journalCritMult, quadCritMult, 1e30);
+      const critDmgBonus = critDmgMult - 1;
+      return {
+        ...s, ...qr,
+        quadGoldBonus, quadCritDmg, rawQuadGoldBonus, rawQuadCritDmg,
+        quadGoldMult, rawQuadGoldMult, quadCritMult, rawQuadCritMult,
+        workoutDmgMult, dietGoldMult, journalCritMult, goldMult, critDmgMult,
+        domainMult, apsBonus, dietGoldBonus, goldBonus, dmgBonus, journalCritDmg,
+        minAll, critBonus, critDmgBonus
+      };
     }
 
     function checkHealthStreakMilestones(kind) {
@@ -5151,10 +5573,10 @@
           shortTitle: '飲食',
           title: '飲食記錄連勝',
           rule: '每日持續記錄飲食',
-          rateDesc: '前 30 天 +2.0%/天，第 31 天起 +0.8%/天（無上限 ∞）',
+          rateDesc: '指數複利無上限成長（前 90 天高速起飛，91 天起持續滾雪球 ∞）',
           days: hb.dietDays,
           done: hb.dietDoneToday,
-          buffLabel: `金幣掉落 +${(hb.dietGoldBonus * 100).toFixed(1)}%`,
+          buffLabel: `金幣掉落 ${fmtBonusLabel(hb.dietGoldBonus)}`,
           ...mkNext(hb.dietDays),
           icon: 'utensils',
           accent: 'text-amber-300',
@@ -5167,10 +5589,10 @@
           shortTitle: '運動',
           title: '運動持續連勝',
           rule: '連續天數運動打卡',
-          rateDesc: '前 30 天 +2.5%/天，第 31 天起 +1.0%/天（無上限 ∞）',
+          rateDesc: '指數複利無上限成長（享每週 2 天自動休息保護 ∞）',
           days: hb.workoutDays,
           done: hb.workoutDoneToday,
-          buffLabel: `全隊傷害 +${(hb.dmgBonus * 100).toFixed(1)}%`,
+          buffLabel: `全隊傷害 ${fmtBonusLabel(hb.dmgBonus)}`,
           ...mkNext(hb.workoutDays),
           icon: 'flame',
           accent: 'text-rose-300',
@@ -5183,10 +5605,10 @@
           shortTitle: '日記',
           title: '每日日記連勝',
           rule: '每日撰寫一篇日記',
-          rateDesc: '前 30 天 +3.0%/天，第 31 天起 +1.2%/天（無上限 ∞）',
+          rateDesc: '獨立指數複利疊乘暴傷（無上限持續暴漲 ∞）',
           days: hb.journalDays,
           done: hb.journalDoneToday,
-          buffLabel: `暴擊傷害 +${(hb.journalCritDmg * 100).toFixed(1)}%`,
+          buffLabel: `暴擊傷害 ${fmtBonusLabel(hb.journalCritDmg)}`,
           ...mkNext(hb.journalDays),
           icon: 'book-open',
           accent: 'text-orange-300',
@@ -5248,9 +5670,10 @@
       streaks: {
         title: '自律連勝充能規則',
         items: [
-          '橫條以 7 天為滿格，實際連勝天數與 Buff 成長無上限（∞）。',
-          '運動每週自動享有最多 2 天恢復休息日保護（有過運動紀錄後生效），休 1～2 天不斷連勝也不扣共振充能。',
-          '四項同步充能：每 7 天亮滿翡翠綠充能條啟動「四項共振」金幣掉落加成；每 21 天亮滿 3 段紫羅蘭充能條額外強化暴傷。中斷僅依缺天數衰減充能，補回即復活。'
+          '橫條以 7 天為滿格，實際連勝天數無上限（∞），運動／飲食／日記與四項共振皆為指數複利疊乘成長。',
+          '運動每週自動享有最多 2 天恢復休息日保護（近期有運動紀錄後生效），休 1～2 天不斷連勝也不扣共振充能。',
+          '四項同步充能：每 7 天啟動金幣掉落指數共振；每 21 天額外啟動暴擊傷害獨立共振。中斷僅依缺天數衰減充能，補回即復活。',
+          '外掛引擎熱度：每日完成 2 個不同生活模組即可維持 100% 滿載；允許偷懶 1～2 天，長期怠惰將階梯降載並跳出對比提醒，補滿 2 個模組立刻滿血喚醒。'
         ]
       },
       habits: {
@@ -5309,8 +5732,8 @@
       battle_mp: {
         title: '魔力回復與自律爆發 Buff',
         items: [
-          '每次生活紀錄都會回復戰場魔力、大幅縮短主動技冷卻，並啟動「自律超載」（全隊傷害 ×2）。',
-          '完成高價值自律（運動、日記、冷卻忍住不買、目標達標、每日全清）會立即啟動強力「自律狂暴」並補滿魔力、主動技冷卻歸零。'
+          '每次生活紀錄都會回復戰場魔力、大幅縮短主動技冷卻，並啟動隨自律等級放大的「自律超載」。',
+          '完成高價值自律（運動、日記、冷卻忍住不買、目標達標、每日全清）會立即引爆動態高倍率「自律狂暴／黃金狂潮」並補滿魔力、主動技冷卻歸零。'
         ]
       },
       battle_gear: {
@@ -5513,10 +5936,25 @@
       const apMultsS = getApIndependentMults();
       const ocTeamMultS = typeof getArtifactOverdriveTeamMult === 'function' ? getArtifactOverdriveTeamMult() : 1;
       const samOnlyMult = (1 + eqDmg + sb.samuraiDmg + ms.samuraiDmg) * (1 + getArtSum('samuraiDmg') + getSkillTreeSum('samuraiDmg') + ovfS.apsToSamuraiDmg) * afxS.samuraiFinalMult * (riftMods ? riftMods.samuraiMult : 1);
-      const allGlobalMult = (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * apMultsS.apAllFinalDmgMult * (1 + getEquipCodexBonusSummary().allDmg) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg')) * ocTeamMultS * getAbyssRiftResonanceMult() * getEquipOverlimitTeamMult() * afxS.allFinalMult * getDisciplineDamageMult();
+      const nonDiscAllGlobalMult = (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg'))
+        * apMultsS.apAllFinalDmgMult
+        * (1 + getEquipCodexBonusSummary().allDmg)
+        * getStreakDamageMult()
+        * lb.dmgMult
+        * realRes
+        * (hb.workoutDmgMult || (1 + hb.dmgBonus))
+        * getAscensionTeamMult()
+        * getAchievementBonusSummary().dmgMult
+        * (1 + getArtSum('allFinalDmg'))
+        * ocTeamMultS
+        * getAbyssRiftResonanceMult()
+        * getEquipOverlimitTeamMult()
+        * afxS.allFinalMult;
+      const baseSamNoDisc = Math.max(1, safeMulCap(safeMulCap(base, nonDiscAllGlobalMult, 1e280), samOnlyMult, 1e280));
+      const samHyper = applyDisciplineHyperPower(baseSamNoDisc, getDisciplineDamageMult(), 292);
       const resRate = getSamuraiHeroResonanceRate();
       const resonance = resRate > 0 ? getTotalHeroDps() * resRate : 0;
-      return Math.max(1, (base * allGlobalMult + resonance) * samOnlyMult);
+      return Math.max(1, safeClampNum(samHyper + safeMulCap(resonance, samOnlyMult, 1e292), 1e292));
     }
 
     function getHeroSingleDps(hero, lv) {
@@ -5534,7 +5972,7 @@
       return base1000 * smoothPart * stepPart;
     }
 
-    function getHeroGlobalDpsMult() {
+    function getHeroGlobalDpsMultNoDisc() {
       const eqHero = getEquipStatSum('heroDmg') / 100;
       const eqRate = getEquipStatSum('heroRate') / 100;
       const sb = getSetBonusSummary();
@@ -5549,20 +5987,46 @@
       const afxH = getEquipAffixSummary();
       const apMultsH = getApIndependentMults();
       const ocTeamMultH = typeof getArtifactOverdriveTeamMult === 'function' ? getArtifactOverdriveTeamMult() : 1;
-      const dmgMult = (1 + eqHero + sb.heroDmg + ms.heroDmg) * (1 + getArtSum('heroDmg') + getSkillTreeSum('heroDmg')) * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * apMultsH.apAllFinalDmgMult * (1 + getEquipCodexBonusSummary().allDmg) * getStreakDamageMult() * lb.dmgMult * realRes * (1 + hb.dmgBonus) * getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg')) * ocTeamMultH * getAbyssRiftResonanceMult() * getEquipOverlimitTeamMult() * afxH.allFinalMult * afxH.heroFinalMult * (riftMods ? riftMods.heroMult : 1) * getDisciplineDamageMult();
+      const dmgMult = safeMulCap(
+        (1 + eqHero + sb.heroDmg + ms.heroDmg)
+          * (1 + getArtSum('heroDmg') + getSkillTreeSum('heroDmg'))
+          * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg'))
+          * apMultsH.apAllFinalDmgMult
+          * (1 + getEquipCodexBonusSummary().allDmg)
+          * getStreakDamageMult(),
+        safeMulCap(
+          safeMulCap(lb.dmgMult * realRes, hb.workoutDmgMult || (1 + hb.dmgBonus), 1e200),
+          getAscensionTeamMult()
+            * getAchievementBonusSummary().dmgMult
+            * (1 + getArtSum('allFinalDmg'))
+            * ocTeamMultH
+            * getAbyssRiftResonanceMult()
+            * getEquipOverlimitTeamMult()
+            * afxH.allFinalMult
+            * afxH.heroFinalMult
+            * (riftMods ? riftMods.heroMult : 1),
+          1e240
+        ),
+        1e280
+      );
       const overclock = Date.now() < (state.game.activeSkills.overclock.activeUntil || 0)
         ? (3.5 + getSkillTreeSum('overclockPower')) : 1.0;
-      return rateMult * dmgMult * overclock;
+      return safeMulCap(rateMult * overclock, dmgMult, 1e280);
+    }
+
+    function getHeroGlobalDpsMult() {
+      return safeMulCap(getHeroGlobalDpsMultNoDisc(), getDisciplineDamageMult(), 1e292);
     }
 
     function getTotalHeroDps() {
       let sum = 0;
       HERO_CATALOG.forEach(h => { sum += getHeroSingleDps(h, state.game.heroes[h.id] || 0); });
-      return sum * getHeroGlobalDpsMult();
+      if (sum <= 0) return 0;
+      return applyDisciplineHyperPower(safeMulCap(sum, getHeroGlobalDpsMultNoDisc(), 1e280), getDisciplineDamageMult(), 292);
     }
 
     function getTotalCombinedDps() {
-      return getSamuraiSlashDamage() * getSamuraiAps() + getTotalHeroDps();
+      return safeClampNum(getSamuraiSlashDamage() * getSamuraiAps() + getTotalHeroDps(), 1e292);
     }
 
     function getCritChance() {
@@ -5582,7 +6046,8 @@
       const hb = getHealthStreakBuffs();
       const riftMods = typeof getAbyssRiftCombatMods === 'function' ? getAbyssRiftCombatMods() : null;
       const afxC = getEquipAffixSummary();
-      return 3.0 * (1 + getArtSum('critDmg') + getSkillTreeSum('critDmg') + (getEquipStatSum('critDmg') / 100) + sb.critDmg + getMilestoneSummary().critDmg + hb.critDmgBonus + getEquipCodexBonusSummary().critDmg + (riftMods ? riftMods.critDmgAdd : 0)) * getCombatOverflowSummary().critToCritDmgMult * afxC.critFinalMult;
+      const baseCrit = 3.0 * (1 + getArtSum('critDmg') + getSkillTreeSum('critDmg') + (getEquipStatSum('critDmg') / 100) + sb.critDmg + getMilestoneSummary().critDmg + getEquipCodexBonusSummary().critDmg + (riftMods ? riftMods.critDmgAdd : 0)) * getCombatOverflowSummary().critToCritDmgMult * afxC.critFinalMult;
+      return safeMulCap(baseCrit, hb.critDmgMult || (1 + hb.critDmgBonus), 1e120);
     }
 
     function getGoldMult() {
@@ -5594,7 +6059,17 @@
       const hb = getHealthStreakBuffs();
       const afxG = getEquipAffixSummary();
       const discGoldBoost = (getDisciplinePerks().lifeDomain && lb.anyBoostActive) ? 2.0 : 1.0;
-      return (1 + eqGold + sb.goldMult + ms.goldMult) * (1 + getArtSum('gold') + getSkillTreeSum('gold')) * getCombatOverflowSummary().costToGoldMult * hacker * lb.goldMult * (1 + hb.goldBonus) * getAchievementBonusSummary().goldMult * (1 + getEquipCodexBonusSummary().gold) * afxG.goldFinalMultVal * getApIndependentMults().goldFinalMult * getDisciplineGoldMult() * discGoldBoost;
+      const baseGold = (1 + eqGold + sb.goldMult + ms.goldMult)
+        * (1 + getArtSum('gold') + getSkillTreeSum('gold'))
+        * getCombatOverflowSummary().costToGoldMult
+        * hacker
+        * getAchievementBonusSummary().goldMult
+        * (1 + getEquipCodexBonusSummary().gold)
+        * afxG.goldFinalMultVal
+        * getApIndependentMults().goldFinalMult
+        * discGoldBoost;
+      const boostGold = safeMulCap(lb.goldMult, hb.goldMult || (1 + hb.goldBonus), 1e200);
+      return safeMulCap(safeMulCap(baseGold, boostGold, 1e292), getDisciplineGoldMult(), 1e292);
     }
 
     function getMaxMana() {
@@ -5615,45 +6090,52 @@
       return !state.game.bossFailed && state.game.wave >= getWavesPerStage();
     }
 
-    // Calibrated 6-Stage Curve: 1-100 / 101-1000 / 1001-3000 / 3001-5000 / 5001-8000 / 8001+
+    // Calibrated 6-Stage Curve (log10-safe): 1-100 / 101-1000 / 1001-3000 / 3001-5000 / 5001-8000 / 8001+
     function calcMonsterMaxHp(stage, boss) {
-      let hp = 35;
-      if (stage <= 100) {
-        hp *= Math.pow(1.182, stage - 1);
-      } else if (stage <= 1000) {
-        hp *= Math.pow(1.182, 99) * Math.pow(1.044, stage - 100);
-      } else if (stage <= 3000) {
-        hp *= Math.pow(1.182, 99) * Math.pow(1.044, 900) * Math.pow(1.022, stage - 1000);
-      } else if (stage <= 5000) {
-        hp *= Math.pow(1.182, 99) * Math.pow(1.044, 900) * Math.pow(1.022, 2000) * Math.pow(1.018, stage - 3000);
-      } else if (stage <= 8000) {
-        hp *= Math.pow(1.182, 99) * Math.pow(1.044, 900) * Math.pow(1.022, 2000) * Math.pow(1.018, 2000) * Math.pow(1.015, stage - 5000);
+      const stg = Math.max(1, Math.floor(Number(stage) || 1));
+      let hpLg = Math.log10(35);
+      if (stg <= 100) {
+        hpLg += (stg - 1) * Math.log10(1.182);
+      } else if (stg <= 1000) {
+        hpLg += 99 * Math.log10(1.182) + (stg - 100) * Math.log10(1.044);
+      } else if (stg <= 3000) {
+        hpLg += 99 * Math.log10(1.182) + 900 * Math.log10(1.044) + (stg - 1000) * Math.log10(1.022);
+      } else if (stg <= 5000) {
+        hpLg += 99 * Math.log10(1.182) + 900 * Math.log10(1.044) + 2000 * Math.log10(1.022) + (stg - 3000) * Math.log10(1.018);
+      } else if (stg <= 8000) {
+        hpLg += 99 * Math.log10(1.182) + 900 * Math.log10(1.044) + 2000 * Math.log10(1.022) + 2000 * Math.log10(1.018) + (stg - 5000) * Math.log10(1.015);
       } else {
-        hp *= Math.pow(1.182, 99) * Math.pow(1.044, 900) * Math.pow(1.022, 2000) * Math.pow(1.018, 2000) * Math.pow(1.015, 3000) * Math.pow(1.012, stage - 8000);
+        hpLg += 99 * Math.log10(1.182) + 900 * Math.log10(1.044) + 2000 * Math.log10(1.022) + 2000 * Math.log10(1.018) + 3000 * Math.log10(1.015) + (stg - 8000) * Math.log10(1.012);
       }
       const sb = getSetBonusSummary();
       const hpRed = getArtSum('mobHpDown') + (getEquipStatSum('mobHpDown') / 100) + sb.mobHpDown + getMilestoneSummary().mobHpDown;
-      if (!boss) hp *= Math.max(0.45, 1 - hpRed);
-      return Math.max(10, Math.round(boss ? hp * 4.5 : hp));
+      if (!boss) hpLg += Math.log10(Math.max(0.45, 1 - hpRed));
+      else hpLg += Math.log10(4.5);
+      const hp = Math.pow(10, Math.min(296, hpLg));
+      return Math.max(10, hp < 1e15 ? Math.round(hp) : hp);
     }
 
     function calcMonsterGold(stage, boss) {
-      let g = 4;
-      if (stage <= 100) {
-        g *= Math.pow(1.148, stage - 1);
-      } else if (stage <= 1000) {
-        g *= Math.pow(1.148, 99) * Math.pow(1.037, stage - 100);
-      } else if (stage <= 3000) {
-        g *= Math.pow(1.148, 99) * Math.pow(1.037, 900) * Math.pow(1.0185, stage - 1000);
-      } else if (stage <= 5000) {
-        g *= Math.pow(1.148, 99) * Math.pow(1.037, 900) * Math.pow(1.0185, 2000) * Math.pow(1.015, stage - 3000);
-      } else if (stage <= 8000) {
-        g *= Math.pow(1.148, 99) * Math.pow(1.037, 900) * Math.pow(1.0185, 2000) * Math.pow(1.015, 2000) * Math.pow(1.0125, stage - 5000);
+      const stg = Math.max(1, Math.floor(Number(stage) || 1));
+      let gLg = Math.log10(4);
+      if (stg <= 100) {
+        gLg += (stg - 1) * Math.log10(1.148);
+      } else if (stg <= 1000) {
+        gLg += 99 * Math.log10(1.148) + (stg - 100) * Math.log10(1.037);
+      } else if (stg <= 3000) {
+        gLg += 99 * Math.log10(1.148) + 900 * Math.log10(1.037) + (stg - 1000) * Math.log10(1.0185);
+      } else if (stg <= 5000) {
+        gLg += 99 * Math.log10(1.148) + 900 * Math.log10(1.037) + 2000 * Math.log10(1.0185) + (stg - 3000) * Math.log10(1.015);
+      } else if (stg <= 8000) {
+        gLg += 99 * Math.log10(1.148) + 900 * Math.log10(1.037) + 2000 * Math.log10(1.0185) + 2000 * Math.log10(1.015) + (stg - 5000) * Math.log10(1.0125);
       } else {
-        g *= Math.pow(1.148, 99) * Math.pow(1.037, 900) * Math.pow(1.0185, 2000) * Math.pow(1.015, 2000) * Math.pow(1.0125, 3000) * Math.pow(1.010, stage - 8000);
+        gLg += 99 * Math.log10(1.148) + 900 * Math.log10(1.037) + 2000 * Math.log10(1.0185) + 2000 * Math.log10(1.015) + 3000 * Math.log10(1.0125) + (stg - 8000) * Math.log10(1.010);
       }
+      if (boss) gLg += Math.log10(4.5);
       const mobGoldMult = boss ? 1 : (1 + getArtSum('mobGold'));
-      return Math.max(1, Math.round((boss ? g * 4.5 : g) * getGoldMult() * mobGoldMult));
+      const baseG = Math.pow(10, Math.min(292, gLg));
+      const g = safeMulCap(baseG, safeMulCap(getGoldMult(), mobGoldMult, 1e292), 1e292);
+      return Math.max(1, g < 1e15 ? Math.round(g) : g);
     }
 
     function getSamuraiCost(lv, disc = null) {
@@ -5932,7 +6414,8 @@
       const apMults = getApIndependentMults();
       const ovf = getCombatOverflowSummary();
       const mult = (1 + getArtSum('relicGain') + getSkillTreeSum('relicGain') + (getEquipStatSum('relicGain') / 100) + getSetBonusSummary().relicGain + getMilestoneSummary().relicGain + getEquipCodexBonusSummary().relicGain) * realRelic * getEquipAffixSummary().relicFinalMultVal * apMults.relicFinalMult * ovf.bonusChestToRelicMult;
-      return Math.max(1, Math.round(base * mult));
+      const val = safeMulCap(base * mult, getDisciplineRelicMult(), 1e180);
+      return Math.max(1, val < 1e15 ? Math.round(val) : val);
     }
 
     function calcPrestigeRelics() {
@@ -6017,12 +6500,13 @@
       } else if (gold > 0) {
         idleMins = Math.max(4, Math.round(gold / 6));
       }
-      const scaledGold = Math.round(idlePerMin * idleMins * lifeMult);
-      let manaGain = Math.round(mana * lifeMult);
+      const scaledGoldRaw = safeMulCap(safeMulCap(idlePerMin, idleMins, 1e292), lifeMult, 1e292);
+      const scaledGold = scaledGoldRaw < 1e15 ? Math.round(scaledGoldRaw) : scaledGoldRaw;
+      let manaGain = Math.round(mana * Math.min(1e6, lifeMult));
       if ((reason.includes('喝水') || reason.includes('飲水') || reason.includes('習慣')) && bestLife.waterHabitManaMult > 1) {
         manaGain = Math.round(manaGain * bestLife.waterHabitManaMult);
       }
-      state.game.gold += scaledGold;
+      state.game.gold = safeClampNum(state.game.gold + scaledGold, 1e292);
       state.game.mana = Math.min(getMaxMana(), (state.game.mana || 0) + manaGain);
       // Every real-life action triggers +15m Self-Discipline Overload (x2 dmg) & cuts remaining skill CD (30% or 60% with Lv.5 perk)!
       addLifeBuff({ overloadMins: 15 });
@@ -6042,11 +6526,11 @@
       if (isWorkout && !_drc.workoutFury) {
         _drc.workoutFury = 1;
         addLifeBuff({ furyMins: 30, furyMult: 3.0, resetSkills: true });
-        triggeredFuryMsg = ' · ⚡ 狂暴×3＆滿魔零CD';
+        triggeredFuryMsg = ` · ⚡ 狂暴${fmtMultCompact(getLifeBuffSummary().furyMult)}＆滿魔零CD`;
       } else if (isJournal && !_drc.journalFury) {
         _drc.journalFury = 1;
         addLifeBuff({ furyMins: 30, furyMult: 3.0, resetSkills: true });
-        triggeredFuryMsg = ' · ⚡ 狂暴×3＆滿魔零CD';
+        triggeredFuryMsg = ` · ⚡ 狂暴${fmtMultCompact(getLifeBuffSummary().furyMult)}＆滿魔零CD`;
       }
       // Bounty double chest chance from equipment/sets
       if (chests > 0) {
@@ -7002,8 +7486,9 @@
         if (samuraiSlashCounter >= 10) { samuraiSlashCounter = 0; dmg *= 8; }
       }
 
+      dmg = safeClampNum(dmg, 1e294);
       if (window._bossRushActive) {
-        window._bossRushDamage = (window._bossRushDamage || 0) + dmg * (1 + getArtSum('bossRushDmg'));
+        window._bossRushDamage = safeClampNum((window._bossRushDamage || 0) + safeMulCap(dmg, 1 + getArtSum('bossRushDmg'), 1e294), 1e296);
         if (typeof checkBossRushTierBreak === 'function') checkBossRushTierBreak();
       } else if (window._abyssRiftActive) {
         if (typeof recordAbyssRiftDamage === 'function') recordAbyssRiftDamage(dmg);
@@ -7296,9 +7781,10 @@
         if (!window._bossRushActive && !window._abyssRiftActive && msH.bossOpeningDouble && (Date.now() - bossSpawnTs) <= 5000) dmg *= 2.0;
         if (!window._bossRushActive && !window._abyssRiftActive && getSkillMilestoneFlags().l5_lv5 && (Date.now() - bossSpawnTs) <= 8000) dmg *= 1.4;
       }
+      dmg = safeClampNum(dmg, 1e294);
       if (window._bossRushActive) {
-        dmg *= (1 + getArtSum('bossRushDmg'));
-        window._bossRushDamage = (window._bossRushDamage || 0) + dmg;
+        dmg = safeMulCap(dmg, 1 + getArtSum('bossRushDmg'), 1e294);
+        window._bossRushDamage = safeClampNum((window._bossRushDamage || 0) + dmg, 1e296);
         if (typeof checkBossRushTierBreak === 'function') checkBossRushTierBreak();
         return;
       }
@@ -7320,7 +7806,7 @@
       const skMsK = getSkillMilestoneFlags();
       const jpMult = (sb.jackpotMult + ms.jackpotMultAdd) * (skMsK.l3_lv12 ? 1.5 : 1);
       if (isJackpot) {
-        goldDrop *= jpMult;
+        goldDrop = safeMulCap(goldDrop, jpMult, 1e292);
         if (skMsK.l3_lv5) {
           ['iaido', 'overclock', 'hacker'].forEach(k => {
             if (state.game.activeSkills[k].cdUntil > Date.now()) state.game.activeSkills[k].cdUntil -= 1500;
@@ -7328,18 +7814,18 @@
         }
       }
       if (!boss && getSkillSynergyStatus().samLooter && monsterHp <= -calcMonsterMaxHp(state.game.stage, false) * 0.25) {
-        goldDrop *= 1.5;
+        goldDrop = safeMulCap(goldDrop, 1.5, 1e292);
       }
-      if (boss && ms.bossExtraGold20) goldDrop += calcMonsterGold(state.game.stage, false) * 20;
+      if (boss && ms.bossExtraGold20) goldDrop = safeClampNum(goldDrop + safeMulCap(calcMonsterGold(state.game.stage, false), 20, 1e292), 1e292);
 
       // SR 深淵大亨 4pc: Boss kill drops extra 25x stage gold + 30% mana
       if (boss && hasSetBonus('set_sr_tycoon', 4)) {
-        goldDrop += calcMonsterGold(state.game.stage, false) * 25;
+        goldDrop = safeClampNum(goldDrop + safeMulCap(calcMonsterGold(state.game.stage, false), 25, 1e292), 1e292);
         state.game.mana = Math.min(getMaxMana(), (state.game.mana || 0) + Math.round(getMaxMana() * 0.30));
       }
 
-      state.game.gold += goldDrop;
-      sessionIdleGold += goldDrop;
+      state.game.gold = safeClampNum(state.game.gold + goldDrop, 1e292);
+      sessionIdleGold = safeClampNum(sessionIdleGold + goldDrop, 1e292);
       state.game.totalKills = (state.game.totalKills || 0) + 1;
       playSfx(boss ? 'boss_kill' : 'kill');
 
@@ -7426,16 +7912,43 @@
 
       if (boss) {
         const clearedStage = state.game.stage;
-        let skip = 1;
+        let normalSkip = 1;
         const baseSkipChance = getArtSum('stageSkip') + getSkillTreeSum('stageSkip') + (getEquipStatSum('stageSkip') / 100) + ms.stageSkip + (getSkillMilestoneFlags().l5_lv10 ? 0.15 : 0);
         if (sb.bossSkipChance > 0 && Math.random() < sb.bossSkipChance) {
-          skip = 1 + sb.bossSkipAmt;
+          normalSkip = 1 + sb.bossSkipAmt;
         } else if (Math.random() < baseSkipChance) {
-          skip = 2;
+          normalSkip = 2;
         }
-        if (ms.voidExtraSkip && Math.random() < 0.30) skip += 1;
+        if (ms.voidExtraSkip && Math.random() < 0.30) normalSkip += 1;
+
+        let overkillSkip = 1;
+        const effBossDps = safeMulCap(getTotalCombinedDps(), getDisciplineBossMult(), 1e294);
+        if (effBossDps >= monsterMaxHp * 10) {
+          let maxExtra = 0;
+          for (let extra = 1; extra <= 49; extra++) {
+            if (calcMonsterMaxHp(clearedStage + extra, true) <= effBossDps * 0.5) {
+              maxExtra = extra;
+            } else {
+              break;
+            }
+          }
+          overkillSkip = 1 + maxExtra;
+        }
+        const skip = Math.min(50, Math.max(normalSkip, overkillSkip));
         state.game.stage += skip;
         state.game.wave = 1;
+        if (overkillSkip > normalSkip && skip >= 3 && floatTexts.length < 24 && currentTab === 'battle') {
+          const _skC = document.getElementById('battle-canvas');
+          if (_skC) {
+            const _w = _skC.clientWidth || 360;
+            const _h = _skC.clientHeight || 220;
+            floatTexts.push({
+              x: _w * 0.54, y: _h * 0.16,
+              text: `⚡ 碾壓跳關 +${skip}！`,
+              color: '#F472B6', size: 17, life: 1.45
+            });
+          }
+        }
         if (state.game.stage > state.game.maxStage) {
           const prevMax = state.game.maxStage;
           state.game.maxStage = state.game.stage;
@@ -7450,14 +7963,22 @@
           if (prevMax < 3000 && state.game.maxStage >= 3000) showToast('突破第 3,000 關！解鎖【星界詞條重鑄】與第三波聖物！', 'gold');
           if (prevMax < 5000 && state.game.maxStage >= 5000) showToast('突破第 5,000 關！解鎖【聖物星界超頻】新系統！', 'gold');
         }
-        // Every 100th stage Boss drops an Equipment Chest (+ extra chance capped at +100%)
-        if (clearedStage % 100 === 0) {
+        // Every 100th stage Boss crossed drops an Equipment Chest (+ extra chance capped at +100%)
+        const crossed100 = Math.floor((state.game.stage - 1) / 100) - Math.floor((clearedStage - 1) / 100);
+        if (crossed100 > 0) {
           const extraChance = Math.min(1.0, Math.max(0, getArtSum('bonusChest') + getSkillTreeSum('bonusChest') + (getEquipStatSum('bonusChest') / 100) + sb.bonusChest + ms.bonusChest));
           const guaranteedExtra = Math.floor(extraChance);
           const remChance = extraChance - guaranteedExtra;
-          const extra = 1 + guaranteedExtra + (Math.random() < remChance ? 1 : 0);
-          state.game.chests = (state.game.chests || 0) + extra;
-          showToast(`擊敗第 ${clearedStage} 關 Boss！掉落 ${extra} 個裝備寶箱！`, 'gold');
+          let totalChests = 0;
+          for (let c = 0; c < crossed100; c++) {
+            totalChests += 1 + guaranteedExtra + (Math.random() < remChance ? 1 : 0);
+          }
+          state.game.chests = (state.game.chests || 0) + totalChests;
+          if (skip > 1) {
+            showToast(`⚡ 碾壓跳關 +${skip} 關！沿途擊破 ${crossed100} 座百關 Boss，掉落 ${totalChests} 個裝備寶箱！`, 'gold');
+          } else {
+            showToast(`擊敗第 ${clearedStage} 關 Boss！掉落 ${totalChests} 個裝備寶箱！`, 'gold');
+          }
         }
       } else if (!state.game.bossFailed) {
         state.game.wave += 1;
@@ -7905,13 +8426,14 @@
         let totalGold = 0;
         let offlineChests = 0;
         let stagesCleared = 0;
-        const maxOfflineAdvance = 500;
+        const maxOfflineAdvance = 2000;
 
-        // Offline Auto-Stage Progression (matches online 0.1s tick / 1-kill-per-tick floor; no overkill carry-over)
+        // Offline Auto-Stage Progression (matches online 0.1s tick floor + Boss overkill skip up to 50)
         const minKillSec = 0.1;
         while (remSec > 0 && stagesCleared < maxOfflineAdvance) {
-          const mobHp = calcMonsterMaxHp(state.game.stage, false);
-          const bossHp = calcMonsterMaxHp(state.game.stage, true);
+          const prevStage = state.game.stage;
+          const mobHp = calcMonsterMaxHp(prevStage, false);
+          const bossHp = calcMonsterMaxHp(prevStage, true);
           // 電磁貫穿 (Lv.1000 百分比扣血，保守以平均剩餘 50% HP 折算每秒期望 DPS)
           const mobRailgunDps = msOff.railgunSalvo ? (mobHp * 0.5 * 0.15) / 12.0 : 0;
           const bossRailgunDps = msOff.railgunSalvo ? (bossHp * 0.5 * 0.05) / 12.0 : 0;
@@ -7921,25 +8443,43 @@
 
           if (timeToKillBoss <= bossTimeCap && remSec >= timeToClearStage) {
             remSec -= timeToClearStage;
-            totalGold += Math.round((calcMonsterGold(state.game.stage, false) * 9 + calcMonsterGold(state.game.stage, true)) * jpExpected);
-            if (state.game.stage % 100 === 0) {
-              const offExtra = Math.min(1.0, Math.max(0, getArtSum('bonusChest') + getSkillTreeSum('bonusChest') + (getEquipStatSum('bonusChest') / 100) + sbOff.bonusChest + msOff.bonusChest));
-              offlineChests += 1 + Math.floor(offExtra) + (Math.random() < (offExtra % 1) ? 1 : 0);
+            const stageGold = safeMulCap(calcMonsterGold(prevStage, false) * 9 + calcMonsterGold(prevStage, true), jpExpected, 1e292);
+            totalGold = safeClampNum(totalGold + stageGold, 1e292);
+            let offSkip = 1;
+            if (bossEffDps >= bossHp * 10) {
+              let maxExtra = 0;
+              for (let extra = 1; extra <= 49; extra++) {
+                if (calcMonsterMaxHp(prevStage + extra, true) <= bossEffDps * 0.5) {
+                  maxExtra = extra;
+                } else {
+                  break;
+                }
+              }
+              offSkip = 1 + maxExtra;
             }
-            state.game.stage += 1;
-            stagesCleared += 1;
+            offSkip = Math.min(offSkip, maxOfflineAdvance - stagesCleared);
+            state.game.stage += offSkip;
+            stagesCleared += offSkip;
+            const crossed100 = Math.floor((state.game.stage - 1) / 100) - Math.floor((prevStage - 1) / 100);
+            if (crossed100 > 0) {
+              const offExtra = Math.min(1.0, Math.max(0, getArtSum('bonusChest') + getSkillTreeSum('bonusChest') + (getEquipStatSum('bonusChest') / 100) + sbOff.bonusChest + msOff.bonusChest));
+              for (let c = 0; c < crossed100; c++) {
+                offlineChests += 1 + Math.floor(offExtra) + (Math.random() < (offExtra % 1) ? 1 : 0);
+              }
+            }
             if (state.game.stage > state.game.maxStage) state.game.maxStage = state.game.stage;
           } else {
             // Spend remaining time farming gold at current stage (capped by online 0.1s kill floor)
             const kills = Math.max(1, Math.floor(remSec / timeToKillMob));
-            totalGold += Math.round(kills * calcMonsterGold(state.game.stage, false) * jpExpected);
+            const farmGold = safeMulCap(kills * calcMonsterGold(prevStage, false), jpExpected, 1e292);
+            totalGold = safeClampNum(totalGold + farmGold, 1e292);
             remSec = 0;
             break;
           }
         }
 
         if (totalGold > 0 || stagesCleared > 0 || offlineChests > 0) {
-          state.game.gold += totalGold;
+          state.game.gold = safeClampNum((state.game.gold || 0) + totalGold, 1e292);
           if (offlineChests > 0) state.game.chests = (state.game.chests || 0) + offlineChests;
           if (stagesCleared > 0) {
             state.game.wave = 1;
@@ -12743,6 +13283,9 @@
       document.getElementById('modal-root').classList.add('hidden');
       if (typeof _pendingGuideModal !== 'undefined' && _pendingGuideModal && typeof flushPendingGuideModal === 'function') {
         setTimeout(flushPendingGuideModal, 90);
+      } else if (typeof _pendingEngineWarnModal !== 'undefined' && _pendingEngineWarnModal && typeof scheduleDisciplineEngineWarning === 'function') {
+        _pendingEngineWarnModal = false;
+        setTimeout(() => scheduleDisciplineEngineWarning(false), 120);
       }
     }
     function showTwoStepDelete(wrapId, confirmFn, cancelFn, itemId, confirmLabel = '確定刪除') {
@@ -12952,17 +13495,21 @@
       if (!box) return;
       const nowMs = Date.now();
       const pills = [];
-      const lb = typeof getLifeBuffSummary === 'function' ? getLifeBuffSummary() : { overloadActive: false, overloadSec: 0, furyActive: false, furySec: 0, furyMult: 1, goldRushActive: false, goldRushSec: 0 };
+      const lb = typeof getLifeBuffSummary === 'function' ? getLifeBuffSummary() : { overloadActive: false, overloadSec: 0, overloadMult: 1, furyActive: false, furySec: 0, furyMult: 1, goldRushActive: false, goldRushSec: 0, goldRushMult: 1 };
       const ocRem = (state.game.activeSkills.overclock.activeUntil || 0) - nowMs;
       const hkRem = (state.game.activeSkills.hacker.activeUntil || 0) - nowMs;
       if (lb.furyActive) {
-        const fm = lb.furyMult.toFixed(1).replace(/\.0$/, '');
-        pills.push(`<span class="px-2 py-0.5 rounded-full bg-obsidian-950/90 border border-orange-400/75 text-amber-200 text-[10px] font-extrabold shadow-[0_0_12px_rgba(251,146,60,0.55)] flex items-center gap-1">⚡ 自律狂暴 ×${fm} <span class="font-mono text-orange-200">${fmtShortSec(lb.furySec)}</span></span>`);
+        pills.push(`<span class="px-2 py-0.5 rounded-full bg-obsidian-950/90 border border-orange-400/75 text-amber-200 text-[10px] font-extrabold shadow-[0_0_12px_rgba(251,146,60,0.55)] flex items-center gap-1">⚡ 自律狂暴 ${fmtMultCompact(lb.furyMult)} <span class="font-mono text-orange-200">${fmtShortSec(lb.furySec)}</span></span>`);
       }
-      if (lb.overloadActive) pills.push(`<span class="px-2 py-0.5 rounded-full bg-obsidian-950/85 border border-rose-400/60 text-rose-300 text-[10px] font-extrabold shadow-[0_0_10px_rgba(244,63,94,0.45)] flex items-center gap-1">🔥 自律超載 ×2 <span class="font-mono text-rose-200">${fmtShortSec(lb.overloadSec)}</span></span>`);
-      if (lb.goldRushActive) pills.push(`<span class="px-2 py-0.5 rounded-full bg-obsidian-950/85 border border-amber-400/65 text-amber-300 text-[10px] font-extrabold shadow-[0_0_10px_rgba(251,191,36,0.45)] flex items-center gap-1">💰 黃金狂潮 ×3 <span class="font-mono text-amber-200">${fmtShortSec(lb.goldRushSec)}</span></span>`);
+      if (lb.overloadActive) pills.push(`<span class="px-2 py-0.5 rounded-full bg-obsidian-950/85 border border-rose-400/60 text-rose-300 text-[10px] font-extrabold shadow-[0_0_10px_rgba(244,63,94,0.45)] flex items-center gap-1">🔥 自律超載 ${fmtMultCompact(lb.overloadMult)} <span class="font-mono text-rose-200">${fmtShortSec(lb.overloadSec)}</span></span>`);
+      if (lb.goldRushActive) pills.push(`<span class="px-2 py-0.5 rounded-full bg-obsidian-950/85 border border-amber-400/65 text-amber-300 text-[10px] font-extrabold shadow-[0_0_10px_rgba(251,191,36,0.45)] flex items-center gap-1">💰 黃金狂潮 ${fmtMultCompact(lb.goldRushMult)} <span class="font-mono text-amber-200">${fmtShortSec(lb.goldRushSec)}</span></span>`);
       if (ocRem > 0) pills.push(`<span class="px-2 py-0.5 rounded-full bg-obsidian-950/85 border border-sky-400/60 text-sky-300 text-[10px] font-extrabold shadow-[0_0_10px_rgba(56,189,248,0.45)] flex items-center gap-1">⚡ 超頻疾風 英雄×3.5 <span class="font-mono text-sky-200">${fmtShortSec(ocRem / 1000)}</span></span>`);
       if (hkRem > 0) pills.push(`<span class="px-2 py-0.5 rounded-full bg-obsidian-950/85 border border-amber-400/60 text-amber-300 text-[10px] font-extrabold shadow-[0_0_10px_rgba(251,191,36,0.45)] flex items-center gap-1">💰 黃金駭客 ×5 <span class="font-mono text-amber-200">${fmtShortSec(hkRem / 1000)}</span></span>`);
+
+      const heatInfo = typeof getDisciplineEngineHeat === 'function' ? getDisciplineEngineHeat() : null;
+      if (heatInfo && heatInfo.heat < 1.0) {
+        pills.push(`<button type="button" onclick="openDisciplineEngineWarnModal()" class="px-2 py-0.5 rounded-full bg-rose-950/90 border border-rose-500/75 text-rose-200 text-[10px] font-extrabold animate-pulse">🧊 引擎降載 ${heatInfo.heatPct}%</button>`);
+      }
 
       const hb = typeof getHealthStreakBuffs === 'function' ? getHealthStreakBuffs() : null;
       if (hb) {
@@ -13604,7 +14151,7 @@
       const pending = typeof getUnclaimedDailyRewards === 'function' ? getUnclaimedDailyRewards().slice(0, 3) : [];
       const shortLabels = { habits: '習慣', water: '飲水', diet: '飲食', weight: '體重', workout: '運動', short_goals: '目標', finance: '記帳', journal: '日記' };
       const topMsg = boostOn
-        ? `<div class="text-amber-200 font-extrabold">🔥 自律爆發啟動中（全隊傷害 ×${fmtNum(lb.dmgMult)}）— 趁現在切輸出重戰 Boss！</div>`
+        ? `<div class="text-amber-200 font-extrabold">🔥 自律爆發啟動中（全隊傷害 ${fmtMultCompact(lb.dmgMult)}）— 趁現在切輸出重戰 Boss！</div>`
         : `<div>暫時卡關了，不妨先去完成今天的日常記錄，拿完外掛加成再回來挑戰！</div>`;
       const pendingHtml = pending.length > 0
         ? `<div class="flex items-center justify-center gap-1 flex-wrap pt-0.5">${pending.map(it => `<button type="button" onclick="goToRewardTarget('${it.tab}', ${it.subtab ? `'${it.subtab}'` : 'null'})" class="px-2 py-0.5 rounded-full bg-obsidian-950/90 hover:bg-slate-800 border border-emerald-400/35 text-emerald-200 text-[10px] font-bold transition">${it.icon} ${shortLabels[it.id] || it.badge} →</button>`).join('')}</div>`
@@ -13919,6 +14466,15 @@
     function setCodexArtCatFilter(c) { codexArtCatFilter = c; renderCurrentView(); }
 
     const CHANGELOG_ENTRIES = [
+      {
+        ver: 'v6.75', date: '2026-12-31', title: '「數值超級膨脹」雙引擎升維、指數連勝共振、引擎熱度降載提醒與 Boss 溢傷跳關',
+        items: [
+          '<strong>雙引擎超級膨脹重構（等級永不歸零）</strong>：全面平緩自律共鳴升級門檻，既有玩家登入自動無損換算升級（保留里程碑補給可領）；改採「超高指數倍率 × 基礎戰力次方升維」雙引擎疊乘，並同步拉升金幣、轉生聖物點與深淵星塵獲取量級，全線導入大位數防溢位顯示',
+          '<strong>四大連勝／四項共振指數化＋動態即時爆發</strong>：運動傷害、飲食金幣、日記暴傷與 7 天／21 天四項共振全部升級為無上限指數複利（暴傷連勝獨立乘區計算）；自律超載、狂暴與黃金狂潮倍率現隨自律等級動態大幅放大',
+          '<strong>外掛引擎熱度（2 模組維護）與降載震撼提醒</strong>：每日完成 2 個不同生活模組即可維持 100% 滿載；允許偶爾偷懶 1～2 天，若連續怠惰第 3 天起將階梯降載（最低保留底盤），並於寬限最後 1 天及降載期間開啟 App 時彈出震撼對比視窗與一鍵補救捷徑，補齊 2 個模組瞬間滿血復活',
+          '<strong>Boss 溢傷高速跳關（單殺最高 +50 關）</strong>：小怪維持 10 波節奏，擊敗魔王時若輸出大幅碾壓將依溢傷位數直接連跳最高 50 關（線上與離線巡航同步支援），並自動補發沿途所有百關 Boss 裝備寶箱；全面優化總表、英雄卡、戰場徽章、BUFF 抽屜與炫耀圖卡之指數倍率排版'
+        ]
+      },
       {
         ver: 'v6.74', date: '2026-12-30', title: '「自律即外掛」自律共鳴等級、爆發祝福重構、休息保護與生活套裝免換裝',
         items: [
@@ -15757,12 +16313,12 @@
               },
               {
                 icon: 'award', color: 'text-cyan-300', title: '自律共鳴等級、連勝與爆發祝福',
-                summary: '全生活模組累積永不歸零的自律等級，解鎖複利成長與破規特權。',
+                summary: '全生活模組累積永不歸零的自律等級，解鎖雙引擎超級膨脹與破規特權。',
                 points: [
-                  '自律共鳴等級：所有日常紀錄都會累積自律經驗（永不歸零），升等永久獨立疊乘全隊終傷與金幣掉落，每升 5 級再領 AP 與寶箱補給（逢 10 級加碼，千關後再贈星塵）。',
-                  '階級破規特權：隨等級依序解鎖冷卻極速刷新、自律屠王增傷與時限延長、現實放置加速、深淵裂隙主宰與雙倍自律領域。',
-                  '四大連勝與共振：飲水（武士攻速）、飲食（金幣掉落）、運動（全隊傷害，享每週 2 天自動休息保護）、日記（暴擊傷害），每滿 7 天發週獎、每滿 30 天發月大獎。',
-                  '即時爆發祝福：每次紀錄縮短主動技冷卻並啟動「自律超載」；運動、日記、冷卻忍住不買、目標達標與每日全清更會立即啟動高倍率「自律狂暴」與滿魔零冷卻。'
+                  '雙引擎超級膨脹：所有日常紀錄都會累積自律經驗（等級永不歸零），升等同時拉升指數倍率與基礎戰力次方升維，並同步膨脹金幣、聖物點與星塵；每升 5 級領 AP 與寶箱補給（逢 10 級加碼）。',
+                  '外掛引擎熱度與降載提醒：每日完成 2 個不同生活模組即可維持 100% 滿載；允許偶爾偷懶 1～2 天，連續怠惰 3 天以上將階梯降載並跳出對比提醒，補滿 2 個模組瞬間滿血復活。',
+                  '階級破規特權與 Boss 溢傷跳關：隨等級解鎖冷卻極速刷新、自律屠王、現實放置加速、深淵主宰與自律領域；輸出大幅碾壓魔王時，擊敗 Boss 可依溢傷直接連跳最高 50 關並補發百關寶箱。',
+                  '指數連勝與動態爆發：運動／飲食／日記與 7 天／21 天共振全為無上限指數複利（運動享每週 2 天自動休息保護）；自律超載、狂暴與黃金狂潮倍率現隨自律等級動態大幅放大並支援滿魔零冷卻。'
                 ]
               },
               {
@@ -16201,7 +16757,11 @@
       const discPerksUI = getDisciplinePerks();
       const discOffActiveUI = discPerksUI.offlineCheat && getTodayLifeActionCount() >= 3;
       const offMult = (1 + getArtSum('offline') + getSkillTreeSum('offline') + getEquipStatSum('offline') / 100 + sb.offline) * afxUI.offlineFinalMultVal * apM.offlineFinalMult * (discOffActiveUI ? 2.5 : 1.0) * 100;
-      const relicMult = (1 + getArtSum('relicGain') + getSkillTreeSum('relicGain') + getEquipStatSum('relicGain') / 100 + sb.relicGain + getMilestoneSummary().relicGain + getEquipCodexBonusSummary().relicGain) * afxUI.relicFinalMultVal * apM.relicFinalMult * ovfUI.bonusChestToRelicMult * 100;
+      const relicMult = safeMulCap(
+        (1 + getArtSum('relicGain') + getSkillTreeSum('relicGain') + getEquipStatSum('relicGain') / 100 + sb.relicGain + getMilestoneSummary().relicGain + getEquipCodexBonusSummary().relicGain) * afxUI.relicFinalMultVal * apM.relicFinalMult * ovfUI.bonusChestToRelicMult,
+        getDisciplineRelicMult(),
+        1e180
+      );
       const bonusChest = Math.min(100, ovfUI.rawBonusChest * 100);
       const maxMp = getMaxMana();
       const mpRegen = 0.55 * (1 + getArtSum('mana') + getEquipStatSum('mana') / 100 + sb.mana);
@@ -16213,6 +16773,10 @@
       const dTierUI = getDisciplineTierInfo(dStateUI.rank);
       const dDmgMUI = getDisciplineDamageMult(dStateUI.rank);
       const dGoldMUI = getDisciplineGoldMult(dStateUI.rank);
+      const dRelicMUI = getDisciplineRelicMult(dStateUI.rank);
+      const dPwrEUI = getDisciplinePowerExp(dStateUI.rank);
+      const dHeatUI = getDisciplineEngineHeat();
+      const dHeatBadgeUI = getEngineHeatBadgeInfo(dHeatUI);
       const dBossMultUI = getDisciplineBossMult();
       const totalStreak = getTotalStreakDays();
       const streakMult = (getStreakDamageMult() - 1) * 100;
@@ -16229,9 +16793,9 @@
       if (ovfUI.mobHpToBossDmgMult > 1) ovfPartsUI.push(`Boss×${ovfUI.mobHpToBossDmgMult.toFixed(2)}`);
       if (ovfUI.bonusChestToRelicMult > 1) ovfPartsUI.push(`聖物×${ovfUI.bonusChestToRelicMult.toFixed(2)}`);
       const boostPartsUI = [];
-      if (lb.overloadActive) boostPartsUI.push('超載×2');
-      if (lb.furyActive) boostPartsUI.push(`狂暴×${lb.furyMult.toFixed(1).replace(/\.0$/, '')}`);
-      if (lb.goldRushActive) boostPartsUI.push('黃金×3');
+      if (lb.overloadActive) boostPartsUI.push(`超載${fmtMultCompact(lb.overloadMult)}`);
+      if (lb.furyActive) boostPartsUI.push(`狂暴${fmtMultCompact(lb.furyMult)}`);
+      if (lb.goldRushActive) boostPartsUI.push(`黃金${fmtMultCompact(lb.goldRushMult)}`);
 
       const row = (label, val, accent = 'text-white') => `
         <div class="flex items-center justify-between py-1.5 px-2.5 rounded-lg bg-obsidian-950/80 border border-slate-800/70 text-xs">
@@ -16278,8 +16842,8 @@
               })()}
               ${row('溢出轉換獨立倍率', ovfPartsUI.length > 0 ? ovfPartsUI.join(' · ') : '尚未溢出', 'text-violet-200')}
               ${row('綜合推估總 DPS', `${fmtNum(getTotalCombinedDps())} / 秒`, 'text-white')}
-              ${row('暴擊機率 / 暴擊傷害', `${critChance.toFixed(1)}% · ×${critMult.toFixed(2)}`, 'text-orange-300')}
-              ${row('即時自律爆發', boostPartsUI.length > 0 ? boostPartsUI.join(' · ') + (lb.anyBoostActive ? `（總傷×${fmtNum(lb.dmgMult)}）` : '') : '未啟動', 'text-rose-300')}
+              ${row('暴擊機率 / 暴擊傷害', `${critChance.toFixed(1)}% · ${fmtMultCompact(critMult)}`, 'text-orange-300')}
+              ${row('即時自律爆發', boostPartsUI.length > 0 ? boostPartsUI.join(' · ') + (lb.anyBoostActive ? `（總傷${fmtMultCompact(lb.dmgMult)}）` : '') : '未啟動', 'text-rose-300')}
               ${row('對 Boss 傷害', `+${fmtNum(Math.round(bossDmg))}%${ovfUI.mobHpToBossDmgMult > 1 ? ` (溢出×${ovfUI.mobHpToBossDmgMult.toFixed(2)})` : ''}${dBossMultUI > 1 ? ' (屠王×2)' : ''}`, 'text-rose-300')}
               ${row('Boss 時間', `${Math.round(bossSec)} 秒${getDisciplineBossTimeBonus() > 0 ? ' (含屠王+15s)' : ''}`, 'text-rose-300')}
               ${row('破甲削血', `-${mobHpDown.toFixed(1)}%`, 'text-rose-300')}
@@ -16291,11 +16855,11 @@
           <div class="space-y-1.5">
             <div class="text-[11px] font-bold text-amber-300 uppercase tracking-wider">經濟與技能</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-              ${row('金幣掉落', `×${fmtNum(goldMult)}`, 'text-amber-300')}
+              ${row('金幣掉落', fmtMultCompact(goldMult), 'text-amber-300')}
               ${row('暴富金幣', `${jpChance.toFixed(1)}% · ×${jpMult}`, 'text-amber-300')}
               ${row('升級折扣', `-${costDisc.toFixed(1)}%`, 'text-amber-300')}
               ${row('離線收益', `${fmtNum(Math.round(offMult))}%${discOffActiveUI ? ' (放置外掛×2.5)' : ''}`, 'text-amber-300')}
-              ${row('轉生聖物點', `${fmtNum(Math.round(relicMult))}%`, 'text-violet-300')}
+              ${row('轉生聖物點', relicMult >= 10 ? fmtMultCompact(relicMult) : `${Math.round(relicMult * 100)}%`, 'text-violet-300')}
               ${row('額外寶箱率', `${bonusChest.toFixed(1)}%` + (ovfUI.bonusChestOver > 0 ? ` (溢出 +${(ovfUI.bonusChestOver * 100).toFixed(1)}%→聖物×${ovfUI.bonusChestToRelicMult.toFixed(2)})` : (bonusChest >= 100 ? ' (上限，保底+1)' : '')), 'text-violet-300')}
               ${row('魔力上限／回魔', `${maxMp} MP · ${mpRegen.toFixed(2)}/秒`, 'text-violet-300')}
               ${row('技能冷卻', `-${cdrPct.toFixed(1)}%`, 'text-violet-300')}
@@ -16307,7 +16871,8 @@
           <div class="space-y-1.5">
             <div class="text-[11px] font-bold text-emerald-300 uppercase tracking-wider">自律連動與 AP 獨立乘區</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-              ${row('自律共鳴等級', `Lv.${dStateUI.rank}【${dTierUI.name}】 · 傷×${fmtNum(dDmgMUI)} · 金×${fmtNum(dGoldMUI)}`, 'text-emerald-300')}
+              ${row('自律共鳴等級', `Lv.${dStateUI.rank}【${dTierUI.name}】 · ${dHeatBadgeUI.text}`, 'text-emerald-300')}
+              ${row('雙引擎膨脹倍率', `傷${fmtMultCompact(dDmgMUI)} · ^${dPwrEUI.toFixed(2)} · 金${fmtMultCompact(dGoldMUI)} · 聖${fmtMultCompact(dRelicMUI)}`, 'text-fuchsia-300')}
               ${row('生活獎勵倍率', `${fmtNum(Math.round(lifeMult))}%（自動取最高持有）`, 'text-emerald-300')}
               ${row('四大自律連勝總天數', `${hbAll.waterDays + hbAll.dietDays + hbAll.workoutDays + hbAll.journalDays} 天（連勝獨立 ×${apM.streakFinalMult.toFixed(2)}${hbAll.domainMult > 1 ? ' · 領域×1.5' : ''}）`, 'text-cyan-300')}
               ${row('AP 獨立戰鬥／轉生乘區', `終傷×${apM.apAllFinalDmgMult.toFixed(2)} · 聖物×${apM.apRelicFinalMult.toFixed(2)} · SP×${apM.prestigeSpFinalMult.toFixed(2)}`, 'text-emerald-200')}
@@ -17188,7 +17753,8 @@
             </span>
             <div data-scroll-keep="heroes-list" class="space-y-2 max-h-[540px] overflow-y-auto pr-1">
             ${(() => {
-              const _heroGlobalMult = getHeroGlobalDpsMult();
+              const _heroGlobalNoDisc = getHeroGlobalDpsMultNoDisc();
+              const _discDmgM = getDisciplineDamageMult();
               const _heroRawSum = HERO_CATALOG.reduce((acc, hh) => acc + getHeroSingleDps(hh, g.heroes[hh.id] || 0), 0);
               return HERO_CATALOG.map(h => {
               const lv = g.heroes[h.id] || 0;
@@ -17224,7 +17790,7 @@
                           <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300" style="${asc > 0 ? `border:1px solid ${h.color}66; color:${h.weapon}; box-shadow:0 0 8px ${h.color}44` : ''}">Lv.${lv}${asc > 0 ? ` ★${asc}` : ''}</span>
                           <button onclick="toggleMilestonePanel('${h.id}')" class="px-1.5 py-0.5 rounded bg-slate-800/90 hover:bg-slate-700 text-[10px] text-indigo-300 font-semibold">${isOpen ? '收合' : '里程碑'}</button>
                         </div>
-                        <div class="text-[11px] text-slate-400">${esc(h.role)} · ${lv > 0 ? (() => { const raw = getHeroSingleDps(h, lv); const realDps = raw * _heroGlobalMult; const pct = _heroRawSum > 0 ? (raw / _heroRawSum) * 100 : 0; const pctTxt = pct < 0.1 ? '<0.1%' : pct >= 10 ? `${Math.round(pct)}%` : `${pct.toFixed(1)}%`; return `<span class="text-purple-300 font-semibold">DPS ${fmtNum(realDps)}/s</span> <span class="text-slate-500">(${pctTxt})</span>`; })() : `基礎 ${fmtNum(h.baseDps)}/s`}</div>
+                        <div class="text-[11px] text-slate-400">${esc(h.role)} · ${lv > 0 ? (() => { const raw = getHeroSingleDps(h, lv); const realDps = raw > 0 ? applyDisciplineHyperPower(safeMulCap(raw, _heroGlobalNoDisc, 1e280), _discDmgM, 292) : 0; const pct = _heroRawSum > 0 ? (raw / _heroRawSum) * 100 : 0; const pctTxt = pct < 0.1 ? '<0.1%' : pct >= 10 ? `${Math.round(pct)}%` : `${pct.toFixed(1)}%`; return `<span class="text-purple-300 font-semibold">DPS ${fmtNum(realDps)}/s</span> <span class="text-slate-500">(${pctTxt})</span>`; })() : `基礎 ${fmtNum(h.baseDps)}/s`}</div>
                         <div class="text-[10px] text-amber-300/85 truncate">${msLineText}</div>
                       </div>
                     </div>
@@ -17850,9 +18416,9 @@
 
         const streakRows = [
           { icon: '💧', label: '飲水連勝', days: hb.waterDays, val: `武士攻擊速度 +${(hb.apsBonus * 100).toFixed(1)}%`, col: 'text-cyan-300', act: "switchTab('health'); setHealthSubtab('water_diet')" },
-          { icon: '🍱', label: '飲食連勝', days: hb.dietDays, val: `金幣掉落 +${(hb.dietGoldBonus * 100).toFixed(1)}%`, col: 'text-amber-300', act: "switchTab('health'); setHealthSubtab('water_diet')" },
-          { icon: '🔥', label: '運動連勝', days: hb.workoutDays, val: `全隊傷害 +${(hb.dmgBonus * 100).toFixed(1)}%`, col: 'text-rose-300', act: "switchTab('health'); setHealthSubtab('workout')" },
-          { icon: '📖', label: '日記連勝', days: hb.journalDays, val: `暴擊傷害 +${(hb.journalCritDmg * 100).toFixed(1)}%`, col: 'text-orange-300', act: "switchTab('review')" }
+          { icon: '🍱', label: '飲食連勝', days: hb.dietDays, val: `金幣掉落 ${fmtBonusLabel(hb.dietGoldBonus)}`, col: 'text-amber-300', act: "switchTab('health'); setHealthSubtab('water_diet')" },
+          { icon: '🔥', label: '運動連勝', days: hb.workoutDays, val: `全隊傷害 ${fmtBonusLabel(hb.dmgBonus)}`, col: 'text-rose-300', act: "switchTab('health'); setHealthSubtab('workout')" },
+          { icon: '📖', label: '日記連勝', days: hb.journalDays, val: `暴擊傷害 ${fmtBonusLabel(hb.journalCritDmg)}`, col: 'text-orange-300', act: "switchTab('review')" }
         ];
 
         box.innerHTML = `
@@ -17860,19 +18426,19 @@
           <div class="glass-card rounded-2xl p-3.5 space-y-2">
             <div class="flex items-center justify-between">
               <div class="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5"><i data-lucide="zap" class="w-4 h-4 ${lb.anyBoostActive || lb.goldRushActive ? 'text-amber-300' : 'text-slate-500'}"></i>即時自律爆發祝福</div>
-              <span class="text-[10px] font-mono ${lb.anyBoostActive ? 'text-rose-300 font-bold' : 'text-slate-500'}">${lb.anyBoostActive ? `總傷 ×${fmtNum(lb.dmgMult)}` : '未啟動'}</span>
+              <span class="text-[10px] font-mono ${lb.anyBoostActive ? 'text-rose-300 font-bold' : 'text-slate-500'}">${lb.anyBoostActive ? `總傷 ${fmtMultCompact(lb.dmgMult)}` : '未啟動'}</span>
             </div>
             <div class="grid grid-cols-3 gap-1.5 text-center">
               <div class="p-2 rounded-xl bg-obsidian-950/85 border ${lb.overloadActive ? 'border-rose-400/55' : 'border-slate-800'}">
-                <div class="text-[10px] font-bold text-rose-300">自律超載 ×2</div>
+                <div class="text-[10px] font-bold text-rose-300">自律超載 ${lb.overloadActive ? fmtMultCompact(lb.overloadMult) : ''}</div>
                 <div class="font-mono text-xs font-extrabold mt-0.5 ${lb.overloadActive ? 'text-white' : 'text-slate-500'}">${lb.overloadActive ? fmtRemain(lb.overloadSec) : '未啟動'}</div>
               </div>
               <div class="p-2 rounded-xl bg-obsidian-950/85 border ${lb.furyActive ? 'border-orange-400/65' : 'border-slate-800'}">
-                <div class="text-[10px] font-bold text-orange-300">狂暴 ×${lb.furyActive ? lb.furyMult.toFixed(1).replace(/\.0$/, '') : '3'}</div>
+                <div class="text-[10px] font-bold text-orange-300">狂暴 ${lb.furyActive ? fmtMultCompact(lb.furyMult) : ''}</div>
                 <div class="font-mono text-xs font-extrabold mt-0.5 ${lb.furyActive ? 'text-amber-200' : 'text-slate-500'}">${lb.furyActive ? fmtRemain(lb.furySec) : '未啟動'}</div>
               </div>
               <div class="p-2 rounded-xl bg-obsidian-950/85 border ${lb.goldRushActive ? 'border-amber-400/65' : 'border-slate-800'}">
-                <div class="text-[10px] font-bold text-amber-300">黃金狂潮 ×3</div>
+                <div class="text-[10px] font-bold text-amber-300">黃金狂潮 ${lb.goldRushActive ? fmtMultCompact(lb.goldRushMult) : ''}</div>
                 <div class="font-mono text-xs font-extrabold mt-0.5 ${lb.goldRushActive ? 'text-amber-200' : 'text-slate-500'}">${lb.goldRushActive ? fmtRemain(lb.goldRushSec) : '未啟動'}</div>
               </div>
             </div>
@@ -18149,12 +18715,13 @@
           state.dailyAllClearedApClaimed[today] = true;
           state.game.apEarned = (state.game.apEarned || 0) + 1;
           addLifeBuff({ furyMins: 60, furyMult: 5.0, goldRushMins: 60, resetSkills: true });
+          const _lbAll = getLifeBuffSummary();
           grantDisciplineExp(25, 'daily_all', 1);
           state.activityLog.unshift({
             id: uid('act'),
             date: today,
             time: new Date().toTimeString().slice(0, 5),
-            reason: '📋 今日每日任務全數達成（+1 AP、合計 +2 AP · 60分狂暴×5＆黃金×3）',
+            reason: `📋 今日每日任務全數達成（+1 AP、合計 +2 AP · 60分狂暴${fmtMultCompact(_lbAll.furyMult)}＆黃金${fmtMultCompact(_lbAll.goldRushMult)}）`,
             gold: 0, chests: 0, relics: 0
           });
           if (state.activityLog.length > 80) state.activityLog.pop();
@@ -18163,7 +18730,7 @@
           if (state.settings.confettiEnabled && typeof confetti === 'function') {
             try { confetti({ particleCount: 70, spread: 70, origin: { y: 0.45 } }); } catch (_) {}
           }
-          showToast('📋 今日每日任務全數完成！+1 AP（合計 +2 AP）· 60分狂暴×5＆黃金×3＋滿魔零CD！', 'gold');
+          showToast(`📋 今日每日任務全數完成！+1 AP（合計 +2 AP）· 60分狂暴${fmtMultCompact(_lbAll.furyMult)}＆黃金${fmtMultCompact(_lbAll.goldRushMult)}＋滿魔零CD！`, 'gold');
         }
         if (typeof getDailyLifeDustPackStatus === 'function') {
           const dustSt = getDailyLifeDustPackStatus();
@@ -20916,6 +21483,7 @@
       const g = (state.shortGoals || []).find(x => x.id === id); if (!g || g.completed) return;
       const today = getTodayStr();
       g.current = Math.min(g.target, +(Number(g.current || 0) + Number(delta || 0)).toFixed(2));
+      g.lastProgressDate = today;
       if (!g.dailyRewarded) g.dailyRewarded = {};
       if (!g.dailyRewarded[today]) {
         g.dailyRewarded[today] = true;
@@ -20924,18 +21492,23 @@
       }
       if (g.current >= g.target && !g.rewardClaimed) {
         g.completed = true;
+        g.completedDate = today;
         g.rewardClaimed = true;
         const days = Number(g.durationDays || 14);
         const idleMins = days >= 15 ? 45 : (days >= 8 ? 30 : 15);
         const apGain = days >= 15 ? 2 : 1;
         const chestGain = days >= 15 ? 1 : 0;
-        const bonusGold = Math.max(50, Math.round(calcIdleGoldPerMin() * idleMins));
-        state.game.gold += bonusGold;
+        const bonusGoldRaw = Math.max(50, safeMulCap(calcIdleGoldPerMin(), idleMins, 1e292));
+        const bonusGold = bonusGoldRaw < 1e15 ? Math.round(bonusGoldRaw) : bonusGoldRaw;
+        state.game.gold = safeClampNum(state.game.gold + bonusGold, 1e292);
         state.game.apEarned = (state.game.apEarned || 0) + apGain;
         if (chestGain > 0) state.game.chests = (state.game.chests || 0) + chestGain;
         addLifeBuff({ furyMins: 45, furyMult: 4.0, goldRushMins: days >= 15 ? 45 : 0, resetSkills: true });
         grantDisciplineExp(35, 'goal_done', 10);
-        const buffNote = days >= 15 ? ' · 45分狂暴×4＆黃金×3＋滿魔零CD' : ' · 45分狂暴×4＋滿魔零CD';
+        const _lbGoal = getLifeBuffSummary();
+        const buffNote = days >= 15
+          ? ` · 45分狂暴${fmtMultCompact(_lbGoal.furyMult)}＆黃金${fmtMultCompact(_lbGoal.goldRushMult)}＋滿魔零CD`
+          : ` · 45分狂暴${fmtMultCompact(_lbGoal.furyMult)}＋滿魔零CD`;
         state.activityLog.unshift({
           id: uid('act'), date: today, time: new Date().toTimeString().slice(0, 5),
           reason: `短期目標達標：${g.title}（+${apGain} AP${chestGain ? ` +${chestGain} 寶箱` : ''}${buffNote}）`,
@@ -22667,6 +23240,7 @@
         category,
         amount: Math.max(1, Number(amount) || 0),
         createdAt: now,
+        createdDate: today,
         unlockAt: now + 48 * 3600 * 1000,
         status: 'cooling',
         decidedAt: null
@@ -22675,8 +23249,9 @@
       const cnt = state.coolingAddTracker[today] || 0;
       if (cnt < 2) {
         state.coolingAddTracker[today] = cnt + 1;
-        const gold = Math.max(20, Math.round(calcIdleGoldPerMin() * 10));
-        state.game.gold += gold;
+        const goldRaw = Math.max(20, safeMulCap(calcIdleGoldPerMin(), 10, 1e292));
+        const gold = goldRaw < 1e15 ? Math.round(goldRaw) : goldRaw;
+        state.game.gold = safeClampNum((state.game.gold || 0) + gold, 1e292);
         state.game.mana = Math.min(getMaxMana(), (state.game.mana || 0) + 15);
         grantDisciplineExp(5, 'cool_add', 2);
         state.activityLog.unshift({ id: uid('act'), date: today, time: new Date().toTimeString().slice(0, 5), reason: `🧊 加入 48H 冷卻區：${name || category}`, gold, chests: 0, relics: 0 });
@@ -22715,21 +23290,25 @@
       const today = getTodayStr();
       it.status = decision;
       it.decidedAt = Date.now();
+      it.decidedDate = today;
       const idlePerMin = calcIdleGoldPerMin();
       if (decision === 'abandoned') {
-        const gold = Math.max(60, Math.round(idlePerMin * 25));
-        state.game.gold += gold;
+        const goldRaw = Math.max(60, safeMulCap(idlePerMin, 25, 1e292));
+        const gold = goldRaw < 1e15 ? Math.round(goldRaw) : goldRaw;
+        state.game.gold = safeClampNum(state.game.gold + gold, 1e292);
         state.game.apEarned = (state.game.apEarned || 0) + 1;
         addLifeBuff({ furyMins: 45, furyMult: 4.0, goldRushMins: 45, resetSkills: true });
         grantDisciplineExp(30, 'cool_abandoned', 10);
-        state.activityLog.unshift({ id: uid('act'), date: today, time: new Date().toTimeString().slice(0, 5), reason: `🛡️ 48H 冷卻成功忍住不買「${it.name}」省下 NT$${Number(it.amount).toLocaleString()}（+1 AP · 45分狂暴×4＆黃金×3）`, gold, chests: 0, relics: 0 });
+        const _lbCool = getLifeBuffSummary();
+        state.activityLog.unshift({ id: uid('act'), date: today, time: new Date().toTimeString().slice(0, 5), reason: `🛡️ 48H 冷卻成功忍住不買「${it.name}」省下 NT$${Number(it.amount).toLocaleString()}（+1 AP · 45分狂暴${fmtMultCompact(_lbCool.furyMult)}＆黃金${fmtMultCompact(_lbCool.goldRushMult)}）`, gold, chests: 0, relics: 0 });
         if (typeof launchConfetti === 'function') launchConfetti();
-        showToast(`🛡️ 漂亮！忍住不買省下 NT$${Number(it.amount).toLocaleString()}，+${fmtNum(gold)} 金幣、+1 AP · 45分狂暴×4＆黃金×3＋滿魔零CD！`, 'gold');
+        showToast(`🛡️ 漂亮！忍住不買省下 NT$${Number(it.amount).toLocaleString()}，+${fmtNum(gold)} 金幣、+1 AP · 45分狂暴${fmtMultCompact(_lbCool.furyMult)}＆黃金${fmtMultCompact(_lbCool.goldRushMult)}＋滿魔零CD！`, 'gold');
       } else {
         state.transactions.unshift({ id: uid('tx'), date: today, type: 'expense', category: it.category, amount: it.amount, pay: '行動支付', note: `${it.name}（48H冷卻確認購入）` });
         if (state.noSpendDates && state.noSpendDates[today]) delete state.noSpendDates[today];
-        const gold = Math.max(40, Math.round(idlePerMin * 15));
-        state.game.gold += gold;
+        const goldRaw = Math.max(40, safeMulCap(idlePerMin, 15, 1e292));
+        const gold = goldRaw < 1e15 ? Math.round(goldRaw) : goldRaw;
+        state.game.gold = safeClampNum(state.game.gold + gold, 1e292);
         state.game.apEarned = (state.game.apEarned || 0) + 1;
         grantDisciplineExp(15, 'cool_purchased', 10);
         state.activityLog.unshift({ id: uid('act'), date: today, time: new Date().toTimeString().slice(0, 5), reason: `🛍️ 48H 冷卻後理性購入「${it.name}」（+1 AP）`, gold, chests: 0, relics: 0 });
@@ -23278,7 +23857,7 @@
               <div class="w-10 h-10 rounded-xl bg-violet-500/20 border border-violet-400/40 flex items-center justify-center text-violet-300 text-lg font-extrabold">🔥</div>
               <div>
                 <div class="text-sm font-extrabold text-white">每日日記連勝 <span class="text-violet-300 text-base">${hb.journalDays} 天</span></div>
-                <div class="text-[11px] text-slate-400 flex items-center">暴擊傷害 <strong class="text-violet-300 ml-1">+${(hb.journalCritDmg * 100).toFixed(1)}%</strong>${infoTipBtn('journal')}</div>
+                <div class="text-[11px] text-slate-400 flex items-center">暴擊傷害 <strong class="text-violet-300 ml-1">${fmtBonusLabel(hb.journalCritDmg)}</strong>${infoTipBtn('journal')}</div>
               </div>
             </div>
             <div class="flex items-center gap-2">
@@ -24024,14 +24603,16 @@
     function calcRiftFirstClearDust(tier) {
       const t = Math.max(1, Math.floor(Number(tier) || 1));
       const dustMult = (typeof getApIndependentMults === 'function' ? getApIndependentMults().abyssDustFinalMult : 1)
-        * (typeof getDisciplinePerks === 'function' && getDisciplinePerks().abyssMaster ? 1.5 : 1);
+        * (typeof getDisciplinePerks === 'function' && getDisciplinePerks().abyssMaster ? 1.5 : 1)
+        * (typeof getDisciplineDustMult === 'function' ? getDisciplineDustMult() : 1);
       return Math.round((20 + t * 6) * dustMult);
     }
 
     function getRiftDailyRewardPreview(tier) {
       const t = Math.max(1, Math.floor(Number(tier) || 1));
       const dustMult = (typeof getApIndependentMults === 'function' ? getApIndependentMults().abyssDustFinalMult : 1)
-        * (typeof getDisciplinePerks === 'function' && getDisciplinePerks().abyssMaster ? 1.5 : 1);
+        * (typeof getDisciplinePerks === 'function' && getDisciplinePerks().abyssMaster ? 1.5 : 1)
+        * (typeof getDisciplineDustMult === 'function' ? getDisciplineDustMult() : 1);
       const dust = Math.round((25 + t * 10) * dustMult);
       const refStage = Math.max(ABYSS_RIFT_UNLOCK_STAGE, (state && state.game && state.game.maxStage) || ABYSS_RIFT_UNLOCK_STAGE);
       const relicMult = Math.min(1.5, 0.5 + t * 0.02);
@@ -24662,7 +25243,9 @@
     function copyFlexText() {
       const g = state.game, t = getEquippedTitleObj();
       const dRank = ensureDisciplineState().rank, dTier = getDisciplineTierInfo(dRank);
-      const txt = `⚔️【LifeQuest OS 賽博武士戰績】\n冒險者：${state.player.name}｜稱號：《${t.name}》\n🌿 自律共鳴：Lv.${dRank}【${dTier.name}】（終傷 ×${fmtNum(getDisciplineDamageMult(dRank))}）\n🏰 最高推關：第 ${g.maxStage} 關（已轉生 ${g.prestiges} 次）\n⚡ 總輸出：${fmtNum(getTotalCombinedDps())}/s｜武士攻速：${getSamuraiAps().toFixed(2)} 刀/秒\n💎 遠古聖物：${getOwnedArtifactCount()}/${ARTIFACT_CATALOG.length}｜解鎖稱號：${state.player.unlockedTitles.length}/${TITLES_CATALOG.length}\n自律每一天，現實與賽博深淵同步進化！`;
+      const dPow = getDisciplinePowerExp(dRank);
+      const powTxt = dPow > 1 ? ` · 次方 ^${dPow.toFixed(2)}` : '';
+      const txt = `⚔️【LifeQuest OS 賽博武士戰績】\n冒險者：${state.player.name}｜稱號：《${t.name}》\n🌿 自律共鳴：Lv.${dRank}【${dTier.name}】（終傷 ${fmtMultCompact(getDisciplineDamageMult(dRank))}${powTxt}）\n🏰 最高推關：第 ${g.maxStage} 關（已轉生 ${g.prestiges} 次）\n⚡ 總輸出：${fmtNum(getTotalCombinedDps())}/s｜武士攻速：${getSamuraiAps().toFixed(2)} 刀/秒\n💎 遠古聖物：${getOwnedArtifactCount()}/${ARTIFACT_CATALOG.length}｜解鎖稱號：${state.player.unlockedTitles.length}/${TITLES_CATALOG.length}\n自律每一天，現實與賽博深淵同步進化！`;
       try { if (navigator.clipboard) navigator.clipboard.writeText(txt); else { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); } } catch (_) {}
       showToast('已複製社群炫耀文案！', 'success');
     }
@@ -24670,6 +25253,8 @@
       const c = document.createElement('canvas'); c.width = 900; c.height = 500;
       const ctx = c.getContext('2d'), g = state.game, t = getEquippedTitleObj();
       const dRank = ensureDisciplineState().rank, dTier = getDisciplineTierInfo(dRank);
+      const dPow = getDisciplinePowerExp(dRank);
+      const powTxt = dPow > 1 ? ` · ^${dPow.toFixed(2)}` : '';
       const bg = ctx.createLinearGradient(0, 0, 900, 500); bg.addColorStop(0, '#05070E'); bg.addColorStop(0.5, '#0F172A'); bg.addColorStop(1, '#1E1038');
       ctx.fillStyle = bg; ctx.fillRect(0, 0, 900, 500);
       ctx.strokeStyle = '#22D3EE'; ctx.lineWidth = 5; ctx.strokeRect(18, 18, 864, 464);
@@ -24694,7 +25279,7 @@
       ctx.fillText(`四大自律連勝｜飲水 ${hbCard.waterDays}天 · 飲食 ${hbCard.dietDays}天 · 運動 ${hbCard.workoutDays}天 · 日記 ${hbCard.journalDays}天`, 52, 408);
       ctx.fillStyle = '#64748B'; ctx.font = '500 14px sans-serif';
       const brBest = (g.bossRush && g.bossRush.allTimeBestDamage) || 0;
-      ctx.fillText(`Boss Rush 巔峰：${fmtNum(brBest)} · 輪迴轉生 ${g.prestiges} 次 · 自律終傷 ×${fmtNum(getDisciplineDamageMult(dRank))} · ${getTodayStr()}`, 52, 444);
+      ctx.fillText(`Boss Rush 巔峰：${fmtNum(brBest)} · 輪迴轉生 ${g.prestiges} 次 · 自律終傷 ${fmtMultCompact(getDisciplineDamageMult(dRank))}${powTxt} · ${getTodayStr()}`, 52, 444);
       c.toBlob(blob => { if (blob) { downloadBlob(blob, `LifeQuest_CyberSamurai_Stage${g.maxStage}.png`); showToast('已下載賽博武士炫耀圖卡 PNG！', 'gold'); } });
     }
 
@@ -25160,6 +25745,9 @@
       const startTab = (typeof isMainGuideActive === 'function' && isMainGuideActive()) ? 'battle' : 'dashboard';
       switchTab(startTab);
       tryRestoreFromIDB();
+      setTimeout(() => {
+        if (typeof scheduleDisciplineEngineWarning === 'function') scheduleDisciplineEngineWarning(false);
+      }, 450);
     });
   </script>
 </body>
