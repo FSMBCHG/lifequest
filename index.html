@@ -2127,9 +2127,53 @@
     // =========================================================================
     // 2. UTILITIES & LOCAL STORAGE (LocalStorage + IndexedDB)
     // =========================================================================
+    let _perfCacheEpoch = 1;
+    const _perfCache = Object.create(null);
+    let _todayStrCache = '';
+    let _todayStrSec = -1;
+    function invalidatePerfCaches() {
+      _perfCacheEpoch++;
+      for (const k in _perfCache) delete _perfCache[k];
+    }
+    function _getLifeCacheKey() {
+      const s = state;
+      const g = s && s.game;
+      const d = g && g.discipline;
+      const today = getTodayStr();
+      return `${_perfCacheEpoch}|${today}|${(s && s.settings && s.settings.waterGoal) || 2000}|${(s && s.waterLogs && s.waterLogs[today]) || 0}|${(s && s.meals && s.meals.length) || 0}|${(s && s.workouts && s.workouts.length) || 0}|${(s && s.journals && s.journals.length) || 0}|${(s && s.weights && s.weights.length) || 0}|${(s && s.transactions && s.transactions.length) || 0}|${(s && s.coolingItems && s.coolingItems.length) || 0}|${(s && s.shortGoals && s.shortGoals.length) || 0}|${(d && d.rank) || 1}|${(d && d.exp) || 0}`;
+    }
+    function _getCombatCacheKey(nowMs) {
+      const g = state && state.game;
+      const eq = (g && g.equipped) || {};
+      const sk = (g && g.activeSkills) || {};
+      const lb = (g && g.lifeBuffs) || {};
+      const mUntil = typeof mageSkillBuffUntil !== 'undefined' ? mageSkillBuffUntil : 0;
+      const activeMask =
+        (nowMs < ((sk.overclock && sk.overclock.activeUntil) || 0) ? 1 : 0) |
+        (nowMs < ((sk.hacker && sk.hacker.activeUntil) || 0) ? 2 : 0) |
+        (nowMs < mUntil ? 4 : 0) |
+        (nowMs < (lb.overloadUntil || 0) ? 8 : 0) |
+        (nowMs < (lb.furyUntil || 0) ? 16 : 0) |
+        (nowMs < (lb.goldRushUntil || 0) ? 32 : 0) |
+        (window._abyssRiftActive ? 64 : 0) |
+        (window._bossRushActive ? 128 : 0);
+      return `${_perfCacheEpoch}|${(g && g.samuraiLv) || 1}|${eq.weapon || ''}|${eq.helmet || ''}|${eq.armor || ''}|${eq.aura || ''}|${activeMask}`;
+    }
+    function _cached(name, key, ttlMs, computeFn) {
+      const now = Date.now();
+      const hit = _perfCache[name];
+      if (hit && hit.key === key && (now - hit.ts) < ttlMs) return hit.val;
+      const val = computeFn();
+      _perfCache[name] = { key, ts: now, val };
+      return val;
+    }
     function getTodayStr() {
+      const sec = Math.floor(Date.now() / 1000);
+      if (sec === _todayStrSec && _todayStrCache) return _todayStrCache;
       const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      _todayStrSec = sec;
+      _todayStrCache = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      return _todayStrCache;
     }
     function getMonthStr(dateStr) { return (dateStr || getTodayStr()).slice(0, 7); }
     function getRecentDates(days) {
@@ -2817,7 +2861,14 @@
       alpha: 0.14 + Math.random() * 0.28,
       cyan: Math.random() > 0.35
     }));
+    let _cachedBattleBox = { w: 0, h: 0, el: null };
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('resize', () => { _cachedBattleBox.el = null; _cachedBattleBox.w = 0; _cachedBattleBox.h = 0; });
+    }
     function getBattleBox(cv) {
+      if (cv && _cachedBattleBox.el === cv && _cachedBattleBox.w > 0 && _cachedBattleBox.h > 0) {
+        return { w: _cachedBattleBox.w, h: _cachedBattleBox.h };
+      }
       return { w: (cv && cv.clientWidth) ? cv.clientWidth : 440, h: (cv && cv.clientHeight) ? cv.clientHeight : 230 };
     }
     let floatTexts = [];
@@ -3474,7 +3525,9 @@
           if (parsed && parsed.player && parsed.game) {
             _loadedFromLocalStorage = true;
             _idbRestoreDone = true;
-            return runStateMigrations(deepMergeState(createDefaultState(true), parsed));
+            const _lsRes = runStateMigrations(deepMergeState(createDefaultState(true), parsed));
+            invalidatePerfCaches();
+            return _lsRes;
           } else {
             // Preserve unexpected payload without overwriting it
             try { localStorage.setItem(CORRUPT_RAW_KEY, raw); } catch (_) {}
@@ -3496,12 +3549,15 @@
             _loadedFromLocalStorage = true;
             _idbRestoreDone = true;
             setTimeout(() => { if (typeof showToast === 'function') showToast('主存檔異常，已自動從「滾動備援存檔」還原進度！', 'warning'); }, 400);
-            return runStateMigrations(deepMergeState(createDefaultState(true), prevParsed));
+            const _bakRes = runStateMigrations(deepMergeState(createDefaultState(true), prevParsed));
+            invalidatePerfCaches();
+            return _bakRes;
           }
         }
       } catch (e2) {
         console.warn('loadState rolling backup fallback failed:', e2);
       }
+      invalidatePerfCaches();
       return createDefaultState(false);
     }
 
@@ -3518,7 +3574,8 @@
             if (snap && snap.player && snap.game && !_loadedFromLocalStorage && hasMeaningfulProgress(snap)) {
               _loadedFromLocalStorage = true;
               state = runStateMigrations(deepMergeState(createDefaultState(true), snap));
-              spawnMonster(); updateHUD(); renderCurrentView();
+              invalidatePerfCaches();
+              spawnMonster(); updateHUD(true); renderCurrentView();
               if (typeof renderHeroThumbnails === 'function') renderHeroThumbnails();
               showToast('已從備援資料庫（IndexedDB）自動還原進度', 'info');
               _idbRestoreDone = true;
@@ -3530,7 +3587,8 @@
               if (pSnap && pSnap.player && pSnap.game && !_loadedFromLocalStorage && hasMeaningfulProgress(pSnap)) {
                 _loadedFromLocalStorage = true;
                 state = runStateMigrations(deepMergeState(createDefaultState(true), pSnap));
-                spawnMonster(); updateHUD(); renderCurrentView();
+                invalidatePerfCaches();
+                spawnMonster(); updateHUD(true); renderCurrentView();
                 if (typeof renderHeroThumbnails === 'function') renderHeroThumbnails();
                 showToast('已從備援資料庫「滾動備份」自動還原進度', 'warning');
               }
@@ -3583,6 +3641,7 @@
     function saveState() {
       if (!state || !state.player || !state.game) return;
       if (!_idbRestoreDone && !_allowResetOverwrite) return;
+      invalidatePerfCaches();
       if (!document.hidden) state.game.lastActiveTs = Date.now();
       const serialized = JSON.stringify(state);
       try {
@@ -4183,24 +4242,26 @@
     }
 
     function getArtifactOverdriveMilestones() {
-      const cnt = getAwakenedArtifactCount();
-      let allFinalMult = 1;
-      if (cnt >= 1) allFinalMult = safeMulCap(allFinalMult, 1.80, 1e120);
-      if (cnt >= 6) allFinalMult = safeMulCap(allFinalMult, 2.00, 1e120);
-      if (cnt >= 12) allFinalMult = safeMulCap(allFinalMult, 2.50, 1e120);
-      if (cnt >= 30) allFinalMult = safeMulCap(allFinalMult, 12.0, 1e120);
-      return {
-        awakenedCount: cnt,
-        allFinalMult,
-        relicMult: cnt >= 3 ? 2.50 : 1.0,
-        prestigeDustMult: cnt >= 3 ? 1.25 : 1.0,
-        prestigeStartStageRatio: cnt >= 3 ? 0.50 : 0.35,
-        dustMult: cnt >= 6 ? 1.50 : 1.0,
-        skipCapAdd: cnt >= 6 ? 15 : 0,
-        affixScaleMult: cnt >= 12 ? 1.50 : 1.0,
-        powerExpBonus: cnt >= 20 ? 0.03 : 0,
-        maxOfflineAdvance: cnt >= 30 ? 3000 : 2000
-      };
+      return _cached('artOdMilestones', String(_perfCacheEpoch), 500, () => {
+        const cnt = getAwakenedArtifactCount();
+        let allFinalMult = 1;
+        if (cnt >= 1) allFinalMult = safeMulCap(allFinalMult, 1.80, 1e120);
+        if (cnt >= 6) allFinalMult = safeMulCap(allFinalMult, 2.00, 1e120);
+        if (cnt >= 12) allFinalMult = safeMulCap(allFinalMult, 2.50, 1e120);
+        if (cnt >= 30) allFinalMult = safeMulCap(allFinalMult, 12.0, 1e120);
+        return {
+          awakenedCount: cnt,
+          allFinalMult,
+          relicMult: cnt >= 3 ? 2.50 : 1.0,
+          prestigeDustMult: cnt >= 3 ? 1.25 : 1.0,
+          prestigeStartStageRatio: cnt >= 3 ? 0.50 : 0.35,
+          dustMult: cnt >= 6 ? 1.50 : 1.0,
+          skipCapAdd: cnt >= 6 ? 15 : 0,
+          affixScaleMult: cnt >= 12 ? 1.50 : 1.0,
+          powerExpBonus: cnt >= 20 ? 0.03 : 0,
+          maxOfflineAdvance: cnt >= 30 ? 3000 : 2000
+        };
+      });
     }
 
     function getArtifactOverdriveExpMult() {
@@ -4208,54 +4269,58 @@
     }
 
     function getArtifactOverdriveTeamMult() {
-      return safeMulCap(getArtifactOverdriveExpMult(), getArtifactOverdriveMilestones().allFinalMult, 1e120);
+      return _cached('artOdTeamMult', String(_perfCacheEpoch), 500, () =>
+        safeMulCap(getArtifactOverdriveExpMult(), getArtifactOverdriveMilestones().allFinalMult, 1e120)
+      );
     }
 
     function getArtifactAwakeningSummary() {
-      const g = state && state.game;
-      const out = {
-        awakenedCount: 0,
-        allFinalMult: 1, samuraiMult: 1, heroMult: 1, bossMult: 1, critMult: 1,
-        goldMult: 1, jackpotMult: 1, relicMult: 1, dustMult: 1, offlineMult: 1,
-        apsMult: 1, cloneMult: 1, iaidoMult: 1, comboAwakeMult: 1,
-        activeDurBonusSec: 0, skipCapAdd: 0, bossRushMult: 1,
-        waterMult: 1, lifeRelicMult: 1, streakAwakeMult: 1
-      };
-      if (!g || !g.artifactOverdrive) return out;
-      let allDmgAdd = 0, allDmgMultProd = 1;
-      let samuraiAdd = 0, samuraiMultProd = 1;
-      ARTIFACT_CATALOG.forEach(a => {
-        if (!((g.artifacts && g.artifacts[a.id]) > 0)) return;
-        if (getArtifactOverdriveLv(a.id) < 5) return;
-        const aw = ARTIFACT_OC5_AWAKENINGS[a.id];
-        if (!aw) return;
-        out.awakenedCount++;
-        if (aw.allDmgAdd) allDmgAdd += aw.allDmgAdd;
-        if (aw.allDmgMult) allDmgMultProd = safeMulCap(allDmgMultProd, aw.allDmgMult, 1e60);
-        if (aw.samuraiAdd) samuraiAdd += aw.samuraiAdd;
-        if (aw.samuraiMult) samuraiMultProd = safeMulCap(samuraiMultProd, aw.samuraiMult, 1e60);
-        if (aw.heroMult) out.heroMult = safeMulCap(out.heroMult, aw.heroMult, 1e60);
-        if (aw.bossMult) out.bossMult = safeMulCap(out.bossMult, aw.bossMult, 1e60);
-        if (aw.critMult) out.critMult = safeMulCap(out.critMult, aw.critMult, 1e60);
-        if (aw.goldMult) out.goldMult = safeMulCap(out.goldMult, aw.goldMult, 1e60);
-        if (aw.jackpotMult) out.jackpotMult = safeMulCap(out.jackpotMult, aw.jackpotMult, 1e40);
-        if (aw.relicMult) out.relicMult = safeMulCap(out.relicMult, aw.relicMult, 1e40);
-        if (aw.dustMult) out.dustMult = safeMulCap(out.dustMult, aw.dustMult, 1e20);
-        if (aw.offlineMult) out.offlineMult = safeMulCap(out.offlineMult, aw.offlineMult, 1e40);
-        if (aw.apsMult) out.apsMult = safeMulCap(out.apsMult, aw.apsMult, 1e10);
-        if (aw.cloneMult) out.cloneMult = safeMulCap(out.cloneMult, aw.cloneMult, 1e20);
-        if (aw.iaidoMult) out.iaidoMult = safeMulCap(out.iaidoMult, aw.iaidoMult, 1e40);
-        if (aw.comboAwakeMult) out.comboAwakeMult = safeMulCap(out.comboAwakeMult, aw.comboAwakeMult, 1e10);
-        if (aw.activeDurBonusSec) out.activeDurBonusSec += aw.activeDurBonusSec;
-        if (aw.skipCapAdd) out.skipCapAdd += aw.skipCapAdd;
-        if (aw.bossRushMult) out.bossRushMult = safeMulCap(out.bossRushMult, aw.bossRushMult, 1e20);
-        if (aw.waterMult) out.waterMult = safeMulCap(out.waterMult, aw.waterMult, 1e10);
-        if (aw.lifeRelicMult) out.lifeRelicMult = safeMulCap(out.lifeRelicMult, aw.lifeRelicMult, 1e10);
-        if (aw.streakAwakeMult) out.streakAwakeMult = safeMulCap(out.streakAwakeMult, aw.streakAwakeMult, 1e10);
+      return _cached('artAwakeningSum', String(_perfCacheEpoch), 500, () => {
+        const g = state && state.game;
+        const out = {
+          awakenedCount: 0,
+          allFinalMult: 1, samuraiMult: 1, heroMult: 1, bossMult: 1, critMult: 1,
+          goldMult: 1, jackpotMult: 1, relicMult: 1, dustMult: 1, offlineMult: 1,
+          apsMult: 1, cloneMult: 1, iaidoMult: 1, comboAwakeMult: 1,
+          activeDurBonusSec: 0, skipCapAdd: 0, bossRushMult: 1,
+          waterMult: 1, lifeRelicMult: 1, streakAwakeMult: 1
+        };
+        if (!g || !g.artifactOverdrive) return out;
+        let allDmgAdd = 0, allDmgMultProd = 1;
+        let samuraiAdd = 0, samuraiMultProd = 1;
+        ARTIFACT_CATALOG.forEach(a => {
+          if (!((g.artifacts && g.artifacts[a.id]) > 0)) return;
+          if (getArtifactOverdriveLv(a.id) < 5) return;
+          const aw = ARTIFACT_OC5_AWAKENINGS[a.id];
+          if (!aw) return;
+          out.awakenedCount++;
+          if (aw.allDmgAdd) allDmgAdd += aw.allDmgAdd;
+          if (aw.allDmgMult) allDmgMultProd = safeMulCap(allDmgMultProd, aw.allDmgMult, 1e60);
+          if (aw.samuraiAdd) samuraiAdd += aw.samuraiAdd;
+          if (aw.samuraiMult) samuraiMultProd = safeMulCap(samuraiMultProd, aw.samuraiMult, 1e60);
+          if (aw.heroMult) out.heroMult = safeMulCap(out.heroMult, aw.heroMult, 1e60);
+          if (aw.bossMult) out.bossMult = safeMulCap(out.bossMult, aw.bossMult, 1e60);
+          if (aw.critMult) out.critMult = safeMulCap(out.critMult, aw.critMult, 1e60);
+          if (aw.goldMult) out.goldMult = safeMulCap(out.goldMult, aw.goldMult, 1e60);
+          if (aw.jackpotMult) out.jackpotMult = safeMulCap(out.jackpotMult, aw.jackpotMult, 1e40);
+          if (aw.relicMult) out.relicMult = safeMulCap(out.relicMult, aw.relicMult, 1e40);
+          if (aw.dustMult) out.dustMult = safeMulCap(out.dustMult, aw.dustMult, 1e20);
+          if (aw.offlineMult) out.offlineMult = safeMulCap(out.offlineMult, aw.offlineMult, 1e40);
+          if (aw.apsMult) out.apsMult = safeMulCap(out.apsMult, aw.apsMult, 1e10);
+          if (aw.cloneMult) out.cloneMult = safeMulCap(out.cloneMult, aw.cloneMult, 1e20);
+          if (aw.iaidoMult) out.iaidoMult = safeMulCap(out.iaidoMult, aw.iaidoMult, 1e40);
+          if (aw.comboAwakeMult) out.comboAwakeMult = safeMulCap(out.comboAwakeMult, aw.comboAwakeMult, 1e10);
+          if (aw.activeDurBonusSec) out.activeDurBonusSec += aw.activeDurBonusSec;
+          if (aw.skipCapAdd) out.skipCapAdd += aw.skipCapAdd;
+          if (aw.bossRushMult) out.bossRushMult = safeMulCap(out.bossRushMult, aw.bossRushMult, 1e20);
+          if (aw.waterMult) out.waterMult = safeMulCap(out.waterMult, aw.waterMult, 1e10);
+          if (aw.lifeRelicMult) out.lifeRelicMult = safeMulCap(out.lifeRelicMult, aw.lifeRelicMult, 1e10);
+          if (aw.streakAwakeMult) out.streakAwakeMult = safeMulCap(out.streakAwakeMult, aw.streakAwakeMult, 1e10);
+        });
+        out.allFinalMult = safeMulCap(1 + allDmgAdd, allDmgMultProd, 1e60);
+        out.samuraiMult = safeMulCap(1 + samuraiAdd, samuraiMultProd, 1e60);
+        return out;
       });
-      out.allFinalMult = safeMulCap(1 + allDmgAdd, allDmgMultProd, 1e60);
-      out.samuraiMult = safeMulCap(1 + samuraiAdd, samuraiMultProd, 1e60);
-      return out;
     }
 
     function getTotalAbyssDustMult() {
@@ -4334,7 +4399,7 @@
       saveState();
       updateHUD();
       if (currentTab === 'battle') renderBattleDrawer();
-      updateBattleHudLive();
+      updateBattleHudLive(true);
       if (nextLv === 5) {
         const aw = ARTIFACT_OC5_AWAKENINGS[artId];
         if (state.settings && state.settings.confettiEnabled && typeof confetti === 'function') {
@@ -4498,12 +4563,20 @@
       return `目前 +${fmtNum(Math.round(val * 100))}%`;
     }
 
-    function getArtSum(effect) {
-      let s = 0;
-      ARTIFACT_CATALOG.forEach(a => {
-        if (a.effect === effect) s += calcArtifactEffectValue(a, state.game.artifacts[a.id] || 0);
+    function _getArtSumMap() {
+      return _cached('artSumMap', String(_perfCacheEpoch), 500, () => {
+        const map = Object.create(null);
+        const arts = (state && state.game && state.game.artifacts) || {};
+        ARTIFACT_CATALOG.forEach(a => {
+          const lv = arts[a.id] || 0;
+          if (lv <= 0) return;
+          map[a.effect] = (map[a.effect] || 0) + calcArtifactEffectValue(a, lv);
+        });
+        return map;
       });
-      return s;
+    }
+    function getArtSum(effect) {
+      return _getArtSumMap()[effect] || 0;
     }
 
     function getSkillNodeVal(sk, lv, isSecond = false) {
@@ -4535,60 +4608,68 @@
         .reduce((sum, s) => sum + getSkillNodeSpent(s, state.game.skillsTree[s.id] || 0), 0);
     }
 
-    function getSkillTreeSum(effect) {
-      let s = 0;
-      SKILL_TREE_CATALOG.forEach(sk => {
-        const lv = state.game.skillsTree[sk.id] || 0;
-        if (lv <= 0) return;
-        if (sk.effect === effect) s += getSkillNodeVal(sk, lv, false);
-        if (sk.effect2 === effect) s += getSkillNodeVal(sk, lv, true);
-        if (effect === 'bonusChest' && sk.id === 'sk_d4') s += lv * 0.025;
+    function _getSkillTreeSumMap() {
+      return _cached('skillTreeSumMap', String(_perfCacheEpoch), 500, () => {
+        const map = Object.create(null);
+        const st = (state && state.game && state.game.skillsTree) || {};
+        SKILL_TREE_CATALOG.forEach(sk => {
+          const lv = st[sk.id] || 0;
+          if (lv <= 0) return;
+          if (sk.effect) map[sk.effect] = (map[sk.effect] || 0) + getSkillNodeVal(sk, lv, false);
+          if (sk.effect2) map[sk.effect2] = (map[sk.effect2] || 0) + getSkillNodeVal(sk, lv, true);
+          if (sk.id === 'sk_d4') map.bonusChest = (map.bonusChest || 0) + lv * 0.025;
+        });
+        return map;
       });
-      return s;
+    }
+    function getSkillTreeSum(effect) {
+      return _getSkillTreeSumMap()[effect] || 0;
     }
 
     function getApIndependentMults() {
-      const t = (state && state.game && state.game.skillsTree) ? state.game.skillsTree : {};
-      const getVal = (id, isSecond = false) => {
-        const sk = SKILL_TREE_CATALOG.find(s => s.id === id);
-        const lv = t[id] || 0;
-        return (sk && lv > 0) ? getSkillNodeVal(sk, lv, isSecond) : 0;
-      };
-      const d1Lv = t.sk_d1 || 0;
-      const d4Lv = t.sk_d4 || 0;
-      const lifeRewardFinalMult = 1 + getVal('sk_d1', false);
-      const d1Lv15Mult = d1Lv >= 15 ? 1.35 : 1.0;
-      const offlineFinalMult = 1 + getVal('sk_d2', true);
-      const streakFinalMult = 1 + getVal('sk_d3', false);
-      const abyssDustFinalMult = 1 + getVal('sk_d4', false);
-      const goldFinalMult = 1 + getVal('sk_d4', true);
-      const bonusChest = d4Lv * 0.025;
-      const d5DmgMult = 1 + getVal('sk_d5', false);
-      const d5RelicMult = 1 + getVal('sk_d5', true);
-      const prestigeSpFinalMult = 1 + getVal('sk_d_t4', false);
-      const dT4DmgMult = 1 + getVal('sk_d_t4', true);
-      const infApDmgMult = 1 + getVal('sk_inf_ap', false);
-      const infApRelicMult = 1 + getVal('sk_inf_ap', true);
-      const apAllFinalDmgMult = d1Lv15Mult * d5DmgMult * dT4DmgMult * infApDmgMult;
-      const apRelicFinalMult = d5RelicMult * infApRelicMult;
-      return {
-        lifeRewardFinalMult,
-        d1Lv15Mult,
-        offlineFinalMult,
-        streakFinalMult,
-        abyssDustFinalMult,
-        goldFinalMult,
-        bonusChest,
-        d5DmgMult,
-        d5RelicMult,
-        prestigeSpFinalMult,
-        dT4DmgMult,
-        infApDmgMult,
-        infApRelicMult,
-        apAllFinalDmgMult,
-        apRelicFinalMult,
-        relicFinalMult: apRelicFinalMult
-      };
+      return _cached('apIndepMults', String(_perfCacheEpoch), 500, () => {
+        const t = (state && state.game && state.game.skillsTree) ? state.game.skillsTree : {};
+        const getVal = (id, isSecond = false) => {
+          const sk = SKILL_TREE_CATALOG.find(s => s.id === id);
+          const lv = t[id] || 0;
+          return (sk && lv > 0) ? getSkillNodeVal(sk, lv, isSecond) : 0;
+        };
+        const d1Lv = t.sk_d1 || 0;
+        const d4Lv = t.sk_d4 || 0;
+        const lifeRewardFinalMult = 1 + getVal('sk_d1', false);
+        const d1Lv15Mult = d1Lv >= 15 ? 1.35 : 1.0;
+        const offlineFinalMult = 1 + getVal('sk_d2', true);
+        const streakFinalMult = 1 + getVal('sk_d3', false);
+        const abyssDustFinalMult = 1 + getVal('sk_d4', false);
+        const goldFinalMult = 1 + getVal('sk_d4', true);
+        const bonusChest = d4Lv * 0.025;
+        const d5DmgMult = 1 + getVal('sk_d5', false);
+        const d5RelicMult = 1 + getVal('sk_d5', true);
+        const prestigeSpFinalMult = 1 + getVal('sk_d_t4', false);
+        const dT4DmgMult = 1 + getVal('sk_d_t4', true);
+        const infApDmgMult = 1 + getVal('sk_inf_ap', false);
+        const infApRelicMult = 1 + getVal('sk_inf_ap', true);
+        const apAllFinalDmgMult = d1Lv15Mult * d5DmgMult * dT4DmgMult * infApDmgMult;
+        const apRelicFinalMult = d5RelicMult * infApRelicMult;
+        return {
+          lifeRewardFinalMult,
+          d1Lv15Mult,
+          offlineFinalMult,
+          streakFinalMult,
+          abyssDustFinalMult,
+          goldFinalMult,
+          bonusChest,
+          d5DmgMult,
+          d5RelicMult,
+          prestigeSpFinalMult,
+          dT4DmgMult,
+          infApDmgMult,
+          infApRelicMult,
+          apAllFinalDmgMult,
+          apRelicFinalMult,
+          relicFinalMult: apRelicFinalMult
+        };
+      });
     }
 
     // =========================================================================
@@ -4650,84 +4731,89 @@
     }
 
     function getDisciplineEngineHeat(todayStr = null) {
-      const today = todayStr || (typeof getTodayStr === 'function' ? getTodayStr() : '');
-      const d = ensureDisciplineState();
-      const todayInfo = getLifeModulesInfoForDate(today);
-      const todayModules = todayInfo.count;
-      const neededToday = Math.max(0, 2 - todayModules);
-      const quickCandidates = [
-        { key: 'water', icon: '💧', label: '飲水達標', tab: 'health', subtab: 'water_diet' },
-        { key: 'diet', icon: '🍱', label: '飲食紀錄', tab: 'health', subtab: 'water_diet' },
-        { key: 'workout', icon: '🔥', label: '運動打卡', tab: 'health', subtab: 'workout' },
-        { key: 'habits', icon: '✅', label: '習慣打卡', tab: 'habits', subtab: 'habits' },
-        { key: 'finance', icon: '💰', label: '記帳／零消費', tab: 'finance', subtab: 'tx' },
-        { key: 'journal', icon: '📖', label: '每日日記', tab: 'review', subtab: null }
-      ];
-      const missingModules = quickCandidates.filter(c => !todayInfo.doneKeys.has(c.key)).slice(0, 4);
+      const curToday = typeof getTodayStr === 'function' ? getTodayStr() : '';
+      const today = todayStr || curToday;
+      const useCache = !todayStr || todayStr === curToday;
+      const compute = () => {
+        const d = ensureDisciplineState();
+        const todayInfo = getLifeModulesInfoForDate(today);
+        const todayModules = todayInfo.count;
+        const neededToday = Math.max(0, 2 - todayModules);
+        const quickCandidates = [
+          { key: 'water', icon: '💧', label: '飲水達標', tab: 'health', subtab: 'water_diet' },
+          { key: 'diet', icon: '🍱', label: '飲食紀錄', tab: 'health', subtab: 'water_diet' },
+          { key: 'workout', icon: '🔥', label: '運動打卡', tab: 'health', subtab: 'workout' },
+          { key: 'habits', icon: '✅', label: '習慣打卡', tab: 'habits', subtab: 'habits' },
+          { key: 'finance', icon: '💰', label: '記帳／零消費', tab: 'finance', subtab: 'tx' },
+          { key: 'journal', icon: '📖', label: '每日日記', tab: 'review', subtab: null }
+        ];
+        const missingModules = quickCandidates.filter(c => !todayInfo.doneKeys.has(c.key)).slice(0, 4);
 
-      if (!today || typeof shiftDateStr !== 'function') {
-        return { heat: 1.0, heatPct: 100, status: 'full', idleDays: 0, todayModules, neededToday, lastQualifiedDate: today, needsWarning: false, missingModules };
-      }
-
-      let lastQualifiedDate = null;
-      let idleDays = 30;
-      let hasEarlierAnyModule = false;
-      for (let off = 0; off <= 30; off++) {
-        const ds = off === 0 ? today : shiftDateStr(today, -off);
-        const cnt = off === 0 ? todayModules : getLifeModulesCountForDate(ds);
-        if (off >= 1 && cnt >= 1) hasEarlierAnyModule = true;
-        if (cnt >= 2) {
-          lastQualifiedDate = ds;
-          idleDays = off;
-          break;
+        if (!today || typeof shiftDateStr !== 'function') {
+          return { heat: 1.0, heatPct: 100, status: 'full', idleDays: 0, todayModules, neededToday, lastQualifiedDate: today, needsWarning: false, missingModules };
         }
-      }
 
-      if (!lastQualifiedDate && !hasEarlierAnyModule) {
-        const hasTrackerBefore = Object.keys(d.dailyExpTracker || {}).some(ds => ds && ds < today);
-        const hasWaterBefore = Object.keys(state.waterLogs || {}).some(ds => ds && ds < today && Number(state.waterLogs[ds] || 0) > 0);
-        const hasNoSpendBefore = Object.keys(state.noSpendDates || {}).some(ds => ds && ds < today && !!state.noSpendDates[ds]);
-        const hasArrBefore = (arr, fn) => Array.isArray(arr) && arr.some(item => item && fn(item));
-        hasEarlierAnyModule = hasTrackerBefore || hasWaterBefore || hasNoSpendBefore
-          || hasArrBefore(state.meals, m => m.date && m.date < today)
-          || hasArrBefore(state.weights, w => w.date && w.date < today)
-          || hasArrBefore(state.workouts, w => w.date && w.date < today)
-          || hasArrBefore(state.transactions, t => t.date && t.date < today)
-          || hasArrBefore(state.journals, j => j.date && j.date < today)
-          || hasArrBefore(state.coolingItems, c => (c.createdDate && c.createdDate < today) || (c.decidedDate && c.decidedDate < today))
-          || hasArrBefore(state.shortGoals, g => (g.lastProgressDate && g.lastProgressDate < today) || (g.completedDate && g.completedDate < today))
-          || hasArrBefore(state.habits, h => h.logs && Object.keys(h.logs).some(ds => ds && ds < today && h.logs[ds]));
-      }
+        let lastQualifiedDate = null;
+        let idleDays = 30;
+        let hasEarlierAnyModule = false;
+        for (let off = 0; off <= 30; off++) {
+          const ds = off === 0 ? today : shiftDateStr(today, -off);
+          const cnt = off === 0 ? todayModules : getLifeModulesCountForDate(ds);
+          if (off >= 1 && cnt >= 1) hasEarlierAnyModule = true;
+          if (cnt >= 2) {
+            lastQualifiedDate = ds;
+            idleDays = off;
+            break;
+          }
+        }
 
-      if (!lastQualifiedDate && !hasEarlierAnyModule) {
-        return { heat: 1.0, heatPct: 100, status: 'fresh', idleDays: 0, todayModules, neededToday, lastQualifiedDate: null, needsWarning: false, missingModules };
-      }
+        if (!lastQualifiedDate && !hasEarlierAnyModule) {
+          const hasTrackerBefore = Object.keys(d.dailyExpTracker || {}).some(ds => ds && ds < today);
+          const hasWaterBefore = Object.keys(state.waterLogs || {}).some(ds => ds && ds < today && Number(state.waterLogs[ds] || 0) > 0);
+          const hasNoSpendBefore = Object.keys(state.noSpendDates || {}).some(ds => ds && ds < today && !!state.noSpendDates[ds]);
+          const hasArrBefore = (arr, fn) => Array.isArray(arr) && arr.some(item => item && fn(item));
+          hasEarlierAnyModule = hasTrackerBefore || hasWaterBefore || hasNoSpendBefore
+            || hasArrBefore(state.meals, m => m.date && m.date < today)
+            || hasArrBefore(state.weights, w => w.date && w.date < today)
+            || hasArrBefore(state.workouts, w => w.date && w.date < today)
+            || hasArrBefore(state.transactions, t => t.date && t.date < today)
+            || hasArrBefore(state.journals, j => j.date && j.date < today)
+            || hasArrBefore(state.coolingItems, c => (c.createdDate && c.createdDate < today) || (c.decidedDate && c.decidedDate < today))
+            || hasArrBefore(state.shortGoals, g => (g.lastProgressDate && g.lastProgressDate < today) || (g.completedDate && g.completedDate < today))
+            || hasArrBefore(state.habits, h => h.logs && Object.keys(h.logs).some(ds => ds && ds < today && h.logs[ds]));
+        }
 
-      let heat = 1.0, status = 'full', needsWarning = false;
-      if (idleDays === 0) {
-        heat = 1.0; status = 'full';
-      } else if (idleDays === 1) {
-        heat = 1.0; status = 'grace1';
-      } else if (idleDays === 2) {
-        heat = 1.0; status = 'grace2'; needsWarning = true;
-      } else if (idleDays === 3) {
-        heat = 0.50; status = 'cool1'; needsWarning = true;
-      } else if (idleDays === 4) {
-        heat = 0.25; status = 'cool2'; needsWarning = true;
-      } else {
-        heat = 0.10; status = 'dormant'; needsWarning = true;
-      }
-      return {
-        heat,
-        heatPct: Math.round(heat * 100),
-        status,
-        idleDays,
-        todayModules,
-        neededToday,
-        lastQualifiedDate,
-        needsWarning,
-        missingModules
+        if (!lastQualifiedDate && !hasEarlierAnyModule) {
+          return { heat: 1.0, heatPct: 100, status: 'fresh', idleDays: 0, todayModules, neededToday, lastQualifiedDate: null, needsWarning: false, missingModules };
+        }
+
+        let heat = 1.0, status = 'full', needsWarning = false;
+        if (idleDays === 0) {
+          heat = 1.0; status = 'full';
+        } else if (idleDays === 1) {
+          heat = 1.0; status = 'grace1';
+        } else if (idleDays === 2) {
+          heat = 1.0; status = 'grace2'; needsWarning = true;
+        } else if (idleDays === 3) {
+          heat = 0.50; status = 'cool1'; needsWarning = true;
+        } else if (idleDays === 4) {
+          heat = 0.25; status = 'cool2'; needsWarning = true;
+        } else {
+          heat = 0.10; status = 'dormant'; needsWarning = true;
+        }
+        return {
+          heat,
+          heatPct: Math.round(heat * 100),
+          status,
+          idleDays,
+          todayModules,
+          neededToday,
+          lastQualifiedDate,
+          needsWarning,
+          missingModules
+        };
       };
+      return useCache ? _cached('discHeat', _getLifeCacheKey(), 2000, compute) : compute();
     }
 
     function getDisciplineTierInfo(rank = null) {
@@ -4890,6 +4976,7 @@
         d.rank++;
         leveled = true;
       }
+      invalidatePerfCaches();
       const nextHeat = getDisciplineEngineHeat(today);
       if (prevHeat.heat < 1.0 && nextHeat.heat >= 1.0) {
         if (typeof playSfx === 'function') playSfx('levelup');
@@ -5158,32 +5245,36 @@
     }
 
     function getSkillMilestoneFlags() {
-      const t = (state && state.game && state.game.skillsTree) ? state.game.skillsTree : {};
-      return {
-        s4_lv5:  (t.sk_s4 || 0) >= 5,
-        s4_lv12: (t.sk_s4 || 0) >= 12,
-        h4_lv5:  (t.sk_h4 || 0) >= 5,
-        h4_lv12: (t.sk_h4 || 0) >= 12,
-        l3_lv5:  (t.sk_l3 || 0) >= 5,
-        l3_lv12: (t.sk_l3 || 0) >= 12,
-        l5_lv5:  (t.sk_l5 || 0) >= 5,
-        l5_lv10: (t.sk_l5 || 0) >= 10,
-        d1_lv5:  (t.sk_d1 || 0) >= 5,
-        d1_lv15: (t.sk_d1 || 0) >= 15
-      };
+      return _cached('skillMsFlags', String(_perfCacheEpoch), 500, () => {
+        const t = (state && state.game && state.game.skillsTree) ? state.game.skillsTree : {};
+        return {
+          s4_lv5:  (t.sk_s4 || 0) >= 5,
+          s4_lv12: (t.sk_s4 || 0) >= 12,
+          h4_lv5:  (t.sk_h4 || 0) >= 5,
+          h4_lv12: (t.sk_h4 || 0) >= 12,
+          l3_lv5:  (t.sk_l3 || 0) >= 5,
+          l3_lv12: (t.sk_l3 || 0) >= 12,
+          l5_lv5:  (t.sk_l5 || 0) >= 5,
+          l5_lv10: (t.sk_l5 || 0) >= 10,
+          d1_lv5:  (t.sk_d1 || 0) >= 5,
+          d1_lv15: (t.sk_d1 || 0) >= 15
+        };
+      });
     }
 
     function getSkillSynergyStatus() {
-      const sam = getBranchSpentPoints('武士疾風流');
-      const leg = getBranchSpentPoints('軍團統帥流');
-      const loot = getBranchSpentPoints('深淵掠奪流');
-      const life = getBranchSpentPoints('自律覺醒流');
-      return {
-        sam, leg, loot, life,
-        samLegion: sam >= 35 && leg >= 35,
-        samLooter: sam >= 18 && loot >= 18,
-        legionLife: leg >= 35 && life >= 20
-      };
+      return _cached('skillSynergy', String(_perfCacheEpoch), 500, () => {
+        const sam = getBranchSpentPoints('武士疾風流');
+        const leg = getBranchSpentPoints('軍團統帥流');
+        const loot = getBranchSpentPoints('深淵掠奪流');
+        const life = getBranchSpentPoints('自律覺醒流');
+        return {
+          sam, leg, loot, life,
+          samLegion: sam >= 35 && leg >= 35,
+          samLooter: sam >= 18 && loot >= 18,
+          legionLife: leg >= 35 && life >= 20
+        };
+      });
     }
 
     const EQUIP_OVERLIMIT_TIER_BONUS = { B: 0.06, A: 0.08, S: 0.12, SR: 0.18, SSR: 0.25 };
@@ -5285,52 +5376,56 @@
     }
 
     function getLifeSubSlotItems() {
-      const slots = { weapon: null, helmet: null, armor: null, aura: null };
-      const owned = (state && state.game && state.game.ownedEquip) || {};
-      if (typeof EQUIPMENT_CATALOG === 'undefined') return slots;
-      ['weapon', 'helmet', 'armor', 'aura'].forEach(slot => {
-        const cands = EQUIPMENT_CATALOG.filter(e => e.slot === slot && getEquipSetCategory(e.setId) === 'life' && (owned[e.id] || 0) > 0);
-        if (cands.length === 0) return;
-        cands.sort((a, b) => {
-          const lvA = Number(owned[a.id] || 0);
-          const lvB = Number(owned[b.id] || 0);
-          const ovA = getEquipOverlimitLv(a.id);
-          const ovB = getEquipOverlimitLv(b.id);
-          const sDiff = scoreLifeSubSlotItem(b, lvB, ovB) - scoreLifeSubSlotItem(a, lvA, ovA);
-          if (Math.abs(sDiff) > 1e-9) return sDiff;
-          const tDiff = TIER_ORDER.indexOf(b.tier) - TIER_ORDER.indexOf(a.tier);
-          if (tDiff !== 0) return tDiff;
-          if (lvB !== lvA) return lvB - lvA;
-          if (ovB !== ovA) return ovB - ovA;
-          return a.id.localeCompare(b.id);
+      return _cached('lifeSubSlots', String(_perfCacheEpoch), 500, () => {
+        const slots = { weapon: null, helmet: null, armor: null, aura: null };
+        const owned = (state && state.game && state.game.ownedEquip) || {};
+        if (typeof EQUIPMENT_CATALOG === 'undefined') return slots;
+        ['weapon', 'helmet', 'armor', 'aura'].forEach(slot => {
+          const cands = EQUIPMENT_CATALOG.filter(e => e.slot === slot && getEquipSetCategory(e.setId) === 'life' && (owned[e.id] || 0) > 0);
+          if (cands.length === 0) return;
+          cands.sort((a, b) => {
+            const lvA = Number(owned[a.id] || 0);
+            const lvB = Number(owned[b.id] || 0);
+            const ovA = getEquipOverlimitLv(a.id);
+            const ovB = getEquipOverlimitLv(b.id);
+            const sDiff = scoreLifeSubSlotItem(b, lvB, ovB) - scoreLifeSubSlotItem(a, lvA, ovA);
+            if (Math.abs(sDiff) > 1e-9) return sDiff;
+            const tDiff = TIER_ORDER.indexOf(b.tier) - TIER_ORDER.indexOf(a.tier);
+            if (tDiff !== 0) return tDiff;
+            if (lvB !== lvA) return lvB - lvA;
+            if (ovB !== ovA) return ovB - ovA;
+            return a.id.localeCompare(b.id);
+          });
+          const best = cands[0];
+          const lv = Number(owned[best.id] || 1);
+          const ovLv = getEquipOverlimitLv(best.id);
+          slots[slot] = { ...best, lv, ovLv, affix: null, trait: null };
         });
-        const best = cands[0];
-        const lv = Number(owned[best.id] || 1);
-        const ovLv = getEquipOverlimitLv(best.id);
-        slots[slot] = { ...best, lv, ovLv, affix: null, trait: null };
+        return slots;
       });
-      return slots;
     }
 
     function getAllActiveEquipItems() {
-      const items = [];
-      const seen = new Set();
-      ['weapon', 'helmet', 'armor', 'aura'].forEach(slot => {
-        const cItem = getEquipItemObj(slot);
-        if (cItem && !seen.has(cItem.id)) {
-          seen.add(cItem.id);
-          items.push(cItem);
-        }
+      return _cached('allActiveEquips', _getCombatCacheKey(Date.now()), 500, () => {
+        const items = [];
+        const seen = new Set();
+        ['weapon', 'helmet', 'armor', 'aura'].forEach(slot => {
+          const cItem = getEquipItemObj(slot);
+          if (cItem && !seen.has(cItem.id)) {
+            seen.add(cItem.id);
+            items.push(cItem);
+          }
+        });
+        const lifeSlots = getLifeSubSlotItems();
+        ['weapon', 'helmet', 'armor', 'aura'].forEach(slot => {
+          const lItem = lifeSlots[slot];
+          if (lItem && !seen.has(lItem.id)) {
+            seen.add(lItem.id);
+            items.push(lItem);
+          }
+        });
+        return items;
       });
-      const lifeSlots = getLifeSubSlotItems();
-      ['weapon', 'helmet', 'armor', 'aura'].forEach(slot => {
-        const lItem = lifeSlots[slot];
-        if (lItem && !seen.has(lItem.id)) {
-          seen.add(lItem.id);
-          items.push(lItem);
-        }
-      });
-      return items;
     }
 
     function getMaxOverlimitActiveCount() {
@@ -5342,11 +5437,13 @@
     }
 
     function getEquipOverlimitTeamMult() {
-      let totalBonus = 0;
-      getAllActiveEquipItems().forEach(item => {
-        if (item) totalBonus += getEquipOverlimitPieceTeamBonus(item);
+      return _cached('eqOverlimitTeamMult', _getCombatCacheKey(Date.now()), 500, () => {
+        let totalBonus = 0;
+        getAllActiveEquipItems().forEach(item => {
+          if (item) totalBonus += getEquipOverlimitPieceTeamBonus(item);
+        });
+        return 1 + totalBonus;
       });
-      return 1 + totalBonus;
     }
 
     function getEquipAffix(id) {
@@ -5423,97 +5520,99 @@
     }
 
     function getEquipAffixSummary() {
-      let allFinalMult = 1, samuraiFinalMult = 1, heroFinalMult = 1, bossFinalMult = 1;
-      let critFinalMult = 1, goldFinalMultVal = 1, relicFinalMultVal = 1, offlineFinalMultVal = 1;
-      let executeBossBaseMult = 1, executeLowHpBonusMult = 1, executeOfflineBossMult = 1;
-      let jackpotTraitMult = 1, bossTimeAdd = 0, skipCapAdd = 0, stageSkipAdd = 0;
-      let hasThunderTrait = false;
-      const traitLabels = [];
-      const maxOvCount = getMaxOverlimitActiveCount();
-      const effectiveEchoCount = Math.max(1, maxOvCount);
-      const combatItems = ['weapon', 'helmet', 'armor', 'aura'].map(s => getEquipItemObj(s)).filter(isCombatEquipItem);
+      return _cached('equipAffixSum', _getCombatCacheKey(Date.now()), 500, () => {
+        let allFinalMult = 1, samuraiFinalMult = 1, heroFinalMult = 1, bossFinalMult = 1;
+        let critFinalMult = 1, goldFinalMultVal = 1, relicFinalMultVal = 1, offlineFinalMultVal = 1;
+        let executeBossBaseMult = 1, executeLowHpBonusMult = 1, executeOfflineBossMult = 1;
+        let jackpotTraitMult = 1, bossTimeAdd = 0, skipCapAdd = 0, stageSkipAdd = 0;
+        let hasThunderTrait = false;
+        const traitLabels = [];
+        const maxOvCount = getMaxOverlimitActiveCount();
+        const effectiveEchoCount = Math.max(1, maxOvCount);
+        const combatItems = ['weapon', 'helmet', 'armor', 'aura'].map(s => getEquipItemObj(s)).filter(isCombatEquipItem);
 
-      combatItems.forEach(item => {
-        const scale = getEquipAffixScale(item);
-        if (item.affix) {
-          const meta = getAffixMeta(item.affix.key);
-          const eff = Math.max(0, Number(item.affix.val || 0)) * scale;
-          const mult = 1 + eff / 100;
-          if (meta && meta.bucket === 'allFinalDmg') allFinalMult = safeMulCap(allFinalMult, mult, 1e80);
-          else if (meta && meta.bucket === 'samuraiFinalDmg') samuraiFinalMult = safeMulCap(samuraiFinalMult, mult, 1e80);
-          else if (meta && meta.bucket === 'heroFinalDmg') heroFinalMult = safeMulCap(heroFinalMult, mult, 1e80);
-          else if (meta && meta.bucket === 'bossFinalDmg') bossFinalMult = safeMulCap(bossFinalMult, mult, 1e80);
-          else if (meta && meta.bucket === 'critFinalDmg') critFinalMult = safeMulCap(critFinalMult, mult, 1e80);
-          else if (meta && meta.bucket === 'goldFinalMult') goldFinalMultVal = safeMulCap(goldFinalMultVal, mult, 1e80);
-          else if (meta && meta.bucket === 'relicFinalMult') relicFinalMultVal = safeMulCap(relicFinalMultVal, mult, 1e80);
-          else if (meta && meta.bucket === 'offlineFinalMult') offlineFinalMultVal = safeMulCap(offlineFinalMultVal, mult, 1e80);
-        }
-        if (item.trait) {
-          const tKey = item.trait.key;
-          const tMeta = getTraitMeta(tKey);
-          const eff = Math.max(0, Number(item.trait.val || 0)) * scale;
-          if (tMeta) traitLabels.push(tMeta.label);
-          if (tKey === 'trait_execute') {
-            executeBossBaseMult = safeMulCap(executeBossBaseMult, 1 + (eff * 0.60) / 100, 1e40);
-            executeLowHpBonusMult = safeMulCap(executeLowHpBonusMult, 1 + (eff * 2.50) / 100, 1e40);
-            executeOfflineBossMult = safeMulCap(executeOfflineBossMult, 1 + (eff * 1.40) / 100, 1e40);
-          } else if (tKey === 'trait_thunder') {
-            samuraiFinalMult = safeMulCap(samuraiFinalMult, 1 + eff / 100, 1e80);
-            hasThunderTrait = true;
-          } else if (tKey === 'trait_astral_echo') {
-            allFinalMult = safeMulCap(allFinalMult, 1 + (eff * effectiveEchoCount) / 100, 1e80);
-          } else if (tKey === 'trait_boss_breaker') {
-            bossFinalMult = safeMulCap(bossFinalMult, 1 + eff / 100, 1e80);
-            bossTimeAdd += 5;
-          } else if (tKey === 'trait_legion_volley') {
-            heroFinalMult = safeMulCap(heroFinalMult, 1 + eff / 100, 1e80);
-          } else if (tKey === 'trait_gold_singularity') {
-            goldFinalMultVal = safeMulCap(goldFinalMultVal, 1 + eff / 100, 1e80);
-            jackpotTraitMult = safeMulCap(jackpotTraitMult, 1 + (eff * 0.40) / 100, 1e40);
-          } else if (tKey === 'trait_relic_core') {
-            relicFinalMultVal = safeMulCap(relicFinalMultVal, 1 + eff / 100, 1e80);
-          } else if (tKey === 'trait_warp_surge') {
-            offlineFinalMultVal = safeMulCap(offlineFinalMultVal, 1 + eff / 100, 1e80);
-            skipCapAdd += (WARP_SURGE_SKIP_BY_TIER[item.trait.tier] || 2);
-            stageSkipAdd += (eff * 0.25) / 100;
+        combatItems.forEach(item => {
+          const scale = getEquipAffixScale(item);
+          if (item.affix) {
+            const meta = getAffixMeta(item.affix.key);
+            const eff = Math.max(0, Number(item.affix.val || 0)) * scale;
+            const mult = 1 + eff / 100;
+            if (meta && meta.bucket === 'allFinalDmg') allFinalMult = safeMulCap(allFinalMult, mult, 1e80);
+            else if (meta && meta.bucket === 'samuraiFinalDmg') samuraiFinalMult = safeMulCap(samuraiFinalMult, mult, 1e80);
+            else if (meta && meta.bucket === 'heroFinalDmg') heroFinalMult = safeMulCap(heroFinalMult, mult, 1e80);
+            else if (meta && meta.bucket === 'bossFinalDmg') bossFinalMult = safeMulCap(bossFinalMult, mult, 1e80);
+            else if (meta && meta.bucket === 'critFinalDmg') critFinalMult = safeMulCap(critFinalMult, mult, 1e80);
+            else if (meta && meta.bucket === 'goldFinalMult') goldFinalMultVal = safeMulCap(goldFinalMultVal, mult, 1e80);
+            else if (meta && meta.bucket === 'relicFinalMult') relicFinalMultVal = safeMulCap(relicFinalMultVal, mult, 1e80);
+            else if (meta && meta.bucket === 'offlineFinalMult') offlineFinalMultVal = safeMulCap(offlineFinalMultVal, mult, 1e80);
           }
-        }
+          if (item.trait) {
+            const tKey = item.trait.key;
+            const tMeta = getTraitMeta(tKey);
+            const eff = Math.max(0, Number(item.trait.val || 0)) * scale;
+            if (tMeta) traitLabels.push(tMeta.label);
+            if (tKey === 'trait_execute') {
+              executeBossBaseMult = safeMulCap(executeBossBaseMult, 1 + (eff * 0.60) / 100, 1e40);
+              executeLowHpBonusMult = safeMulCap(executeLowHpBonusMult, 1 + (eff * 2.50) / 100, 1e40);
+              executeOfflineBossMult = safeMulCap(executeOfflineBossMult, 1 + (eff * 1.40) / 100, 1e40);
+            } else if (tKey === 'trait_thunder') {
+              samuraiFinalMult = safeMulCap(samuraiFinalMult, 1 + eff / 100, 1e80);
+              hasThunderTrait = true;
+            } else if (tKey === 'trait_astral_echo') {
+              allFinalMult = safeMulCap(allFinalMult, 1 + (eff * effectiveEchoCount) / 100, 1e80);
+            } else if (tKey === 'trait_boss_breaker') {
+              bossFinalMult = safeMulCap(bossFinalMult, 1 + eff / 100, 1e80);
+              bossTimeAdd += 5;
+            } else if (tKey === 'trait_legion_volley') {
+              heroFinalMult = safeMulCap(heroFinalMult, 1 + eff / 100, 1e80);
+            } else if (tKey === 'trait_gold_singularity') {
+              goldFinalMultVal = safeMulCap(goldFinalMultVal, 1 + eff / 100, 1e80);
+              jackpotTraitMult = safeMulCap(jackpotTraitMult, 1 + (eff * 0.40) / 100, 1e40);
+            } else if (tKey === 'trait_relic_core') {
+              relicFinalMultVal = safeMulCap(relicFinalMultVal, 1 + eff / 100, 1e80);
+            } else if (tKey === 'trait_warp_surge') {
+              offlineFinalMultVal = safeMulCap(offlineFinalMultVal, 1 + eff / 100, 1e80);
+              skipCapAdd += (WARP_SURGE_SKIP_BY_TIER[item.trait.tier] || 2);
+              stageSkipAdd += (eff * 0.25) / 100;
+            }
+          }
+        });
+
+        const res = getCombatAffixResonance();
+        allFinalMult = safeMulCap(allFinalMult, res.allFinalMult, 1e80);
+        goldFinalMultVal = safeMulCap(goldFinalMultVal, res.resMult, 1e80);
+        relicFinalMultVal = safeMulCap(relicFinalMultVal, res.resMult, 1e80);
+        offlineFinalMultVal = safeMulCap(offlineFinalMultVal, res.offMult, 1e80);
+
+        return {
+          allFinalDmg: allFinalMult - 1,
+          samuraiFinalDmg: samuraiFinalMult - 1,
+          heroFinalDmg: heroFinalMult - 1,
+          bossFinalDmg: bossFinalMult - 1,
+          critFinalDmg: critFinalMult - 1,
+          goldFinalMult: goldFinalMultVal - 1,
+          relicFinalMult: relicFinalMultVal - 1,
+          offlineFinalMult: offlineFinalMultVal - 1,
+          allFinalMult,
+          samuraiFinalMult,
+          heroFinalMult,
+          bossFinalMult,
+          critFinalMult,
+          goldFinalMultVal,
+          relicFinalMultVal,
+          offlineFinalMultVal,
+          executeBossBaseMult,
+          executeLowHpBonusMult,
+          executeOfflineBossMult,
+          jackpotTraitMult,
+          bossTimeAdd,
+          skipCapAdd,
+          stageSkipAdd,
+          hasThunderTrait,
+          traitLabels,
+          resonance: res
+        };
       });
-
-      const res = getCombatAffixResonance();
-      allFinalMult = safeMulCap(allFinalMult, res.allFinalMult, 1e80);
-      goldFinalMultVal = safeMulCap(goldFinalMultVal, res.resMult, 1e80);
-      relicFinalMultVal = safeMulCap(relicFinalMultVal, res.resMult, 1e80);
-      offlineFinalMultVal = safeMulCap(offlineFinalMultVal, res.offMult, 1e80);
-
-      return {
-        allFinalDmg: allFinalMult - 1,
-        samuraiFinalDmg: samuraiFinalMult - 1,
-        heroFinalDmg: heroFinalMult - 1,
-        bossFinalDmg: bossFinalMult - 1,
-        critFinalDmg: critFinalMult - 1,
-        goldFinalMult: goldFinalMultVal - 1,
-        relicFinalMult: relicFinalMultVal - 1,
-        offlineFinalMult: offlineFinalMultVal - 1,
-        allFinalMult,
-        samuraiFinalMult,
-        heroFinalMult,
-        bossFinalMult,
-        critFinalMult,
-        goldFinalMultVal,
-        relicFinalMultVal,
-        offlineFinalMultVal,
-        executeBossBaseMult,
-        executeLowHpBonusMult,
-        executeOfflineBossMult,
-        jackpotTraitMult,
-        bossTimeAdd,
-        skipCapAdd,
-        stageSkipAdd,
-        hasThunderTrait,
-        traitLabels,
-        resonance: res
-      };
     }
 
     function getEquipItemObj(slot) {
@@ -5592,15 +5691,24 @@
       return parts.join(' · ');
     }
 
+    function _getEquipStatSumMap() {
+      return _cached('equipStatSumMap', _getCombatCacheKey(Date.now()), 500, () => {
+        const map = Object.create(null);
+        getAllActiveEquipItems().forEach(item => {
+          if (!item || !item.stats) return;
+          const seenKeys = new Set();
+          item.stats.forEach(st => {
+            if (seenKeys.has(st.key)) return;
+            seenKeys.add(st.key);
+            map[st.key] = (map[st.key] || 0) + getItemStatVal(st, item.lv, item.ovLv || 0);
+          });
+        });
+        return map;
+      });
+    }
     // Sum a specific stat across all active items (4 combat slots + 4 auto life sub-slots, deduplicated)
     function getEquipStatSum(key) {
-      let total = 0;
-      getAllActiveEquipItems().forEach(item => {
-        if (!item || !item.stats) return;
-        const found = item.stats.find(s => s.key === key);
-        if (found) total += getItemStatVal(found, item.lv, item.ovLv || 0);
-      });
-      return total;
+      return _getEquipStatSumMap()[key] || 0;
     }
 
     // Named Combat Set Resonance (Life sets auto-apply via collection aura)
@@ -5628,189 +5736,202 @@
     }
 
     function getTodayLifeActionCount() {
-      const today = getTodayStr();
-      let c = 0;
-      state.habits.forEach(h => { if (h.logs && h.logs[today]) c++; });
-      if ((state.waterLogs[today] || 0) >= (state.settings.waterGoal || 2000)) c++;
-      c += state.meals.filter(m => m.date === today).length;
-      c += state.workouts.filter(w => w.date === today).length;
-      c += state.transactions.filter(t => t.date === today).length;
-      c += state.journals.filter(j => j.date === today).length;
-      return c;
+      return _cached('todayLifeCnt', _getLifeCacheKey(), 2000, () => {
+        const today = getTodayStr();
+        let c = 0;
+        state.habits.forEach(h => { if (h.logs && h.logs[today]) c++; });
+        if ((state.waterLogs[today] || 0) >= (state.settings.waterGoal || 2000)) c++;
+        c += state.meals.filter(m => m.date === today).length;
+        c += state.workouts.filter(w => w.date === today).length;
+        c += state.transactions.filter(t => t.date === today).length;
+        c += state.journals.filter(j => j.date === today).length;
+        return c;
+      });
     }
 
     function getSetBonusSummary() {
-      const bestLife = getBestOwnedLifeEquipSummary();
-      const lc = bestLife.setCounts || {};
-      const res = {
-        flatAps: 0, apsMult: 0, apsCap: 8.0,
-        samuraiDmg: 0, heroDmg: 0, heroRate: 0, allDmg: 0,
-        allDmgIndepMult: 1.0, heroDmgIndepMult: 1.0, cloneDmgIndepMult: 1.0,
-        critChance: 0, critDmg: 0, doubleSlash: 0, bossDmg: 0,
-        costDown: 0, goldMult: 0, jackpotChance: 0, jackpotMult: 10,
-        relicGain: 0, offline: 0, mana: 0, cdr: 0, bossTime: 0, mobHpDown: 0,
-        bonusChest: 0, bountyDoubleChest: 0, iaidoMult: 0,
-        hackerExtraSec: 0, activeSkillExtraSec: 0, overloadExtraMins: 0, waveReduction: 0,
-        chainLightningChance: 0, chainColor: '#C084FC', killCdrSec: 0,
-        executeMult: 1.0, executeThreshold: 0,
-        critPctHp: 0, heroPlasmaChance: 0, orbitalSalvo: false, omegaCannon: false,
-        bossSkipChance: 0, bossSkipAmt: 1,
-        lifeRewardMult: 1.0, extraStreakPerDay: 0, ironFuryActive: false,
-        waterHabitManaMult: 1.0, activeLists: getActiveNamedSets()
-      };
+      const nowMs = Date.now();
+      return _cached('setBonusSum', `${_getCombatCacheKey(nowMs)}|${_getLifeCacheKey()}`, 250, () => {
+        const bestLife = getBestOwnedLifeEquipSummary();
+        const lc = bestLife.setCounts || {};
+        const activeLists = getActiveNamedSets();
+        const activeCounts = Object.create(null);
+        activeLists.forEach(a => { activeCounts[a.set.id] = a.count; });
+        const hasSet = (id, pc) => (activeCounts[id] || 0) >= pc;
+        const res = {
+          flatAps: 0, apsMult: 0, apsCap: 8.0,
+          samuraiDmg: 0, heroDmg: 0, heroRate: 0, allDmg: 0,
+          allDmgIndepMult: 1.0, heroDmgIndepMult: 1.0, cloneDmgIndepMult: 1.0,
+          critChance: 0, critDmg: 0, doubleSlash: 0, bossDmg: 0,
+          costDown: 0, goldMult: 0, jackpotChance: 0, jackpotMult: 10,
+          relicGain: 0, offline: 0, mana: 0, cdr: 0, bossTime: 0, mobHpDown: 0,
+          bonusChest: 0, bountyDoubleChest: 0, iaidoMult: 0,
+          hackerExtraSec: 0, activeSkillExtraSec: 0, overloadExtraMins: 0, waveReduction: 0,
+          chainLightningChance: 0, chainColor: '#C084FC', killCdrSec: 0,
+          executeMult: 1.0, executeThreshold: 0,
+          critPctHp: 0, heroPlasmaChance: 0, orbitalSalvo: false, omegaCannon: false,
+          bossSkipChance: 0, bossSkipAmt: 1,
+          lifeRewardMult: 1.0, extraStreakPerDay: 0, ironFuryActive: false,
+          waterHabitManaMult: 1.0, activeLists
+        };
 
-      // 5 Life Sets: Permanent collection-based auto-active aura (no equipping required, stackable!)
-      if ((lc.set_b_init || 0) >= 2) res.offline += 0.25;
-      if ((lc.set_b_init || 0) >= 4) res.waterHabitManaMult = 1.25;
-      if ((lc.set_a_walker || 0) >= 2) { res.mana += 0.25; res.overloadExtraMins += 5; }
-      if ((lc.set_a_walker || 0) >= 4) res.extraStreakPerDay += 0.02;
-      if ((lc.set_s_iron || 0) >= 2) res.bonusChest += 0.10;
-      if ((lc.set_s_iron || 0) >= 4 && getTodayLifeActionCount() >= 3) { res.allDmgIndepMult *= 1.6; res.ironFuryActive = true; }
-      if ((lc.set_sr_will || 0) >= 2) res.relicGain += 0.30;
-      if ((lc.set_sr_will || 0) >= 4) res.activeSkillExtraSec += 10;
-      if ((lc.set_ssr_eternal || 0) >= 2) res.lifeRewardMult *= 2.0;
-      if ((lc.set_ssr_eternal || 0) >= 4) res.extraStreakPerDay += 0.05;
+        // 5 Life Sets: Permanent collection-based auto-active aura (no equipping required, stackable!)
+        if ((lc.set_b_init || 0) >= 2) res.offline += 0.25;
+        if ((lc.set_b_init || 0) >= 4) res.waterHabitManaMult = 1.25;
+        if ((lc.set_a_walker || 0) >= 2) { res.mana += 0.25; res.overloadExtraMins += 5; }
+        if ((lc.set_a_walker || 0) >= 4) res.extraStreakPerDay += 0.02;
+        if ((lc.set_s_iron || 0) >= 2) res.bonusChest += 0.10;
+        if ((lc.set_s_iron || 0) >= 4 && getTodayLifeActionCount() >= 3) { res.allDmgIndepMult *= 1.6; res.ironFuryActive = true; }
+        if ((lc.set_sr_will || 0) >= 2) res.relicGain += 0.30;
+        if ((lc.set_sr_will || 0) >= 4) res.activeSkillExtraSec += 10;
+        if ((lc.set_ssr_eternal || 0) >= 2) res.lifeRewardMult *= 2.0;
+        if ((lc.set_ssr_eternal || 0) >= 4) res.extraStreakPerDay += 0.05;
 
-      // Combat Sets — B Tier
-      if (hasSetBonus('set_b_ronin', 2)) res.flatAps += 0.15;
-      if (hasSetBonus('set_b_ronin', 4)) res.samuraiDmg += 0.35;
-      if (hasSetBonus('set_b_mech', 2)) res.heroRate += 0.15;
-      if (hasSetBonus('set_b_mech', 4)) res.heroDmg += 0.40;
-      if (hasSetBonus('set_b_scav', 2)) res.costDown += 0.05;
-      if (hasSetBonus('set_b_scav', 4)) { res.jackpotChance += 0.08; if (res.jackpotMult < 5) res.jackpotMult = 5; }
-      if (hasSetBonus('set_b_neuro', 2)) res.critChance += 0.06;
-      if (hasSetBonus('set_b_neuro', 4)) res.doubleSlash += 0.10;
+        // Combat Sets — B Tier
+        if (hasSet('set_b_ronin', 2)) res.flatAps += 0.15;
+        if (hasSet('set_b_ronin', 4)) res.samuraiDmg += 0.35;
+        if (hasSet('set_b_mech', 2)) res.heroRate += 0.15;
+        if (hasSet('set_b_mech', 4)) res.heroDmg += 0.40;
+        if (hasSet('set_b_scav', 2)) res.costDown += 0.05;
+        if (hasSet('set_b_scav', 4)) { res.jackpotChance += 0.08; if (res.jackpotMult < 5) res.jackpotMult = 5; }
+        if (hasSet('set_b_neuro', 2)) res.critChance += 0.06;
+        if (hasSet('set_b_neuro', 4)) res.doubleSlash += 0.10;
 
-      // A Tier
-      if (hasSetBonus('set_a_gale', 2)) res.apsMult += 0.15;
-      if (hasSetBonus('set_a_gale', 4)) res.doubleSlash += 0.15;
-      if (hasSetBonus('set_a_cmd', 2)) res.heroDmg += 0.45;
-      if (hasSetBonus('set_a_cmd', 4)) res.heroPlasmaChance += 0.10;
-      if (hasSetBonus('set_a_hack', 2)) res.jackpotChance += 0.05;
-      if (hasSetBonus('set_a_hack', 4)) res.hackerExtraSec += 10;
-      if (hasSetBonus('set_a_sniper', 2)) res.bossDmg += 0.35;
-      if (hasSetBonus('set_a_sniper', 4)) res.critPctHp += 0.03;
+        // A Tier
+        if (hasSet('set_a_gale', 2)) res.apsMult += 0.15;
+        if (hasSet('set_a_gale', 4)) res.doubleSlash += 0.15;
+        if (hasSet('set_a_cmd', 2)) res.heroDmg += 0.45;
+        if (hasSet('set_a_cmd', 4)) res.heroPlasmaChance += 0.10;
+        if (hasSet('set_a_hack', 2)) res.jackpotChance += 0.05;
+        if (hasSet('set_a_hack', 4)) res.hackerExtraSec += 10;
+        if (hasSet('set_a_sniper', 2)) res.bossDmg += 0.35;
+        if (hasSet('set_a_sniper', 4)) res.critPctHp += 0.03;
 
-      // S Tier
-      if (hasSetBonus('set_s_volt', 2)) res.critDmg += 0.60;
-      if (hasSetBonus('set_s_volt', 4)) { res.chainLightningChance += 0.22; res.chainColor = '#C084FC'; res.killCdrSec += 0.8; }
-      if (hasSetBonus('set_s_legion', 2)) { res.bossTime += 8; res.bossDmg += 0.35; }
-      if (hasSetBonus('set_s_legion', 4)) res.orbitalSalvo = true;
-      if (hasSetBonus('set_s_vault', 2)) res.costDown += 0.10;
-      if (hasSetBonus('set_s_vault', 4)) res.bonusChest += 0.15;
-      if (hasSetBonus('set_s_mage', 2)) res.iaidoMult += 0.80;
-      if (hasSetBonus('set_s_mage', 4) && Date.now() < mageSkillBuffUntil) res.allDmgIndepMult *= 2.0;
+        // S Tier
+        if (hasSet('set_s_volt', 2)) res.critDmg += 0.60;
+        if (hasSet('set_s_volt', 4)) { res.chainLightningChance += 0.22; res.chainColor = '#C084FC'; res.killCdrSec += 0.8; }
+        if (hasSet('set_s_legion', 2)) { res.bossTime += 8; res.bossDmg += 0.35; }
+        if (hasSet('set_s_legion', 4)) res.orbitalSalvo = true;
+        if (hasSet('set_s_vault', 2)) res.costDown += 0.10;
+        if (hasSet('set_s_vault', 4)) res.bonusChest += 0.15;
+        if (hasSet('set_s_mage', 2)) res.iaidoMult += 0.80;
+        if (hasSet('set_s_mage', 4) && nowMs < mageSkillBuffUntil) res.allDmgIndepMult *= 2.0;
 
-      // SR Tier
-      if (hasSetBonus('set_sr_asura', 2)) res.doubleSlash += 0.15;
-      if (hasSetBonus('set_sr_asura', 4)) { res.executeThreshold = 0.35; res.executeMult = 2.2; }
-      if (hasSetBonus('set_sr_quant', 2)) res.heroDmg += 1.20;
-      if (hasSetBonus('set_sr_quant', 4)) {
-        if (Date.now() < (state.game.activeSkills.overclock.activeUntil || 0)) res.heroDmgIndepMult *= 2.0;
-        res.killCdrSec += 1.0;
-      }
-      if (hasSetBonus('set_sr_tycoon', 2)) res.goldMult += 1.00;
-      if (hasSetBonus('set_sr_hunter', 2)) res.mobHpDown += 0.12;
-      if (hasSetBonus('set_sr_hunter', 4)) { res.bossSkipChance = Math.max(res.bossSkipChance, 0.35); res.bossSkipAmt = Math.max(res.bossSkipAmt, 2); }
+        // SR Tier
+        if (hasSet('set_sr_asura', 2)) res.doubleSlash += 0.15;
+        if (hasSet('set_sr_asura', 4)) { res.executeThreshold = 0.35; res.executeMult = 2.2; }
+        if (hasSet('set_sr_quant', 2)) res.heroDmg += 1.20;
+        if (hasSet('set_sr_quant', 4)) {
+          if (nowMs < (state.game.activeSkills.overclock.activeUntil || 0)) res.heroDmgIndepMult *= 2.0;
+          res.killCdrSec += 1.0;
+        }
+        if (hasSet('set_sr_tycoon', 2)) res.goldMult += 1.00;
+        if (hasSet('set_sr_hunter', 2)) res.mobHpDown += 0.12;
+        if (hasSet('set_sr_hunter', 4)) { res.bossSkipChance = Math.max(res.bossSkipChance, 0.35); res.bossSkipAmt = Math.max(res.bossSkipAmt, 2); }
 
-      // SSR Tier
-      if (hasSetBonus('set_ssr_astral', 2)) { res.apsMult += 0.45; res.cloneDmgIndepMult *= 1.40; }
-      if (hasSetBonus('set_ssr_astral', 4)) { res.chainLightningChance += 0.40; res.chainColor = '#FBBF24'; res.executeThreshold = Math.max(res.executeThreshold, 0.30); res.executeMult = Math.max(res.executeMult, 2.5); res.killCdrSec += 1.5; }
-      if (hasSetBonus('set_ssr_omega', 2)) res.heroDmg += 2.50;
-      if (hasSetBonus('set_ssr_omega', 4)) { res.omegaCannon = true; res.offline += 2.0; }
-      if (hasSetBonus('set_ssr_gold', 2)) res.jackpotMult = 25;
-      if (hasSetBonus('set_ssr_gold', 4)) { res.relicGain += 0.70; res.bonusChest += 0.40; }
-      if (hasSetBonus('set_ssr_chrono', 2)) res.cdr += 0.20;
-      if (hasSetBonus('set_ssr_chrono', 4)) { res.bossSkipChance = Math.max(res.bossSkipChance, 0.50); res.bossSkipAmt = Math.max(res.bossSkipAmt, 3); res.waveReduction = Math.max(res.waveReduction, 4); }
+        // SSR Tier
+        if (hasSet('set_ssr_astral', 2)) { res.apsMult += 0.45; res.cloneDmgIndepMult *= 1.40; }
+        if (hasSet('set_ssr_astral', 4)) { res.chainLightningChance += 0.40; res.chainColor = '#FBBF24'; res.executeThreshold = Math.max(res.executeThreshold, 0.30); res.executeMult = Math.max(res.executeMult, 2.5); res.killCdrSec += 1.5; }
+        if (hasSet('set_ssr_omega', 2)) res.heroDmg += 2.50;
+        if (hasSet('set_ssr_omega', 4)) { res.omegaCannon = true; res.offline += 2.0; }
+        if (hasSet('set_ssr_gold', 2)) res.jackpotMult = 25;
+        if (hasSet('set_ssr_gold', 4)) { res.relicGain += 0.70; res.bonusChest += 0.40; }
+        if (hasSet('set_ssr_chrono', 2)) res.cdr += 0.20;
+        if (hasSet('set_ssr_chrono', 4)) { res.bossSkipChance = Math.max(res.bossSkipChance, 0.50); res.bossSkipAmt = Math.max(res.bossSkipAmt, 3); res.waveReduction = Math.max(res.waveReduction, 4); }
 
-      return res;
+        return res;
+      });
     }
 
     function getBestOwnedLifeEquipSummary() {
-      const owned = (state && state.game && state.game.ownedEquip) || {};
-      const slots = getLifeSubSlotItems();
-      const mountedIds = [];
-      let lifeRewardPct = 0;
-      ['weapon', 'helmet', 'armor', 'aura'].forEach(slot => {
-        const it = slots[slot];
-        if (!it) return;
-        mountedIds.push(it.id);
-        const st = it.stats && it.stats.find(s => s.key === 'lifeReward');
-        if (st) lifeRewardPct += getItemStatVal(st, it.lv, it.ovLv || 0);
-      });
-      const setCounts = {};
-      if (typeof EQUIPMENT_CATALOG !== 'undefined') {
-        EQUIPMENT_CATALOG.forEach(item => {
-          const lv = Number(owned[item.id] || 0);
-          if (lv <= 0 || !item.setId) return;
-          if (getEquipSetCategory(item.setId) === 'life') {
-            setCounts[item.setId] = (setCounts[item.setId] || 0) + 1;
-          }
+      return _cached('bestLifeEqSum', `${_perfCacheEpoch}|${_getLifeCacheKey()}`, 500, () => {
+        const owned = (state && state.game && state.game.ownedEquip) || {};
+        const slots = getLifeSubSlotItems();
+        const mountedIds = [];
+        let lifeRewardPct = 0;
+        ['weapon', 'helmet', 'armor', 'aura'].forEach(slot => {
+          const it = slots[slot];
+          if (!it) return;
+          mountedIds.push(it.id);
+          const st = it.stats && it.stats.find(s => s.key === 'lifeReward');
+          if (st) lifeRewardPct += getItemStatVal(st, it.lv, it.ovLv || 0);
         });
-      }
-      const lifeSetOrder = ['set_b_init', 'set_a_walker', 'set_s_iron', 'set_sr_will', 'set_ssr_eternal'];
-      const lifeSets = lifeSetOrder
-        .map(sid => {
-          const setObj = (typeof EQUIPMENT_SET_MAP !== 'undefined') ? EQUIPMENT_SET_MAP[sid] : null;
-          if (!setObj) return null;
-          const count = setCounts[sid] || 0;
-          return { set: setObj, count, pc2: count >= 2, pc4: count >= 4 };
-        })
-        .filter(Boolean);
-      const activeLifeSets = lifeSets.filter(x => x.pc2);
-      const eternalCnt = setCounts.set_ssr_eternal || 0;
-      const initCnt = setCounts.set_b_init || 0;
-      const walkerCnt = setCounts.set_a_walker || 0;
-      const ironCnt = setCounts.set_s_iron || 0;
-      const willCnt = setCounts.set_sr_will || 0;
-      const ironFuryActive = ironCnt >= 4 && getTodayLifeActionCount() >= 3;
-      return {
-        slots,
-        mountedIds,
-        mountedCount: mountedIds.length,
-        setCounts,
-        lifeSets,
-        activeLifeSets,
-        lifeRewardPct,
-        lifeRewardMult: eternalCnt >= 2 ? 2.0 : 1.0,
-        hasEternal4: eternalCnt >= 4,
-        waterHabitManaMult: initCnt >= 4 ? 1.25 : 1.0,
-        hasWill4: willCnt >= 4,
-        walkerOverloadExtraMins: walkerCnt >= 2 ? 5 : 0,
-        ironFuryActive,
-        ironFuryMult: ironFuryActive ? 1.6 : 1.0
-      };
+        const setCounts = {};
+        if (typeof EQUIPMENT_CATALOG !== 'undefined') {
+          EQUIPMENT_CATALOG.forEach(item => {
+            const lv = Number(owned[item.id] || 0);
+            if (lv <= 0 || !item.setId) return;
+            if (getEquipSetCategory(item.setId) === 'life') {
+              setCounts[item.setId] = (setCounts[item.setId] || 0) + 1;
+            }
+          });
+        }
+        const lifeSetOrder = ['set_b_init', 'set_a_walker', 'set_s_iron', 'set_sr_will', 'set_ssr_eternal'];
+        const lifeSets = lifeSetOrder
+          .map(sid => {
+            const setObj = (typeof EQUIPMENT_SET_MAP !== 'undefined') ? EQUIPMENT_SET_MAP[sid] : null;
+            if (!setObj) return null;
+            const count = setCounts[sid] || 0;
+            return { set: setObj, count, pc2: count >= 2, pc4: count >= 4 };
+          })
+          .filter(Boolean);
+        const activeLifeSets = lifeSets.filter(x => x.pc2);
+        const eternalCnt = setCounts.set_ssr_eternal || 0;
+        const initCnt = setCounts.set_b_init || 0;
+        const walkerCnt = setCounts.set_a_walker || 0;
+        const ironCnt = setCounts.set_s_iron || 0;
+        const willCnt = setCounts.set_sr_will || 0;
+        const ironFuryActive = ironCnt >= 4 && getTodayLifeActionCount() >= 3;
+        return {
+          slots,
+          mountedIds,
+          mountedCount: mountedIds.length,
+          setCounts,
+          lifeSets,
+          activeLifeSets,
+          lifeRewardPct,
+          lifeRewardMult: eternalCnt >= 2 ? 2.0 : 1.0,
+          hasEternal4: eternalCnt >= 4,
+          waterHabitManaMult: initCnt >= 4 ? 1.25 : 1.0,
+          hasWill4: willCnt >= 4,
+          walkerOverloadExtraMins: walkerCnt >= 2 ? 5 : 0,
+          ironFuryActive,
+          ironFuryMult: ironFuryActive ? 1.6 : 1.0
+        };
+      });
     }
 
     function getMilestoneSummary() {
-      const m = {
-        flatAps: 0, apsMult: 0, apsCapBonus: 0,
-        samuraiDmg: 0, heroDmg: 0, heroRate: 0, allDmg: 0,
-        critChance: 0, critDmg: 0, doubleSlash: 0, bossDmg: 0,
-        goldMult: 0, jackpotChance: 0, jackpotMultAdd: 0,
-        costDown: 0, mana: 0, cdr: 0, killCdrSec: 0, critCdrSec: 0,
-        bossTime: 0, mobHpDown: 0, stageSkip: 0, relicGain: 0, bonusChest: 0, iaidoMult: 0,
-        execute30: 0, execute40: 1.0, overclockCrit: 0,
-        autoMiniIaido: false, kunaiStorm: false, critArrowChase: false,
-        skillGoldBurst: false, bossOpeningDouble: false, railgunSalvo: false,
-        titanBeam: false, bossExtraGold20: false, voidExtraSkip: false,
-        kill500Chest: false, causalityBurst: false, omegaSupernova: false
-      };
-      const addObj = (o) => {
-        Object.keys(o).forEach(k => {
-          if (k === 'lv' || k === 'name' || k === 'desc' || k === 'selfMult') return;
-          if (typeof o[k] === 'boolean') { if (o[k]) m[k] = true; }
-          else if (k === 'execute40') m[k] = Math.max(m[k], o[k]);
-          else if (m[k] !== undefined) m[k] += o[k];
+      const sLv = (state.game && state.game.samuraiLv) || 1;
+      return _cached('milestoneSum', `${_perfCacheEpoch}|${sLv}`, 500, () => {
+        const m = {
+          flatAps: 0, apsMult: 0, apsCapBonus: 0,
+          samuraiDmg: 0, heroDmg: 0, heroRate: 0, allDmg: 0,
+          critChance: 0, critDmg: 0, doubleSlash: 0, bossDmg: 0,
+          goldMult: 0, jackpotChance: 0, jackpotMultAdd: 0,
+          costDown: 0, mana: 0, cdr: 0, killCdrSec: 0, critCdrSec: 0,
+          bossTime: 0, mobHpDown: 0, stageSkip: 0, relicGain: 0, bonusChest: 0, iaidoMult: 0,
+          execute30: 0, execute40: 1.0, overclockCrit: 0,
+          autoMiniIaido: false, kunaiStorm: false, critArrowChase: false,
+          skillGoldBurst: false, bossOpeningDouble: false, railgunSalvo: false,
+          titanBeam: false, bossExtraGold20: false, voidExtraSkip: false,
+          kill500Chest: false, causalityBurst: false, omegaSupernova: false
+        };
+        const addObj = (o) => {
+          Object.keys(o).forEach(k => {
+            if (k === 'lv' || k === 'name' || k === 'desc' || k === 'selfMult') return;
+            if (typeof o[k] === 'boolean') { if (o[k]) m[k] = true; }
+            else if (k === 'execute40') m[k] = Math.max(m[k], o[k]);
+            else if (m[k] !== undefined) m[k] += o[k];
+          });
+        };
+        SAMURAI_MILESTONES.forEach(ms => { if (sLv >= ms.lv) addObj(ms); });
+        HERO_CATALOG.forEach(h => {
+          const hLv = state.game.heroes[h.id] || 0;
+          (HERO_MILESTONES[h.id] || []).forEach(ms => { if (hLv >= ms.lv) addObj(ms); });
         });
-      };
-      const sLv = state.game.samuraiLv || 1;
-      SAMURAI_MILESTONES.forEach(ms => { if (sLv >= ms.lv) addObj(ms); });
-      HERO_CATALOG.forEach(h => {
-        const hLv = state.game.heroes[h.id] || 0;
-        (HERO_MILESTONES[h.id] || []).forEach(ms => { if (hLv >= ms.lv) addObj(ms); });
+        return m;
       });
-      return m;
     }
 
     function getSelfMilestoneMult(list, lv, includeSamuraiLoop = false) {
@@ -5853,6 +5974,7 @@
     }
 
     function addLifeBuff({ overloadMins = 0, furyMins = 0, furyMult = 3.0, goldRushMins = 0, resetSkills = false }) {
+      invalidatePerfCaches();
       const now = Date.now();
       const maxCapMs = 12 * 3600 * 1000;
       if (!state.game.lifeBuffs) state.game.lifeBuffs = { overloadUntil: 0, furyUntil: 0, furyMult: 3.0, goldRushUntil: 0 };
@@ -5920,45 +6042,50 @@
     }
 
     function calcWorkoutRestProtection(todayStr) {
-      const today = todayStr || getTodayStr();
-      const woDates = new Set((state.workouts || []).map(w => w && w.date).filter(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= today));
-      const restDates = new Set();
-      const todayWk = getIsoWeekKeyForDate(today);
-      if (woDates.size === 0) {
-        return { woDates, restDates, restUsedThisWeek: 0, restLeftThisWeek: 2, todayRestAvailable: false, earliestWoDate: null };
-      }
-      const sorted = Array.from(woDates).sort();
-      const earliestWoDate = sorted[0];
-      const limitStart = shiftDateStr(today, -365);
-      const startDate = earliestWoDate < limitStart ? limitStart : earliestWoDate;
-      const weekRestUsed = {};
-      let lastActualWoDate = null;
-      let cur = startDate;
-      let guard = 0;
-      while (cur < today && guard < 400) {
-        if (woDates.has(cur)) {
-          lastActualWoDate = cur;
-        } else if (lastActualWoDate && daysBetweenStr(lastActualWoDate, cur) <= 7) {
-          const wk = getIsoWeekKeyForDate(cur);
-          const used = weekRestUsed[wk] || 0;
-          if (used < 2) {
-            weekRestUsed[wk] = used + 1;
-            restDates.add(cur);
-          }
+      const curToday = getTodayStr();
+      const today = todayStr || curToday;
+      const useCache = !todayStr || todayStr === curToday;
+      const compute = () => {
+        const woDates = new Set((state.workouts || []).map(w => w && w.date).filter(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= today));
+        const restDates = new Set();
+        const todayWk = getIsoWeekKeyForDate(today);
+        if (woDates.size === 0) {
+          return { woDates, restDates, restUsedThisWeek: 0, restLeftThisWeek: 2, todayRestAvailable: false, earliestWoDate: null };
         }
-        cur = shiftDateStr(cur, 1);
-        guard++;
-      }
-      const usedThisWeek = weekRestUsed[todayWk] || 0;
-      const todayRestAvailable = !woDates.has(today) && !!lastActualWoDate && daysBetweenStr(lastActualWoDate, today) <= 7 && usedThisWeek < 2;
-      return {
-        woDates,
-        restDates,
-        restUsedThisWeek: usedThisWeek,
-        restLeftThisWeek: Math.max(0, 2 - usedThisWeek),
-        todayRestAvailable,
-        earliestWoDate
+        const sorted = Array.from(woDates).sort();
+        const earliestWoDate = sorted[0];
+        const limitStart = shiftDateStr(today, -365);
+        const startDate = earliestWoDate < limitStart ? limitStart : earliestWoDate;
+        const weekRestUsed = {};
+        let lastActualWoDate = null;
+        let cur = startDate;
+        let guard = 0;
+        while (cur < today && guard < 400) {
+          if (woDates.has(cur)) {
+            lastActualWoDate = cur;
+          } else if (lastActualWoDate && daysBetweenStr(lastActualWoDate, cur) <= 7) {
+            const wk = getIsoWeekKeyForDate(cur);
+            const used = weekRestUsed[wk] || 0;
+            if (used < 2) {
+              weekRestUsed[wk] = used + 1;
+              restDates.add(cur);
+            }
+          }
+          cur = shiftDateStr(cur, 1);
+          guard++;
+        }
+        const usedThisWeek = weekRestUsed[todayWk] || 0;
+        const todayRestAvailable = !woDates.has(today) && !!lastActualWoDate && daysBetweenStr(lastActualWoDate, today) <= 7 && usedThisWeek < 2;
+        return {
+          woDates,
+          restDates,
+          restUsedThisWeek: usedThisWeek,
+          restLeftThisWeek: Math.max(0, 2 - usedThisWeek),
+          todayRestAvailable,
+          earliestWoDate
+        };
       };
+      return useCache ? _cached('workoutRest', _getLifeCacheKey(), 2000, compute) : compute();
     }
 
     function calcHealthStreaks() {
@@ -6174,66 +6301,69 @@
     }
 
     function getHealthStreakBuffs() {
-      const s = calcHealthStreaks();
-      const domainMult = (typeof getDisciplinePerks === 'function' && getDisciplinePerks().lifeDomain) ? 1.5 : 1.0;
-      const calcTiered = (d, rate1, rate2) => ((Math.min(30, d) * rate1) + (Math.max(0, d - 30) * rate2)) * domainMult;
-      const apsBonus = calcTiered(s.waterDays, 0.015, 0.005);          // kept smooth due to APS combat cap
+      return _cached('healthStreakBuffs', _getLifeCacheKey(), 2000, () => {
+        const s = calcHealthStreaks();
+        const domainMult = (typeof getDisciplinePerks === 'function' && getDisciplinePerks().lifeDomain) ? 1.5 : 1.0;
+        const calcTiered = (d, rate1, rate2) => ((Math.min(30, d) * rate1) + (Math.max(0, d - 30) * rate2)) * domainMult;
+        const apsBonus = calcTiered(s.waterDays, 0.015, 0.005);          // kept smooth due to APS combat cap
 
-      const woDays = Math.max(0, s.workoutDays || 0);
-      const diDays = Math.max(0, s.dietDays || 0);
-      const jrDays = Math.max(0, s.journalDays || 0);
-      const workoutDmgMult = safeClampNum(
-        Math.pow(1.06, Math.min(90, woDays) * domainMult) * Math.pow(1.03, Math.max(0, woDays - 90) * domainMult),
-        1e30
-      );
-      const dietGoldMult = safeClampNum(
-        Math.pow(1.055, Math.min(90, diDays) * domainMult) * Math.pow(1.028, Math.max(0, diDays - 90) * domainMult),
-        1e25
-      );
-      const journalCritMult = safeClampNum(
-        Math.pow(1.05, Math.min(90, jrDays) * domainMult) * Math.pow(1.025, Math.max(0, jrDays - 90) * domainMult),
-        1e20
-      );
-      const dmgBonus = workoutDmgMult - 1;
-      const dietGoldBonus = dietGoldMult - 1;
-      const journalCritDmg = journalCritMult - 1;
-      const minAll = Math.min(s.waterDays, s.dietDays, s.workoutDays, s.journalDays);
-      const qr = calcQuadResonance();
-      const rawQuadGoldMult = qr.quadWeeks > 0
-        ? safeClampNum(
-            Math.pow(2.5, Math.min(13, qr.quadWeeks) * domainMult) * Math.pow(1.6, Math.max(0, qr.quadWeeks - 13) * domainMult),
-            1e25
-          )
-        : 1;
-      const quadGoldMult = qr.quadActive ? rawQuadGoldMult : 1;
-      const rawQuadCritMult = qr.quadCycles21 > 0
-        ? safeClampNum(
-            Math.pow(2.5, Math.min(6, qr.quadCycles21) * domainMult) * Math.pow(1.8, Math.max(0, qr.quadCycles21 - 6) * domainMult),
-            1e15
-          )
-        : 1;
-      const quadCritMult = qr.quadActive ? rawQuadCritMult : 1;
+        const woDays = Math.max(0, s.workoutDays || 0);
+        const diDays = Math.max(0, s.dietDays || 0);
+        const jrDays = Math.max(0, s.journalDays || 0);
+        const workoutDmgMult = safeClampNum(
+          Math.pow(1.06, Math.min(90, woDays) * domainMult) * Math.pow(1.03, Math.max(0, woDays - 90) * domainMult),
+          1e30
+        );
+        const dietGoldMult = safeClampNum(
+          Math.pow(1.055, Math.min(90, diDays) * domainMult) * Math.pow(1.028, Math.max(0, diDays - 90) * domainMult),
+          1e25
+        );
+        const journalCritMult = safeClampNum(
+          Math.pow(1.05, Math.min(90, jrDays) * domainMult) * Math.pow(1.025, Math.max(0, jrDays - 90) * domainMult),
+          1e20
+        );
+        const dmgBonus = workoutDmgMult - 1;
+        const dietGoldBonus = dietGoldMult - 1;
+        const journalCritDmg = journalCritMult - 1;
+        const minAll = Math.min(s.waterDays, s.dietDays, s.workoutDays, s.journalDays);
+        const qr = calcQuadResonance();
+        const rawQuadGoldMult = qr.quadWeeks > 0
+          ? safeClampNum(
+              Math.pow(2.5, Math.min(13, qr.quadWeeks) * domainMult) * Math.pow(1.6, Math.max(0, qr.quadWeeks - 13) * domainMult),
+              1e25
+            )
+          : 1;
+        const quadGoldMult = qr.quadActive ? rawQuadGoldMult : 1;
+        const rawQuadCritMult = qr.quadCycles21 > 0
+          ? safeClampNum(
+              Math.pow(2.5, Math.min(6, qr.quadCycles21) * domainMult) * Math.pow(1.8, Math.max(0, qr.quadCycles21 - 6) * domainMult),
+              1e15
+            )
+          : 1;
+        const quadCritMult = qr.quadActive ? rawQuadCritMult : 1;
 
-      const quadGoldBonus = quadGoldMult - 1;
-      const quadCritDmg = quadCritMult - 1;
-      const rawQuadGoldBonus = rawQuadGoldMult - 1;
-      const rawQuadCritDmg = rawQuadCritMult - 1;
-      const goldMult = safeMulCap(dietGoldMult, quadGoldMult, 1e40);
-      const goldBonus = goldMult - 1;
-      const critBonus = 0;
-      const critDmgMult = safeMulCap(journalCritMult, quadCritMult, 1e30);
-      const critDmgBonus = critDmgMult - 1;
-      return {
-        ...s, ...qr,
-        quadGoldBonus, quadCritDmg, rawQuadGoldBonus, rawQuadCritDmg,
-        quadGoldMult, rawQuadGoldMult, quadCritMult, rawQuadCritMult,
-        workoutDmgMult, dietGoldMult, journalCritMult, goldMult, critDmgMult,
-        domainMult, apsBonus, dietGoldBonus, goldBonus, dmgBonus, journalCritDmg,
-        minAll, critBonus, critDmgBonus
-      };
+        const quadGoldBonus = quadGoldMult - 1;
+        const quadCritDmg = quadCritMult - 1;
+        const rawQuadGoldBonus = rawQuadGoldMult - 1;
+        const rawQuadCritDmg = rawQuadCritMult - 1;
+        const goldMult = safeMulCap(dietGoldMult, quadGoldMult, 1e40);
+        const goldBonus = goldMult - 1;
+        const critBonus = 0;
+        const critDmgMult = safeMulCap(journalCritMult, quadCritMult, 1e30);
+        const critDmgBonus = critDmgMult - 1;
+        return {
+          ...s, ...qr,
+          quadGoldBonus, quadCritDmg, rawQuadGoldBonus, rawQuadCritDmg,
+          quadGoldMult, rawQuadGoldMult, quadCritMult, rawQuadCritMult,
+          workoutDmgMult, dietGoldMult, journalCritMult, goldMult, critDmgMult,
+          domainMult, apsBonus, dietGoldBonus, goldBonus, dmgBonus, journalCritDmg,
+          minAll, critBonus, critDmgBonus
+        };
+      });
     }
 
     function checkHealthStreakMilestones(kind) {
+      invalidatePerfCaches();
       if (!state.healthStreakClaimed) state.healthStreakClaimed = { water: {}, diet: {}, workout: {}, journal: {} };
       if (!state.healthStreakClaimed[kind]) state.healthStreakClaimed[kind] = {};
       const claimed = state.healthStreakClaimed[kind];
@@ -6632,61 +6762,71 @@
 
     // Samurai Attack Speed (APS): Starts slow (0.60/s) and scales up with upgrades, gear, skills, artifacts!
     function getRawSamuraiAps() {
-      const lv = state.game.samuraiLv || 1;
-      const base = 0.60 + Math.min(0.80, (lv - 1) * 0.008);
-      const eqAps = getEquipStatSum('aps');
-      const sb = getSetBonusSummary();
-      const ms = getMilestoneSummary();
-      const hb = getHealthStreakBuffs();
-      const awAps = (typeof getArtifactAwakeningSummary === 'function') ? getArtifactAwakeningSummary().apsMult : 1;
-      const mult = (1 + getArtSum('aps') + getSkillTreeSum('aps') + sb.apsMult + ms.apsMult + hb.apsBonus) * awAps;
-      return (base + eqAps + sb.flatAps + ms.flatAps) * mult;
+      const nowMs = Date.now();
+      return _cached('rawSamuraiAps', `${_getCombatCacheKey(nowMs)}|${_getLifeCacheKey()}`, 200, () => {
+        const lv = state.game.samuraiLv || 1;
+        const base = 0.60 + Math.min(0.80, (lv - 1) * 0.008);
+        const eqAps = getEquipStatSum('aps');
+        const sb = getSetBonusSummary();
+        const ms = getMilestoneSummary();
+        const hb = getHealthStreakBuffs();
+        const awAps = (typeof getArtifactAwakeningSummary === 'function') ? getArtifactAwakeningSummary().apsMult : 1;
+        const mult = (1 + getArtSum('aps') + getSkillTreeSum('aps') + sb.apsMult + ms.apsMult + hb.apsBonus) * awAps;
+        return (base + eqAps + sb.flatAps + ms.flatAps) * mult;
+      });
     }
 
     function getCombatOverflowSummary() {
-      const sb = getSetBonusSummary();
-      const ms = getMilestoneSummary();
-      const hb = getHealthStreakBuffs();
-      const rawAps = getRawSamuraiAps();
-      const apsCap = sb.apsCap + ms.apsCapBonus;
-      const apsOver = Math.max(0, rawAps - apsCap);
-      const rawDbl = getArtSum('doubleSlash') + getSkillTreeSum('doubleSlash') + (getEquipStatSum('doubleSlash') / 100) + sb.doubleSlash + ms.doubleSlash;
-      const dblOver = Math.max(0, rawDbl - 0.90);
-      const ocCrit = Date.now() < (state.game.activeSkills.overclock.activeUntil || 0) ? ms.overclockCrit : 0;
-      const skillActiveOvf = Date.now() < (state.game.activeSkills.overclock.activeUntil || 0) || Date.now() < (state.game.activeSkills.hacker.activeUntil || 0);
-      const baseRawCrit = 0.08 + (getEquipStatSum('critChance') / 100) + sb.critChance + ms.critChance + ocCrit + getArtSum('critChance') + getSkillTreeSum('critChance') + hb.critBonus;
-      const rawCrit = (hasSetBonus('set_ssr_chrono', 4) && skillActiveOvf) ? Math.max(1.0, baseRawCrit + 0.35) : baseRawCrit;
-      const critOver = Math.max(0, rawCrit - 0.95);
-      const rawCostDown = getArtSum('costDown') + getSkillTreeSum('costDown') + (getEquipStatSum('costDown') / 100) + sb.costDown + ms.costDown;
-      const costOver = Math.max(0, rawCostDown - 0.75);
-      const rawCdr = getArtSum('cdr') + getSkillTreeSum('cdr') + (getEquipStatSum('cdr') / 100) + sb.cdr + ms.cdr;
-      const cdrOver = Math.max(0, rawCdr - 0.75);
-      const rawMobHpDown = getArtSum('mobHpDown') + (getEquipStatSum('mobHpDown') / 100) + sb.mobHpDown + ms.mobHpDown;
-      const mobHpOver = Math.max(0, rawMobHpDown - 0.55);
-      const rawBonusChest = getArtSum('bonusChest') + getSkillTreeSum('bonusChest') + (getEquipStatSum('bonusChest') / 100) + sb.bonusChest + ms.bonusChest;
-      const bonusChestOver = Math.max(0, rawBonusChest - 1.0);
-      return {
-        apsOver: 0,
-        apsToSamuraiDmg: 0,                                  // 攻速已移除數值上限，動畫獨立封頂 8.0/s
-        dblOver,
-        dblToCloneDmgMult: 1 + dblOver * 2.0,                // +1% 殘影率 -> 殘影獨立 ×1.02
-        critOver,
-        critToCritDmgMult: 1 + critOver * 2.5,               // +1% 暴擊率 -> 暴傷獨立 ×1.025
-        costOver,
-        costToGoldMult: 1 + costOver * 2.0,                  // +1% 折扣 -> 金幣獨立 ×1.02
-        cdrOver,
-        cdrToSkillDmgMult: 1 + cdrOver * 2.5,                // +1% 冷卻 -> 主動技獨立 ×1.025
-        mobHpOver,
-        mobHpToBossDmgMult: 1 + mobHpOver * 2.0,             // +1% 破甲 -> 對 Boss 獨立 ×1.02
-        rawBonusChest,
-        bonusChestOver,
-        bonusChestToRelicMult: 1 + bonusChestOver * 1.5      // +1% 額外掉箱 -> 聖物點獨立 ×1.015
-      };
+      const nowMs = Date.now();
+      return _cached('combatOverflowSum', `${_getCombatCacheKey(nowMs)}|${_getLifeCacheKey()}`, 250, () => {
+        const sb = getSetBonusSummary();
+        const ms = getMilestoneSummary();
+        const hb = getHealthStreakBuffs();
+        const rawAps = getRawSamuraiAps();
+        const apsCap = sb.apsCap + ms.apsCapBonus;
+        const apsOver = Math.max(0, rawAps - apsCap);
+        const rawDbl = getArtSum('doubleSlash') + getSkillTreeSum('doubleSlash') + (getEquipStatSum('doubleSlash') / 100) + sb.doubleSlash + ms.doubleSlash;
+        const dblOver = Math.max(0, rawDbl - 0.90);
+        const ocActive = nowMs < (state.game.activeSkills.overclock.activeUntil || 0);
+        const ocCrit = ocActive ? ms.overclockCrit : 0;
+        const skillActiveOvf = ocActive || nowMs < (state.game.activeSkills.hacker.activeUntil || 0);
+        const baseRawCrit = 0.08 + (getEquipStatSum('critChance') / 100) + sb.critChance + ms.critChance + ocCrit + getArtSum('critChance') + getSkillTreeSum('critChance') + hb.critBonus;
+        const rawCrit = (hasSetBonus('set_ssr_chrono', 4) && skillActiveOvf) ? Math.max(1.0, baseRawCrit + 0.35) : baseRawCrit;
+        const critOver = Math.max(0, rawCrit - 0.95);
+        const rawCostDown = getArtSum('costDown') + getSkillTreeSum('costDown') + (getEquipStatSum('costDown') / 100) + sb.costDown + ms.costDown;
+        const costOver = Math.max(0, rawCostDown - 0.75);
+        const rawCdr = getArtSum('cdr') + getSkillTreeSum('cdr') + (getEquipStatSum('cdr') / 100) + sb.cdr + ms.cdr;
+        const cdrOver = Math.max(0, rawCdr - 0.75);
+        const rawMobHpDown = getArtSum('mobHpDown') + (getEquipStatSum('mobHpDown') / 100) + sb.mobHpDown + ms.mobHpDown;
+        const mobHpOver = Math.max(0, rawMobHpDown - 0.55);
+        const rawBonusChest = getArtSum('bonusChest') + getSkillTreeSum('bonusChest') + (getEquipStatSum('bonusChest') / 100) + sb.bonusChest + ms.bonusChest;
+        const bonusChestOver = Math.max(0, rawBonusChest - 1.0);
+        return {
+          apsOver: 0,
+          apsToSamuraiDmg: 0,                                  // 攻速已移除數值上限，動畫獨立封頂 8.0/s
+          dblOver,
+          dblToCloneDmgMult: 1 + dblOver * 2.0,                // +1% 殘影率 -> 殘影獨立 ×1.02
+          critOver,
+          critToCritDmgMult: 1 + critOver * 2.5,               // +1% 暴擊率 -> 暴傷獨立 ×1.025
+          costOver,
+          costToGoldMult: 1 + costOver * 2.0,                  // +1% 折扣 -> 金幣獨立 ×1.02
+          cdrOver,
+          cdrToSkillDmgMult: 1 + cdrOver * 2.5,                // +1% 冷卻 -> 主動技獨立 ×1.025
+          mobHpOver,
+          mobHpToBossDmgMult: 1 + mobHpOver * 2.0,             // +1% 破甲 -> 對 Boss 獨立 ×1.02
+          rawBonusChest,
+          bonusChestOver,
+          bonusChestToRelicMult: 1 + bonusChestOver * 1.5      // +1% 額外掉箱 -> 聖物點獨立 ×1.015
+        };
+      });
     }
 
     function getSamuraiAps() {
-      const ocSpeed = Date.now() < (state.game.activeSkills.overclock.activeUntil || 0) ? 1.35 : 1.0;
-      return getRawSamuraiAps() * ocSpeed;
+      const nowMs = Date.now();
+      return _cached('samuraiAps', `${_getCombatCacheKey(nowMs)}|${_getLifeCacheKey()}`, 200, () => {
+        const ocSpeed = nowMs < (state.game.activeSkills.overclock.activeUntil || 0) ? 1.35 : 1.0;
+        return getRawSamuraiAps() * ocSpeed;
+      });
     }
 
     const HERO_BASE_MAX_LV = 1000;
@@ -6694,6 +6834,8 @@
     const HERO_MAX_LV = 6000;
     const HERO_EXP_50 = Math.pow(1.165, 50);
     const HERO_EXP_999 = HERO_EXP_50 * Math.pow(1.055, 949);
+    const SAMURAI_EXP_49 = Math.pow(1.16, 49);
+    const HERO_ASC_RATIO = Math.pow(1e5, 1 / HERO_BASE_MAX_LV);
 
     function getHeroAscensionForLv(lv) {
       return Math.min(HERO_MAX_ASC, Math.floor(Math.max(0, Number(lv) || 0) / HERO_BASE_MAX_LV));
@@ -6722,50 +6864,53 @@
     }
 
     function getSamuraiSlashDamage() {
-      const lv = state.game.samuraiLv || 1;
-      const milestone = Math.pow(2.35, Math.floor(lv / 25)) * getSelfMilestoneMult(SAMURAI_MILESTONES, lv, true);
-      const base = (12 + lv * 6.0) * milestone;
-      const eqDmg = getEquipStatSum('samuraiDmg') / 100;
-      const sb = getSetBonusSummary();
-      const ms = getMilestoneSummary();
-      const lb = getLifeBuffSummary();
-      const synS = getSkillSynergyStatus();
-      const realResVal = getSkillTreeSum('realityDmg');
-      const realRes = lb.overloadSec > 0 ? (1 + realResVal) : (synS.legionLife ? (1 + realResVal * 0.35) : 1);
-      const hb = getHealthStreakBuffs();
-      const ovfS = getCombatOverflowSummary();
-      const riftMods = typeof getAbyssRiftCombatMods === 'function' ? getAbyssRiftCombatMods() : null;
-      const afxS = getEquipAffixSummary();
-      const apMultsS = getApIndependentMults();
-      const ocTeamMultS = typeof getArtifactOverdriveTeamMult === 'function' ? getArtifactOverdriveTeamMult() : 1;
-      const awS = typeof getArtifactAwakeningSummary === 'function' ? getArtifactAwakeningSummary() : { allFinalMult: 1, samuraiMult: 1 };
-      const samOnlyMult = safeMulCap(
-        (1 + eqDmg + sb.samuraiDmg + ms.samuraiDmg) * (1 + getArtSum('samuraiDmg') + getSkillTreeSum('samuraiDmg') + ovfS.apsToSamuraiDmg),
-        safeMulCap(afxS.samuraiFinalMult * (riftMods ? riftMods.samuraiMult : 1), awS.samuraiMult, 1e120),
-        1e200
-      );
-      const nonDiscAllGlobalMult = safeMulCap(
-        safeMulCap(
-          (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg'))
-            * (sb.allDmgIndepMult || 1)
-            * apMultsS.apAllFinalDmgMult
-            * (1 + getEquipCodexBonusSummary().allDmg),
-          safeMulCap(getStreakDamageMult(), safeMulCap(lb.dmgMult, realRes, 1e120), 1e200),
-          1e240
-        ),
-        safeMulCap(
-          safeMulCap(hb.workoutDmgMult || (1 + hb.dmgBonus), getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg')), 1e180),
-          safeMulCap(safeMulCap(ocTeamMultS, awS.allFinalMult, 1e140), getAbyssRiftResonanceMult() * getEquipOverlimitTeamMult(), 1e180),
-          1e220
-        ),
-        1e280
-      );
-      const nonDiscAllFinalS = safeMulCap(nonDiscAllGlobalMult, afxS.allFinalMult, 1e280);
-      const baseSamNoDisc = Math.max(1, safeMulCap(safeMulCap(base, nonDiscAllFinalS, 1e280), samOnlyMult, 1e280));
-      const samHyper = applyDisciplineHyperPower(baseSamNoDisc, getDisciplineDamageMult(), 292);
-      const resRate = getSamuraiHeroResonanceRate();
-      const resonance = resRate > 0 ? getTotalHeroDps() * resRate : 0;
-      return Math.max(1, safeClampNum(samHyper + safeMulCap(resonance, samOnlyMult, 1e292), 1e292));
+      const nowMs = Date.now();
+      return _cached('samuraiSlashDmg', `${_getCombatCacheKey(nowMs)}|${_getLifeCacheKey()}`, 200, () => {
+        const lv = state.game.samuraiLv || 1;
+        const milestone = Math.pow(2.35, Math.floor(lv / 25)) * getSelfMilestoneMult(SAMURAI_MILESTONES, lv, true);
+        const base = (12 + lv * 6.0) * milestone;
+        const eqDmg = getEquipStatSum('samuraiDmg') / 100;
+        const sb = getSetBonusSummary();
+        const ms = getMilestoneSummary();
+        const lb = getLifeBuffSummary();
+        const synS = getSkillSynergyStatus();
+        const realResVal = getSkillTreeSum('realityDmg');
+        const realRes = lb.overloadSec > 0 ? (1 + realResVal) : (synS.legionLife ? (1 + realResVal * 0.35) : 1);
+        const hb = getHealthStreakBuffs();
+        const ovfS = getCombatOverflowSummary();
+        const riftMods = typeof getAbyssRiftCombatMods === 'function' ? getAbyssRiftCombatMods() : null;
+        const afxS = getEquipAffixSummary();
+        const apMultsS = getApIndependentMults();
+        const ocTeamMultS = typeof getArtifactOverdriveTeamMult === 'function' ? getArtifactOverdriveTeamMult() : 1;
+        const awS = typeof getArtifactAwakeningSummary === 'function' ? getArtifactAwakeningSummary() : { allFinalMult: 1, samuraiMult: 1 };
+        const samOnlyMult = safeMulCap(
+          (1 + eqDmg + sb.samuraiDmg + ms.samuraiDmg) * (1 + getArtSum('samuraiDmg') + getSkillTreeSum('samuraiDmg') + ovfS.apsToSamuraiDmg),
+          safeMulCap(afxS.samuraiFinalMult * (riftMods ? riftMods.samuraiMult : 1), awS.samuraiMult, 1e120),
+          1e200
+        );
+        const nonDiscAllGlobalMult = safeMulCap(
+          safeMulCap(
+            (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg'))
+              * (sb.allDmgIndepMult || 1)
+              * apMultsS.apAllFinalDmgMult
+              * (1 + getEquipCodexBonusSummary().allDmg),
+            safeMulCap(getStreakDamageMult(), safeMulCap(lb.dmgMult, realRes, 1e120), 1e200),
+            1e240
+          ),
+          safeMulCap(
+            safeMulCap(hb.workoutDmgMult || (1 + hb.dmgBonus), getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg')), 1e180),
+            safeMulCap(safeMulCap(ocTeamMultS, awS.allFinalMult, 1e140), getAbyssRiftResonanceMult() * getEquipOverlimitTeamMult(), 1e180),
+            1e220
+          ),
+          1e280
+        );
+        const nonDiscAllFinalS = safeMulCap(nonDiscAllGlobalMult, afxS.allFinalMult, 1e280);
+        const baseSamNoDisc = Math.max(1, safeMulCap(safeMulCap(base, nonDiscAllFinalS, 1e280), samOnlyMult, 1e280));
+        const samHyper = applyDisciplineHyperPower(baseSamNoDisc, getDisciplineDamageMult(), 292);
+        const resRate = getSamuraiHeroResonanceRate();
+        const resonance = resRate > 0 ? getTotalHeroDps() * resRate : 0;
+        return Math.max(1, safeClampNum(samHyper + safeMulCap(resonance, samOnlyMult, 1e292), 1e292));
+      });
     }
 
     function getHeroSingleDps(hero, lv) {
@@ -6784,55 +6929,58 @@
     }
 
     function getHeroGlobalDpsMultNoDisc() {
-      const eqHero = getEquipStatSum('heroDmg') / 100;
-      const eqRate = getEquipStatSum('heroRate') / 100;
-      const sb = getSetBonusSummary();
-      const ms = getMilestoneSummary();
-      const lb = getLifeBuffSummary();
-      const rateMult = 1 + getArtSum('heroRate') + getSkillTreeSum('heroRate') + eqRate + sb.heroRate + ms.heroRate;
-      const synH = getSkillSynergyStatus();
-      const realResValH = getSkillTreeSum('realityDmg');
-      const realRes = lb.overloadSec > 0 ? (1 + realResValH) : (synH.legionLife ? (1 + realResValH * 0.35) : 1);
-      const hb = getHealthStreakBuffs();
-      const riftMods = typeof getAbyssRiftCombatMods === 'function' ? getAbyssRiftCombatMods() : null;
-      const afxH = getEquipAffixSummary();
-      const apMultsH = getApIndependentMults();
-      const ocTeamMultH = typeof getArtifactOverdriveTeamMult === 'function' ? getArtifactOverdriveTeamMult() : 1;
-      const awH = typeof getArtifactAwakeningSummary === 'function' ? getArtifactAwakeningSummary() : { allFinalMult: 1, heroMult: 1 };
-      const dmgMult = safeMulCap(
-        safeMulCap(
-          (1 + eqHero + sb.heroDmg + ms.heroDmg)
-            * (1 + getArtSum('heroDmg') + getSkillTreeSum('heroDmg'))
-            * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg'))
-            * (sb.allDmgIndepMult || 1)
-            * (sb.heroDmgIndepMult || 1)
-            * apMultsH.apAllFinalDmgMult
-            * (1 + getEquipCodexBonusSummary().allDmg),
-          getStreakDamageMult(),
-          1e200
-        ),
-        safeMulCap(
-          safeMulCap(lb.dmgMult * realRes, hb.workoutDmgMult || (1 + hb.dmgBonus), 1e200),
+      const nowMs = Date.now();
+      return _cached('heroGlobalMultNoDisc', `${_getCombatCacheKey(nowMs)}|${_getLifeCacheKey()}`, 200, () => {
+        const eqHero = getEquipStatSum('heroDmg') / 100;
+        const eqRate = getEquipStatSum('heroRate') / 100;
+        const sb = getSetBonusSummary();
+        const ms = getMilestoneSummary();
+        const lb = getLifeBuffSummary();
+        const rateMult = 1 + getArtSum('heroRate') + getSkillTreeSum('heroRate') + eqRate + sb.heroRate + ms.heroRate;
+        const synH = getSkillSynergyStatus();
+        const realResValH = getSkillTreeSum('realityDmg');
+        const realRes = lb.overloadSec > 0 ? (1 + realResValH) : (synH.legionLife ? (1 + realResValH * 0.35) : 1);
+        const hb = getHealthStreakBuffs();
+        const riftMods = typeof getAbyssRiftCombatMods === 'function' ? getAbyssRiftCombatMods() : null;
+        const afxH = getEquipAffixSummary();
+        const apMultsH = getApIndependentMults();
+        const ocTeamMultH = typeof getArtifactOverdriveTeamMult === 'function' ? getArtifactOverdriveTeamMult() : 1;
+        const awH = typeof getArtifactAwakeningSummary === 'function' ? getArtifactAwakeningSummary() : { allFinalMult: 1, heroMult: 1 };
+        const dmgMult = safeMulCap(
           safeMulCap(
-            safeMulCap(
-              getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg')),
-              safeMulCap(ocTeamMultH, awH.allFinalMult, 1e140),
-              1e180
-            ),
-            safeMulCap(
-              getAbyssRiftResonanceMult() * getEquipOverlimitTeamMult() * (riftMods ? riftMods.heroMult : 1),
-              safeMulCap(safeMulCap(afxH.allFinalMult, afxH.heroFinalMult, 1e120), awH.heroMult, 1e160),
-              1e200
-            ),
-            1e240
+            (1 + eqHero + sb.heroDmg + ms.heroDmg)
+              * (1 + getArtSum('heroDmg') + getSkillTreeSum('heroDmg'))
+              * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg'))
+              * (sb.allDmgIndepMult || 1)
+              * (sb.heroDmgIndepMult || 1)
+              * apMultsH.apAllFinalDmgMult
+              * (1 + getEquipCodexBonusSummary().allDmg),
+            getStreakDamageMult(),
+            1e200
           ),
-          1e260
-        ),
-        1e280
-      );
-      const overclock = Date.now() < (state.game.activeSkills.overclock.activeUntil || 0)
-        ? (3.5 + getSkillTreeSum('overclockPower')) : 1.0;
-      return safeMulCap(rateMult * overclock, dmgMult, 1e280);
+          safeMulCap(
+            safeMulCap(lb.dmgMult * realRes, hb.workoutDmgMult || (1 + hb.dmgBonus), 1e200),
+            safeMulCap(
+              safeMulCap(
+                getAscensionTeamMult() * getAchievementBonusSummary().dmgMult * (1 + getArtSum('allFinalDmg')),
+                safeMulCap(ocTeamMultH, awH.allFinalMult, 1e140),
+                1e180
+              ),
+              safeMulCap(
+                getAbyssRiftResonanceMult() * getEquipOverlimitTeamMult() * (riftMods ? riftMods.heroMult : 1),
+                safeMulCap(safeMulCap(afxH.allFinalMult, afxH.heroFinalMult, 1e120), awH.heroMult, 1e160),
+                1e200
+              ),
+              1e240
+            ),
+            1e260
+          ),
+          1e280
+        );
+        const overclock = nowMs < (state.game.activeSkills.overclock.activeUntil || 0)
+          ? (3.5 + getSkillTreeSum('overclockPower')) : 1.0;
+        return safeMulCap(rateMult * overclock, dmgMult, 1e280);
+      });
     }
 
     function getHeroGlobalDpsMult() {
@@ -6840,10 +6988,13 @@
     }
 
     function getTotalHeroDps() {
-      let sum = 0;
-      HERO_CATALOG.forEach(h => { sum += getHeroSingleDps(h, state.game.heroes[h.id] || 0); });
-      if (sum <= 0) return 0;
-      return applyDisciplineHyperPower(safeMulCap(sum, getHeroGlobalDpsMultNoDisc(), 1e280), getDisciplineDamageMult(), 292);
+      const nowMs = Date.now();
+      return _cached('totalHeroDps', `${_getCombatCacheKey(nowMs)}|${_getLifeCacheKey()}`, 200, () => {
+        let sum = 0;
+        HERO_CATALOG.forEach(h => { sum += getHeroSingleDps(h, state.game.heroes[h.id] || 0); });
+        if (sum <= 0) return 0;
+        return applyDisciplineHyperPower(safeMulCap(sum, getHeroGlobalDpsMultNoDisc(), 1e280), getDisciplineDamageMult(), 292);
+      });
     }
 
     function getTotalCombinedDps() {
@@ -6851,67 +7002,83 @@
     }
 
     function getCritChance() {
-      const sb = getSetBonusSummary();
-      const skillActive = Date.now() < (state.game.activeSkills.overclock.activeUntil || 0) || Date.now() < (state.game.activeSkills.hacker.activeUntil || 0);
-      const riftMods = typeof getAbyssRiftCombatMods === 'function' ? getAbyssRiftCombatMods() : null;
-      const cap = Math.max(0.5, 0.95 - (riftMods ? riftMods.critCapPenalty : 0));
-      if (hasSetBonus('set_ssr_chrono', 4) && skillActive) return Math.min(1.0, cap + 0.05);
-      const ms = getMilestoneSummary();
-      const ocCrit = Date.now() < (state.game.activeSkills.overclock.activeUntil || 0) ? ms.overclockCrit : 0;
-      const hb = getHealthStreakBuffs();
-      return Math.min(cap, 0.08 + (getEquipStatSum('critChance') / 100) + sb.critChance + ms.critChance + ocCrit + getArtSum('critChance') + getSkillTreeSum('critChance') + hb.critBonus);
+      const nowMs = Date.now();
+      return _cached('critChance', `${_getCombatCacheKey(nowMs)}|${_getLifeCacheKey()}`, 200, () => {
+        const sb = getSetBonusSummary();
+        const ocActive = nowMs < (state.game.activeSkills.overclock.activeUntil || 0);
+        const skillActive = ocActive || nowMs < (state.game.activeSkills.hacker.activeUntil || 0);
+        const riftMods = typeof getAbyssRiftCombatMods === 'function' ? getAbyssRiftCombatMods() : null;
+        const cap = Math.max(0.5, 0.95 - (riftMods ? riftMods.critCapPenalty : 0));
+        if (hasSetBonus('set_ssr_chrono', 4) && skillActive) return Math.min(1.0, cap + 0.05);
+        const ms = getMilestoneSummary();
+        const ocCrit = ocActive ? ms.overclockCrit : 0;
+        const hb = getHealthStreakBuffs();
+        return Math.min(cap, 0.08 + (getEquipStatSum('critChance') / 100) + sb.critChance + ms.critChance + ocCrit + getArtSum('critChance') + getSkillTreeSum('critChance') + hb.critBonus);
+      });
     }
 
     function getCritMult() {
-      const sb = getSetBonusSummary();
-      const hb = getHealthStreakBuffs();
-      const riftMods = typeof getAbyssRiftCombatMods === 'function' ? getAbyssRiftCombatMods() : null;
-      const afxC = getEquipAffixSummary();
-      const awC = typeof getArtifactAwakeningSummary === 'function' ? getArtifactAwakeningSummary() : { critMult: 1 };
-      const baseCrit = safeMulCap(
-        3.0 * (1 + getArtSum('critDmg') + getSkillTreeSum('critDmg') + (getEquipStatSum('critDmg') / 100) + sb.critDmg + getMilestoneSummary().critDmg + getEquipCodexBonusSummary().critDmg + (riftMods ? riftMods.critDmgAdd : 0)) * getCombatOverflowSummary().critToCritDmgMult,
-        safeMulCap(afxC.critFinalMult, awC.critMult, 1e60),
-        1e120
-      );
-      return safeMulCap(baseCrit, hb.critDmgMult || (1 + hb.critDmgBonus), 1e120);
+      const nowMs = Date.now();
+      return _cached('critMult', `${_getCombatCacheKey(nowMs)}|${_getLifeCacheKey()}`, 200, () => {
+        const sb = getSetBonusSummary();
+        const hb = getHealthStreakBuffs();
+        const riftMods = typeof getAbyssRiftCombatMods === 'function' ? getAbyssRiftCombatMods() : null;
+        const afxC = getEquipAffixSummary();
+        const awC = typeof getArtifactAwakeningSummary === 'function' ? getArtifactAwakeningSummary() : { critMult: 1 };
+        const baseCrit = safeMulCap(
+          3.0 * (1 + getArtSum('critDmg') + getSkillTreeSum('critDmg') + (getEquipStatSum('critDmg') / 100) + sb.critDmg + getMilestoneSummary().critDmg + getEquipCodexBonusSummary().critDmg + (riftMods ? riftMods.critDmgAdd : 0)) * getCombatOverflowSummary().critToCritDmgMult,
+          safeMulCap(afxC.critFinalMult, awC.critMult, 1e60),
+          1e120
+        );
+        return safeMulCap(baseCrit, hb.critDmgMult || (1 + hb.critDmgBonus), 1e120);
+      });
     }
 
     function getGoldMult() {
-      const sb = getSetBonusSummary();
-      const eqGold = getEquipStatSum('gold') / 100;
-      const hacker = Date.now() < (state.game.activeSkills.hacker.activeUntil || 0) ? (5.0 + getArtSum('hackerGold')) : 1.0;
-      const ms = getMilestoneSummary();
-      const lb = getLifeBuffSummary();
-      const hb = getHealthStreakBuffs();
-      const afxG = getEquipAffixSummary();
-      const awG = typeof getArtifactAwakeningSummary === 'function' ? getArtifactAwakeningSummary() : { goldMult: 1 };
-      const discGoldBoost = (getDisciplinePerks().lifeDomain && lb.anyBoostActive) ? 2.0 : 1.0;
-      const baseGold = safeMulCap(
-        (1 + eqGold + sb.goldMult + ms.goldMult)
-          * (1 + getArtSum('gold') + getSkillTreeSum('gold'))
-          * getCombatOverflowSummary().costToGoldMult
-          * hacker
-          * getAchievementBonusSummary().goldMult
-          * (1 + getEquipCodexBonusSummary().gold),
-        safeMulCap(
-          safeMulCap(afxG.goldFinalMultVal, awG.goldMult, 1e80),
-          getApIndependentMults().goldFinalMult * discGoldBoost,
-          1e120
-        ),
-        1e200
-      );
-      const boostGold = safeMulCap(lb.goldMult, hb.goldMult || (1 + hb.goldBonus), 1e200);
-      return safeMulCap(safeMulCap(baseGold, boostGold, 1e292), getDisciplineGoldMult(), 1e292);
+      const nowMs = Date.now();
+      return _cached('goldMult', `${_getCombatCacheKey(nowMs)}|${_getLifeCacheKey()}`, 200, () => {
+        const sb = getSetBonusSummary();
+        const eqGold = getEquipStatSum('gold') / 100;
+        const hacker = nowMs < (state.game.activeSkills.hacker.activeUntil || 0) ? (5.0 + getArtSum('hackerGold')) : 1.0;
+        const ms = getMilestoneSummary();
+        const lb = getLifeBuffSummary();
+        const hb = getHealthStreakBuffs();
+        const afxG = getEquipAffixSummary();
+        const awG = typeof getArtifactAwakeningSummary === 'function' ? getArtifactAwakeningSummary() : { goldMult: 1 };
+        const discGoldBoost = (getDisciplinePerks().lifeDomain && lb.anyBoostActive) ? 2.0 : 1.0;
+        const baseGold = safeMulCap(
+          (1 + eqGold + sb.goldMult + ms.goldMult)
+            * (1 + getArtSum('gold') + getSkillTreeSum('gold'))
+            * getCombatOverflowSummary().costToGoldMult
+            * hacker
+            * getAchievementBonusSummary().goldMult
+            * (1 + getEquipCodexBonusSummary().gold),
+          safeMulCap(
+            safeMulCap(afxG.goldFinalMultVal, awG.goldMult, 1e80),
+            getApIndependentMults().goldFinalMult * discGoldBoost,
+            1e120
+          ),
+          1e200
+        );
+        const boostGold = safeMulCap(lb.goldMult, hb.goldMult || (1 + hb.goldBonus), 1e200);
+        return safeMulCap(safeMulCap(baseGold, boostGold, 1e292), getDisciplineGoldMult(), 1e292);
+      });
     }
 
     function getMaxMana() {
-      const sb = getSetBonusSummary();
-      return Math.round(60 * (1 + getArtSum('mana') + (getEquipStatSum('mana') / 100) + sb.mana + getMilestoneSummary().mana));
+      const nowMs = Date.now();
+      return _cached('maxMana', `${_getCombatCacheKey(nowMs)}|${_getLifeCacheKey()}`, 200, () => {
+        const sb = getSetBonusSummary();
+        return Math.round(60 * (1 + getArtSum('mana') + (getEquipStatSum('mana') / 100) + sb.mana + getMilestoneSummary().mana));
+      });
     }
 
     function getCostDiscount() {
-      const sb = getSetBonusSummary();
-      return Math.max(0.25, 1 - getArtSum('costDown') - getSkillTreeSum('costDown') - (getEquipStatSum('costDown') / 100) - sb.costDown - getMilestoneSummary().costDown);
+      const nowMs = Date.now();
+      return _cached('costDiscount', `${_getCombatCacheKey(nowMs)}|${_getLifeCacheKey()}`, 200, () => {
+        const sb = getSetBonusSummary();
+        return Math.max(0.25, 1 - getArtSum('costDown') - getSkillTreeSum('costDown') - (getEquipStatSum('costDown') / 100) - sb.costDown - getMilestoneSummary().costDown);
+      });
     }
 
     function getWavesPerStage() {
@@ -6989,6 +7156,58 @@
       return Math.max(1, Math.round(hero.baseCost * exp * d));
     }
 
+    function sumSamuraiCostRange(fromLv, toLv, disc = null) {
+      if (toLv <= fromLv) return 0;
+      const d = disc !== null ? disc : getCostDiscount();
+      let total = 0;
+      const loEnd = Math.min(toLv, 51);
+      for (let lv = fromLv; lv < loEnd; lv++) total += getSamuraiCost(lv, d);
+      const hiStart = Math.max(fromLv, 51);
+      if (toLv > hiStart) {
+        const n = toLv - hiStart;
+        const first = 15 * SAMURAI_EXP_49 * Math.pow(1.075, hiStart - 50) * d;
+        const geo = first * (Math.pow(1.075, n) - 1) / 0.075;
+        if (n <= 8 || (geo < 1e14 && n <= 400)) {
+          for (let lv = hiStart; lv < toLv; lv++) total += getSamuraiCost(lv, d);
+        } else {
+          total += geo < 1e15 ? Math.round(geo) : geo;
+        }
+      }
+      return total;
+    }
+
+    function sumHeroCostRange(hero, fromLv, toLv, disc = null) {
+      if (toLv <= fromLv) return 0;
+      const d = disc !== null ? disc : getCostDiscount();
+      let total = 0;
+      const s1End = Math.min(toLv, 51);
+      for (let lv = fromLv; lv < s1End; lv++) total += getHeroCost(hero, lv, d);
+      const s2Start = Math.max(fromLv, 51);
+      const s2End = Math.min(toLv, HERO_BASE_MAX_LV);
+      if (s2End > s2Start) {
+        const n = s2End - s2Start;
+        const first = hero.baseCost * HERO_EXP_50 * Math.pow(1.055, s2Start - 50) * d;
+        const geo = first * (Math.pow(1.055, n) - 1) / 0.055;
+        if (n <= 8 || (geo < 1e14 && n <= 400)) {
+          for (let lv = s2Start; lv < s2End; lv++) total += getHeroCost(hero, lv, d);
+        } else {
+          total += geo < 1e15 ? Math.round(geo) : geo;
+        }
+      }
+      const s3Start = Math.max(fromLv, HERO_BASE_MAX_LV);
+      if (toLv > s3Start) {
+        const n = toLv - s3Start;
+        const first = hero.baseCost * HERO_EXP_999 * Math.pow(1e5, (s3Start - (HERO_BASE_MAX_LV - 1)) / HERO_BASE_MAX_LV) * d;
+        const geo = first * (Math.pow(1e5, n / HERO_BASE_MAX_LV) - 1) / (HERO_ASC_RATIO - 1);
+        if (n <= 8 || (geo < 1e14 && n <= 400)) {
+          for (let lv = s3Start; lv < toLv; lv++) total += getHeroCost(hero, lv, d);
+        } else {
+          total += geo < 1e15 ? Math.round(geo) : geo;
+        }
+      }
+      return total;
+    }
+
     function calcPrestigeStartGold(stageAtPrestige) {
       const stg = Math.max(1, Number(stageAtPrestige) || 1);
       const ratio = (typeof getArtifactOverdriveMilestones === 'function')
@@ -7008,7 +7227,7 @@
       return null;
     }
 
-    function getHighestAffordableMilestone(costFn, currentLv, milestones, maxGold, maxLv = Infinity, disc = null, isSamurai = false) {
+    function getHighestAffordableMilestone(costFn, currentLv, milestones, maxGold, maxLv = Infinity, disc = null, isSamurai = false, sumRangeFn = null) {
       if (currentLv >= maxLv || maxGold <= 0) return null;
       const d = disc !== null ? disc : getCostDiscount();
       const candidates = [];
@@ -7038,9 +7257,14 @@
         if (target - currentLv > 1000) break;
         let seg = 0;
         let affordable = true;
-        for (let lv = cursor; lv < target; lv++) {
-          seg += costFn(lv, d);
-          if (spent + seg > maxGold) { affordable = false; break; }
+        if (sumRangeFn) {
+          seg = sumRangeFn(cursor, target, d);
+          if (!isFinite(seg) || spent + seg > maxGold) affordable = false;
+        } else {
+          for (let lv = cursor; lv < target; lv++) {
+            seg += costFn(lv, d);
+            if (spent + seg > maxGold) { affordable = false; break; }
+          }
         }
         if (!affordable) break;
         spent += seg;
@@ -7051,8 +7275,8 @@
       return best;
     }
 
-    function getMilestoneTargetForBulk(costFn, currentLv, milestones, maxGold, maxLv = Infinity, disc = null, isSamurai = false) {
-      const best = getHighestAffordableMilestone(costFn, currentLv, milestones, maxGold, maxLv, disc, isSamurai);
+    function getMilestoneTargetForBulk(costFn, currentLv, milestones, maxGold, maxLv = Infinity, disc = null, isSamurai = false, sumRangeFn = null) {
+      const best = getHighestAffordableMilestone(costFn, currentLv, milestones, maxGold, maxLv, disc, isSamurai, sumRangeFn);
       if (best) return best.targetLv;
       return getNextMilestoneLv(currentLv, milestones, isSamurai);
     }
@@ -7068,6 +7292,7 @@
       const newAsc = getHeroAscensionForLv(newLv);
       if (newAsc > 0) state.game.heroAscension[heroId] = newAsc;
       else delete state.game.heroAscension[heroId];
+      invalidatePerfCaches();
       return { oldLv, newLv, oldAsc, newAsc, reachedPinnacle: oldLv < HERO_MAX_LV && newLv >= HERO_MAX_LV };
     }
 
@@ -7117,7 +7342,7 @@
 
       // Priority 1: Samurai
       const sLv = state.game.samuraiLv || 1;
-      const sBest = getHighestAffordableMilestone(getSamuraiCost, sLv, SAMURAI_MILESTONES, remGold, Infinity, d, true);
+      const sBest = getHighestAffordableMilestone(getSamuraiCost, sLv, SAMURAI_MILESTONES, remGold, Infinity, d, true, sumSamuraiCostRange);
       if (sBest) {
         remGold -= sBest.cost;
         totalSpent += sBest.cost;
@@ -7130,7 +7355,7 @@
         const h = HERO_CATALOG[i];
         const lv = state.game.heroes[h.id] || 0;
         if (lv >= HERO_MAX_LV) continue;
-        const hBest = getHighestAffordableMilestone((l, dd) => getHeroCost(h, l, dd), lv, HERO_MILESTONES[h.id] || [], remGold, HERO_MAX_LV, d, false);
+        const hBest = getHighestAffordableMilestone((l, dd) => getHeroCost(h, l, dd), lv, HERO_MILESTONES[h.id] || [], remGold, HERO_MAX_LV, d, false, (a, b, dd) => sumHeroCostRange(h, a, b, dd));
         if (hBest) {
           remGold -= hBest.cost;
           totalSpent += hBest.cost;
@@ -7159,6 +7384,7 @@
           if (hero) breakthroughs.push({ hero, ...res });
         }
       });
+      invalidatePerfCaches();
       if (breakthroughs.length > 0) {
         triggerHeroBreakthroughFx(breakthroughs, !!silent);
         const first = breakthroughs[0];
@@ -7179,11 +7405,11 @@
         showToast(`⚡ 已開階：${parts.join(' ＋ ')}（共 ${plan.totalSteps} 階，耗 ${fmtNum(plan.totalSpent)} G）`, 'gold');
         playSfx('levelup');
       }
-      saveState();
+      if (silent) { invalidatePerfCaches(); saveStateThrottled(); } else { saveState(); }
       if (!silent && typeof markOnboardingFlag === 'function') markOnboardingFlag('usedAutoMilestone');
       updateHUD();
       if (currentTab === 'battle' && battleDrawerTab === 'heroes') renderBattleDrawer();
-      updateBattleHudLive();
+      updateBattleHudLive(true);
       return plan;
     }
 
@@ -7207,7 +7433,7 @@
       renderBattleDrawer();
     }
 
-    function calcBulkCost(costFn, currentLv, mult, maxGold, maxLv = Infinity, disc = null, targetLv = null) {
+    function calcBulkCost(costFn, currentLv, mult, maxGold, maxLv = Infinity, disc = null, targetLv = null, sumRangeFn = null) {
       const rem = Math.max(0, maxLv - currentLv);
       if (rem === 0) return { levels: 0, cost: 0, maxed: true };
       const d = disc !== null ? disc : getCostDiscount();
@@ -7215,7 +7441,11 @@
         const clampedTarget = Math.min(maxLv, targetLv);
         const n = clampedTarget - currentLv;
         let total = 0;
-        for (let i = 0; i < n; i++) total += costFn(currentLv + i, d);
+        if (sumRangeFn) {
+          total = sumRangeFn(currentLv, clampedTarget, d);
+        } else {
+          for (let i = 0; i < n; i++) total += costFn(currentLv + i, d);
+        }
         return { levels: n, cost: total, maxed: false, targetLv: clampedTarget };
       }
       if (mult === 1) return { levels: 1, cost: costFn(currentLv, d), maxed: false };
@@ -7225,8 +7455,25 @@
         for (let i = 0; i < n; i++) total += costFn(currentLv + i, d);
         return { levels: n, cost: total, maxed: false };
       }
-      let total = 0, count = 0;
       const cap = Math.min(1000, rem);
+      if (sumRangeFn) {
+        const c1 = costFn(currentLv, d);
+        if (c1 > maxGold) return { levels: 1, cost: c1, maxed: false };
+        let lo = 1, hi = cap, best = 1, bestCost = c1;
+        while (lo <= hi) {
+          const mid = (lo + hi) >> 1;
+          const cost = sumRangeFn(currentLv, currentLv + mid, d);
+          if (isFinite(cost) && cost <= maxGold) {
+            best = mid;
+            bestCost = cost;
+            lo = mid + 1;
+          } else {
+            hi = mid - 1;
+          }
+        }
+        return { levels: best, cost: bestCost, maxed: false };
+      }
+      let total = 0, count = 0;
       while (count < cap) {
         const next = costFn(currentLv + count, d);
         if (total + next > maxGold) break;
@@ -7305,6 +7552,7 @@
     }
 
     function grantLifeReward({ gold = 0, mana = 8, stat = null, statGain = 1, chests = 0, relics = 0, reason = '' }) {
+      invalidatePerfCaches();
       const sb = getSetBonusSummary();
       const bestLife = getBestOwnedLifeEquipSummary();
       const apMults = getApIndependentMults();
@@ -7439,22 +7687,24 @@
       return state.achievements;
     }
     function getAchievementBonusSummary() {
-      const ach = ensureAchievementsState();
-      let dmgTiers = 0, goldTiers = 0, totalTiers = 0;
-      ACHIEVEMENTS_CATALOG.forEach(a => {
-        totalTiers += a.tiers.length;
-        const done = Number(ach.unlocked[a.id] || 0);
-        if (a.bonusType === 'dmg') dmgTiers += done;
-        else goldTiers += done;
+      return _cached('achBonusSum', String(_perfCacheEpoch), 500, () => {
+        const ach = ensureAchievementsState();
+        let dmgTiers = 0, goldTiers = 0, totalTiers = 0;
+        ACHIEVEMENTS_CATALOG.forEach(a => {
+          totalTiers += a.tiers.length;
+          const done = Number(ach.unlocked[a.id] || 0);
+          if (a.bonusType === 'dmg') dmgTiers += done;
+          else goldTiers += done;
+        });
+        return {
+          dmgTiers,
+          goldTiers,
+          unlockedTiers: dmgTiers + goldTiers,
+          totalTiers,
+          dmgMult: 1 + dmgTiers * 0.02,
+          goldMult: 1 + goldTiers * 0.02
+        };
       });
-      return {
-        dmgTiers,
-        goldTiers,
-        unlockedTiers: dmgTiers + goldTiers,
-        totalTiers,
-        dmgMult: 1 + dmgTiers * 0.02,
-        goldMult: 1 + goldTiers * 0.02
-      };
     }
     function formatAchRewardText(r) {
       const parts = [];
@@ -7484,7 +7734,9 @@
       });
       return { totalClaimable, byId };
     }
+    let _lastAchBadgeTs = 0;
     function updateAchBadges() {
+      _lastAchBadgeTs = Date.now();
       const { totalClaimable } = getClaimableAchievements();
       ['sidebar-ach-badge', 'header-ach-badge'].forEach(id => {
         const el = document.getElementById(id);
@@ -7672,32 +7924,34 @@
     };
 
     function getEquipCodexBonusSummary() {
-      const owned = (state && state.game && state.game.ownedEquip) || {};
-      const byTier = { B: 0, A: 0, S: 0, SR: 0, SSR: 0 };
-      const maxByTier = { B: 0, A: 0, S: 0, SR: 0, SSR: 0 };
-      EQUIPMENT_CATALOG.forEach(e => {
-        if (byTier[e.tier] === undefined) return;
-        maxByTier[e.tier] += 10;
-        byTier[e.tier] += Math.min(10, owned[e.id] || 0);
-      });
-      let allDmg = 0, gold = 0, critDmg = 0, bossDmg = 0, relicGain = 0;
-      let totalLv = 0, totalMax = 0, unlockedNodes = 0;
-      ['B', 'A', 'S', 'SR', 'SSR'].forEach(t => {
-        const lv = byTier[t];
-        totalLv += lv;
-        totalMax += maxByTier[t];
-        (EQUIP_CODEX_MILESTONES[t] || []).forEach(m => {
-          if (lv >= m.lv) {
-            unlockedNodes++;
-            if (m.allDmg) allDmg += m.allDmg;
-            if (m.gold) gold += m.gold;
-            if (m.critDmg) critDmg += m.critDmg;
-            if (m.bossDmg) bossDmg += m.bossDmg;
-            if (m.relicGain) relicGain += m.relicGain;
-          }
+      return _cached('equipCodexBonusSum', String(_perfCacheEpoch), 500, () => {
+        const owned = (state && state.game && state.game.ownedEquip) || {};
+        const byTier = { B: 0, A: 0, S: 0, SR: 0, SSR: 0 };
+        const maxByTier = { B: 0, A: 0, S: 0, SR: 0, SSR: 0 };
+        EQUIPMENT_CATALOG.forEach(e => {
+          if (byTier[e.tier] === undefined) return;
+          maxByTier[e.tier] += 10;
+          byTier[e.tier] += Math.min(10, owned[e.id] || 0);
         });
+        let allDmg = 0, gold = 0, critDmg = 0, bossDmg = 0, relicGain = 0;
+        let totalLv = 0, totalMax = 0, unlockedNodes = 0;
+        ['B', 'A', 'S', 'SR', 'SSR'].forEach(t => {
+          const lv = byTier[t];
+          totalLv += lv;
+          totalMax += maxByTier[t];
+          (EQUIP_CODEX_MILESTONES[t] || []).forEach(m => {
+            if (lv >= m.lv) {
+              unlockedNodes++;
+              if (m.allDmg) allDmg += m.allDmg;
+              if (m.gold) gold += m.gold;
+              if (m.critDmg) critDmg += m.critDmg;
+              if (m.bossDmg) bossDmg += m.bossDmg;
+              if (m.relicGain) relicGain += m.relicGain;
+            }
+          });
+        });
+        return { byTier, maxByTier, totalLv, totalMax, unlockedNodes, allDmg, gold, critDmg, bossDmg, relicGain };
       });
-      return { byTier, maxByTier, totalLv, totalMax, unlockedNodes, allDmg, gold, critDmg, bossDmg, relicGain };
     }
 
     function openEquipCodexModal() {
@@ -8171,7 +8425,7 @@
       saveState();
       updateHUD();
       renderBattleDrawer();
-      updateBattleHudLive();
+      updateBattleHudLive(true);
       updateCoolingCountdownsLive();
     }
 
@@ -8210,7 +8464,7 @@
       saveState();
       updateHUD();
       renderBattleDrawer();
-      updateBattleHudLive();
+      updateBattleHudLive(true);
       showToast(`【${sk.name}】升至 Lv.${lv + 1}！`, 'success');
     }
 
@@ -8254,12 +8508,13 @@
       saveState();
       updateHUD();
       renderBattleDrawer();
-      updateBattleHudLive();
+      updateBattleHudLive(true);
       const lbl = currency === 'ap' ? '自律覺醒流 (AP)' : currency === 'sp' ? '戰鬥三大流派 (SP)' : '全流派天賦';
       showToast(`已免費重置${lbl}！`, 'info');
     }
 
     function executePrestige() {
+      invalidatePerfCaches();
       const gain = calcPrestigeRelics();
       if (gain <= 0) { showToast('需推進至第 100 關才能執行轉生！', 'danger'); return; }
       const isFirst = state.game.prestiges === 0;
@@ -8641,7 +8896,6 @@
           }
         }
       }
-      updateBattleHudLive();
     }
 
     function applyHeroDamage(dmg) {
@@ -8908,6 +9162,7 @@
         return;
       }
       state.game.mana -= costs[key];
+      invalidatePerfCaches();
       const coreLv = Math.round(getArtSum('overclockDur') / 3);
       const iaidoFlatCutMs = key === 'iaido' ? coreLv * 600 : 0; // 滿20級再減 12s → 15s - 12s = 3.0s!
       const finalCdMs = Math.max(key === 'iaido' ? 3000 : 1000, Math.round(baseCds[key] * cdrMult) - iaidoFlatCutMs);
@@ -9009,7 +9264,7 @@
         showToast(`施放【黃金駭客】金幣掉落 500%（${Number((hDur / 1000).toFixed(1))}秒）！`, 'gold');
       }
       saveState();
-      updateBattleHudLive();
+      updateBattleHudLive(true);
     }
 
     let _autoMilestoneTickAcc = 0;
@@ -9941,12 +10196,14 @@
     }
 
     function getTopActiveHeroes(limit = 4) {
-      return HERO_CATALOG
-        .filter(hr => (state.game.heroes[hr.id] || 0) > 0)
-        .map(hr => ({ hr, dps: getHeroSingleDps(hr, state.game.heroes[hr.id] || 0) }))
-        .sort((a, b) => b.dps - a.dps)
-        .slice(0, limit)
-        .map(x => x.hr);
+      const full = _cached('topActiveHeroes', String(_perfCacheEpoch), 500, () =>
+        HERO_CATALOG
+          .filter(hr => (state.game.heroes[hr.id] || 0) > 0)
+          .map(hr => ({ hr, dps: getHeroSingleDps(hr, state.game.heroes[hr.id] || 0) }))
+          .sort((a, b) => b.dps - a.dps)
+          .map(x => x.hr)
+      );
+      return full.slice(0, limit);
     }
 
     function getGuardSlotPos(idx, w, floorY, now) {
@@ -10304,6 +10561,21 @@
       let monsterGroup = null;
       let monsterKey = '';
       let monsterAnimData = null;
+      const monsterPool = new Map();
+      let currentMonsterPooled = false;
+
+      function detachCurrentMonster() {
+        if (!monsterGroup) return;
+        if (currentMonsterPooled) {
+          monsterGroup.visible = false;
+        } else {
+          scene.remove(monsterGroup);
+          disposeObject(monsterGroup);
+        }
+        monsterGroup = null;
+        monsterAnimData = null;
+        currentMonsterPooled = false;
+      }
       let bossFloorRings = null;
       let spawnBeamMesh = null;
       let trialShockRing = null;
@@ -11631,10 +11903,16 @@
       }
 
       // Build Realistic High-Detail 3D Mecha Monsters (All 10) & 5 Colossal 3D Big Bosses
-      function buildMonster3D(obj, isBoss) {
-        if (monsterGroup) {
-          scene.remove(monsterGroup);
-          disposeObject(monsterGroup);
+      function buildMonster3D(obj, isBoss, poolKey = null) {
+        detachCurrentMonster();
+        if (poolKey && monsterPool.has(poolKey)) {
+          const entry = monsterPool.get(poolKey);
+          entry.anim.hitMats.forEach(mat => { mat.emissiveIntensity = 0.18; });
+          entry.group.visible = true;
+          monsterGroup = entry.group;
+          monsterAnimData = entry.anim;
+          currentMonsterPooled = true;
+          return;
         }
         const g = new THREE.Group();
         const id = obj.id || 'm_drone';
@@ -12298,16 +12576,26 @@
         g.position.set(1.9, 0, 0);
         g.scale.setScalar(anim.baseScale);
         scene.add(g);
+        if (poolKey) {
+          if (monsterPool.size >= 30) {
+            const oldestKey = monsterPool.keys().next().value;
+            const old = monsterPool.get(oldestKey);
+            scene.remove(old.group);
+            disposeObject(old.group);
+            monsterPool.delete(oldestKey);
+          }
+          monsterPool.set(poolKey, { group: g, anim });
+          currentMonsterPooled = true;
+        } else {
+          currentMonsterPooled = false;
+        }
         monsterGroup = g;
         monsterAnimData = anim;
       }
 
       // Build 5 Colossal, Ultra-Detailed Dedicated 3D Trial Bosses (Boss Rush T1–T5)
       function buildTrialBoss3D(rushTierObj) {
-        if (monsterGroup) {
-          scene.remove(monsterGroup);
-          disposeObject(monsterGroup);
-        }
+        detachCurrentMonster();
         const g = new THREE.Group();
         const tier = Math.max(1, Math.min(5, (rushTierObj && rushTierObj.tier) || 1));
         const colMain = (rushTierObj && rushTierObj.color) || '#22D3EE';
@@ -13022,7 +13310,7 @@
         if (!monsterGroup || monsterKey !== mKey) {
           monsterKey = mKey;
           if (isTrial) buildTrialBoss3D(rushTierObj);
-          else buildMonster3D(monster, boss);
+          else buildMonster3D(monster, boss, mKey);
         }
 
         // Compute 2.1-Second Trial Boss Descent Intro Progress (0..1)
@@ -13235,6 +13523,7 @@
 
       const cw = Math.floor(canvas.clientWidth);
       const ch = Math.floor(canvas.clientHeight);
+      if (cw > 0 && ch > 0) { _cachedBattleBox.w = cw; _cachedBattleBox.h = ch; _cachedBattleBox.el = canvas; }
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       if (cw > 0 && ch > 0 && (canvas.width !== Math.floor(cw * dpr) || canvas.height !== Math.floor(ch * dpr))) {
         canvas.width = Math.floor(cw * dpr);
@@ -14211,41 +14500,45 @@
     }
     document.getElementById('modal-root').addEventListener('click', (e) => { if (e.target.id === 'modal-root') closeModal(); });
 
-    function updateHUD() {
+    function _setTxtIfDiff(el, txt) {
+      if (el && el.textContent !== txt) el.textContent = txt;
+    }
+    function updateHUD(forceAch = false) {
       const g = state.game;
       const t = getEquippedTitleObj();
-      document.getElementById('sidebar-stage-badge').textContent = g.stage;
-      document.getElementById('mobile-stage-badge').textContent = g.stage;
-      document.getElementById('sidebar-player-name').textContent = state.player.name;
+      _setTxtIfDiff(document.getElementById('sidebar-stage-badge'), String(g.stage));
+      _setTxtIfDiff(document.getElementById('mobile-stage-badge'), String(g.stage));
+      _setTxtIfDiff(document.getElementById('sidebar-player-name'), state.player.name);
       const tMeta = TITLE_TIERS[t.tier] || TITLE_TIERS.C;
       const sTitleEl = document.getElementById('sidebar-title-text');
       const mTitleEl = document.getElementById('mobile-title-text');
       if (sTitleEl) {
-        sTitleEl.textContent = `${t.tier === 'SSR' ? '✦ ' : t.tier === 'S' ? '◈ ' : ''}「${t.name}」`;
-        sTitleEl.className = `text-xs truncate block max-w-full text-left transition ${tMeta.fx}`;
+        _setTxtIfDiff(sTitleEl, `${t.tier === 'SSR' ? '✦ ' : t.tier === 'S' ? '◈ ' : ''}「${t.name}」`);
+        const sCls = `text-xs truncate block max-w-full text-left transition ${tMeta.fx}`;
+        if (sTitleEl.className !== sCls) sTitleEl.className = sCls;
       }
       if (mTitleEl) {
-        mTitleEl.textContent = `${t.tier === 'SSR' ? '✦ ' : t.tier === 'S' ? '◈ ' : ''}${t.name}`;
-        mTitleEl.className = `md:hidden text-[11px] truncate max-w-[125px] ${tMeta.fx}`;
+        _setTxtIfDiff(mTitleEl, `${t.tier === 'SSR' ? '✦ ' : t.tier === 'S' ? '◈ ' : ''}${t.name}`);
+        const mCls = `md:hidden text-[11px] truncate max-w-[125px] ${tMeta.fx}`;
+        if (mTitleEl.className !== mCls) mTitleEl.className = mCls;
       }
-      const _sGold = document.getElementById('sidebar-gold-label');
-      if (_sGold) _sGold.textContent = `${fmtNum(g.gold)} G`;
-      const _sRel = document.getElementById('sidebar-relics-label');
-      if (_sRel) _sRel.textContent = g.prestiges >= 1 ? `${fmtNum(g.relics)} 聖物點` : '100關解鎖';
-      document.getElementById('header-gold').textContent = `${fmtNum(g.gold)} G`;
+      const goldTxt = `${fmtNum(g.gold)} G`;
+      _setTxtIfDiff(document.getElementById('sidebar-gold-label'), goldTxt);
+      _setTxtIfDiff(document.getElementById('sidebar-relics-label'), g.prestiges >= 1 ? `${fmtNum(g.relics)} 聖物點` : '100關解鎖');
+      _setTxtIfDiff(document.getElementById('header-gold'), goldTxt);
       if (typeof syncSoundButtons === 'function') syncSoundButtons();
 
       const cb = document.getElementById('header-chest-btn');
       if ((g.chests || 0) > 0) {
         cb.classList.remove('hidden'); cb.classList.add('flex');
-        document.getElementById('header-chests').textContent = `${g.chests} 寶箱`;
+        _setTxtIfDiff(document.getElementById('header-chests'), `${g.chests} 寶箱`);
       } else { cb.classList.add('hidden'); cb.classList.remove('flex'); }
 
       const rb = document.getElementById('header-relics-btn');
       if (rb) {
         if (g.prestiges >= 1 || (g.relics || 0) > 0) {
           rb.classList.remove('hidden'); rb.classList.add('flex');
-          document.getElementById('header-relics').textContent = `${fmtNum(g.relics)} 聖物點`;
+          _setTxtIfDiff(document.getElementById('header-relics'), `${fmtNum(g.relics)} 聖物點`);
         } else {
           rb.classList.add('hidden'); rb.classList.remove('flex');
         }
@@ -14256,7 +14549,7 @@
       if (spBtn) {
         if ((spHdr.free || 0) > 0) {
           spBtn.classList.remove('hidden'); spBtn.classList.add('flex');
-          document.getElementById('header-sp').textContent = `${spHdr.free} SP`;
+          _setTxtIfDiff(document.getElementById('header-sp'), `${spHdr.free} SP`);
         } else {
           spBtn.classList.add('hidden'); spBtn.classList.remove('flex');
         }
@@ -14265,7 +14558,7 @@
       if (apBtn) {
         if ((spHdr.apFree || 0) > 0) {
           apBtn.classList.remove('hidden'); apBtn.classList.add('flex');
-          document.getElementById('header-ap').textContent = `${spHdr.apFree} AP`;
+          _setTxtIfDiff(document.getElementById('header-ap'), `${spHdr.apFree} AP`);
         } else {
           apBtn.classList.add('hidden'); apBtn.classList.remove('flex');
         }
@@ -14273,9 +14566,9 @@
 
       const now = new Date();
       const wd = ['日', '一', '二', '三', '四', '五', '六'];
-      document.getElementById('header-date-pill').textContent = `${now.getMonth() + 1}/${now.getDate()} (週${wd[now.getDay()]})`;
+      _setTxtIfDiff(document.getElementById('header-date-pill'), `${now.getMonth() + 1}/${now.getDate()} (週${wd[now.getDay()]})`);
       updateIdleTopBar();
-      updateAchBadges();
+      if (forceAch || (Date.now() - _lastAchBadgeTs >= 1500)) updateAchBadges();
     }
 
     function updateIdleTopBar() {
@@ -14289,13 +14582,13 @@
       document.getElementById('idle-bar-earned').textContent = sessionIdleGold > 0 ? `已掛機 +${fmtNum(sessionIdleGold)} G` : '賽博武士自動討伐中';
     }
 
-    function updateBattleHudLive() {
+    let _lastBattleHudHeavyTs = 0;
+    function updateBattleHudLive(forceFull = false) {
       if (currentTab !== 'battle') return;
       const g = state.game;
-      const goldEl = document.getElementById('header-gold');
-      if (goldEl) goldEl.textContent = `${fmtNum(g.gold)} G`;
-      const sGold = document.getElementById('sidebar-gold-label');
-      if (sGold) sGold.textContent = `${fmtNum(g.gold)} G`;
+      const goldTxt = `${fmtNum(g.gold)} G`;
+      _setTxtIfDiff(document.getElementById('header-gold'), goldTxt);
+      _setTxtIfDiff(document.getElementById('sidebar-gold-label'), goldTxt);
 
       const hpBar = document.getElementById('battle-hp-bar');
       const hpText = document.getElementById('battle-hp-text');
@@ -14304,6 +14597,8 @@
       const waveEl = document.getElementById('battle-wave-label');
       const mpBar = document.getElementById('battle-mp-bar');
       const mpText = document.getElementById('battle-mp-text');
+      const setBarW = (el, wStr) => { if (el && el._lastW !== wStr) { el._lastW = wStr; el.style.width = wStr; } };
+      const setCls = (el, cls) => { if (el && el._lastCls !== cls) { el._lastCls = cls; el.className = cls; } };
 
       if (window._bossRushActive && typeof getCurrentBossRushSpriteObj === 'function') {
         const curTier = getCurrentBossRushSpriteObj();
@@ -14313,19 +14608,19 @@
         const nextTier = BOSS_RUSH_TIERS[Math.min(BOSS_RUSH_TIERS.length - 1, curIdx + (dmg >= curTier.dmg ? 1 : 0))];
         const prevFloor = dmg >= curTier.dmg ? curTier.dmg : (curIdx > 0 ? BOSS_RUSH_TIERS[curIdx - 1].dmg : 0);
         const ratio = nextTier.dmg > prevFloor ? Math.min(100, Math.max(0, (Math.log10(Math.max(1, dmg)) - Math.log10(Math.max(1, prevFloor))) / (Math.log10(nextTier.dmg) - Math.log10(Math.max(1, prevFloor))) * 100)) : 100;
-        if (hpBar) { hpBar.style.width = `${(rem / 60) * 100}%`; hpBar.className = `h-full rounded-full ${rem <= 10 ? 'bg-gradient-to-r from-rose-600 to-red-400 animate-pulse' : 'bg-gradient-to-r from-rose-500 via-orange-400 to-amber-300'}`; }
-        if (hpLabel) { hpLabel.textContent = '試煉倒數 / 總傷害'; hpLabel.className = 'text-amber-300'; }
-        if (hpText) hpText.textContent = `剩餘 ${rem.toFixed(1)}s · 總傷 ${fmtNum(dmg)}`;
-        if (stageEl) stageEl.textContent = `🔥 Boss Rush · ${curTier.label}`;
-        if (waveEl) waveEl.textContent = `目標：${nextTier.label} (${fmtNum(nextTier.dmg)})`;
-        const brBar = document.getElementById('br-arena-tier-fill');
-        if (brBar) brBar.style.width = `${Math.max(4, ratio)}%`;
+        setBarW(hpBar, `${(rem / 60) * 100}%`);
+        setCls(hpBar, `h-full rounded-full ${rem <= 10 ? 'bg-gradient-to-r from-rose-600 to-red-400 animate-pulse' : 'bg-gradient-to-r from-rose-500 via-orange-400 to-amber-300'}`);
+        _setTxtIfDiff(hpLabel, '試煉倒數 / 總傷害'); setCls(hpLabel, 'text-amber-300');
+        _setTxtIfDiff(hpText, `剩餘 ${rem.toFixed(1)}s · 總傷 ${fmtNum(dmg)}`);
+        _setTxtIfDiff(stageEl, `🔥 Boss Rush · ${curTier.label}`);
+        _setTxtIfDiff(waveEl, `目標：${nextTier.label} (${fmtNum(nextTier.dmg)})`);
+        setBarW(document.getElementById('br-arena-tier-fill'), `${Math.max(4, ratio)}%`);
         const brSegs = document.getElementById('br-arena-segs');
         if (brSegs) {
-          brSegs.innerHTML = BOSS_RUSH_TIERS.map(t => `<div class="h-1.5 rounded-full transition-all ${dmg >= t.dmg ? 'shadow-[0_0_8px_rgba(251,191,36,0.75)]' : 'bg-slate-800'}" style="${dmg >= t.dmg ? `background:${t.color}` : ''}"></div>`).join('');
+          const segHtml = BOSS_RUSH_TIERS.map(t => `<div class="h-1.5 rounded-full transition-all ${dmg >= t.dmg ? 'shadow-[0_0_8px_rgba(251,191,36,0.75)]' : 'bg-slate-800'}" style="${dmg >= t.dmg ? `background:${t.color}` : ''}"></div>`).join('');
+          if (brSegs._lastHtml !== segHtml) { brSegs._lastHtml = segHtml; brSegs.innerHTML = segHtml; }
         }
-        const brLabel = document.getElementById('br-arena-dmg-label');
-        if (brLabel) brLabel.textContent = `總傷害 ${fmtNum(dmg)}`;
+        _setTxtIfDiff(document.getElementById('br-arena-dmg-label'), `總傷害 ${fmtNum(dmg)}`);
       } else if (window._abyssRiftActive) {
         const tier = window._abyssRiftTier || 1;
         const targetHp = Math.max(1, window._abyssRiftTargetHp || 1);
@@ -14333,47 +14628,44 @@
         const remainHp = Math.max(0, targetHp - dmg);
         const rem = Math.max(0, window._abyssRiftRemain || 0);
         const pct = Math.max(0, Math.min(100, (remainHp / targetHp) * 100));
-        if (hpBar) { hpBar.style.width = `${pct}%`; hpBar.className = `h-full rounded-full ${rem <= 8 ? 'bg-gradient-to-r from-fuchsia-600 to-rose-400 animate-pulse' : 'bg-gradient-to-r from-fuchsia-500 via-violet-500 to-cyan-400'}`; }
-        if (hpLabel) { hpLabel.textContent = `深淵裂隙 第 ${tier} 層`; hpLabel.className = 'text-fuchsia-300'; }
-        if (hpText) hpText.textContent = `剩餘 ${rem.toFixed(1)}s · ${fmtNum(remainHp)} / ${fmtNum(targetHp)} HP`;
-        if (stageEl) stageEl.textContent = `🌀 深淵裂隙 · 第 ${tier} 層`;
+        setBarW(hpBar, `${pct}%`);
+        setCls(hpBar, `h-full rounded-full ${rem <= 8 ? 'bg-gradient-to-r from-fuchsia-600 to-rose-400 animate-pulse' : 'bg-gradient-to-r from-fuchsia-500 via-violet-500 to-cyan-400'}`);
+        _setTxtIfDiff(hpLabel, `深淵裂隙 第 ${tier} 層`); setCls(hpLabel, 'text-fuchsia-300');
+        _setTxtIfDiff(hpText, `剩餘 ${rem.toFixed(1)}s · ${fmtNum(remainHp)} / ${fmtNum(targetHp)} HP`);
+        _setTxtIfDiff(stageEl, `🌀 深淵裂隙 · 第 ${tier} 層`);
         if (waveEl) {
           const aff = typeof getDailyRiftAffixes === 'function' ? getDailyRiftAffixes() : null;
-          waveEl.textContent = aff ? `恩賜：${aff.boon.name} · 異變：${aff.curse.name}` : '深淵討伐進行中...';
+          _setTxtIfDiff(waveEl, aff ? `恩賜：${aff.boon.name} · 異變：${aff.curse.name}` : '深淵討伐進行中...');
         }
-        const rfProg = document.getElementById('rift-arena-prog-label');
-        if (rfProg) rfProg.textContent = `進度 ${Math.min(100, (dmg / targetHp) * 100).toFixed(1)}% · 剩餘 ${rem.toFixed(1)}s`;
+        _setTxtIfDiff(document.getElementById('rift-arena-prog-label'), `進度 ${Math.min(100, (dmg / targetHp) * 100).toFixed(1)}% · 剩餘 ${rem.toFixed(1)}s`);
       } else {
         const pct = Math.max(0, Math.min(100, (monsterHp / (monsterMaxHp || 1)) * 100));
         const bossNow = isBossWave();
-        if (hpLabel) { hpLabel.textContent = bossNow ? 'BOSS 血量' : '怪物血量'; hpLabel.className = bossNow ? 'text-rose-400' : 'text-slate-300'; }
-        if (hpBar) { hpBar.style.width = `${pct}%`; hpBar.className = `h-full rounded-full ${bossNow ? 'boss-bar-fill' : 'hp-bar-fill'}`; }
-        if (hpText) hpText.textContent = `${fmtNum(Math.max(0, monsterHp))} / ${fmtNum(monsterMaxHp)} HP`;
-        if (stageEl) stageEl.textContent = `第 ${g.stage} 關 · 最高 ${g.maxStage} 關`;
+        _setTxtIfDiff(hpLabel, bossNow ? 'BOSS 血量' : '怪物血量'); setCls(hpLabel, bossNow ? 'text-rose-400' : 'text-slate-300');
+        setBarW(hpBar, `${pct}%`); setCls(hpBar, `h-full rounded-full ${bossNow ? 'boss-bar-fill' : 'hp-bar-fill'}`);
+        _setTxtIfDiff(hpText, `${fmtNum(Math.max(0, monsterHp))} / ${fmtNum(monsterMaxHp)} HP`);
+        _setTxtIfDiff(stageEl, `第 ${g.stage} 關 · 最高 ${g.maxStage} 關`);
         if (waveEl) {
-          const boss = isBossWave();
-          const mObj = getStageMonsterObj(g.stage, boss);
+          const mObj = getStageMonsterObj(g.stage, bossNow);
           const mName = mObj.name;
-          waveEl.textContent = boss ? `BOSS ${mName} (${Math.ceil(bossTimer)}s)` : `${mName} (${g.bossFailed ? '農怪中' : `${g.wave}/${getWavesPerStage()}`})`;
+          _setTxtIfDiff(waveEl, bossNow ? `BOSS ${mName} (${Math.ceil(bossTimer)}s)` : `${mName} (${g.bossFailed ? '農怪中' : `${g.wave}/${getWavesPerStage()}`})`);
         }
       }
       const maxMp = getMaxMana();
       const mpNow = Math.floor(g.mana || 0);
-      if (mpBar) mpBar.style.width = `${Math.min(100, (mpNow / maxMp) * 100)}%`;
-      if (mpText) mpText.textContent = `MP ${mpNow} / ${maxMp}`;
+      setBarW(mpBar, `${Math.min(100, (mpNow / maxMp) * 100)}%`);
+      _setTxtIfDiff(mpText, `MP ${mpNow} / ${maxMp}`);
 
-      const elSamDps = document.getElementById('battle-stat-samurai-dps');
-      const elHeroDps = document.getElementById('battle-stat-hero-dps');
-      const elAps = document.getElementById('battle-stat-aps');
-      const elCritC = document.getElementById('battle-stat-crit-chance');
-      const elCritM = document.getElementById('battle-stat-crit-mult');
-      const elGold = document.getElementById('battle-stat-gold');
-      if (elSamDps) elSamDps.textContent = `${fmtNum(getSamuraiSlashDamage() * getSamuraiAps())}`;
-      if (elHeroDps) elHeroDps.textContent = `${fmtNum(getTotalHeroDps())}`;
-      if (elAps) elAps.textContent = `${getSamuraiAps().toFixed(2)}`;
-      if (elCritC) elCritC.textContent = `${Math.round(getCritChance() * 100)}%`;
-      if (elCritM) elCritM.textContent = `×${getCritMult().toFixed(1)}`;
-      if (elGold) elGold.textContent = `×${getGoldMult().toFixed(1)}`;
+      const nowTs = Date.now();
+      if (!forceFull && (nowTs - _lastBattleHudHeavyTs) < 300) return;
+      _lastBattleHudHeavyTs = nowTs;
+
+      _setTxtIfDiff(document.getElementById('battle-stat-samurai-dps'), `${fmtNum(getSamuraiSlashDamage() * getSamuraiAps())}`);
+      _setTxtIfDiff(document.getElementById('battle-stat-hero-dps'), `${fmtNum(getTotalHeroDps())}`);
+      _setTxtIfDiff(document.getElementById('battle-stat-aps'), `${getSamuraiAps().toFixed(2)}`);
+      _setTxtIfDiff(document.getElementById('battle-stat-crit-chance'), `${Math.round(getCritChance() * 100)}%`);
+      _setTxtIfDiff(document.getElementById('battle-stat-crit-mult'), `×${getCritMult().toFixed(1)}`);
+      _setTxtIfDiff(document.getElementById('battle-stat-gold'), `×${getGoldMult().toFixed(1)}`);
       if (battleDrawerTab === 'heroes') updateHeroUpgradeButtonsLive();
       updateBattleBuffBadgesLive();
       updateBattleSquadBadgeLive();
@@ -14401,7 +14693,8 @@
       const label = unlocked.length > 4
         ? `護衛 4 · 全隊 ${unlocked.length}/12`
         : `小隊 ${unlocked.length}/12 在線`;
-      box.innerHTML = `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-black/70 border border-slate-700/80 text-[10px] font-bold text-slate-200 backdrop-blur-sm"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span><span class="flex items-center gap-0.5">${pips}</span><span>${label}</span></span>`;
+      const html = `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-black/70 border border-slate-700/80 text-[10px] font-bold text-slate-200 backdrop-blur-sm"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span><span class="flex items-center gap-0.5">${pips}</span><span>${label}</span></span>`;
+      if (box._lastHtml !== html) { box._lastHtml = html; box.innerHTML = html; }
     }
 
     function updateBattleBuffBadgesLive() {
@@ -14437,13 +14730,14 @@
           pills.push(`<span class="px-2 py-0.5 rounded-full bg-obsidian-950/85 border border-cyan-500/40 text-cyan-300 text-[10px] font-bold">⚡ 連勝 ${activeCount}/4</span>`);
         }
       }
-      box.innerHTML = pills.join('');
+      const html = pills.join('');
+      if (box._lastHtml !== html) { box._lastHtml = html; box.innerHTML = html; }
       if (wrap) {
-        if (lb.furyActive) wrap.style.boxShadow = 'inset 0 0 34px rgba(251,146,60,0.42)';
-        else if (lb.overloadActive) wrap.style.boxShadow = 'inset 0 0 28px rgba(244,63,94,0.28)';
-        else if (hkRem > 0) wrap.style.boxShadow = 'inset 0 0 28px rgba(251,191,36,0.24)';
-        else if (ocRem > 0) wrap.style.boxShadow = 'inset 0 0 28px rgba(56,189,248,0.26)';
-        else wrap.style.boxShadow = '';
+        const nextShadow = lb.furyActive ? 'inset 0 0 34px rgba(251,146,60,0.42)'
+          : lb.overloadActive ? 'inset 0 0 28px rgba(244,63,94,0.28)'
+          : hkRem > 0 ? 'inset 0 0 28px rgba(251,191,36,0.24)'
+          : ocRem > 0 ? 'inset 0 0 28px rgba(56,189,248,0.26)' : '';
+        if (wrap._lastShadow !== nextShadow) { wrap._lastShadow = nextShadow; wrap.style.boxShadow = nextShadow; }
       }
     }
 
@@ -14452,8 +14746,8 @@
       const disc = getCostDiscount();
       const sBtn = document.getElementById('btn-upgrade-samurai');
       if (sBtn) {
-        const sTargetLv = buyMult === 'MS' ? getMilestoneTargetForBulk(getSamuraiCost, g.samuraiLv, SAMURAI_MILESTONES, g.gold, Infinity, disc, true) : getNextMilestoneLv(g.samuraiLv, SAMURAI_MILESTONES, true);
-        const sBulk = calcBulkCost(getSamuraiCost, g.samuraiLv, buyMult, g.gold, Infinity, disc, sTargetLv);
+        const sTargetLv = buyMult === 'MS' ? getMilestoneTargetForBulk(getSamuraiCost, g.samuraiLv, SAMURAI_MILESTONES, g.gold, Infinity, disc, true, sumSamuraiCostRange) : getNextMilestoneLv(g.samuraiLv, SAMURAI_MILESTONES, true);
+        const sBulk = calcBulkCost(getSamuraiCost, g.samuraiLv, buyMult, g.gold, Infinity, disc, sTargetLv, sumSamuraiCostRange);
         const ok = g.gold >= sBulk.cost ? '1' : '0';
         if (sBtn.dataset.canAfford !== ok) {
           sBtn.dataset.canAfford = ok;
@@ -14481,8 +14775,9 @@
           if (hCostEl && hCostEl.textContent !== `Lv.${HERO_MAX_LV}`) hCostEl.textContent = `Lv.${HERO_MAX_LV}`;
           return;
         }
-        const hTargetLv = buyMult === 'MS' ? getMilestoneTargetForBulk((l, d) => getHeroCost(h, l, d), lv, HERO_MILESTONES[h.id] || [], g.gold, HERO_MAX_LV, disc, false) : getNextMilestoneLv(lv, HERO_MILESTONES[h.id] || [], false);
-        const bulk = calcBulkCost((l, d) => getHeroCost(h, l, d), lv, buyMult, g.gold, HERO_MAX_LV, disc, hTargetLv);
+        const hSumFn = (a, b, dd) => sumHeroCostRange(h, a, b, dd);
+        const hTargetLv = buyMult === 'MS' ? getMilestoneTargetForBulk((l, d) => getHeroCost(h, l, d), lv, HERO_MILESTONES[h.id] || [], g.gold, HERO_MAX_LV, disc, false, hSumFn) : getNextMilestoneLv(lv, HERO_MILESTONES[h.id] || [], false);
+        const bulk = calcBulkCost((l, d) => getHeroCost(h, l, d), lv, buyMult, g.gold, HERO_MAX_LV, disc, hTargetLv, hSumFn);
         const ok = g.gold >= bulk.cost ? '1' : '0';
         if (hBtn.dataset.canAfford !== ok) {
           hBtn.dataset.canAfford = ok;
@@ -14514,18 +14809,18 @@
         const btn = document.getElementById(`skill-btn-${k}`);
         const cdEl = document.getElementById(`skill-cd-${k}`);
         if (!btn || !cdEl) return;
-        if (g.maxStage < unlockMap[k]) { cdEl.textContent = `第 ${unlockMap[k]} 關解鎖`; return; }
+        if (g.maxStage < unlockMap[k]) { _setTxtIfDiff(cdEl, `第 ${unlockMap[k]} 關解鎖`); return; }
         const sk = g.activeSkills[k];
         if (sk.activeUntil && now < sk.activeUntil) {
-          cdEl.textContent = `生效 ${Math.ceil((sk.activeUntil - now) / 1000)}s`;
+          _setTxtIfDiff(cdEl, `生效 ${Math.ceil((sk.activeUntil - now) / 1000)}s`);
           btn.classList.add('ring-2', 'ring-cyan-400');
         } else if (now < sk.cdUntil) {
           const remSec = Math.ceil((sk.cdUntil - now) / 1000);
           const cdTxt = remSec >= 60 ? `${Math.floor(remSec / 60)}:${String(remSec % 60).padStart(2, '0')}` : `${remSec}s`;
-          cdEl.textContent = `冷卻 ${cdTxt}`;
+          _setTxtIfDiff(cdEl, `冷卻 ${cdTxt}`);
           btn.classList.remove('ring-2', 'ring-cyan-400');
         } else {
-          cdEl.textContent = costMap[k];
+          _setTxtIfDiff(cdEl, costMap[k]);
           btn.classList.remove('ring-2', 'ring-cyan-400');
         }
       });
@@ -14776,6 +15071,7 @@
     }
 
     function renderCurrentView() {
+      invalidatePerfCaches();
       checkAutoClaimRewards();
       destroyCharts();
       const root = document.getElementById('main-content');
@@ -15133,7 +15429,7 @@
       if (typeof playSfx === 'function') playSfx('equip');
       saveState();
       updateHUD();
-      updateBattleHudLive();
+      updateBattleHudLive(true);
       updateBattlePresetBarLive();
       if (currentTab === 'battle') {
         if (battleDrawerTab === 'equip' || battleDrawerTab === 'bounty') {
@@ -15290,7 +15586,7 @@
       saveState();
       renderBattleDrawer();
       updateHUD();
-      updateBattleHudLive();
+      updateBattleHudLive(true);
       updateBattlePresetBarLive();
       refreshIcons(document.getElementById('battle-drawer-content'));
       const modeName = mode === 'ALL' ? '綜合最強' : (EQUIP_CATEGORY_MAP[mode]?.short || '') + '流';
@@ -15557,6 +15853,14 @@
     function setCodexArtCatFilter(c) { codexArtCatFilter = c; renderCurrentView(); }
 
     const CHANGELOG_ENTRIES = [
+      {
+        ver: 'v6.79', date: '2026-12-31', title: '高關卡效能全面優化：零卡頓數值快取、極速升級試算與 3D 怪物複用池',
+        items: [
+          '<strong>全系統數值快取與即時失效機制</strong>：將連勝共振、自律引擎熱度、裝備／套裝／雙詞條、聖物覺醒與天賦彙總改為智慧快取（數值與平衡完全不變）；任何生活紀錄、裝備切換、升級或技能施放皆會立即同步刷新',
+          '<strong>極速批量升級試算</strong>：重構武士與英雄的升級成本試算（支援「下階」與「MAX」模式），高關卡且持有大量金幣時不再逐級迴圈累加',
+          '<strong>戰鬥介面節流、DOM 差異更新與 3D 模型快取池</strong>：精簡高攻速斬擊時重複的 HUD 更新，僅在內容變動時重寫徽章與按鈕；頭像改採離線畫布快取；戰場 3D 怪物與魔王改以快取池切換顯隱，大幅降低高速跳關時的換怪微卡與耗電'
+        ]
+      },
       {
         ver: 'v6.78', date: '2026-12-31', title: '「雙星界詞條重鑄」與「聖物星界超頻 2.0」全面重製、大後期星塵經濟理順',
         items: [
@@ -18250,7 +18554,7 @@
       `;
 
       renderBattleDrawer();
-      updateBattleHudLive();
+      updateBattleHudLive(true);
       if (!animFrameId) animFrameId = requestAnimationFrame(renderBattleLoop);
     }
 
@@ -18860,12 +19164,34 @@
       }
     }
 
+    const _heroThumbCache = new Map();
+    const _samuraiThumbCache = { sig: '', canvas: null };
+    function _makeThumbOffscreen() {
+      if (typeof document === 'undefined' || typeof document.createElement !== 'function') return null;
+      const c = document.createElement('canvas');
+      c.width = 72; c.height = 72;
+      return c;
+    }
     function renderHeroThumbnails() {
       const sCv = document.getElementById('samurai-thumb-canvas');
       if (sCv) {
         const sCtx = sCv.getContext('2d');
-        sCtx.clearRect(0, 0, 72, 72);
-        drawSamuraiPortraitIcon(sCtx, 72);
+        if (sCtx) {
+          const eq = (state && state.game && state.game.equipped) || {};
+          const sig = `${eq.weapon || ''}|${eq.helmet || ''}|${eq.armor || ''}|${eq.aura || ''}`;
+          if (_samuraiThumbCache.sig !== sig || !_samuraiThumbCache.canvas) {
+            const off = _makeThumbOffscreen();
+            const oCtx = off && off.getContext('2d');
+            if (oCtx) {
+              drawSamuraiPortraitIcon(oCtx, 72);
+              _samuraiThumbCache.sig = sig;
+              _samuraiThumbCache.canvas = off;
+            }
+          }
+          sCtx.clearRect(0, 0, 72, 72);
+          if (_samuraiThumbCache.canvas) sCtx.drawImage(_samuraiThumbCache.canvas, 0, 0);
+          else drawSamuraiPortraitIcon(sCtx, 72);
+        }
       }
       document.querySelectorAll('.hero-thumb-canvas').forEach(cv => {
         const hid = cv.dataset.heroId;
@@ -18873,12 +19199,27 @@
         const hr = HERO_CATALOG.find(x => x.id === hid);
         if (!hr) return;
         const hCtx = cv.getContext('2d');
+        if (!hCtx) return;
+        const key = `${hid}:${asc}`;
+        let off = _heroThumbCache.get(key);
+        if (!off) {
+          off = _makeThumbOffscreen();
+          const oCtx = off && off.getContext('2d');
+          if (oCtx) {
+            drawHeroPortraitIcon(oCtx, 72, hr, asc);
+            _heroThumbCache.set(key, off);
+          } else {
+            off = null;
+          }
+        }
         hCtx.clearRect(0, 0, 72, 72);
-        drawHeroPortraitIcon(hCtx, 72, hr, asc);
+        if (off) hCtx.drawImage(off, 0, 0);
+        else drawHeroPortraitIcon(hCtx, 72, hr, asc);
       });
     }
 
     function renderBattleDrawer() {
+      invalidatePerfCaches();
       const box = document.getElementById('battle-drawer-content');
       if (!box) return;
       const savedScrolls = {};
@@ -18888,8 +19229,8 @@
       const g = state.game;
 
       if (battleDrawerTab === 'heroes') {
-        const sTargetLv = buyMult === 'MS' ? getMilestoneTargetForBulk(getSamuraiCost, g.samuraiLv, SAMURAI_MILESTONES, g.gold, Infinity, null, true) : getNextMilestoneLv(g.samuraiLv, SAMURAI_MILESTONES, true);
-        const sBulk = calcBulkCost(getSamuraiCost, g.samuraiLv, buyMult, g.gold, Infinity, null, sTargetLv);
+        const sTargetLv = buyMult === 'MS' ? getMilestoneTargetForBulk(getSamuraiCost, g.samuraiLv, SAMURAI_MILESTONES, g.gold, Infinity, null, true, sumSamuraiCostRange) : getNextMilestoneLv(g.samuraiLv, SAMURAI_MILESTONES, true);
+        const sBulk = calcBulkCost(getSamuraiCost, g.samuraiLv, buyMult, g.gold, Infinity, null, sTargetLv, sumSamuraiCostRange);
         const sNextMs = SAMURAI_MILESTONES.find(m => g.samuraiLv < m.lv);
         const sOpen = !!expandedMilestoneIds['samurai'];
         const msPlan = g.prestiges >= 1 ? previewMilestoneUpgradePass() : { totalSteps: 0 };
@@ -18962,8 +19303,9 @@
               const asc = getHeroAscensionForLv(lv);
               const isPinnacle = lv >= HERO_MAX_LV;
               const hMs = HERO_MILESTONES[h.id] || [];
-              const hTargetLv = buyMult === 'MS' ? getMilestoneTargetForBulk((l, d) => getHeroCost(h, l, d), lv, hMs, g.gold, HERO_MAX_LV, null, false) : getNextMilestoneLv(lv, hMs, false);
-              const bulk = calcBulkCost((l, d) => getHeroCost(h, l, d), lv, buyMult, g.gold, HERO_MAX_LV, null, hTargetLv);
+              const hSumFn = (a, b, dd) => sumHeroCostRange(h, a, b, dd);
+              const hTargetLv = buyMult === 'MS' ? getMilestoneTargetForBulk((l, d) => getHeroCost(h, l, d), lv, hMs, g.gold, HERO_MAX_LV, null, false, hSumFn) : getNextMilestoneLv(lv, hMs, false);
+              const bulk = calcBulkCost((l, d) => getHeroCost(h, l, d), lv, buyMult, g.gold, HERO_MAX_LV, null, hTargetLv, hSumFn);
               const nextMs = hMs.find(m => lv < m.lv);
               const isOpen = !!expandedMilestoneIds[h.id];
               const msLineText = isPinnacle
@@ -19835,13 +20177,14 @@
     }
 
     function upgradeSamurai() {
-      const sTargetLv = buyMult === 'MS' ? getMilestoneTargetForBulk(getSamuraiCost, state.game.samuraiLv, SAMURAI_MILESTONES, state.game.gold, Infinity, null, true) : getNextMilestoneLv(state.game.samuraiLv, SAMURAI_MILESTONES, true);
-      const bulk = calcBulkCost(getSamuraiCost, state.game.samuraiLv, buyMult, state.game.gold, Infinity, null, sTargetLv);
+      const sTargetLv = buyMult === 'MS' ? getMilestoneTargetForBulk(getSamuraiCost, state.game.samuraiLv, SAMURAI_MILESTONES, state.game.gold, Infinity, null, true, sumSamuraiCostRange) : getNextMilestoneLv(state.game.samuraiLv, SAMURAI_MILESTONES, true);
+      const bulk = calcBulkCost(getSamuraiCost, state.game.samuraiLv, buyMult, state.game.gold, Infinity, null, sTargetLv, sumSamuraiCostRange);
       if (state.game.gold < bulk.cost) { showToast(buyMult === 'MS' && bulk.targetLv ? `金幣不足以直達 Lv.${bulk.targetLv}（需 ${fmtNum(bulk.cost)} G）` : '金幣不足！', 'danger'); return; }
       state.game.gold -= bulk.cost;
       state.game.samuraiLv += bulk.levels;
+      invalidatePerfCaches();
       playSfx('levelup');
-      saveState(); updateHUD(); renderBattleDrawer(); updateBattleHudLive();
+      saveState(); updateHUD(); renderBattleDrawer(); updateBattleHudLive(true);
     }
 
     function upgradeHero(heroId) {
@@ -19849,8 +20192,9 @@
       if (!h) return;
       const lv = state.game.heroes[heroId] || 0;
       if (lv >= HERO_MAX_LV) { showToast(`【${h.name}】已達星界巔峰 ★${HERO_MAX_ASC}（Lv.${HERO_MAX_LV}）！`, 'info'); return; }
-      const hTargetLv = buyMult === 'MS' ? getMilestoneTargetForBulk((l, d) => getHeroCost(h, l, d), lv, HERO_MILESTONES[heroId] || [], state.game.gold, HERO_MAX_LV, null, false) : getNextMilestoneLv(lv, HERO_MILESTONES[heroId] || [], false);
-      const bulk = calcBulkCost((l, d) => getHeroCost(h, l, d), lv, buyMult, state.game.gold, HERO_MAX_LV, null, hTargetLv);
+      const hSumFn = (a, b, dd) => sumHeroCostRange(h, a, b, dd);
+      const hTargetLv = buyMult === 'MS' ? getMilestoneTargetForBulk((l, d) => getHeroCost(h, l, d), lv, HERO_MILESTONES[heroId] || [], state.game.gold, HERO_MAX_LV, null, false, hSumFn) : getNextMilestoneLv(lv, HERO_MILESTONES[heroId] || [], false);
+      const bulk = calcBulkCost((l, d) => getHeroCost(h, l, d), lv, buyMult, state.game.gold, HERO_MAX_LV, null, hTargetLv, hSumFn);
       if (state.game.gold < bulk.cost) { showToast(buyMult === 'MS' && bulk.targetLv ? `金幣不足以直達 Lv.${bulk.targetLv}（需 ${fmtNum(bulk.cost)} G）` : '金幣不足！', 'danger'); return; }
       state.game.gold -= bulk.cost;
       const res = applyHeroLvAndSyncAscension(heroId, lv + bulk.levels);
@@ -19869,9 +20213,10 @@
       } else {
         playSfx('levelup');
       }
+      invalidatePerfCaches();
       saveState();
       if (res.newLv >= 1000 && typeof markOnboardingFlag === 'function') markOnboardingFlag('seenHeroBreakthrough');
-      updateHUD(); renderBattleDrawer(); updateBattleHudLive();
+      updateHUD(); renderBattleDrawer(); updateBattleHudLive(true);
     }
 
     function ascendHero(heroId) {
