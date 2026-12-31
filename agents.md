@@ -7,8 +7,8 @@
 ## 1. 專案總覽
 
 - **專案名稱**：LifeQuest OS
-- **目前正式版本**：**v6.75**（`2026-12-31`）
-- **檔案架構**：單檔本地優先 HTML Web App（部署至 GitHub Pages 時檔名固定為 `index.html`，約 **1,559 KB / 25,754 行**）
+- **目前正式版本**：**v6.76**（`2026-12-31`）
+- **檔案架構**：單檔本地優先 HTML Web App（部署至 GitHub Pages 時檔名固定為 `index.html`，約 **1,585 KB / 26,065 行**）
 - **語言與用語**：繁體中文（台灣慣用語）
 - **主力裝置**：Samsung Galaxy Z Fold 7（摺疊單手／展開雙欄）與桌面瀏覽器
 - **存檔方式**：純前端本地存檔（`localStorage` + `IndexedDB` 備援），不含任何後端伺服器或個人隱私資料
@@ -36,16 +36,16 @@
    並在回覆中主動回報檢視結果。
 
 2. **零劇透原則（No-Spoiler Rule）**
-   - 玩家可見的 UI、系統指南（`guideSections`）、以及 `CHANGELOG_ENTRIES` **禁止**寫出內部平衡公式、精確指數曲線或內部 ID。
+   - 玩家可見的 UI、系統指南（`guideSections`、`ROADMAP_STAGES`、`INFO_TIPS`）、以及 `CHANGELOG_ENTRIES` **禁止**寫出內部平衡公式、精確指數曲線或內部 ID。
 
 3. **UI 與互動紅線**
    - **禁止**使用瀏覽器原生 `alert()`、`confirm()`、`prompt()`。
-   - **禁止**隱藏主頁籤；未解鎖功能一律保留位置並套用 `.lq-locked` + `FEATURE_GATES`。
+   - **禁止**隱藏主頁籤；未解鎖功能一律保留位置並套用 `.lq-locked` + `FEATURE_GATES`（**`codex` 指南與圖鑑自 v6.76 起永久開放不鎖定**）。
    - 主要紀錄列表（飲食、體重、運動、記帳明細、購物冷卻區、固定收支規則）統一使用 **`✎` 編輯按鈕＋編輯視窗底部兩段式刪除**，不要在列表列直接放外露 `✕` 刪除鈕。
    - 傳給 `colorizeStatText()` 的字串內**禁止**包含 HTML 標籤。
    - 啟動頁籤：新手教學完成或略過後預設開啟 **`dashboard`**（教學期間維持 **`battle`**）。
    - 記帳明細預設範圍：`今日`（`financeListScope = 'today'`）。
-   - 裝備抽屜的 4 格單件換裝區（`單件裝備更換`）預設收合（教學第 4 步自動展開）。
+   - 裝備抽屜的 4 格單件換裝區（`單件裝備更換`）預設收合（已於 v6.76 移除舊第 4 步強制展開）。
    - 移除重複 DOM 元素時，務必對 `updateHUD()` 等寫入點加上 null guard。
 
 4. **效能與戰鬥紅線**
@@ -56,7 +56,20 @@
 
 ---
 
-## 3. 目前數值與系統現況（v6.75 快照）
+## 3. 目前數值與系統現況（v6.76 快照）
+
+### 三層引導架構重構與動態六階段路線圖（v6.76，Onboarding `version: 2`）
+- **第一層：精簡核心引導（`MAIN_GUIDE_TOTAL = 7`）＋全長線條件解鎖（`13` 項）**：
+  - 主線 20 步瘦身為 **7 步核心循環**（武士 Lv.5 → 首英雄 → 開箱＋流派切套解鎖全部生活頁 → 飲水回魔 → 任選 1 項生活紀錄 → 查看 BUFF 來源確認自律引擎解鎖總覽 → 開啟每日任務全部解鎖）；**`codex` 指南與圖鑑從第 1 步永久開放不鎖**。
+  - **總獎勵 100% 守恆**：`1,400 金幣 + 8 寶箱 + 1 補魔 + 1 AP`；單步完成改為非阻塞 `showGuideCompletePopup`（6.5s 可關閉、`下一步 ▸`），僅初次歡迎與第 7 步通關彈阻塞視窗。
+  - **全長線條件解鎖 13 項**（單一佇列不重疊）：修正主動技能位置／SP／AP（`+2 AP`）文案，新增 `trig_disc_lv5`（自律 Lv.5）、`trig_boss_rush`（50 關／1 轉）、`trig_auto_ms`（1 轉）、`trig_hero_break`（Lv.1000）、`trig_abyss_1k`（1,000 關）、`trig_reforge_3k`（3,000 關）、`trig_overdrive_5k`（5,000 關）；`v1 -> v2` 遷移對既有玩家已達標項靜默標記完成不轟炸、不灌資源。
+  - **修復首日外掛引擎誤判休眠**：`getDisciplineEngineHeat` 改為檢查「嚴格早於今日」是否存在任何歷史模組紀錄；首日新玩家即使 `exp > 0` 且僅完成 1 模組仍維持 `status: 'fresh'`（`100%` 新手保護），徽章顯示 `🌱 啟動中 (1/2)`。同步修正 `renderDailySlamCardHtml` 殘留的 `(+1 AP)` → `(+2 AP)`。
+- **第二層：動態「六階段成長與解鎖路線圖」（`ROADMAP_STAGES` / `renderGuideRoadmapHtml`）＋指南直達＋詞條同步**：
+  - 置頂於「系統指南」搜尋列上方（預設展開、可收合、嚴守零劇透），依 `maxStage` 自動標示已達成／目前所在（含進度條與距下階段關數）／未解鎖預告。
+  - 全部 22 張 `guideSections` 卡片加上穩定 `id` 與 `jump` 目標，`openGuideDetailModal` 底部顯示解鎖狀態或「前往該功能 ▸」直達鈕；同步修正離線上限（`2,000 關`）與新手步數（`7 步`）。
+  - 「數值說明」（`statGroups`）同步 v6.75 指數複利描述，補齊 `虛空星塵`、`聖物星界超頻`、`自律共鳴等級`、`外掛引擎熱度`、`階級破規特權` 與 `Boss 溢傷連跳`。
+- **第三層：就地 `ⓘ` 微提示擴充與三層串通（`INFO_TIPS`，共 18 組）**：
+  - 新增 `discipline_engine`、`equip_presets`、`battle_heroes`、`battle_artifacts`、`health_workout`、`endgame_abyss` 6 組 `ⓘ` 並掛載到對應 UI；全部 18 組 `INFO_TIPS` 綁定 `guideId`，`openInfoTipModal` 底部可一鍵呼叫 `openGuideCardById` 直開對應系統指南卡片。
 
 ### 「數值超級膨脹」雙引擎升維、引擎熱度與溢傷跳關（v6.75，Schema `v10`）
 - **雙引擎超級膨脹（`game.discipline`，`expCurveV: 10`，等級永不歸零）**：
@@ -131,7 +144,7 @@
 
 ---
 
-## 5. `index.html`（v6.75）關鍵定位表
+## 5. `index.html`（v6.76）關鍵定位表
 
 | 區塊／函式 | 約略行號 | 用途 |
 | :--- | :---: | :--- |
@@ -142,39 +155,42 @@
 | `ARTIFACT_CATALOG` | 1396 | 30 件聖物（3 波） |
 | `SKILL_TREE_CATALOG` | 1444 | 四大流派天賦樹（含 AP 獨立乘區與 `sk_d_t4`） |
 | `safeClampNum` | 2171 | 安全防溢位與 `fmtMultCompact`／`fmtBonusLabel` 格式化 |
-| `ensureSfxGraph` / `playSfx` / `previewSfx` | 3553 / 3623 / 3852 | 沉穩賽博電漿重低音雙匯流排音效引擎、分頁隔離與即時試聽 |
-| `syncSoundButtons` | 3873 | 頂部靜音開關同步 |
-| `openArtifactOverdriveModal` | 3972 | 5,000 關聖物星界超頻系統（含 OC+5 沉底） |
-| `getApIndependentMults` | 4121 | 自律覺醒流 AP 獨立乘區彙總 |
-| `getDisciplineEngineHeat` / `getDisciplineDamageMult` | 4223 / 4297 | 外掛引擎熱度（2 模組）、雙引擎複利／次方升維與聖物／星塵膨脹 |
-| `openDisciplineEngineWarnModal` | 4479 | 降載震撼對比視窗與一鍵補救捷徑 |
-| `EQUIP_OVERLIMIT_TIER_BONUS` / `getEquipStatSum` | 4733 / 4886 | 裝備超限倍率、星界詞條與詞條加總 |
-| `getBestOwnedLifeEquipSummary` | 5019 | 生活套裝免切裝自動取最高持有倍率 |
-| `calcWorkoutRestProtection` / `getHealthStreakBuffs` | 5186 / 5440 | 運動每週 2 天自動休息保護與指數連勝／共振倍率 |
-| `calcMonsterMaxHp` | 6094 | 六階段怪物血量曲線（`log10` 防溢位） |
-| `calcMonsterGold` | 6118 | 六階段怪物金幣曲線（`log10` 防溢位） |
-| `calcPrestigeStartGold` | 6159 | 轉生起始金幣 |
-| `runMilestoneUpgradePass` | 6308 | 一鍵／自動開階主邏輯（含無縫星界突破） |
-| `calcPrestigeRelicsForStage` | 6402 | 轉生聖物點計算（3,000+ 平滑連續，含自律聖物倍率） |
-| `getDiscoverArtifactCost` | 7211 | 聖物探索成本曲線 |
-| `getUpgradeArtifactCost` | 7220 | 聖物升級成本曲線 |
-| `executePrestige` | 7409 | 轉生重置與自動開階觸發 |
-| `startIdleEngine` | 8125 | 100ms 戰鬥主迴圈（含 Boss 溢傷跳關與 1 秒自動開階） |
-| `checkOfflineEarnings` | 8376 | 離線收益結算（含溢傷跳關至 2,000 關上限與防溢位） |
-| `buildSamurai3D` / `buildHeroGuard3D` | 10032 / 10528 | 3D 賽博武士與 12 位英雄護衛建模 |
-| `buildMonster3D` / `buildTrialBoss3D` | 10719 / 11391 | 15 隻 3D 怪物魔王與 5 尊超巨型試煉王 |
-| `renderBattleLoop` | 12290 | 戰鬥主繪製迴圈 |
-| `updateHUD` / `updateBattleHudLive` | 13299 / 13377 | 全域 HUD 與戰鬥數據即時更新 |
-| `EQUIP_PRESET_DEFS` / `renderBattleStuckBarHtml` / `applyEquipPreset` | 14037 / 14148 / 14182 | 四流派預設組、卡王爆發／日常快跳提示條與切裝 |
-| `CHANGELOG_ENTRIES` | 14468 | 版本更新紀錄（無劇透） |
-| `guideSections` | 16093 | 遊戲指南（無劇透） |
-| `drawThumbCyberFrame` / `renderHeroThumbnails` | 17056 / 17662 | 武士與 12 英雄金屬質感頭像繪製 |
-| `renderBattleDrawer` | 17680 | 英雄／聖物／裝備／天賦／自律抽屜渲染 |
-| `upgradeSamurai` / `upgradeHero` | 18521 / 18531 | 武士／英雄手動升級（含無縫突破） |
-| `toggleNoSpendToday` | 23142 | 記帳一鍵今日零消費切換（含防重複刷獎） |
-| `BOSS_RUSH_TIERS` | 24204 | 每週試煉王定義與倍率 |
-| `openAbyssRiftModal` / `openEquipForgeModal` | 24681 / 24992 | 深淵裂隙（1,000+）與裝備超限（1,000+）／重鑄（3,000+） |
-| `openSettingsModal` | 25286 | 設定視窗（含音效音量滑桿、背景打擊開關與即時試聽） |
+| `ensureSfxGraph` / `playSfx` / `previewSfx` | 3589 / 3659 / 3888 | 沉穩賽博電漿重低音雙匯流排音效引擎、分頁隔離與即時試聽 |
+| `syncSoundButtons` | 3909 | 頂部靜音開關同步 |
+| `openArtifactOverdriveModal` | 4008 | 5,000 關聖物星界超頻系統（含 OC+5 沉底） |
+| `getApIndependentMults` | 4158 | 自律覺醒流 AP 獨立乘區彙總 |
+| `getDisciplineEngineHeat` / `getDisciplineDamageMult` | 4260 / 4352 | 外掛引擎熱度（2 模組＋首日保護）、雙引擎複利／次方升維與聖物／星塵膨脹 |
+| `openDisciplineEngineWarnModal` | 4535 | 降載震撼對比視窗與一鍵補救捷徑 |
+| `EQUIP_OVERLIMIT_TIER_BONUS` / `getEquipStatSum` | 4794 / 4947 | 裝備超限倍率、星界詞條與詞條加總 |
+| `getBestOwnedLifeEquipSummary` | 5080 | 生活套裝免切裝自動取最高持有倍率 |
+| `calcWorkoutRestProtection` / `getHealthStreakBuffs` | 5247 / 5501 | 運動每週 2 天自動休息保護與指數連勝／共振倍率 |
+| `INFO_TIPS` | 5730 | 18 組就地 `ⓘ` 微提示（含 `guideId` 串接系統指南卡片） |
+| `calcMonsterMaxHp` | 6221 | 六階段怪物血量曲線（`log10` 防溢位） |
+| `calcMonsterGold` | 6245 | 六階段怪物金幣曲線（`log10` 防溢位） |
+| `calcPrestigeStartGold` | 6286 | 轉生起始金幣 |
+| `runMilestoneUpgradePass` | 6435 | 一鍵／自動開階主邏輯（含無縫星界突破） |
+| `calcPrestigeRelicsForStage` | 6531 | 轉生聖物點計算（3,000+ 平滑連續，含自律聖物倍率） |
+| `getDiscoverArtifactCost` | 7340 | 聖物探索成本曲線 |
+| `getUpgradeArtifactCost` | 7349 | 聖物升級成本曲線 |
+| `executePrestige` | 7538 | 轉生重置與自動開階觸發 |
+| `startIdleEngine` | 8254 | 100ms 戰鬥主迴圈（含 Boss 溢傷跳關與 1 秒自動開階） |
+| `checkOfflineEarnings` | 8505 | 離線收益結算（含溢傷跳關至 2,000 關上限與防溢位） |
+| `buildSamurai3D` / `buildHeroGuard3D` | 10161 / 10657 | 3D 賽博武士與 12 位英雄護衛建模 |
+| `buildMonster3D` / `buildTrialBoss3D` | 10848 / 11520 | 15 隻 3D 怪物魔王與 5 尊超巨型試煉王 |
+| `renderBattleLoop` | 12419 | 戰鬥主繪製迴圈 |
+| `updateHUD` / `updateBattleHudLive` | 13428 / 13506 | 全域 HUD 與戰鬥數據即時更新 |
+| `EQUIP_PRESET_DEFS` / `renderBattleStuckBarHtml` / `applyEquipPreset` | 14167 / 14278 / 14312 | 四流派預設組、卡王爆發／日常快跳提示條與切裝 |
+| `ROADMAP_STAGES` | 14502 | 動態六階段成長與解鎖路線圖（零劇透、可收合） |
+| `CHANGELOG_ENTRIES` | 14752 | 版本更新紀錄（無劇透） |
+| `guideSections` | 16386 | 遊戲指南（22 張卡，含 `id` 與 `jump` 直達功能） |
+| `drawThumbCyberFrame` / `renderHeroThumbnails` | 17399 / 18005 | 武士與 12 英雄金屬質感頭像繪製 |
+| `renderBattleDrawer` | 18023 | 英雄／聖物／裝備／天賦／自律抽屜渲染 |
+| `upgradeSamurai` / `upgradeHero` | 18862 / 18872 | 武士／英雄手動升級（含無縫突破） |
+| `MAIN_GUIDE_TOTAL` / `getMainGuideSteps` / `getTriggeredGuides` | 19313 / 19412 / 19509 | 7 步核心循環新手引導與 13 項全長線條件解鎖教學 |
+| `toggleNoSpendToday` | 23450 | 記帳一鍵今日零消費切換（含防重複刷獎） |
+| `BOSS_RUSH_TIERS` | 24512 | 每週試煉王定義與倍率 |
+| `openAbyssRiftModal` / `openEquipForgeModal` | 24990 / 25302 | 深淵裂隙（1,000+）與裝備超限（1,000+）／重鑄（3,000+） |
+| `openSettingsModal` | 25597 | 設定視窗（含音效音量滑桿、背景打擊開關與即時試聽） |
 
 ---
 

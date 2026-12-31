@@ -718,7 +718,7 @@
       z-index: 9990;
       max-width: min(92vw, 440px);
       width: max-content;
-      animation: lqPopSlide 4.8s ease forwards;
+      animation: lqPopSlide 6.5s ease forwards;
     }
     /* Cyber Ronin Startup Loading Splash (0ms zero-dependency render) */
     #lq-splash {
@@ -2287,7 +2287,7 @@
         dailyAllBountyChestClaimed: {},
         dailyHalfClearedApClaimed: {},
         dailyAllClearedApClaimed: {},
-        onboarding: { skipped: false, mainStep: 1, claimedSteps: [], triggeredDone: {}, flags: {} },
+        onboarding: { version: 2, skipped: false, mainStep: 1, claimedSteps: [], triggeredDone: {}, flags: {} },
         habits: [],
         shortGoals: [],
         waterLogs: {},
@@ -2897,7 +2897,7 @@
           (Array.isArray(st.journals) && st.journals.length > 0) ||
           (Array.isArray(st.weights) && st.weights.length > 0) ||
           (Array.isArray(st.habits) && st.habits.length > 0);
-        st.onboarding = { skipped: isExisting, mainStep: isExisting ? 21 : 1, claimedSteps: [], triggeredDone: {}, flags: {} };
+        st.onboarding = { version: 2, skipped: isExisting, mainStep: isExisting ? 8 : 1, claimedSteps: isExisting ? [1, 2, 3, 4, 5, 6, 7] : [], triggeredDone: {}, flags: {} };
       }
       if (typeof st.onboarding.mainStep !== 'number' || Number.isNaN(st.onboarding.mainStep)) {
         const oldPhase = Number(st.onboarding.phase || 1);
@@ -2907,6 +2907,42 @@
       if (!Array.isArray(st.onboarding.claimedSteps)) st.onboarding.claimedSteps = [];
       if (!st.onboarding.triggeredDone || typeof st.onboarding.triggeredDone !== 'object') st.onboarding.triggeredDone = {};
       if (!st.onboarding.flags || typeof st.onboarding.flags !== 'object') st.onboarding.flags = {};
+      if (Number(st.onboarding.version || 1) < 2) {
+        const g = st.game || {};
+        const oldStep = Number(st.onboarding.mainStep || 1);
+        const oldDone = !!st.onboarding.skipped || oldStep > 20;
+        if (oldDone) {
+          st.onboarding.skipped = true;
+          st.onboarding.mainStep = 8;
+          st.onboarding.claimedSteps = [1, 2, 3, 4, 5, 6, 7];
+        } else {
+          let newStep = 1;
+          if (oldStep <= 1) newStep = 1;
+          else if (oldStep === 2) newStep = 2;
+          else if (oldStep <= 6) newStep = 3;
+          else if (oldStep === 7) newStep = 4;
+          else if (oldStep <= 19) newStep = 5;
+          else newStep = 7;
+          st.onboarding.mainStep = newStep;
+          const keptClaims = new Set();
+          for (let s = 1; s < newStep; s++) keptClaims.add(s);
+          st.onboarding.claimedSteps = Array.from(keptClaims);
+        }
+        // Silently mark already-passed mid/late triggered guides done (zero spam, zero retroactive payout)
+        const discRank = Number((g.discipline && g.discipline.rank) || 1);
+        const discClaimed = Number((g.discipline && g.discipline.claimedMilestoneRank) || 0);
+        const maxStage = Number(g.maxStage || 1);
+        const prestiges = Number(g.prestiges || 0);
+        const hasHero1k = Object.values(g.heroes || {}).some(lv => Number(lv || 0) >= 1000);
+        if (discRank >= 5 && (discClaimed >= 5 || discRank >= 10)) st.onboarding.triggeredDone.trig_disc_lv5 = true;
+        if (prestiges >= 1) st.onboarding.triggeredDone.trig_auto_ms = true;
+        if (Number((g.bossRush && g.bossRush.allTimeBestDamage) || 0) > 0 || maxStage >= 100) st.onboarding.triggeredDone.trig_boss_rush = true;
+        if (hasHero1k) st.onboarding.triggeredDone.trig_hero_break = true;
+        if (maxStage >= 1000) st.onboarding.triggeredDone.trig_abyss_1k = true;
+        if (maxStage >= 3000) st.onboarding.triggeredDone.trig_reforge_3k = true;
+        if (maxStage >= 5000) st.onboarding.triggeredDone.trig_overdrive_5k = true;
+        st.onboarding.version = 2;
+      }
       if (st.settings && st.settings.targetWeight === undefined) st.settings.targetWeight = 70;
       if (st.settings && !st.settings.calorieTarget) st.settings.calorieTarget = 2000;
       if (!Array.isArray(st.shortGoals)) st.shortGoals = [];
@@ -3978,6 +4014,7 @@
       if (!state.game.artifactOverdrive || typeof state.game.artifactOverdrive !== 'object') {
         state.game.artifactOverdrive = {};
       }
+      if (typeof markOnboardingFlag === 'function') markOnboardingFlag('seenArtifactOverdrive');
       const g = state.game;
       const owned = ARTIFACT_CATALOG.filter(a => (g.artifacts[a.id] || 0) > 0);
       const totalOc = getTotalArtifactOverdriveLv();
@@ -4242,9 +4279,11 @@
 
       let lastQualifiedDate = null;
       let idleDays = 30;
+      let hasEarlierAnyModule = false;
       for (let off = 0; off <= 30; off++) {
         const ds = off === 0 ? today : shiftDateStr(today, -off);
         const cnt = off === 0 ? todayModules : getLifeModulesCountForDate(ds);
+        if (off >= 1 && cnt >= 1) hasEarlierAnyModule = true;
         if (cnt >= 2) {
           lastQualifiedDate = ds;
           idleDays = off;
@@ -4252,7 +4291,23 @@
         }
       }
 
-      if (d.rank <= 1 && d.exp === 0 && !lastQualifiedDate) {
+      if (!lastQualifiedDate && !hasEarlierAnyModule) {
+        const hasTrackerBefore = Object.keys(d.dailyExpTracker || {}).some(ds => ds && ds < today);
+        const hasWaterBefore = Object.keys(state.waterLogs || {}).some(ds => ds && ds < today && Number(state.waterLogs[ds] || 0) > 0);
+        const hasNoSpendBefore = Object.keys(state.noSpendDates || {}).some(ds => ds && ds < today && !!state.noSpendDates[ds]);
+        const hasArrBefore = (arr, fn) => Array.isArray(arr) && arr.some(item => item && fn(item));
+        hasEarlierAnyModule = hasTrackerBefore || hasWaterBefore || hasNoSpendBefore
+          || hasArrBefore(state.meals, m => m.date && m.date < today)
+          || hasArrBefore(state.weights, w => w.date && w.date < today)
+          || hasArrBefore(state.workouts, w => w.date && w.date < today)
+          || hasArrBefore(state.transactions, t => t.date && t.date < today)
+          || hasArrBefore(state.journals, j => j.date && j.date < today)
+          || hasArrBefore(state.coolingItems, c => (c.createdDate && c.createdDate < today) || (c.decidedDate && c.decidedDate < today))
+          || hasArrBefore(state.shortGoals, g => (g.lastProgressDate && g.lastProgressDate < today) || (g.completedDate && g.completedDate < today))
+          || hasArrBefore(state.habits, h => h.logs && Object.keys(h.logs).some(ds => ds && ds < today && h.logs[ds]));
+      }
+
+      if (!lastQualifiedDate && !hasEarlierAnyModule) {
         return { heat: 1.0, heatPct: 100, status: 'fresh', idleDays: 0, todayModules, neededToday, lastQualifiedDate: null, needsWarning: false, missingModules };
       }
 
@@ -4408,6 +4463,7 @@
       });
       if (state.activityLog.length > 80) state.activityLog.pop();
       saveState();
+      if (p.upToRank >= 5 && typeof markOnboardingFlag === 'function') markOnboardingFlag('seenDisciplineMilestone');
       updateHUD();
       if (!silent) {
         if (typeof playSfx === 'function') playSfx('chest');
@@ -4467,7 +4523,7 @@
 
     function getEngineHeatBadgeInfo(heatInfo) {
       const h = heatInfo || getDisciplineEngineHeat();
-      if (h.status === 'fresh') return { text: '🌱 引擎就緒', cls: 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200' };
+      if (h.status === 'fresh') return { text: h.todayModules > 0 ? `🌱 啟動中 (${h.todayModules}/2)` : '🌱 引擎就緒 (0/2)', cls: 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200' };
       if (h.status === 'full') return { text: '🔥 滿載 100%', cls: 'bg-emerald-500/20 border-emerald-400/55 text-emerald-200' };
       if (h.status === 'grace1') return { text: `🟢 寬限第1天 (${h.todayModules}/2)`, cls: 'bg-cyan-500/15 border-cyan-400/45 text-cyan-200' };
       if (h.status === 'grace2') return { text: `⚠️ 寬限最後1天 (${h.todayModules}/2)`, cls: 'bg-amber-500/25 border-amber-400/70 text-amber-200 animate-pulse' };
@@ -4584,6 +4640,7 @@
               <button type="button" onclick="${h.needsWarning ? 'openDisciplineEngineWarnModal()' : 'openDisciplineDetailModal()'}" class="px-2 py-0.5 rounded-full border text-[10px] font-extrabold transition ${hBadge.cls}">${hBadge.text}</button>
               ${pending.count > 0 ? `<button type="button" onclick="claimDisciplineMilestones(false); renderCurrentView(); if (currentTab==='battle') renderBattleDrawer();" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-400 to-yellow-300 text-obsidian-950 text-[10px] font-black shadow animate-pulse">✨ 領取補給 (${pending.count}階)</button>` : ''}
               <button type="button" onclick="openDisciplineDetailModal()" class="px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-cyan-200 text-[10px] font-bold">特權詳情</button>
+              ${infoTipBtn('discipline_engine')}
             </div>
           </div>
           <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden border border-slate-800">
@@ -4609,6 +4666,10 @@
 
     function openDisciplineDetailModal() {
       const d = ensureDisciplineState();
+      if (typeof markOnboardingFlag === 'function') {
+        markOnboardingFlag('seenDisciplineEngine');
+        if (d.rank >= 5) markOnboardingFlag('seenDisciplineMilestone');
+      }
       const tier = getDisciplineTierInfo(d.rank);
       const nextExp = calcDisciplineExpToNext(d.rank);
       const pct = Math.min(100, Math.round((d.exp / Math.max(1, nextExp)) * 100));
@@ -5668,6 +5729,7 @@
 
     const INFO_TIPS = {
       streaks: {
+        guideId: 'rw_discipline',
         title: '自律連勝充能規則',
         items: [
           '橫條以 7 天為滿格，實際連勝天數無上限（∞），運動／飲食／日記與四項共振皆為指數複利疊乘成長。',
@@ -5677,6 +5739,7 @@
         ]
       },
       habits: {
+        guideId: 'life_habits',
         title: '每日習慣打卡規則',
         items: [
           '每日完成打卡即自動發放金幣、魔力與自律經驗，並累積連擊（Streak）。',
@@ -5684,6 +5747,7 @@
         ]
       },
       short_goals: {
+        guideId: 'life_habits',
         title: '短期小目標規則',
         items: [
           '每日首次推進進度自動發放打卡獎勵與自律經驗（防刷上限 1 次/日）。',
@@ -5691,6 +5755,7 @@
         ]
       },
       water_diet: {
+        guideId: 'life_diet',
         title: '飲水・飲食・體重快選',
         items: [
           '點擊常用餐點按鈕即可一鍵加入今日飲食紀錄；可從上方管理按鈕新增或編輯。',
@@ -5699,6 +5764,7 @@
         ]
       },
       finance_record: {
+        guideId: 'life_finance',
         title: '收支記帳與冷卻規則',
         items: [
           '每日最多前 5 筆發放基礎記帳金幣與魔力，防刷同時維持記帳連勝。',
@@ -5707,6 +5773,7 @@
         ]
       },
       finance_cooling: {
+        guideId: 'life_cooling',
         title: '48H 衝動消費冷卻區',
         items: [
           '把猶豫想買的商品送進冷卻區即自動領自律小獎（每日上限 2 次）。',
@@ -5714,6 +5781,7 @@
         ]
       },
       finance_budget: {
+        guideId: 'life_finance',
         title: '預算設定與自動固定收支',
         items: [
           '可透過按鈕開啟彈窗編輯每月總預算與各支出分類上限。',
@@ -5722,6 +5790,7 @@
         ]
       },
       journal: {
+        guideId: 'life_journal',
         title: '每日日記與連勝規則',
         items: [
           '僅「今日日記」為必填，五年願景與三個感恩皆可留白。',
@@ -5730,6 +5799,7 @@
         ]
       },
       battle_mp: {
+        guideId: 'combat_auto',
         title: '魔力回復與自律爆發 Buff',
         items: [
           '每次生活紀錄都會回復戰場魔力、大幅縮短主動技冷卻，並啟動隨自律等級放大的「自律超載」。',
@@ -5737,6 +5807,7 @@
         ]
       },
       battle_gear: {
+        guideId: 'heroes_equip',
         title: '裝備套裝效果',
         items: [
           '穿滿同套裝 2 件或 4 件即可啟動專屬套裝效果，支援 4 件專精或 2+2 混搭。',
@@ -5744,6 +5815,7 @@
         ]
       },
       battle_sp: {
+        guideId: 'prog_skills',
         title: '天賦點 (SP) 取得來源',
         items: [
           '推進最高關卡：歷史最高關卡每推進一段距離皆可獲得 SP，突破關鍵階段里程碑（100 / 1,000 / 3,000 / 5,000 / 8,000 關）再領大額首破 SP。',
@@ -5752,12 +5824,64 @@
         ]
       },
       battle_ap: {
+        guideId: 'rw_quests',
         title: '自律點 (AP) 取得來源',
         items: [
           '每日任務達成一半自動發放 +1 AP，全數完成再發放 +1 AP（每日合計 +2 AP）。',
           '自律共鳴等級每升 5 級領取 AP 與寶箱補給（逢 10 級額外加碼）。',
           '自律連勝每 7 天週獎（+1 AP）與每 30 天月大獎（+3 AP）。',
           '48H 冷卻區滿期決策（+1 AP）、短期小目標 100% 達標（+1～2 AP）、跨月守預算大獎（+2 AP）。'
+        ]
+      },
+      discipline_engine: {
+        guideId: 'rw_discipline',
+        title: '自律共鳴等級與外掛引擎熱度',
+        items: [
+          '涵蓋 9 大生活模組（飲水達標、飲食、體重、運動、習慣、小目標、記帳／零消費、48H 冷卻、日記），等級永不歸零。',
+          '雙引擎同步拉升全隊終傷、基礎戰力次方、金幣掉落、轉生聖物點與深淵星塵；每升 5 級領取 AP 與寶箱補給並陸續解鎖階級破規特權。',
+          '每日完成 2 個不同生活模組即可鎖定 100% 滿載；允許寬限 1～2 天，若降載只需補滿 2 個模組瞬間滿血復活。'
+        ]
+      },
+      equip_presets: {
+        guideId: 'heroes_equip',
+        title: '四流派套裝預設組',
+        items: [
+          '輸出／金錢／速刷／生活四大預設組支援 2+2 混搭與自動挑選出目前最強組合。',
+          '點「存現穿」可鎖定自訂 4 件配裝，點「↺」隨時重置回自動最強；戰場技能列下方可直接一鍵切套。',
+          '生活獎勵倍率與永恆自律者每日首登寶箱只要已持有即自動套用，無需手動換裝。'
+        ]
+      },
+      battle_heroes: {
+        guideId: 'heroes_breakthrough',
+        title: '英雄星界連續突破與一鍵開階',
+        items: [
+          '最高 DPS 的 4 位英雄上陣護衛，其餘已招募英雄仍全額提供總 DPS。',
+          '英雄達 Lv.1000 後不再歸零重置，可一路連續升級至 Lv.6000（巔峰 ★5），每滿 1,000 級自動進階星等並提供全隊傷害共鳴。',
+          '轉生 1 次後解鎖「一鍵開階」與「自動開階」，會依「武士 → 英雄由下而上」自動升級負擔得起的最高里程碑。'
+        ]
+      },
+      battle_artifacts: {
+        guideId: 'prog_prestige',
+        title: '遠古聖物與聖物星界超頻',
+        items: [
+          '共 30 件不重複遠古聖物，依第 100／1,000／3,000 關分波開放抽取；已滿等聖物會自動沉底並可收合。',
+          '突破第 5,000 關解鎖「聖物星界超頻」，消耗虛空星塵與聖物點注入 1～5 階超頻能量，同時放大單件效果並提供全隊獨立終傷共鳴，轉生永久保留。'
+        ]
+      },
+      health_workout: {
+        guideId: 'life_workout',
+        title: '運動課表與每週休息日保護',
+        items: [
+          '可自訂動作與課表快速紀錄，並追蹤近 7 天訓練部位均衡領取額外 AP 獎勵。',
+          '近期有運動紀錄後，每週自動享有最多 2 天恢復休息日保護，休 1～2 天不會中斷運動連勝或扣減四項共振充能。'
+        ]
+      },
+      endgame_abyss: {
+        guideId: 'combat_rift',
+        title: '深淵裂隙、星界超限與詞條重鑄',
+        items: [
+          '第 1,000 關解鎖「深淵裂隙」與「裝備星界超限」：每日挑戰異變詞綴累積虛空星塵，突破滿級裝備解鎖全隊獨立終傷倍率。',
+          '第 3,000 關解鎖「星界詞條重鑄」：為任意已持有裝備附加星界詞條，重鑄時可並列對比原／新詞條二選一並內建高階保底，轉生永久保留。'
         ]
       }
     };
@@ -5769,6 +5893,9 @@
     function openInfoTipModal(key) {
       const tip = INFO_TIPS[key];
       if (!tip) return;
+      const guideAction = tip.guideId
+        ? `closeModal(); openGuideCardById('${tip.guideId}');`
+        : `closeModal(); codexSubtab = 'guide'; switchTab('codex');`;
       openModal(`
         <div class="space-y-3">
           <div class="flex items-center gap-2">
@@ -5779,7 +5906,7 @@
             ${tip.items.map(t => `<li class="flex items-start gap-2"><span class="text-cyan-400 mt-0.5">•</span><span>${colorizeStatText(t)}</span></li>`).join('')}
           </ul>
           <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
-            <button onclick="closeModal(); switchTab('codex');" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">完整指南</button>
+            <button onclick="${guideAction}" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-200 text-xs font-bold transition">查看完整系統指南 ▸</button>
             <button onclick="closeModal()" class="px-4 py-1.5 rounded-lg bg-cyan-500 text-obsidian-950 text-xs font-extrabold">了解</button>
           </div>
         </div>
@@ -6344,6 +6471,7 @@
         playSfx('levelup');
       }
       saveState();
+      if (!silent && typeof markOnboardingFlag === 'function') markOnboardingFlag('usedAutoMilestone');
       updateHUD();
       if (currentTab === 'battle' && battleDrawerTab === 'heroes') renderBattleDrawer();
       updateBattleHudLive();
@@ -6353,6 +6481,7 @@
     function toggleAutoMilestone() {
       state.settings.autoMilestone = !state.settings.autoMilestone;
       saveState();
+      if (typeof markOnboardingFlag === 'function') markOnboardingFlag('usedAutoMilestone');
       if (state.settings.autoMilestone) {
         const res = runMilestoneUpgradePass(true);
         if (res.totalSteps > 0) {
@@ -13891,6 +14020,7 @@
         b.className = `bd-tab flex-1 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition ${a ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'}`;
       });
       refreshIcons(document.getElementById('battle-drawer-content'));
+      if (sub === 'bounty' && typeof markOnboardingFlag === 'function') markOnboardingFlag('seenDisciplineEngine');
       if (typeof updateNavBadges === 'function') updateNavBadges();
     }
     function refreshIcons(scope) {
@@ -14368,6 +14498,124 @@
     let lastRenderedGuideSections = [];
     let guideCategoryFilter = 'all';
     let guideSearchQuery = '';
+    let guideRoadmapExpanded = true;
+    const ROADMAP_STAGES = [
+      {
+        key: 'newbie', title: '新手期', badge: 'Stage 1–100', minStage: 1, nextStage: 101,
+        accent: 'border-cyan-400/60', pill: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/45', bar: 'from-cyan-400 to-sky-400',
+        unlocks: '自動戰鬥與主動技、12 位賽博英雄、裝備寶箱與四流派切套、9 大生活模組與自律共鳴外掛引擎、每週試煉王（50 關）',
+        desc: '建立每日 2 個不同生活模組的自律節奏，推向第 100 關開啟首次輪迴轉生。',
+        jump: { tab: 'battle', sub: 'heroes', label: '前往戰場' }
+      },
+      {
+        key: 'early', title: '前期', badge: 'Stage 101–1,000', minStage: 101, nextStage: 1001,
+        accent: 'border-emerald-400/60', pill: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/45', bar: 'from-emerald-400 to-cyan-400',
+        unlocks: '輪迴轉生與 Wave 1–2 遠古聖物、一鍵／自動開階、高階裝備卡池（SSR 800 關登場）、四流派天賦樹深化',
+        desc: '透過轉生累積聖物與天賦，快速突破百關並挑戰千關大門。',
+        jump: { tab: 'battle', sub: 'artifacts', label: '前往聖物與轉生' }
+      },
+      {
+        key: 'mid', title: '中期', badge: 'Stage 1,001–3,000', minStage: 1001, nextStage: 3001,
+        accent: 'border-fuchsia-400/60', pill: 'bg-fuchsia-500/20 text-fuchsia-200 border-fuchsia-400/45', bar: 'from-fuchsia-400 to-purple-400',
+        unlocks: '深淵裂隙（每日異變討伐與星塵）、裝備星界超限、四大自律滿貫星塵禮包、英雄星界連續突破（直通 Lv.6000）',
+        desc: '每日挑戰裂隙累積虛空星塵，為滿級裝備開啟不被稀釋的星界超限。',
+        jump: { action: 'abyss_rift', label: '前往深淵裂隙' }
+      },
+      {
+        key: 'late1', title: '後期・上', badge: 'Stage 3,001–5,000', minStage: 3001, nextStage: 5001,
+        accent: 'border-violet-400/60', pill: 'bg-violet-500/20 text-violet-200 border-violet-400/45', bar: 'from-violet-400 to-indigo-400',
+        unlocks: 'Wave 3 終極聖物、裝備星界詞條重鑄（12 種星界詞條與對比二選一）、詞條圖鑑',
+        desc: '精煉全身裝備星界詞條並收齊 30 件聖物，向五千關邁進。',
+        jump: { action: 'equip_forge', label: '前往超限重鑄' }
+      },
+      {
+        key: 'late2', title: '後期・下', badge: 'Stage 5,001–8,000', minStage: 5001, nextStage: 8001,
+        accent: 'border-amber-400/60', pill: 'bg-amber-500/20 text-amber-200 border-amber-400/45', bar: 'from-amber-400 to-orange-400',
+        unlocks: '聖物星界超頻殿堂（全部 30 件聖物注入超頻能量與全隊獨立終傷共鳴）',
+        desc: '自律雙引擎結合聖物超頻與全獨立乘區，體驗溢傷跳關爆發推進。',
+        jump: { action: 'artifact_overdrive', label: '前往超頻殿堂' }
+      },
+      {
+        key: 'end', title: '大後期', badge: 'Stage 8,001+', minStage: 8001, nextStage: null,
+        accent: 'border-rose-400/60', pill: 'bg-rose-500/20 text-rose-200 border-rose-400/45', bar: 'from-rose-400 to-amber-400',
+        unlocks: '長線萬關推進、四流派 ∞ 無上限天賦核心、無上限深淵裂隙共鳴與巔峰稱號挑戰',
+        desc: '一年以上長線自律陪伴，持續拓展深淵層數與自律共鳴巔峰。',
+        jump: { tab: 'battle', sub: 'skills', label: '前往天賦樹' }
+      }
+    ];
+    function toggleGuideRoadmap() {
+      guideRoadmapExpanded = !guideRoadmapExpanded;
+      renderCurrentView();
+    }
+    function renderGuideRoadmapHtml() {
+      const maxStg = Math.max(1, Number((state && state.game && state.game.maxStage) || 1));
+      const curStageObj = ROADMAP_STAGES.find(s => maxStg >= s.minStage && (!s.nextStage || maxStg < s.nextStage)) || ROADMAP_STAGES[0];
+      const remToNext = curStageObj.nextStage ? Math.max(0, curStageObj.nextStage - maxStg) : 0;
+      const cardsHtml = guideRoadmapExpanded ? `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-2.5 border-t border-slate-800/80">
+          ${ROADMAP_STAGES.map(s => {
+            const isDone = s.nextStage !== null && maxStg >= s.nextStage;
+            const isCur = s.key === curStageObj.key;
+            const isFuture = maxStg < s.minStage;
+            const pct = isCur && s.nextStage
+              ? Math.max(2, Math.min(99, Math.round(((maxStg - s.minStage + 1) / (s.nextStage - s.minStage)) * 100)))
+              : (isDone ? 100 : 0);
+            const cardCls = isDone
+              ? 'border-emerald-500/45 bg-emerald-950/15'
+              : (isCur ? `${s.accent} bg-obsidian-950/90 ring-1 ring-cyan-400/40 shadow-[0_0_18px_rgba(34,211,238,0.14)]` : 'border-slate-800/80 bg-obsidian-950/55 opacity-70');
+            const statusHtml = isDone
+              ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-extrabold shrink-0">✓ 已達成</span>`
+              : (isCur
+                ? `<span class="px-1.5 py-0.5 rounded border ${s.pill} text-[10px] font-extrabold shrink-0">📍 目前所在</span>`
+                : `<span class="px-1.5 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-slate-400 text-[10px] font-bold shrink-0">🔒 第 ${s.minStage.toLocaleString()} 關（差 ${(s.minStage - maxStg).toLocaleString()}）</span>`);
+            return `
+              <div class="rounded-xl p-3 border ${cardCls} flex flex-col justify-between gap-2">
+                <div class="space-y-1.5">
+                  <div class="flex items-start justify-between gap-2 flex-wrap">
+                    <div>
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="text-xs sm:text-sm font-black ${isFuture ? 'text-slate-300' : 'text-white'}">${esc(s.title)}</span>
+                        <span class="text-[10px] font-mono text-slate-400">${esc(s.badge)}</span>
+                      </div>
+                    </div>
+                    ${statusHtml}
+                  </div>
+                  <div class="text-[11px] leading-snug ${isFuture ? 'text-slate-400' : 'text-slate-200'}"><span class="text-slate-500 font-bold">解鎖：</span>${esc(s.unlocks)}</div>
+                  <div class="text-[10px] leading-snug text-slate-400">${esc(s.desc)}</div>
+                  ${isCur && s.nextStage ? `
+                    <div class="space-y-1 pt-0.5">
+                      <div class="flex justify-between text-[10px] font-mono text-cyan-300">
+                        <span>階段進度 ${pct}%</span>
+                        <span>距下一階段差 ${remToNext.toLocaleString()} 關</span>
+                      </div>
+                      <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r ${s.bar}" style="width:${pct}%"></div></div>
+                    </div>
+                  ` : ''}
+                </div>
+                ${!isFuture && s.jump ? `
+                  <button type="button" onclick='goToGuideTarget(${JSON.stringify(s.jump)})' class="w-full py-1.5 rounded-lg bg-slate-800/90 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400/50 text-cyan-200 text-[11px] font-bold transition">${esc(s.jump.label)} ▸</button>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      ` : '';
+      return `
+        <div class="glass-card rounded-2xl p-3 sm:p-3.5 border-cyan-500/30 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="text-sm font-black text-white flex items-center gap-1.5"><span>🗺️</span><span>六階段成長與解鎖路線圖</span></h3>
+                <span class="px-2 py-0.5 rounded-full border text-[10px] font-extrabold ${curStageObj.pill}">目前第 ${fmtNum(maxStg)} 關 · ${esc(curStageObj.title)}</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-0.5">${curStageObj.nextStage ? `距離「${esc((ROADMAP_STAGES.find(x => x.minStage === curStageObj.nextStage) || {}).title || '下一階段')}」（第 ${curStageObj.nextStage.toLocaleString()} 關）尚差 <strong class="text-cyan-300 font-mono">${remToNext.toLocaleString()}</strong> 關` : '已踏入大後期無盡征途，持續拓展深淵與自律巔峰！'}</p>
+            </div>
+            <button type="button" onclick="toggleGuideRoadmap()" class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-200 shrink-0 transition">${guideRoadmapExpanded ? '收合' : '展開'} ${guideRoadmapExpanded ? '▴' : '▾'}</button>
+          </div>
+          ${cardsHtml}
+        </div>
+      `;
+    }
     function setGuideCategory(cat) {
       guideCategoryFilter = cat || 'all';
       renderGuideFilteredResults();
@@ -14438,6 +14686,25 @@
       `).join('');
       if (window.lucide) lucide.createIcons();
     }
+    function goToGuideCardTarget(si, ci) {
+      const sec = lastRenderedGuideSections[si];
+      const item = sec && sec.cards[ci];
+      if (!item || !item.jump) return;
+      if (typeof goToGuideTarget === 'function') goToGuideTarget(item.jump);
+    }
+    function openGuideCardById(cardId) {
+      codexSubtab = 'guide';
+      switchTab('codex');
+      if (!Array.isArray(lastRenderedGuideSections) || lastRenderedGuideSections.length === 0) return;
+      for (let si = 0; si < lastRenderedGuideSections.length; si++) {
+        const cards = lastRenderedGuideSections[si].cards || [];
+        const ci = cards.findIndex(c => c.id === cardId);
+        if (ci >= 0) {
+          openGuideDetailModal(si, ci);
+          return;
+        }
+      }
+    }
     function openGuideDetailModal(si, ci) {
       const sec = lastRenderedGuideSections[si];
       const item = sec && sec.cards[ci];
@@ -14445,6 +14712,20 @@
       const bodyHtml = Array.isArray(item.points) && item.points.length > 0
         ? `<ul class="space-y-2 text-xs sm:text-sm text-slate-200 leading-relaxed">${item.points.map(pt => `<li class="flex items-start gap-2"><span class="text-cyan-400 font-bold shrink-0 mt-0.5">▸</span><span>${colorizeStatText(pt)}</span></li>`).join('')}</ul>`
         : `<p class="text-xs sm:text-sm text-slate-200 leading-relaxed">${colorizeStatText(item.desc || '')}</p>`;
+      let jumpBtnHtml = '';
+      if (item.jump) {
+        const maxStg = Number((state && state.game && state.game.maxStage) || 1);
+        const stageLocked = !!(item.jump.unlockStage && maxStg < item.jump.unlockStage);
+        const tabLocked = !!(item.jump.tab && typeof isFeatureLocked === 'function' && isFeatureLocked(item.jump.tab));
+        if (stageLocked) {
+          jumpBtnHtml = `<span class="flex-1 py-2.5 px-3 rounded-xl bg-slate-800/80 border border-slate-700 text-slate-400 font-bold text-xs text-center">🔒 第 ${item.jump.unlockStage.toLocaleString()} 關解鎖</span>`;
+        } else if (tabLocked) {
+          const gate = FEATURE_GATES[item.jump.tab];
+          jumpBtnHtml = `<span class="flex-1 py-2.5 px-3 rounded-xl bg-slate-800/80 border border-slate-700 text-slate-400 font-bold text-xs text-center">🔒 完成主線第 ${gate ? gate.step : ''} 步解鎖</span>`;
+        } else {
+          jumpBtnHtml = `<button type="button" onclick="goToGuideCardTarget(${si}, ${ci})" class="flex-1 py-2.5 px-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-obsidian-950 font-black text-xs sm:text-sm transition">${esc(item.jump.label || '前往該功能')} ▸</button>`;
+        }
+      }
       openModal(`
         <div class="space-y-4">
           <div class="flex items-start justify-between gap-3">
@@ -14458,7 +14739,10 @@
             <button onclick="closeModal()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white shrink-0"><i data-lucide="x" class="w-4 h-4"></i></button>
           </div>
           <div class="p-3.5 rounded-xl bg-obsidian-950/90 border border-cyan-500/25 max-h-[60vh] overflow-y-auto">${bodyHtml}</div>
-          <button onclick="closeModal()" class="w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs sm:text-sm">了解，關閉說明</button>
+          <div class="flex flex-col sm:flex-row gap-2">
+            ${jumpBtnHtml}
+            <button onclick="closeModal()" class="${jumpBtnHtml ? 'sm:w-28' : 'w-full'} py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs sm:text-sm">關閉說明</button>
+          </div>
         </div>
       `);
     }
@@ -14466,6 +14750,15 @@
     function setCodexArtCatFilter(c) { codexArtCatFilter = c; renderCurrentView(); }
 
     const CHANGELOG_ENTRIES = [
+      {
+        ver: 'v6.76', date: '2026-12-31', title: '三層引導架構重構：7 步核心引導、動態六階段路線圖、全長線條件教學與 ⓘ 串接',
+        items: [
+          '<strong>7 步核心循環新手引導（3 分鐘打通全系統）</strong>：大幅精簡重複與純瀏覽步驟，改以「戰場 → 裝備切套 → 飲水 → 任選生活紀錄 → 自律引擎 → 每日任務」為核心動線；「指南與圖鑑」改為第 1 步永遠開放不鎖定，單步完成改採輕量浮條提示不打斷操作（獎勵總量守恆），並修復新玩家首日只做 1 項紀錄時誤判為休眠的問題',
+          '<strong>全長線條件解鎖教學（共 13 項・單一排隊）</strong>：修正主動技能與每日任務 AP 文案，並補齊自律共鳴 Lv.5 補給、每週 Boss Rush 試煉、一鍵／自動開階、英雄 Lv.1000 連續突破，以及第 1,000／3,000／5,000 關深淵裂隙、詞條重鑄與聖物超頻教學；既有玩家已達標項目靜默標記完成不轟炸',
+          '<strong>動態「六階段解鎖路線圖」＋指南直達按鈕</strong>：「系統指南」上方新增可收合的六階段路線圖，自動高亮所在關卡階段與下一項解鎖目標（零劇透）；每張指南詳情視窗補上「前往該功能 ▸」按鈕，同步修正離線推關上限為 2,000 關並補齊「數值說明」新詞條',
+          '<strong>補齊 6 組新系統 ⓘ 微提示並三層串通</strong>：新增自律共鳴與外掛引擎、四流派預設組、英雄連續突破與開階、聖物與超頻、運動每週休息保護、深淵裂隙與超限重鑄 ⓘ 提示，所有 ⓘ 彈窗皆可直接跳開對應的完整系統指南卡片'
+        ]
+      },
       {
         ver: 'v6.75', date: '2026-12-31', title: '「數值超級膨脹」雙引擎升維、指數連勝共振、引擎熱度降載提醒與 Boss 溢傷跳關',
         items: [
@@ -16099,8 +16392,10 @@
             secColor: 'text-cyan-400',
             cards: [
               {
+                id: 'combat_auto',
                 icon: 'crosshair', color: 'text-cyan-300', title: '自動戰鬥與主動技能',
                 summary: '武士自動揮刀，主動技消耗魔力施放並支援雙重連攜爆發。',
+                jump: { tab: 'battle', label: '前往賽博戰場' },
                 points: [
                   '真 2.5D 賽博 3D 戰場：支援 5 大區域專屬立體場景與動態氣象（離線或開啟「省電戰鬥模式」會自動切換為輕量 2D 畫面）；魔力條與三招主動技配置於戰場正下方，方便即時開招。',
                   '純自動揮刀：武士攻速數值無上限；畫面動畫封頂 8.0 刀/秒，超過的部分自動折算進每刀傷害，完整保留總 DPS。',
@@ -16109,47 +16404,57 @@
                 ]
               },
               {
+                id: 'combat_stats',
                 icon: 'bar-chart-3', color: 'text-sky-300', title: '總數值面板與跳字顏色',
                 summary: '右上角「總數值」彙整全部詞條，不同跳字顏色區分來源。',
+                jump: { action: 'all_stats', label: '開啟總數值面板' },
                 points: [
                   '總數值面板：點擊戰場右上角「總數值」可檢視整合後的武士、英雄、套裝、聖物、天賦與自律加成（含英雄攻速、全隊傷害、處決傷害、暴擊／擊殺縮冷卻與居合必殺倍率）。',
                   '跳字顏色區分：武士暴擊為亮黃色、二段殘影斬統一顯示「殘影」（一般亮紫粉／暴擊電光青）、英雄普攻為淺藍色、英雄暴擊為紫色。'
                 ]
               },
               {
+                id: 'combat_bossrush',
                 icon: 'flame', color: 'text-rose-400', title: '每週 Boss Rush 試煉',
                 summary: '獨立 60 秒超巨型 3D 試煉王決戰，依總傷害領取寶箱與聖物點。',
+                jump: { action: 'boss_rush', label: '開啟每週試煉' },
                 points: [
-                  '點擊戰場內 Boss Rush 按鈕即可展開 60 秒限時決戰，不影響主線關卡進度；5 階試煉王皆為獨立超巨型 3D 魔王並附帶降臨進場演出與廣角運鏡。',
+                  '點擊戰場內「試煉」按鈕即可展開 60 秒限時決戰，不影響主線關卡進度；5 階試煉王皆為獨立超巨型 3D 魔王並附帶降臨進場演出與廣角運鏡。',
                   '獎勵依歷史最高關卡的單次轉生聖物點動態放大（T1～T5 分別為 3×／7×／12×／20×／35× 轉生，合計 77× 聖物點、59 寶箱與 +83 SP），每週自動重置。'
                 ]
               },
               {
+                id: 'combat_rift',
                 icon: 'orbit', color: 'text-fuchsia-300', title: '深淵裂隙（每日隨機詞綴）',
                 summary: '第 1,000 關解鎖的爬層討伐玩法，產出「虛空星塵」並提供永久全隊共鳴。',
+                jump: { action: 'abyss_rift', unlockStage: 1000, label: '開啟深淵裂隙' },
                 points: [
                   '每日自動輪替一組「正面恩賜＋深淵異變」詞綴，點擊戰場頂部「裂隙」即可接管主戰場限時討伐，不影響主線推關進度。',
                   '突破新層數可獲得首通虛空星塵並永久提升深淵常駐共鳴（第 100 層起仍持續無上限成長）；每日可領取一次結算獎勵或一鍵掃蕩，完成四大自律另可領取星塵禮包。'
                 ]
               },
               {
+                id: 'combat_offline',
                 icon: 'moon', color: 'text-blue-300', title: '離線自動推關巡航',
                 summary: '關閉頁面後自動推關與開箱，並完整同步天賦與英雄大招。',
+                jump: { tab: 'battle', label: '前往賽博戰場' },
                 points: [
                   '完整期望 DPS 同步：離線已同步計算暴擊期望、二段殘影斬、對 Boss 傷害、Boss 時間、暴富金幣，以及天賦（劍聖領域／星界紫雷／星界齊射）與 5 項英雄 Lv.1000 週期獨特技能。',
-                  '結算上限與寶箱：離開超過 30 秒自動彈出戰報（單次最多 24 小時／500 關），沿途每 100 關自動收取魔王寶箱（套用額外寶箱率，上限 +100%）。'
+                  '結算上限與寶箱：離開超過 30 秒自動彈出戰報（單次最多 24 小時／2,000 關，含 Boss 溢傷連跳），沿途每 100 關自動收取魔王寶箱（套用額外寶箱率，上限 +100%）。'
                 ]
               },
               {
+                id: 'combat_overflow',
                 icon: 'infinity', color: 'text-violet-300', title: '上限與獨立溢出轉換規則',
                 summary: '超過硬上限的戰鬥數值不會浪費，全部以「獨立乘區」自動轉化為終傷或收益。',
+                jump: { action: 'all_stats', label: '查看總數值溢出' },
                 points: [
-                  '二段殘影斬 > 90%：溢出部分轉化為殘影獨立傷害倍率。',
-                  '暴擊機率 > 95%：溢出部分轉化為暴擊傷害獨立倍率。',
-                  '升級折扣 > 75%：溢出部分轉化為金幣掉落獨立倍率。',
-                  '技能冷卻 > 75%：溢出部分轉化為居合必殺獨立倍率。',
-                  '破甲削血 > 55%：溢出部分轉化為對 Boss 獨立終傷倍率。',
-                  '額外掉箱 > 100%：溢出部分轉化為轉生聖物點獨立倍率。'
+                  '二段殘影斬超過上限：溢出部分轉化為殘影獨立傷害倍率。',
+                  '暴擊機率超過上限：溢出部分轉化為暴擊傷害獨立倍率。',
+                  '升級折扣超過上限：溢出部分轉化為金幣掉落獨立倍率。',
+                  '技能冷卻超過上限：溢出部分轉化為居合必殺獨立倍率。',
+                  '破甲削血超過上限：溢出部分轉化為對 Boss 獨立終傷倍率。',
+                  '額外掉箱超過上限：溢出部分轉化為轉生聖物點獨立倍率。'
                 ]
               }
             ]
@@ -16162,8 +16467,10 @@
             secColor: 'text-orange-400',
             cards: [
               {
+                id: 'heroes_roster',
                 icon: 'users', color: 'text-emerald-300', title: '武士與 12 位賽博英雄',
                 summary: '最高 DPS 的 4 位英雄上陣護衛，其餘英雄仍全額提供傷害。',
+                jump: { tab: 'battle', sub: 'heroes', label: '前往武士與英雄' },
                 points: [
                   '支援 x1／x10／下階／MAX 批量升級（捲動時固定於頂部）；「下階」會自動對齊目前金幣買得起的最高里程碑。',
                   '轉生 1 次後解鎖「一鍵開階」與「自動開階」，會依「武士 → 英雄由下而上」自動開通已負擔得起的里程碑（含自動星界突破）。',
@@ -16172,16 +16479,20 @@
                 ]
               },
               {
+                id: 'heroes_breakthrough',
                 icon: 'star', color: 'text-amber-300', title: '英雄星界連續突破（直通 Lv.6000）',
                 summary: 'Lv.1000 起每滿 1,000 級無縫進階 ★1～★5，不重置等級且戰力持續攀升。',
+                jump: { tab: 'battle', sub: 'heroes', label: '查看英雄等級' },
                 points: [
                   '英雄達 Lv.1000 後不再重置回 Lv.1，可一路連續升級至 Lv.6000（巔峰 ★5），8 階里程碑與專屬技能永久保留。',
                   '跨過 Lv.1000／2000／3000／4000／5000 時自動進階星等並觸發光波提示，沿途每 +200 級設有星界突破節點，並提供每星「全隊傷害 +15%」共鳴（輪迴轉生時等級與星等一併重置）。'
                 ]
               },
               {
+                id: 'heroes_equip',
                 icon: 'package-open', color: 'text-orange-300', title: '裝備寶箱與 2+2 套裝',
                 summary: '支援四流派預設組、戰場一鍵切換、2+2 混搭與圖鑑節點永久加成。',
+                jump: { tab: 'battle', sub: 'equip', label: '前往裝備與切套' },
                 points: [
                   '每 100 關魔王、連勝月大獎、習慣連擊、≥15 天短期目標、每週試煉王與跨月守預算皆可取得寶箱。',
                   '重複裝備自動升等，滿級 Lv.10 後移出抽池；全數滿級時多餘寶箱自動轉為金幣、聖物點，達第 1,000 關後還會額外產出虛空星塵。',
@@ -16190,8 +16501,10 @@
                 ]
               },
               {
+                id: 'heroes_forge',
                 icon: 'sparkles', color: 'text-fuchsia-300', title: '裝備星界超限與詞條重鑄',
                 summary: '消耗虛空星塵解鎖不被稀釋的獨立乘區與星界詞條，轉生永久保留。',
+                jump: { action: 'equip_forge', unlockStage: 1000, label: '開啟超限重鑄' },
                 points: [
                   '星界超限（第 1,000 關解鎖，★+1～★+5）：滿級 Lv.10 裝備消耗虛空星塵突破後，除放大裝備基礎主詞條外，更會依裝備品階提供不被稀釋的全隊獨立終傷倍率。',
                   '星界詞條重鑄（第 3,000 關解鎖）：任意已持有裝備皆可附加 1 條星界詞條（涵蓋 8 種獨立乘區詞條與 4 種高階功能詞條，點「📖 詞條圖鑑」可隨時查閱全部詞條與區間）；重鑄時可並列對比原詞條與新詞條，自由決定套用或保留，並內建高階品階保底。'
@@ -16207,8 +16520,10 @@
             secColor: 'text-purple-400',
             cards: [
               {
+                id: 'prog_prestige',
                 icon: 'sparkles', color: 'text-fuchsia-300', title: '輪迴轉生、30 件聖物與星界超頻',
                 summary: '第 100 關開放轉生，第 5,000 關開啟「聖物星界超頻」進一步突破極限。',
+                jump: { tab: 'battle', sub: 'artifacts', label: '前往聖物與轉生' },
                 points: [
                   '轉生會回到第 1 關，但完整保留裝備、聖物、天賦、稱號與全部生活紀錄；轉生後的初始金幣也會依歷史最高關卡動態提升，大幅加快前期重建節奏。',
                   '30 件不重複遠古聖物依 100／1,000／3,000 關分波開放抽取，支援 x1／x10／x100／MAX 強化；已滿等聖物會自動排至底部並支援收合（超頻殿堂已達 OC+5 亦會自動沉底），讓可升級項目固定在最上方。',
@@ -16216,8 +16531,10 @@
                 ]
               },
               {
+                id: 'prog_skills',
                 icon: 'git-branch', color: 'text-indigo-300', title: '四流派天賦樹（SP／AP）',
                 summary: '3 個戰鬥流派用 SP，自律覺醒流用 AP（全獨立乘區），隨時免費重置。',
+                jump: { tab: 'battle', sub: 'skills', label: '前往四流派天賦樹' },
                 points: [
                   '雙軌點數：武士疾風／軍團統帥／深淵掠奪使用推關、階段里程碑、轉生與試煉獲得的 SP；自律覺醒流使用生活紀錄獲得的 AP（第 1 天即可開點，全面以獨立乘區計算）。',
                   '四大終極核心與四顆 ∞ 無上限核心：武士「劍聖領域 / ∞ 超限核心」、軍團「星界齊射 / ∞ 現實共鳴」、掠奪「深淵收割者 / ∞ 深淵超限」、自律「輪迴超覺（獨立放大轉生 SP 與全隊終傷）/ ∞ 自律超限」。',
@@ -16225,8 +16542,10 @@
                 ]
               },
               {
+                id: 'prog_synergy',
                 icon: 'zap', color: 'text-purple-300', title: '節點質變與雙流派共鳴',
                 summary: '關鍵節點在 Lv.5／滿級質變，跨流派達標自動點亮共鳴。',
+                jump: { tab: 'battle', sub: 'skills', label: '前往天賦樹' },
                 points: [
                   '階段質變：影分身連斬、星界紫雷、暴富演算法、Boss 破盾與生活增幅器在 Lv.5 與滿級時解鎖額外特效（晶片內以 ✦ 標示）。',
                   '3 組雙流派共鳴：人機合一（武士×軍團：暴擊縮短英雄大招冷卻）、一閃收割（武士×掠奪：超殺小怪金幣 +50%）、真實超載（軍團×自律：沒開超載 Buff 也常駐吃 35% 現實共鳴）。'
@@ -16242,8 +16561,10 @@
             secColor: 'text-emerald-400',
             cards: [
               {
+                id: 'life_habits',
                 icon: 'check-circle-2', color: 'text-teal-300', title: '總覽原地打卡、習慣與小目標',
                 summary: '總覽頁可一鍵飲水與打卡，習慣連擊與小目標再領寶箱、AP 與狂暴。',
+                jump: { tab: 'habits', habsub: 'habits', label: '前往習慣與目標' },
                 points: [
                   '總覽頁快捷動作：不用切換分頁就能原地「飲水 +250ml」、「一鍵打卡下一個未完成習慣」或快速記一筆收支。',
                   '習慣連擊達 7／14／30 天自動發放專屬寶箱；3～60 天短期目標 100% 達標發放金幣、AP、限時狂暴與滿魔零冷卻（≥15 天再送寶箱與黃金狂潮）。',
@@ -16251,8 +16572,10 @@
                 ]
               },
               {
+                id: 'life_diet',
                 icon: 'droplets', color: 'text-sky-300', title: '飲水、飲食與體重追蹤',
                 summary: '記錄飲水回魔與餐食營養，搭配 14 日熱量與體重趨勢圖。',
+                jump: { tab: 'health', hsub: 'water_diet', label: '前往飲水與飲食' },
                 points: [
                   '一鍵記錄飲水並回魔，飲食支援自訂餐別與常用餐點快選，體重紀錄自動繪製趨勢曲線。',
                   '生活獎勵倍率與永恆自律者每日首登寶箱只要已持有即自動套用，無需手動換裝。',
@@ -16260,8 +16583,10 @@
                 ]
               },
               {
+                id: 'life_workout',
                 icon: 'dumbbell', color: 'text-emerald-300', title: '運動課表與部位分析',
                 summary: '自訂動作與訓練部位，支援自動休息日保護與細項分析。',
+                jump: { tab: 'health', hsub: 'workout', label: '前往運動課表' },
                 points: [
                   '單個動作記錄重量／次數／組數／距離／坡度／速度與備註，並可複選訓練部位標籤。',
                   '每週自動享有最多 2 天恢復休息日保護（近期有運動紀錄後生效），不斷運動連勝、不扣共振充能。',
@@ -16269,8 +16594,10 @@
                 ]
               },
               {
+                id: 'life_finance',
                 icon: 'wallet', color: 'text-amber-300', title: '收支記帳與固定收支',
                 summary: '模板快選、今日零消費打卡、預算管理、CSV 匯出與自動入帳。',
+                jump: { tab: 'finance', fsub: 'record', label: '前往收支記帳' },
                 points: [
                   '支援付款方式、月份切換、明細搜尋編輯與 3 張趨勢圖；記錄「餐飲」等飲食相關支出時會彈出詢問視窗，點「是」自動帶入品項名稱跳轉至飲食板塊補填熱量與蛋白質。',
                   '當日無支出時可一鍵點擊「今日零消費」延續記帳連勝、完成每日任務並計入月預算天數；若同日稍後新增支出會自動解除標記。',
@@ -16278,16 +16605,20 @@
                 ]
               },
               {
+                id: 'life_cooling',
                 icon: 'snowflake', color: 'text-cyan-300', title: '48H 衝動消費冷卻區',
                 summary: '把想買的東西先鎖 48 小時，倒數後做決定即可領 AP。',
+                jump: { tab: 'finance', fsub: 'cooling', label: '前往 48H 冷卻區' },
                 points: [
                   '可於分類設定自訂哪些支出類別顯示「加入 48H 冷卻區」按鈕。',
                   '加入即領自律小獎（每日限 2 次）；48 小時後選擇「忍住不買」或「確認購買」皆有金幣與 +1 AP，忍住不買還會引爆長時間狂暴＋黃金狂潮並重置主動技冷卻。'
                 ]
               },
               {
+                id: 'life_journal',
                 icon: 'book-text', color: 'text-violet-300', title: '每日日記與互動月曆',
                 summary: '主日記區直覺開寫，願景與感恩可折疊展開，累積暴傷連勝。',
+                jump: { tab: 'review', label: '前往每日日記' },
                 points: [
                   '主日記內容欄置於最上方方便立即輸入；選填的「五年內的願景」與「三個感恩的事情」收納於可展開折疊面板中。',
                   '點擊互動月曆上有紀錄的日期可檢視或編輯；每日撰寫除了累積無上限暴傷連勝，還會領取動態聖物點並引爆狂暴祝福與滿魔零冷卻。'
@@ -16303,17 +16634,21 @@
             secColor: 'text-slate-300',
             cards: [
               {
+                id: 'rw_quests',
                 icon: 'gift', color: 'text-amber-300', title: '任務中心與每日 AP 發放',
                 summary: '習慣／目標任 1 項與飲水 70% 即算達標，每日最高 +2 AP。',
+                jump: { action: 'daily_quests', label: '開啟每日任務' },
                 points: [
                   '放寬單項門檻：習慣打卡任 1 項、短期小目標推進任 1 項、飲水達目標 70% 即算該項完成。',
                   '分階自動領 AP：完成達一半自動發放 +1 AP，全清再自動發放 +1 AP（每日合計 +2 AP），全清再啟動強力狂暴與黃金狂潮並重置主動技冷卻。',
-                  '新手任務引導：共 20 步逐一解鎖引導，隨時可在設定內重新查看。'
+                  '新手引導：精簡 7 步核心循環（3 分鐘打通戰場與自律引擎），後續依進度自動銜接全長線 13 項條件教學，隨時可在設定內重看。'
                 ]
               },
               {
+                id: 'rw_discipline',
                 icon: 'award', color: 'text-cyan-300', title: '自律共鳴等級、連勝與爆發祝福',
                 summary: '全生活模組累積永不歸零的自律等級，解鎖雙引擎超級膨脹與破規特權。',
+                jump: { tab: 'battle', sub: 'bounty', label: '前往 BUFF 來源' },
                 points: [
                   '雙引擎超級膨脹：所有日常紀錄都會累積自律經驗（等級永不歸零），升等同時拉升指數倍率與基礎戰力次方升維，並同步膨脹金幣、聖物點與星塵；每升 5 級領 AP 與寶箱補給（逢 10 級加碼）。',
                   '外掛引擎熱度與降載提醒：每日完成 2 個不同生活模組即可維持 100% 滿載；允許偶爾偷懶 1～2 天，連續怠惰 3 天以上將階梯降載並跳出對比提醒，補滿 2 個模組瞬間滿血復活。',
@@ -16322,8 +16657,10 @@
                 ]
               },
               {
+                id: 'rw_settings',
                 icon: 'sliders', color: 'text-sky-300', title: '設定、音效、稱號與本地備份',
                 summary: '頂部一鍵開關音效，設定頁可調音量、背景打擊音與即時試聽。',
+                jump: { action: 'settings', label: '開啟系統設定' },
                 points: [
                   '頂部列內建「一鍵音效開關」喇叭按鈕（全新沉穩賽博重低音音效，切離戰場分頁時自動靜音所有戰鬥音效）；設定頁提供總音量滑桿、背景打擊音獨立開關與即時試聽按鈕，並可管理跳字顯示、省電戰鬥模式、暱稱與各項生活目標。',
                   '內建 23 款 5 階稱號（可下載 PNG 炫耀卡）與 18 項多階成就。',
@@ -16337,10 +16674,11 @@
         const cats = [{ key: 'all', short: '全部' }, ...guideSections.map(s => ({ key: s.key, short: s.short }))];
         contentHtml = `
           <div class="space-y-3">
+            ${renderGuideRoadmapHtml()}
             <div class="glass-card rounded-2xl p-2.5 space-y-2 border-cyan-500/25">
               <div class="relative">
                 <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                <input id="guide-search-input" type="text" value="${esc(guideSearchQuery)}" oninput="onGuideSearchInput(this.value)" placeholder="搜尋說明關鍵字（例如：離線、暴擊、AP、寶箱、共鳴）" class="w-full pl-8 pr-3 py-2 rounded-xl bg-obsidian-950/90 border border-slate-700/80 focus:border-cyan-400 focus:outline-none text-xs text-white placeholder-slate-500" />
+                <input id="guide-search-input" type="text" value="${esc(guideSearchQuery)}" oninput="onGuideSearchInput(this.value)" placeholder="搜尋說明關鍵字（例如：離線、自律、星塵、超頻、AP、寶箱）" class="w-full pl-8 pr-3 py-2 rounded-xl bg-obsidian-950/90 border border-slate-700/80 focus:border-cyan-400 focus:outline-none text-xs text-white placeholder-slate-500" />
               </div>
               <div class="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
                 ${cats.map(cat => {
@@ -16379,20 +16717,20 @@
               { name: 'Boss 時間', desc: '挑戰魔王的額外倒數秒數' },
               { name: '破甲削血', desc: '普通怪物血量 -%' },
               { name: '處決傷害', desc: '對低血量敵人（如 30%／40% 血以下）額外增傷' },
-              { name: 'Boss 跳關率', desc: '擊敗魔王機率跳過多關' }
+              { name: 'Boss 跳關率', desc: '擊敗魔王依機率跳關；戰力大幅碾壓魔王時還會觸發溢傷連跳（最高連跳 50 關並補發沿途百關寶箱）' }
             ]
           },
           {
             title: '暴擊爆發系', icon: 'sparkles', color: 'text-orange-300', fam: 'crit',
             items: [
               { name: '暴擊機率', desc: '普攻觸發暴擊的機率（裝備、套裝、天賦與聖物可提升）' },
-              { name: '暴擊傷害', desc: '暴擊時傷害 × 倍率（日記連勝與四項共振每 21 天 +15% 無上限提升）' }
+              { name: '暴擊傷害', desc: '暴擊時傷害 × 倍率（日記連勝與 21 天四項共振皆採無上限指數複利成長）' }
             ]
           },
           {
             title: '經濟與金幣系', icon: 'coins', color: 'text-amber-300', fam: 'economy',
             items: [
-              { name: '金幣掉落', desc: '打怪金幣 × 倍率（飲食連勝與四項共振每 7 天 +10% 無上限提升）' },
+              { name: '金幣掉落', desc: '打怪金幣 × 倍率（飲食連勝、7 天四項共振與自律共鳴等級皆可持續疊乘放大）' },
               { name: '暴富金幣', desc: '擊殺機率掉落超高倍金幣' },
               { name: '升級折扣', desc: '武士與英雄升級花費 -%' },
               { name: '離線收益', desc: '關閉頁面掛機收益 × 倍率' }
@@ -16406,13 +16744,18 @@
               { name: '暴擊／擊殺縮冷卻', desc: '武士暴擊或擊殺怪物時直接扣除主動技能剩餘秒數' },
               { name: '居合必殺倍率', desc: '主動技【居合必殺】的額外傷害倍率加成' },
               { name: '轉生聖物點', desc: '轉生獲取聖物點 × 倍率' },
-              { name: '額外寶箱率', desc: '每 100 關 Boss 多掉 1 個寶箱的機率（上限 +100%，最多每隻掉 2 箱）' }
+              { name: '額外寶箱率', desc: '每 100 關 Boss 多掉 1 個寶箱的機率（上限 +100%，最多每隻掉 2 箱）' },
+              { name: '虛空星塵', desc: '第 1,000 關深淵裂隙與四大自律禮包產出，用於裝備星界超限、詞條重鑄與聖物超頻' },
+              { name: '聖物星界超頻', desc: '第 5,000 關解鎖，放大單件聖物效果並依總超頻階數提供全隊獨立終傷共鳴' }
             ]
           },
           {
             title: '自律連動系', icon: 'heart-pulse', color: 'text-emerald-300', fam: 'life',
             items: [
-              { name: '生活獎勵倍率', desc: '日常打卡獲得的金幣／回魔 × 倍率' }
+              { name: '生活獎勵倍率', desc: '日常打卡獲得的金幣／回魔 × 倍率' },
+              { name: '自律共鳴等級', desc: '所有生活紀錄累積的永不歸零等級，雙引擎同步拉升終傷、基礎戰力次方、金幣、聖物點與星塵' },
+              { name: '外掛引擎熱度', desc: '每日完成 2 個不同生活模組即鎖定 100% 滿載，寬限 1～2 天，補滿 2 模組瞬間滿血復活' },
+              { name: '階級破規特權', desc: '隨自律共鳴等級解鎖的永久特殊能力（冷卻極速刷新、自律屠王、現實放置加速、深淵主宰、自律領域）' }
             ]
           }
         ];
@@ -16912,11 +17255,11 @@
                 <div class="flex items-center gap-1.5">
                   ${g.bossFailed ? `<button onclick="retryBoss()" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">重戰 Boss</button>` : ''}
                   ${g.stage >= 100 ? `<button onclick="openPrestigeConfirm()" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-obsidian-950 text-xs font-extrabold">轉生</button>` : `<span class="px-2 py-1 rounded-lg bg-slate-800/90 text-[10px] text-slate-400">100關解鎖轉生</span>`}
-                  <button onclick="openBossRushModal()" class="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 text-rose-300 text-[11px] font-bold" title="每週 60 秒極限 Boss Rush">
+                  <button id="btn-boss-rush" onclick="openBossRushModal()" class="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 text-rose-300 text-[11px] font-bold" title="每週 60 秒極限 Boss Rush">
                     <i data-lucide="flame" class="w-3.5 h-3.5"></i>
                     <span>試煉</span>
                   </button>
-                  <button onclick="openAbyssRiftModal()" class="flex items-center gap-1 px-2 py-1.5 rounded-lg ${(g.maxStage || 1) >= 1000 ? 'bg-fuchsia-500/15 hover:bg-fuchsia-500/25 border border-fuchsia-400/40 text-fuchsia-300' : 'lq-locked bg-slate-800/80 border border-slate-700 text-slate-400'} text-[11px] font-bold" title="${(g.maxStage || 1) >= 1000 ? '每日深淵裂隙異變討伐' : '最高關卡達第 1,000 關解鎖'}">
+                  <button id="btn-abyss-rift" onclick="openAbyssRiftModal()" class="flex items-center gap-1 px-2 py-1.5 rounded-lg ${(g.maxStage || 1) >= 1000 ? 'bg-fuchsia-500/15 hover:bg-fuchsia-500/25 border border-fuchsia-400/40 text-fuchsia-300' : 'lq-locked bg-slate-800/80 border border-slate-700 text-slate-400'} text-[11px] font-bold" title="${(g.maxStage || 1) >= 1000 ? '每日深淵裂隙異變討伐' : '最高關卡達第 1,000 關解鎖'}">
                     <i data-lucide="${(g.maxStage || 1) >= 1000 ? 'orbit' : 'lock'}" class="w-3.5 h-3.5"></i>
                     <span>裂隙</span>
                   </button>
@@ -17695,7 +18038,7 @@
         const autoMsOn = !!state.settings.autoMilestone;
         box.innerHTML = `
           <div class="sticky top-[82px] md:top-[58px] z-10 flex items-center justify-between gap-2 flex-wrap px-2.5 py-1.5 rounded-xl bg-obsidian-950/92 backdrop-blur-md border border-slate-800/80 shadow-md">
-            <span class="text-xs text-slate-400 font-medium">批量升級</span>
+            <span class="text-xs text-slate-400 font-medium flex items-center">批量升級${infoTipBtn('battle_heroes')}</span>
             <div class="flex items-center gap-1.5 flex-wrap">
               ${g.prestiges >= 1 ? `
                 <button id="btn-auto-ms-once" data-can-run="${msPlan.totalSteps > 0 ? '1' : '0'}" onclick="runMilestoneUpgradePass(false)" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${msPlan.totalSteps > 0 ? 'bg-gradient-to-r from-emerald-500 to-cyan-400 text-obsidian-950 shadow-[0_0_10px_rgba(16,185,129,0.4)] hover:brightness-110' : 'bg-slate-800/80 text-slate-500 cursor-default'}">${msPlan.totalSteps > 0 ? `一鍵開階 (${msPlan.totalSteps})` : '一鍵開階'}</button>
@@ -17888,11 +18231,11 @@
           </div>
 
           <!-- 4-Role Hybrid Equip Presets -->
-          <div class="glass-card rounded-2xl p-3 border border-cyan-500/25 space-y-2">
+          <div id="equip-presets-card" class="glass-card rounded-2xl p-3 border border-cyan-500/25 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-1.5 text-xs font-bold text-white">
                 <i data-lucide="layers" class="w-3.5 h-3.5 text-cyan-300 shrink-0"></i>
-                <span>流派套裝預設組（一鍵切換）</span>
+                <span class="flex items-center">流派套裝預設組（一鍵切換）${infoTipBtn('equip_presets')}</span>
               </div>
               <span class="text-[10px] text-slate-400">可自動最強或鎖定現穿</span>
             </div>
@@ -17923,8 +18266,7 @@
           <!-- Equipped 4 Slots (Collapsible Switchers) -->
           ${(() => {
             const slotEntries = Object.entries(EQUIP_SLOTS);
-            const forceOpen = (typeof isMainGuideActive === 'function' && isMainGuideActive() && Number(state.onboarding?.mainStep) === 4);
-            const isOpen = equipSlotsExpanded || forceOpen;
+            const isOpen = equipSlotsExpanded;
             const equippedCount = slotEntries.filter(([slot]) => !!getEquipItemObj(slot)).length;
             const equippedSummary = slotEntries.map(([slot, info]) => {
               const it = getEquipItemObj(slot);
@@ -17938,7 +18280,6 @@
                       <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-indigo-300 shrink-0"></i>
                       <span>單件裝備更換</span>
                       <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-slate-300">${equippedCount}/4</span>
-                      ${forceOpen && !equipSlotsExpanded ? `<span class="px-1.5 py-0.5 rounded bg-cyan-500/20 text-[10px] text-cyan-200">引導展開</span>` : ''}
                     </div>
                     <div class="text-[10px] text-slate-400 mt-0.5 truncate">${equippedSummary}</div>
                   </div>
@@ -18106,7 +18447,7 @@
           box.innerHTML = `
             <div class="glass-card rounded-2xl p-4 border-purple-500/40 space-y-3">
               <div class="flex items-center justify-between gap-2">
-                <h4 class="font-bold text-white text-sm">探索新聖物 (${ownedCnt} / ${totalArtCnt})</h4>
+                <h4 class="font-bold text-white text-sm flex items-center">探索新聖物 (${ownedCnt} / ${totalArtCnt})${infoTipBtn('battle_artifacts')}</h4>
                 <button onclick="discoverNewArtifact()" class="px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 ${!poolWaiting && ownedCnt < totalArtCnt && g.relics >= discCost ? 'bg-violet-600 hover:bg-violet-500 text-white' : 'bg-slate-800 text-slate-500'}">
                   ${ownedCnt >= totalArtCnt ? '已全收集' : (poolWaiting ? `${nextArtStage.toLocaleString()}關解鎖下一波` : `抽取新聖物 (${fmtNum(discCost)})`)}
                 </button>
@@ -18117,7 +18458,7 @@
                   <span class="font-bold ${ocUnlocked ? 'text-cyan-300' : 'text-slate-400'}">⚡ 聖物星界超頻</span>
                   <span class="text-[11px] text-slate-400 ml-1">${ocUnlocked ? `(${totalOcLv}/${totalArtCnt * 5} 階 · 全隊終傷 ×${ocTeamMult.toFixed(2)})` : '（第 5,000 關解鎖）'}</span>
                 </div>
-                <button onclick="openArtifactOverdriveModal()" class="px-3 py-1.5 rounded-lg text-[11px] font-extrabold transition ${ocUnlocked ? 'bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200' : 'lq-locked bg-slate-800/80 border border-slate-700 text-slate-400'}">
+                <button id="btn-artifact-overdrive" onclick="openArtifactOverdriveModal()" class="px-3 py-1.5 rounded-lg text-[11px] font-extrabold transition ${ocUnlocked ? 'bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200' : 'lq-locked bg-slate-800/80 border border-slate-700 text-slate-400'}">
                   ${ocUnlocked ? `⚡ 超頻殿堂 (✦${fmtNum(g.abyssDust || 0)})` : '🔒 5,000關解鎖'}
                 </button>
               </div>
@@ -18553,7 +18894,9 @@
       } else {
         playSfx('levelup');
       }
-      saveState(); updateHUD(); renderBattleDrawer(); updateBattleHudLive();
+      saveState();
+      if (res.newLv >= 1000 && typeof markOnboardingFlag === 'function') markOnboardingFlag('seenHeroBreakthrough');
+      updateHUD(); renderBattleDrawer(); updateBattleHudLive();
     }
 
     function ascendHero(heroId) {
@@ -18962,12 +19305,12 @@
     }
 
     // =========================================================================
-    // QUEST CENTER (任務中心：每日任務 + 兩層式一步步新手引導：主線 16 步 + 條件解鎖 6 項)
+    // QUEST CENTER (任務中心：每日任務 + 兩層式新手引導：主線 7 步核心循環 + 全長線條件解鎖 13 項)
     // =========================================================================
     let currentQuestCenterTab = 'daily';
     let _onboardingChecking = false;
 
-    const MAIN_GUIDE_TOTAL = 20;
+    const MAIN_GUIDE_TOTAL = 7;
     let _pendingGuideModal = null;
 
     function isMainGuideActive() {
@@ -18980,13 +19323,13 @@
     }
 
     // Single source of truth for feature locks — add 1 line here for future features!
+    // Codex (指南與圖鑑) is always unlocked from Step 1 so operators can read anytime.
     const FEATURE_GATES = {
-      health:    { step: 7,  label: '健康管理' },
-      habits:    { step: 13, label: '習慣與目標' },
-      finance:   { step: 15, label: '收支記帳' },
-      review:    { step: 19, label: '每日日記' },
-      dashboard: { step: 20, label: '總覽' },
-      codex:     { step: 20, label: '指南與圖鑑' }
+      health:    { step: 4, label: '健康管理' },
+      habits:    { step: 4, label: '習慣與目標' },
+      finance:   { step: 4, label: '收支記帳' },
+      review:    { step: 4, label: '每日日記' },
+      dashboard: { step: 7, label: '總覽' }
     };
 
     function isFeatureLocked(key) {
@@ -19003,18 +19346,21 @@
         if (_guidePopTimer) clearTimeout(_guidePopTimer);
         const pop = document.createElement('div');
         pop.id = 'lq-step-complete-pop';
-        pop.className = 'rounded-2xl px-4 py-3 border-2 border-emerald-400/90 bg-gradient-to-r from-emerald-950/95 via-obsidian-900/98 to-cyan-950/95 shadow-[0_8px_30px_rgba(16,185,129,0.4)] flex items-center gap-3';
+        pop.className = 'rounded-2xl px-3.5 py-2.5 border-2 border-emerald-400/90 bg-gradient-to-r from-emerald-950/95 via-obsidian-900/98 to-cyan-950/95 shadow-[0_8px_30px_rgba(16,185,129,0.4)] flex items-center gap-2.5';
         pop.innerHTML = `
-          <div class="text-2xl shrink-0">🎉</div>
+          <div class="text-xl sm:text-2xl shrink-0">🎉</div>
           <div class="min-w-0 flex-1">
             <div class="text-xs sm:text-sm font-black text-emerald-300 leading-tight">${esc(title)}</div>
             <div class="text-[11px] text-amber-300 font-bold mt-0.5">獲得獎勵：${esc(rewardText)}</div>
             ${nextLabel ? `<div class="text-[10px] text-cyan-200 mt-0.5 truncate">下一站：${esc(nextLabel)}</div>` : ''}
           </div>
-          ${nextLabel ? `<button type="button" onclick="this.closest('#lq-step-complete-pop')?.remove(); goToActiveGuideTarget();" class="px-2.5 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-obsidian-950 text-[11px] font-black shrink-0 transition">前往 ▸</button>` : ''}
+          <div class="flex items-center gap-1 shrink-0">
+            ${nextLabel ? `<button type="button" onclick="this.closest('#lq-step-complete-pop')?.remove(); goToActiveGuideTarget();" class="px-2.5 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-obsidian-950 text-[11px] font-black transition">下一步 ▸</button>` : ''}
+            <button type="button" onclick="this.closest('#lq-step-complete-pop')?.remove();" title="關閉" class="w-6 h-6 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-bold flex items-center justify-center transition">✕</button>
+          </div>
         `;
         document.body.appendChild(pop);
-        _guidePopTimer = setTimeout(() => { try { pop.remove(); } catch (_) {} }, 5000);
+        _guidePopTimer = setTimeout(() => { try { pop.remove(); } catch (_) {} }, 6500);
       } catch (_) {}
     }
 
@@ -19030,43 +19376,20 @@
         openModal(`
           <div class="space-y-4 text-center">
             <div class="text-4xl">🏆</div>
-            <h3 class="text-xl font-black text-emerald-300">新手引導 ${MAIN_GUIDE_TOTAL} 步全數完成！</h3>
+            <h3 class="text-xl font-black text-emerald-300">新手核心引導 ${MAIN_GUIDE_TOTAL} 步全數完成！</h3>
             <p class="text-xs text-slate-300 leading-relaxed">
-              所有主分頁皆已解鎖！之後只要照著頂部<strong>「任務 → 每日任務」</strong>完成日常紀錄即可穩定變強，後續進階功能（主動技能、天賦、轉生、聖物等）解鎖時會自動排隊教學。
+              所有主分頁皆已解鎖！之後每日只需完成 <strong>2 個不同生活模組</strong>即可維持外掛引擎 100% 滿載，照著頂部<strong>「任務 → 每日任務」</strong>打卡即可穩定拿 <strong>+2 AP</strong> 與爆發祝福；後續中後期系統（主動技、天賦、自律 Lv.5、試煉王、轉生、聖物、深淵裂隙、詞條重鑄、聖物超頻）解鎖時也會自動單一排隊教學。
             </p>
-            <div class="flex gap-2">
-              <button type="button" onclick="closeModal(); openQuestCenterModal('daily');" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-obsidian-950 text-sm font-black transition">開啟每日任務</button>
-              <button type="button" onclick="closeModal();" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">開始遊玩</button>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <button type="button" onclick="closeModal(); openQuestCenterModal('daily');" class="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-obsidian-950 text-xs sm:text-sm font-black transition">開啟每日任務</button>
+              <button type="button" onclick="closeModal(); codexSubtab = 'guide'; guideRoadmapExpanded = true; switchTab('codex');" class="py-2.5 px-3 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 text-xs font-bold transition">查看成長路線圖</button>
+              <button type="button" onclick="closeModal();" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">開始遊玩</button>
             </div>
           </div>
         `);
         return;
       }
-      openModal(`
-        <div class="space-y-3.5">
-          <div class="rounded-xl p-3 bg-emerald-950/30 border border-emerald-500/45 flex items-start gap-2.5">
-            <span class="text-xl leading-none">✅</span>
-            <div class="min-w-0">
-              <div class="text-sm font-black text-emerald-300">${esc(doneTitle)}</div>
-              <div class="text-xs text-amber-300 font-bold mt-0.5">獲得獎勵：${esc(rewardText)}</div>
-            </div>
-          </div>
-          ${nextObj ? `
-            <div class="rounded-xl p-3.5 bg-cyan-950/30 border border-cyan-400/55 space-y-1.5">
-              <div class="flex items-center justify-between gap-2 flex-wrap">
-                <span class="px-2 py-0.5 rounded bg-cyan-500/25 border border-cyan-400/50 text-cyan-100 text-[10px] font-extrabold">${nextObj.isTriggered ? '✨ 下一項解鎖教學' : `下一步 ${nextObj.step}/${MAIN_GUIDE_TOTAL}`}</span>
-                <span class="text-[11px] text-amber-300 font-bold">${esc(nextObj.rewardText)}</span>
-              </div>
-              <div class="text-sm font-black text-white">${esc(nextObj.group)}：${esc(nextObj.title)}</div>
-              <p class="text-xs text-slate-300 leading-relaxed">${esc(nextObj.desc)}</p>
-            </div>
-          ` : ''}
-          <div class="flex flex-col sm:flex-row gap-2">
-            ${nextObj ? `<button type="button" onclick="closeModal(); ${nextObj.isTriggered ? 'goToActiveGuideTarget()' : `goToOnboardingStep(${nextObj.step})`};" class="flex-1 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-obsidian-950 text-sm font-black transition">前往下一步 ▸</button>` : ''}
-            <button type="button" onclick="closeModal(); openQuestCenterModal('onboarding');" class="py-2.5 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">查看清單</button>
-          </div>
-        </div>
-      `);
+      showGuideCompletePopup(doneTitle, rewardText, nextObj ? (nextObj.isTriggered ? nextObj.title : `第 ${nextObj.step} 步：${nextObj.title}`) : '');
     }
 
     function flushPendingGuideModal() {
@@ -19091,20 +19414,20 @@
       const g = state.game || {};
       const heroCount = Object.values(g.heroes || {}).filter(lv => Number(lv || 0) > 0).length;
       const totalEquipLv = Object.values(g.ownedEquip || {}).reduce((a, b) => a + Number(b || 0), 0);
-      const equippedCount = Object.values(g.equipped || {}).filter(Boolean).length;
       const samLv = Number(g.samuraiLv || 1);
       const hasWater = Object.values(state.waterLogs || {}).some(v => Number(v || 0) > 0);
       const hasMeals = (state.meals || []).length > 0;
       const hasWeight = (state.weights || []).length > 0;
       const hasWorkout = (state.workouts || []).length > 0;
-      const totalHabits = (state.habits || []).length;
-      const anyHabitLogged = (state.habits || []).some(h => h.logs && Object.keys(h.logs).length > 0);
-      const totalGoals = (state.shortGoals || []).length;
+      const anyHabitLogged = (state.habits || []).some(h => h && h.logs && Object.keys(h.logs).length > 0);
+      const anyGoalAdvanced = (state.shortGoals || []).some(sg => sg && (sg.lastProgressDate || sg.completedDate || Number(sg.progress || 0) > 0));
       const hasTx = (state.transactions || []).length > 0;
+      const hasNoSpend = Object.keys(state.noSpendDates || {}).some(k => !!state.noSpendDates[k]);
+      const hasCooling = (state.coolingItems || []).length > 0;
       const hasJournal = (state.journals || []).length > 0;
+      const chestOpened = totalEquipLv > 2 || !!flags.openedChest;
 
       return [
-        // 戰場核心 (1-6)
         {
           step: 1, group: '武士', title: '升級武士達 Lv.5',
           desc: '點擊「賽博龐克武士」右側的強化按鈕升級武士至 Lv.5，提升主斬擊戰力。',
@@ -19115,8 +19438,8 @@
           focusSelector: '#btn-upgrade-samurai'
         },
         {
-          step: 2, group: '英雄', title: '招募英雄',
-          desc: '點擊第一隻「見習機忍 艾倫」右側的「招募」按鈕，夥伴會自動協戰輸出。',
+          step: 2, group: '英雄', title: '招募第 1 位英雄',
+          desc: '點擊「見習機忍 艾倫」右側的「招募」按鈕，夥伴將自動協戰輸出。',
           rewardText: '寶箱 ×2',
           isDone: () => heroCount >= 1,
           grant: () => { state.game.chests = Number(state.game.chests || 0) + 2; },
@@ -19124,166 +19447,57 @@
           focusSelector: '#btn-upgrade-hero-h_01'
         },
         {
-          step: 3, group: '裝備', title: '開啟 1 個裝備寶箱',
-          desc: '在「裝備」分頁點擊「開啟 1 個裝備寶箱」按鈕（右上可切換「單抽 ⇄ 全開」）。',
-          rewardText: '200 金幣',
-          isDone: () => totalEquipLv > 2 || !!flags.openedChest,
-          grant: () => { state.game.gold = Number(state.game.gold || 0) + 200; },
+          step: 3, group: '裝備', title: '開啟寶箱並體驗流派切套',
+          desc: '先開啟 1 個裝備寶箱，再點選「流派套裝預設組」或「一鍵最強」體驗配裝切換，完成立即解鎖全部生活分頁！',
+          rewardText: '400 金幣 · 寶箱 ×2 · 解鎖全部生活頁',
+          isDone: () => chestOpened && (!!flags.equippedOnce || !!flags.openedBestEquip),
+          grant: () => {
+            state.game.gold = Number(state.game.gold || 0) + 400;
+            state.game.chests = Number(state.game.chests || 0) + 2;
+          },
           target: { tab: 'battle', sub: 'equip' },
-          focusSelector: '#btn-open-chest'
+          focusSelector: chestOpened ? '#equip-presets-card' : '#btn-open-chest'
         },
         {
-          step: 4, group: '裝備', title: '認識裝備切換',
-          desc: '點擊任一裝備格打開手動切換介面（只需打開確認位置即可，有新裝備時可在這裡替換）。',
-          rewardText: '100 金幣',
-          isDone: () => !!flags.openedEquipSlot,
-          grant: () => { state.game.gold = Number(state.game.gold || 0) + 100; },
-          target: { tab: 'battle', sub: 'equip' },
-          focusSelector: 'button[onclick^="openEquipSlotModal("]'
-        },
-        {
-          step: 5, group: '裝備', title: '認識「一鍵最強」按鈕',
-          desc: '點擊「一鍵最強」查看自動篩選並套用最佳裝備的功能（不必替換，打開看過即完成）。',
-          rewardText: '寶箱 ×1',
-          isDone: () => !!flags.openedBestEquip,
-          grant: () => { state.game.chests = Number(state.game.chests || 0) + 1; },
-          target: { tab: 'battle', sub: 'equip' },
-          focusSelector: '#btn-best-equip'
-        },
-        {
-          step: 6, group: '裝備', title: '點擊「圖鑑加成」認識套裝與累積加成',
-          desc: '點擊「圖鑑加成」查看裝備等級累積加成與套裝說明，完成即解鎖「健康管理」。',
-          rewardText: '解鎖：健康管理',
-          isDone: () => !!flags.openedEquipCodex,
-          grant: () => {},
-          target: { tab: 'battle', sub: 'equip' },
-          focusSelector: '#btn-open-equip-codex'
-        },
-        // 健康管理 (7-12)
-        {
-          step: 7, group: '健康管理 → 飲食', title: '記錄第 1 筆飲水',
-          desc: '在「飲食」分頁新增飲水紀錄，生活紀錄會同步縮短技能冷卻。',
-          rewardText: '魔力補滿',
+          step: 4, group: '健康 → 飲水', title: '記錄第 1 筆飲水',
+          desc: '在「健康 → 飲水飲食」點「+250ml」記錄飲水，體驗即時回復戰場魔力與縮短技能冷卻。',
+          rewardText: '魔力補滿 · 200 金幣',
           isDone: () => hasWater,
-          grant: () => { state.game.mana = typeof getMaxMana === 'function' ? getMaxMana() : 100; },
+          grant: () => {
+            state.game.mana = typeof getMaxMana === 'function' ? getMaxMana() : 100;
+            state.game.gold = Number(state.game.gold || 0) + 200;
+          },
           target: { tab: 'health', hsub: 'water_diet' },
           focusSelector: 'button[onclick="addWater(250)"]'
         },
         {
-          step: 8, group: '健康管理 → 飲食', title: '點擊「餐別設定 ⚙」',
-          desc: '打開「餐別設定 ⚙」了解如何自訂新增、重新命名、排序或刪除餐別（不必修改，看過即完成）。',
-          rewardText: '100 金幣',
-          isDone: () => !!flags.openedMealTypes,
-          grant: () => { state.game.gold = Number(state.game.gold || 0) + 100; },
-          target: { tab: 'health', hsub: 'water_diet' },
-          focusSelector: '#btn-open-meal-types'
-        },
-        {
-          step: 9, group: '健康管理 → 飲食', title: '記錄第 1 筆今日飲食',
-          desc: '填寫餐點內容與熱量，累積飲食連勝可提升金幣掉落與戰力。',
-          rewardText: '寶箱 ×1',
-          isDone: () => hasMeals,
-          grant: () => { state.game.chests = Number(state.game.chests || 0) + 1; },
+          step: 5, group: '生活自律', title: '任選完成 1 項生活紀錄',
+          desc: '從飲食、體重、運動、習慣打卡、記帳／今日零消費、或每日日記中任選完成 1 筆（日常只要任做 2 個不同模組，就能讓外掛引擎 100% 滿載）。',
+          rewardText: '300 金幣 · 寶箱 ×2',
+          isDone: () => hasMeals || hasWeight || hasWorkout || anyHabitLogged || anyGoalAdvanced || hasTx || hasNoSpend || hasCooling || hasJournal,
+          grant: () => {
+            state.game.gold = Number(state.game.gold || 0) + 300;
+            state.game.chests = Number(state.game.chests || 0) + 2;
+          },
           target: { tab: 'health', hsub: 'water_diet' },
           focusSelector: 'form[onsubmit="addMeal(event)"]'
         },
         {
-          step: 10, group: '健康管理 → 飲食', title: '記錄第 1 次體重',
-          desc: '紀錄後會顯示最新體重與週平均體重，長期觀察趨勢更準確。',
-          rewardText: '100 金幣',
-          isDone: () => hasWeight,
-          grant: () => { state.game.gold = Number(state.game.gold || 0) + 100; },
-          target: { tab: 'health', hsub: 'water_diet' },
-          focusSelector: 'form[onsubmit="addWeight(event)"]'
+          step: 6, group: '自律引擎', title: '查看「BUFF 來源」確認自律引擎',
+          desc: '切到戰場「BUFF 來源」查看剛啟動的「自律共鳴等級」與「外掛引擎熱度」，認識現實紀錄如何轉化為永久戰力與爆發祝福。',
+          rewardText: '200 金幣 · 寶箱 ×2 · 解鎖：總覽',
+          isDone: () => !!flags.seenDisciplineEngine,
+          grant: () => {
+            state.game.gold = Number(state.game.gold || 0) + 200;
+            state.game.chests = Number(state.game.chests || 0) + 2;
+          },
+          target: { tab: 'battle', sub: 'bounty' },
+          focusSelector: '.bd-tab[data-sub="bounty"]'
         },
         {
-          step: 11, group: '健康管理 → 運動', title: '認識上方「課表／動作／類別」設定',
-          desc: '點開右上角「類別」（或「課表」「動作」）查看如何管理運動種類與輸入欄位（不必修改，看過即完成）。',
-          rewardText: '100 金幣',
-          isDone: () => !!flags.openedWorkoutTools,
-          grant: () => { state.game.gold = Number(state.game.gold || 0) + 100; },
-          target: { tab: 'health', hsub: 'workout' },
-          focusSelector: '#btn-health-workout-cat'
-        },
-        {
-          step: 12, group: '健康管理 → 運動／分析', title: '記錄 1 筆運動並展開「分析」圖表',
-          desc: '新增 1 筆運動後，切到「分析」展開任一張趨勢圖表即可解鎖「習慣與目標」。',
-          rewardText: '寶箱 ×1 · 解鎖：習慣與目標',
-          isDone: () => hasWorkout && !!flags.openedAnalyticsChart,
-          grant: () => { state.game.chests = Number(state.game.chests || 0) + 1; },
-          target: { tab: 'health', hsub: hasWorkout ? 'analytics' : 'workout' },
-          focusSelector: hasWorkout ? 'button[onclick="toggleHealthAnalyticsCard(\'diet\')"]' : 'form[onsubmit="addWorkout(event)"]'
-        },
-        // 習慣與目標 (13-14)
-        {
-          step: 13, group: '習慣與目標 → 習慣', title: '新增 1 個習慣並完成打卡',
-          desc: '建立想穩定執行的日常習慣，點擊打卡即可即時獲得金幣與屬性回饋。',
-          rewardText: '寶箱 ×1',
-          isDone: () => totalHabits >= 1 && anyHabitLogged,
-          grant: () => { state.game.chests = Number(state.game.chests || 0) + 1; },
-          target: { tab: 'habits', habsub: 'habits' },
-          focusSelector: totalHabits === 0 ? 'button[onclick="openNewHabitModal()"]' : '[data-habsub="habits"]'
-        },
-        {
-          step: 14, group: '習慣與目標 → 目標', title: '新增 1 個短期目標',
-          desc: '設定近期想達成的具體進度目標，完成即解鎖「收支記帳」。',
-          rewardText: '解鎖：收支記帳',
-          isDone: () => totalGoals >= 1,
-          grant: () => {},
-          target: { tab: 'habits', habsub: 'goals' },
-          focusSelector: 'button[onclick="openShortGoalModal()"]'
-        },
-        // 收支記帳 (15-18)
-        {
-          step: 15, group: '收支記帳 → 記帳', title: '記下第 1 筆收支紀錄',
-          desc: '在「記帳」新增一筆收入或支出，掌握日常金流。',
-          rewardText: '200 金幣',
-          isDone: () => hasTx,
-          grant: () => { state.game.gold = Number(state.game.gold || 0) + 200; },
-          target: { tab: 'finance', fsub: 'record' },
-          focusSelector: 'form[onsubmit="addTransaction(event)"]'
-        },
-        {
-          step: 16, group: '收支記帳 → 記帳', title: '認識上方「模板／分類／CSV」設定',
-          desc: '點擊右上角「分類」（或「模板」「CSV」）了解自訂收支分類、常用模板與匯出功能（不必修改，看過即完成）。',
-          rewardText: '100 金幣',
-          isDone: () => !!flags.openedFinanceTools,
-          grant: () => { state.game.gold = Number(state.game.gold || 0) + 100; },
-          target: { tab: 'finance', fsub: 'record' },
-          focusSelector: '#btn-fin-cats'
-        },
-        {
-          step: 17, group: '收支記帳 → 冷卻', title: '打開「冷卻」分頁',
-          desc: '切換到「冷卻」分頁認識 48H 冷卻功能，想買非必要小物先放著思考再決定。',
-          rewardText: '100 金幣',
-          isDone: () => !!flags.openedCooling,
-          grant: () => { state.game.gold = Number(state.game.gold || 0) + 100; },
-          target: { tab: 'finance', fsub: 'cooling' },
-          focusSelector: '[data-fsub="cooling"]'
-        },
-        {
-          step: 18, group: '收支記帳 → 預算', title: '打開「預算」分頁',
-          desc: '切換到「預算」分頁了解每月預算與「固定收支（自動填入）」功能，完成即解鎖「每日日記」。',
-          rewardText: '解鎖：每日日記',
-          isDone: () => !!flags.openedBudget,
-          grant: () => {},
-          target: { tab: 'finance', fsub: 'budget' },
-          focusSelector: '[data-fsub="budget"]'
-        },
-        // 每日日記與任務中心收尾 (19-20)
-        {
-          step: 19, group: '每日日記', title: '寫下第 1 篇每日日記',
-          desc: '簡短記錄今天的收穫與明天要調整的重點。',
-          rewardText: '寶箱 ×2',
-          isDone: () => hasJournal,
-          grant: () => { state.game.chests = Number(state.game.chests || 0) + 2; },
-          target: { tab: 'review' },
-          focusSelector: 'form[onsubmit="saveJournal(event)"]'
-        },
-        {
-          step: 20, group: '任務中心', title: '打開頂部「任務 → 每日任務」',
-          desc: '之後每天只要照著「每日任務」清單全數完成就能獲得 +1 自律專屬點 (AP)，全部主分頁同步解鎖！',
-          rewardText: '+1 自律專屬點 (AP) · 解鎖全部',
+          step: 7, group: '任務中心', title: '打開「任務 → 每日任務」',
+          desc: '每天完成一半日常任務自動拿 +1 AP、全清共拿 +2 AP（與高倍率爆發祝福），確認後全分頁解鎖！',
+          rewardText: '+1 自律專屬點 (AP) · 全部解鎖',
           isDone: () => !!flags.seenDailyQuests,
           grant: () => { state.game.apEarned = Number(state.game.apEarned || 0) + 1; },
           target: { action: 'daily_quests' },
@@ -19298,14 +19512,17 @@
       const spInfo = typeof getAvailableSkillPoints === 'function' ? getAvailableSkillPoints() : { total: 0, spent: 0, apTotal: 0, apSpent: 0 };
       const eqCx = typeof getEquipCodexBonusSummary === 'function' ? getEquipCodexBonusSummary() : { totalLv: 0 };
       const hasArt = Object.values(g.artifacts || {}).some(v => Number(v || 0) > 0);
+      const discState = typeof ensureDisciplineState === 'function' ? ensureDisciplineState() : { rank: 1, claimedMilestoneRank: 0 };
+      const maxStage = Number(g.maxStage || 1);
+      const prestiges = Number(g.prestiges || 0);
 
       return [
         {
           id: 'trig_skills',
           title: '主動技能教學',
-          desc: '點擊戰場上方任一主動技能體驗爆發（生活紀錄會縮短冷卻）。',
+          desc: '點擊戰場正下方任一主動技能體驗爆發（生活紀錄會回復魔力並縮短冷卻）。',
           rewardText: '魔力補滿',
-          isUnlocked: () => Number(g.samuraiLv || 1) >= 3 || Number(g.maxStage || 1) >= 2,
+          isUnlocked: () => Number(g.samuraiLv || 1) >= 3 || maxStage >= 2,
           isDone: () => !!flags.castActiveSkill,
           grant: () => { state.game.mana = typeof getMaxMana === 'function' ? getMaxMana() : 100; },
           target: { tab: 'battle' },
@@ -19314,7 +19531,7 @@
         {
           id: 'trig_sp',
           title: '天賦點 (SP) 教學',
-          desc: '已取得天賦點 (SP)，前往「天賦」分頁投資第 1 個節點。',
+          desc: '已取得天賦點 (SP)，前往「天賦」分頁投資第 1 個戰鬥節點（隨時免費重置）。',
           rewardText: '寶箱 ×2',
           isUnlocked: () => Number(spInfo.total || 0) >= 1,
           isDone: () => Number(spInfo.spent || 0) >= 1,
@@ -19325,7 +19542,7 @@
         {
           id: 'trig_ap',
           title: '自律專屬點 (AP) 教學',
-          desc: '每日任務全清可獲得 AP，前往「天賦」投資自律專屬節點。',
+          desc: '每日任務過半 +1 AP、全清合計 +2 AP！前往「天賦」投資自律覺醒流獨立乘區節點。',
           rewardText: '寶箱 ×2',
           isUnlocked: () => Number(spInfo.apTotal || 0) >= 1,
           isDone: () => Number(spInfo.apSpent || 0) >= 1,
@@ -19334,12 +19551,34 @@
           focusSelector: '.bd-tab[data-sub="skills"]'
         },
         {
+          id: 'trig_disc_lv5',
+          title: '自律共鳴階級補給',
+          desc: '自律共鳴達 Lv.5！前往「BUFF 來源」或「總覽」領取首份階級補給（AP 與寶箱），之後每升 5 級皆可領取。',
+          rewardText: '寶箱 ×1',
+          isUnlocked: () => Number(discState.rank || 1) >= 5,
+          isDone: () => Number(discState.claimedMilestoneRank || 0) >= 5 || !!flags.seenDisciplineMilestone,
+          grant: () => { state.game.chests = Number(state.game.chests || 0) + 1; },
+          target: { tab: 'battle', sub: 'bounty' },
+          focusSelector: '.bd-tab[data-sub="bounty"]'
+        },
+        {
+          id: 'trig_boss_rush',
+          title: '每週 Boss Rush 試煉',
+          desc: '點開戰場頂部「試煉」認識每週 60 秒超巨型 3D 試煉王，依最高傷害領取大量聖物點、寶箱與 SP（不影響主線進度）。',
+          rewardText: '寶箱 ×1',
+          isUnlocked: () => maxStage >= 50 || prestiges >= 1,
+          isDone: () => !!flags.seenBossRush || Number((g.bossRush && g.bossRush.allTimeBestDamage) || 0) > 0,
+          grant: () => { state.game.chests = Number(state.game.chests || 0) + 1; },
+          target: { tab: 'battle' },
+          focusSelector: '#btn-boss-rush'
+        },
+        {
           id: 'trig_prestige',
           title: '首次轉生教學',
           desc: '達成轉生條件！轉生會重置關卡與金幣，換取永久聖物點與成長倍率。',
           rewardText: '15 聖物點',
-          isUnlocked: () => Number(g.stage || 1) >= 100 || Number(g.maxStage || 1) >= 100 || Number(g.prestiges || 0) >= 1,
-          isDone: () => Number(g.prestiges || 0) >= 1,
+          isUnlocked: () => Number(g.stage || 1) >= 100 || maxStage >= 100 || prestiges >= 1,
+          isDone: () => prestiges >= 1,
           grant: () => { state.game.relics = Number(state.game.relics || 0) + 15; },
           target: { tab: 'battle', sub: 'artifacts' },
           focusSelector: '.bd-tab[data-sub="artifacts"]'
@@ -19356,6 +19595,17 @@
           focusSelector: '.bd-tab[data-sub="artifacts"]'
         },
         {
+          id: 'trig_auto_ms',
+          title: '一鍵／自動開階',
+          desc: '轉生 1 次已解鎖「一鍵開階」與「自動開階」！在武士英雄頁頂部點一下即可自動升級已負擔得起的最高里程碑。',
+          rewardText: '寶箱 ×1',
+          isUnlocked: () => prestiges >= 1,
+          isDone: () => !!flags.usedAutoMilestone || !!(state.settings && state.settings.autoMilestone),
+          grant: () => { state.game.chests = Number(state.game.chests || 0) + 1; },
+          target: { tab: 'battle', sub: 'heroes' },
+          focusSelector: '#btn-auto-ms-once'
+        },
+        {
           id: 'trig_codex_eq',
           title: '裝備圖鑑里程碑',
           desc: '裝備圖鑑總等級突破 Lv.50！點擊「圖鑑加成」查看已解鎖的永久加成。',
@@ -19365,6 +19615,50 @@
           grant: () => { state.game.chests = Number(state.game.chests || 0) + 2; },
           target: { tab: 'battle', sub: 'equip' },
           focusSelector: '#btn-open-equip-codex'
+        },
+        {
+          id: 'trig_hero_break',
+          title: '英雄星界連續突破',
+          desc: '有英雄突破 Lv.1000！現在英雄可一路連續升至 Lv.6000（★5），不重置等級、不遺失技能，每升星再提供全隊傷害共鳴。',
+          rewardText: '寶箱 ×1',
+          isUnlocked: () => Object.values(g.heroes || {}).some(lv => Number(lv || 0) >= 1000),
+          isDone: () => !!flags.seenHeroBreakthrough || Object.values(g.heroes || {}).some(lv => Number(lv || 0) >= 1200),
+          grant: () => { state.game.chests = Number(state.game.chests || 0) + 1; },
+          target: { tab: 'battle', sub: 'heroes', markFlag: 'seenHeroBreakthrough' },
+          focusSelector: '.bd-tab[data-sub="heroes"]'
+        },
+        {
+          id: 'trig_abyss_1k',
+          title: '深淵裂隙＆裝備星界超限',
+          desc: '突破第 1,000 關！點開戰場頂部「裂隙」體驗每日異變討伐並取得「虛空星塵」，可於裝備頁進行星界超限突破。',
+          rewardText: '20 虛空星塵',
+          isUnlocked: () => maxStage >= ABYSS_RIFT_UNLOCK_STAGE,
+          isDone: () => !!flags.seenAbyssRift || Number((g.abyssRift && g.abyssRift.totalClears) || 0) > 0,
+          grant: () => { state.game.abyssDust = Number(state.game.abyssDust || 0) + 20; },
+          target: { tab: 'battle' },
+          focusSelector: '#btn-abyss-rift'
+        },
+        {
+          id: 'trig_reforge_3k',
+          title: '裝備星界詞條重鑄',
+          desc: '突破第 3,000 關！前往裝備頁點「✦ 超限重鑄」，消耗虛空星塵為任意裝備附加獨立乘區星界詞條（可對比二選一）。',
+          rewardText: '25 虛空星塵',
+          isUnlocked: () => maxStage >= EQUIP_REFORGE_UNLOCK_STAGE,
+          isDone: () => !!flags.seenEquipReforge || Object.keys(g.equipAffix || {}).length > 0,
+          grant: () => { state.game.abyssDust = Number(state.game.abyssDust || 0) + 25; },
+          target: { tab: 'battle', sub: 'equip' },
+          focusSelector: '#btn-equip-forge'
+        },
+        {
+          id: 'trig_overdrive_5k',
+          title: '聖物星界超頻',
+          desc: '突破第 5,000 關！前往聖物頁點「⚡ 超頻殿堂」，消耗星塵與聖物點為聖物注入 1～5 階超頻能量，拉升全隊獨立終傷共鳴。',
+          rewardText: '30 虛空星塵',
+          isUnlocked: () => maxStage >= ARTIFACT_OVERDRIVE_UNLOCK_STAGE,
+          isDone: () => !!flags.seenArtifactOverdrive || Object.values(g.artifactOverdrive || {}).some(v => Number(v || 0) > 0),
+          grant: () => { state.game.abyssDust = Number(state.game.abyssDust || 0) + 30; },
+          target: { tab: 'battle', sub: 'artifacts' },
+          focusSelector: '#btn-artifact-overdrive'
         }
       ];
     }
@@ -19392,12 +19686,12 @@
         <div class="space-y-4">
           <div class="text-center space-y-1.5">
             <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-cyan-200 text-[11px] font-bold">
-              <span>🧭 兩層式新手引導</span><span>·</span><span>共 ${MAIN_GUIDE_TOTAL} 步</span>
+              <span>🧭 精簡核心引導</span><span>·</span><span>共 ${MAIN_GUIDE_TOTAL} 步（約 3 分鐘）</span>
             </div>
             <h3 class="text-xl font-black text-white">歡迎來到 LifeQuest OS</h3>
             <p class="text-xs text-slate-300 leading-relaxed">
-              這是一款結合<strong class="text-cyan-300">「生活紀錄 → 武士變強」</strong>的自律放置 RPG。<br/>
-              未用到的分頁暫時反灰鎖定，一次只引導 1 個小功能，不重疊、不干擾！
+              這是一款結合<strong class="text-cyan-300">「生活紀錄 → 自律引擎 → 武士變強」</strong>的放置 RPG。<br/>
+              只要 7 步就能打通核心循環並解鎖全部分頁；<strong>「指南與圖鑑」隨時開放查閱</strong>，後續中後期系統解鎖時也會自動單一排隊教學！
             </p>
           </div>
           <div class="rounded-xl p-3 bg-cyan-950/25 border border-cyan-400/40 space-y-1.5">
@@ -19434,7 +19728,6 @@
               state.onboarding.claimedSteps.push(cur);
               try { sObj.grant(); } catch (_) {}
               lastCompleted = { title: `主線 ${cur}/${MAIN_GUIDE_TOTAL}「${sObj.title}」完成`, rewardText: sObj.rewardText };
-              showToast(`🎉 主線 ${cur}/${MAIN_GUIDE_TOTAL}「${sObj.title}」完成！獲得 ${sObj.rewardText}`, 'gold');
             }
             cur += 1;
             state.onboarding.mainStep = cur;
@@ -19442,7 +19735,6 @@
           }
           if (cur > MAIN_GUIDE_TOTAL && changed) {
             allMainDoneNow = true;
-            showToast(`🏆 ${MAIN_GUIDE_TOTAL} 步主線引導全數完成！所有系統已解鎖。`, 'gold');
           } else if (changed) {
             nextStepObj = steps.find(x => x.step === cur) || null;
           }
@@ -19457,8 +19749,7 @@
             if (!state.onboarding.triggeredDone[t.id] && t.isUnlocked() && t.isDone()) {
               state.onboarding.triggeredDone[t.id] = true;
               try { t.grant(); } catch (_) {}
-              lastCompleted = { title: `條件教學「${t.title}」完成`, rewardText: t.rewardText };
-              showToast(`✅ 條件教學「${t.title}」已完成！獲得 ${t.rewardText}`, 'gold');
+              lastCompleted = { title: `解鎖教學「${t.title}」完成`, rewardText: t.rewardText };
               changed = true;
             }
           }
@@ -19480,14 +19771,15 @@
         if (changed) {
           saveState();
           if (typeof updateOnboardingUI === 'function') updateOnboardingUI();
-          if (lastCompleted) {
-            showGuideCompletePopup(
-              lastCompleted.title,
-              lastCompleted.rewardText,
-              nextStepObj ? (nextStepObj.isTriggered ? nextStepObj.title : `第 ${nextStepObj.step} 步：${nextStepObj.title}`) : ''
-            );
-            if (fromLive) {
-              openGuideStepCompleteModal(lastCompleted.title, lastCompleted.rewardText, nextStepObj, allMainDoneNow);
+          if (lastCompleted && fromLive) {
+            if (allMainDoneNow) {
+              openGuideStepCompleteModal(lastCompleted.title, lastCompleted.rewardText, nextStepObj, true);
+            } else {
+              showGuideCompletePopup(
+                lastCompleted.title,
+                lastCompleted.rewardText,
+                nextStepObj ? (nextStepObj.isTriggered ? nextStepObj.title : `第 ${nextStepObj.step} 步：${nextStepObj.title}`) : ''
+              );
             }
           }
         }
@@ -19499,7 +19791,7 @@
     function skipOnboardingAll() {
       openConfirmModal({
         title: '全部解鎖／略過主線引導',
-        desc: `確定要跳過主線 ${MAIN_GUIDE_TOTAL} 步引導並解鎖全部主分頁嗎？隨時可在「任務中心」或「設定」重看。`,
+        desc: `確定要跳過主線 ${MAIN_GUIDE_TOTAL} 步核心引導並解鎖全部主分頁嗎？隨時可在「任務中心」或「設定」重看。`,
         confirmLabel: '確定全部解鎖',
         onConfirm: () => {
           state.onboarding.skipped = true;
@@ -19523,9 +19815,10 @@
 
     function resetOnboardingGuide() {
       state.onboarding = {
+        version: 2,
         skipped: false,
         mainStep: 1,
-        claimedSteps: (state.onboarding && state.onboarding.claimedSteps) || [],
+        claimedSteps: (state.onboarding && Array.isArray(state.onboarding.claimedSteps)) ? state.onboarding.claimedSteps : [],
         triggeredDone: {},
         flags: {}
       };
@@ -19534,7 +19827,7 @@
       closeModal();
       renderCurrentView();
       updateOnboardingUI();
-      showToast('已重新開啟兩層式新手引導（所有存檔與進度皆完整保留）', 'info');
+      showToast('已重新開啟新手核心引導（存檔完整保留，已領獎勵不重複發放）', 'info');
     }
 
     function scrollToActiveGuideFocus() {
@@ -19552,8 +19845,15 @@
     function goToGuideTarget(t) {
       if (!t) return;
       closeModal();
+      if (t.markFlag && typeof markOnboardingFlag === 'function') markOnboardingFlag(t.markFlag);
       if (t.action === 'settings') { markOnboardingFlag('visitedSettings'); openSettingsModal(); return; }
       if (t.action === 'daily_quests') { openQuestCenterModal('daily'); return; }
+      if (t.action === 'all_stats') { if (typeof openAllStatsModal === 'function') openAllStatsModal(); return; }
+      if (t.action === 'discipline_detail') { if (typeof openDisciplineDetailModal === 'function') openDisciplineDetailModal(); return; }
+      if (t.action === 'boss_rush') { switchTab('battle'); if (typeof openBossRushModal === 'function') openBossRushModal(); return; }
+      if (t.action === 'abyss_rift') { switchTab('battle'); if (typeof openAbyssRiftModal === 'function') openAbyssRiftModal(); return; }
+      if (t.action === 'equip_forge') { switchTab('battle'); setBattleDrawer('equip'); if (typeof openEquipForgeModal === 'function') openEquipForgeModal(); return; }
+      if (t.action === 'artifact_overdrive') { switchTab('battle'); setBattleDrawer('artifacts'); if (typeof openArtifactOverdriveModal === 'function') openArtifactOverdriveModal(); return; }
       if (t.sub) setBattleDrawer(t.sub);
       if (t.hsub) currentHealthSubtab = t.hsub;
       if (t.habsub) currentHabitsSubtab = t.habsub;
@@ -19694,6 +19994,7 @@
       const curStep = Number((state.onboarding && state.onboarding.mainStep) || 1);
       const tDone = (state.onboarding && state.onboarding.triggeredDone) || {};
       const activeMain = isMainGuideActive();
+      const activeSlot = getActiveGuideSlot();
 
       const dailyHtml = `
         <div class="space-y-2.5">
@@ -19730,7 +20031,7 @@
       const onboardingHtml = `
         <div class="space-y-3 max-h-[58vh] overflow-y-auto pr-1">
           <div class="flex items-center justify-between gap-2 text-xs text-slate-300">
-            <span>${activeMain ? `主線進度：<strong class="text-cyan-300">第 ${curStep} / ${MAIN_GUIDE_TOTAL} 步</strong>` : '<strong class="text-emerald-300">✅ 主線已完成或已全部解鎖</strong>'}</span>
+            <span>${activeMain ? `核心主線：<strong class="text-cyan-300">第 ${curStep} / ${MAIN_GUIDE_TOTAL} 步</strong>` : '<strong class="text-emerald-300">✅ 核心主線已完成或已全部解鎖</strong>'}</span>
             ${activeMain ? `<button onclick="skipOnboardingAll()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-[11px] font-semibold">全部解鎖</button>` : ''}
           </div>
           <div class="space-y-1.5">
@@ -19757,20 +20058,27 @@
           </div>
           <div class="pt-2 border-t border-slate-800 space-y-1.5">
             <div class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
-              <span>✨ 條件解鎖教學（主線完成後單一排隊）</span>
+              <span>✨ 全長線條件解鎖教學（共 ${trigs.length} 項 · 單一排隊不重疊）</span>
             </div>
             ${trigs.map(t => {
               const done = !!tDone[t.id];
               const unlocked = t.isUnlocked();
-              const statusTxt = done ? '已完成' : (unlocked ? (activeMain ? '排隊中' : '進行中') : '未解鎖');
-              const statusCls = done ? 'bg-emerald-500/20 text-emerald-300' : (unlocked ? 'bg-amber-500/20 text-amber-200' : 'bg-slate-800 text-slate-400');
+              const isActiveTrig = !!(activeSlot && activeSlot.layer === 'triggered' && activeSlot.item.id === t.id);
+              const statusTxt = done ? '已完成' : (isActiveTrig ? '進行中' : (unlocked ? '排隊中' : '未解鎖'));
+              const statusCls = done ? 'bg-emerald-500/20 text-emerald-300' : (isActiveTrig ? 'bg-amber-500/30 text-amber-100 border border-amber-400/50' : (unlocked ? 'bg-amber-500/15 text-amber-200' : 'bg-slate-800 text-slate-400'));
               return `
-                <div class="rounded-xl px-3 py-2 border border-slate-800/90 bg-obsidian-950/70 flex items-center justify-between gap-2 text-xs">
+                <div class="rounded-xl px-3 py-2 border ${isActiveTrig ? 'border-amber-400/55 bg-amber-950/20' : 'border-slate-800/90 bg-obsidian-950/70'} flex items-center justify-between gap-2 text-xs">
                   <div class="min-w-0">
-                    <span class="font-bold ${done ? 'text-emerald-300 line-through' : 'text-slate-200'}">${esc(t.title)}</span>
-                    <span class="text-[10px] text-slate-400 ml-1.5">${esc(t.rewardText)}</span>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="font-bold ${done ? 'text-emerald-300 line-through' : 'text-slate-200'}">${esc(t.title)}</span>
+                      <span class="text-[10px] text-amber-300/90">${esc(t.rewardText)}</span>
+                    </div>
+                    ${isActiveTrig ? `<div class="text-[11px] text-slate-300 mt-0.5">${esc(t.desc)}</div>` : ''}
                   </div>
-                  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${statusCls}">${statusTxt}</span>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${statusCls}">${statusTxt}</span>
+                    ${isActiveTrig ? `<button onclick="goToActiveGuideTarget()" class="px-2 py-0.5 rounded bg-amber-400 text-obsidian-950 text-[10px] font-black">前往</button>` : ''}
+                  </div>
                 </div>
               `;
             }).join('')}
@@ -19810,7 +20118,7 @@
               ? 'bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-obsidian-950 shadow-[0_0_14px_rgba(251,191,36,0.6)] hover:brightness-110 active:scale-95 slam-float'
               : 'bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 hover:bg-emerald-500/25'
           }">
-            <span>${unclaimedCount > 0 ? '📋 每日任務' : '✅ 任務全清 (+1 AP)'}</span>
+            <span>${unclaimedCount > 0 ? '📋 每日任務' : '✅ 任務全清 (+2 AP)'}</span>
             ${unclaimedCount > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-obsidian-950/90 text-amber-300 font-mono text-[10px]">${unclaimedCount}</span>` : ''}
           </button>
         </div>
@@ -20656,7 +20964,7 @@
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                   <i data-lucide="zap" class="w-4 h-4 text-emerald-400"></i>
-                  <h3 class="font-bold text-white text-sm">快速加入自訂課表</h3>
+                  <h3 class="font-bold text-white text-sm flex items-center">快速加入自訂課表${infoTipBtn('health_workout')}</h3>
                   <span class="text-[11px] text-slate-400">目標日期：${activeWoDate === today ? '今日' : esc(activeWoDate)}</span>
                 </div>
                 <div class="flex items-center gap-3">
@@ -24372,6 +24680,7 @@
 
     function openBossRushModal() {
       const br = ensureBossRushState();
+      if (typeof markOnboardingFlag === 'function') markOnboardingFlag('seenBossRush');
       openModal(`
         <div class="space-y-3.5">
           <div class="flex items-center justify-between">
@@ -24685,6 +24994,7 @@
         return;
       }
       const rf = ensureAbyssState();
+      if (typeof markOnboardingFlag === 'function') markOnboardingFlag('seenAbyssRift');
       const aff = getDailyRiftAffixes();
       const maxSelectable = Math.max(1, (rf.bestTier || 0) + 1);
       const pickTier = Math.max(1, Math.min(maxSelectable, Number(selectedTier) || maxSelectable));
@@ -24701,7 +25011,7 @@
       openModal(`
         <div class="space-y-3.5 max-h-[82vh] overflow-y-auto pr-0.5">
           <div class="flex items-center justify-between">
-            <h3 class="text-lg font-extrabold text-white flex items-center gap-2"><span class="text-fuchsia-400">🌀</span> 深淵裂隙・每日異變討伐</h3>
+            <h3 class="text-lg font-extrabold text-white flex items-center gap-2"><span class="text-fuchsia-400">🌀</span> 深淵裂隙・每日異變討伐${infoTipBtn('endgame_abyss')}</h3>
             <button onclick="closeModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
           </div>
 
@@ -24996,6 +25306,7 @@
       }
       ensureAbyssState();
       const g = state.game;
+      if ((g.maxStage || 1) >= EQUIP_REFORGE_UNLOCK_STAGE && typeof markOnboardingFlag === 'function') markOnboardingFlag('seenEquipReforge');
       const ownedList = EQUIPMENT_CATALOG.filter(e => (g.ownedEquip[e.id] || 0) > 0);
       if (ownedList.length === 0) { showToast('尚未持有任何裝備！', 'info'); return; }
       const defaultId = targetEqId && g.ownedEquip[targetEqId] ? targetEqId : (g.equipped.weapon || g.equipped.helmet || g.equipped.armor || g.equipped.aura || ownedList[0].id);
@@ -25040,7 +25351,7 @@
         <div class="space-y-3.5 max-h-[84vh] overflow-y-auto pr-0.5">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <h3 class="text-lg font-extrabold text-white flex items-center gap-2"><span class="text-fuchsia-400">✦</span> 裝備星界超限 &amp; 詞條重鑄</h3>
+              <h3 class="text-lg font-extrabold text-white flex items-center gap-2"><span class="text-fuchsia-400">✦</span> 裝備星界超限 &amp; 詞條重鑄${infoTipBtn('endgame_abyss')}</h3>
               <p class="text-[11px] text-slate-400">超限與星界詞條皆提供不被稀釋的獨立乘區（轉生永久保留）</p>
             </div>
             <button onclick="closeModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
