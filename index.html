@@ -1174,7 +1174,7 @@
         desc2: '怪物與生活金幣 +100%', desc4: '擊殺 Boss 額外掉落 Boss 10 倍金幣（可觸發暴富）並回復 30% 魔力' },
       { id: 'set_sr_hunter', tier: 'SR', name: '破界獵殺者', role: '速刷跳關',
         stats: [{ key: 'bossDmg', base: 85 }, { key: 'bossTime', base: 2.5 }, { key: 'mobHpDown', base: 3.0 }, { key: 'stageSkip', base: 3.5 }],
-        desc2: '普通怪血量額外削弱 12%', desc4: '擊敗 Boss 35% 機率直接跳過 2 關' },
+        desc2: '普通怪血量額外削弱 12%', desc4: '擊敗 Boss 35% 機率額外跳 2 關，且溢傷跳關上限 +2 關' },
       { id: 'set_sr_will', tier: 'SR', name: '意志超載', role: '自律聖物',
         stats: [{ key: 'lifeReward', base: 75 }, { key: 'streakSynergy', base: 1.5 }, { key: 'relicGain', base: 28 }, { key: 'bonusChest', base: 3.0 }],
         desc2: '轉生聖物點 +30%', desc4: '運動／日記額外贈聖物點＋主動技延長 10 秒' },
@@ -1191,7 +1191,7 @@
         desc2: '暴富金幣升級為 25 倍', desc4: '轉生聖物點 +70%，每 100 關 Boss 額外寶箱率 +40%' },
       { id: 'set_ssr_chrono', tier: 'SSR', name: '時空織者', role: '終極速刷',
         stats: [{ key: 'cdr', base: 5.5 }, { key: 'mana', base: 65 }, { key: 'mobHpDown', base: 4.5 }, { key: 'bossTime', base: 4.0 }, { key: 'stageSkip', base: 6.0 }],
-        desc2: '技能冷卻再 -20%', desc4: '每關小怪波數 -4、擊敗 Boss 50% 額外跳 3 關（與碾壓疊加），技能期間必暴擊且暴率 +35%' },
+        desc2: '技能冷卻再 -20%', desc4: '每關小怪波數 -4、溢傷跳關上限 +4 關、擊敗 Boss 50% 額外跳 3 關，技能期間必暴擊且暴率 +35%' },
       { id: 'set_ssr_eternal', tier: 'SSR', name: '永恆自律者', role: '終極生活',
         stats: [{ key: 'lifeReward', base: 140 }, { key: 'streakSynergy', base: 2.5 }, { key: 'bonusChest', base: 5.0 }, { key: 'relicGain', base: 60 }, { key: 'offline', base: 130 }],
         desc2: '所有生活獎勵（金幣/聖物/魔力）翻倍', desc4: '四大自律連勝每累計 1 天全傷害 +5%（無上限）＋每日首登贈 1 寶箱' }
@@ -2833,6 +2833,8 @@
     let chartInstances = {};
 
     // Live Auto-Combat Runtime
+    const MONSTER_MIN_KILL_SEC = 0.20;
+    let monsterKillLock = 0; // remaining seconds before next normal-stage kill resolves (0.20s = 5 kills/s cap)
     let monsterHp = 25;
     let monsterMaxHp = 25;
     let bossTimer = 30;
@@ -4179,7 +4181,7 @@
       art_16: { name: '裝甲融解', desc: '上限擴容至 Lv.28 · 對 Boss 獨立終傷 ×1.65', extraMaxLv: 13, bossMult: 1.65 },
       art_20: { name: '奇點藏寶圖', desc: '上限擴容至 Lv.26 · 暴富金幣倍率獨立 ×2.00 · 金幣獨立 ×1.40', extraMaxLv: 10, jackpotMult: 2.00, goldMult: 1.40 },
       art_26: { name: '雙核共鳴', desc: '上限擴容至 Lv.35 · 雙技連攜再 ×2 · 常駐全隊終傷獨立 +65%', extraMaxLv: 15, comboAwakeMult: 2.0, allDmgAdd: 0.65 },
-      art_17: { name: '折躍引擎', desc: '上限擴容至 Lv.25 · 溢傷跳關上限 +10 關 · 離線效率獨立 ×1.50 · 全隊終傷獨立 +50%', extraMaxLv: 10, skipCapAdd: 10, offlineMult: 1.50, allDmgAdd: 0.50 },
+      art_17: { name: '折躍引擎', desc: '上限擴容至 Lv.25 · 溢傷跳關上限 +3 關 · 離線效率獨立 ×1.50 · 全隊終傷獨立 +50%', extraMaxLv: 10, skipCapAdd: 3, offlineMult: 1.50, allDmgAdd: 0.50 },
       art_18: { name: '輪迴禁典', desc: '轉生聖物點獨立 ×2.50 · 全隊終傷獨立 +45%', relicMult: 2.50, allDmgAdd: 0.45 },
       art_21: { name: '命運千面骰', desc: '上限擴容至 Lv.25 · 轉生聖物點獨立 ×1.40 · 虛空星塵獨立 ×1.15', extraMaxLv: 10, relicMult: 1.40, dustMult: 1.15 },
       art_23: { name: '恆星紀律', desc: '上限擴容至 Lv.45 · 連勝傷害再 ×1.5 · 常駐全隊終傷獨立 +80%', extraMaxLv: 15, streakAwakeMult: 1.5, allDmgAdd: 0.80 },
@@ -4192,10 +4194,10 @@
     const ARTIFACT_OVERDRIVE_MILESTONES = [
       { req: 1,  title: '星界覺醒啟明', desc: '全隊獨立終傷 ×1.80' },
       { req: 3,  title: '輪迴星流',     desc: '轉生聖物點獨立 ×2.50 · 轉生星塵 +25% · 轉生起始金幣大幅升級' },
-      { req: 6,  title: '深淵裂解',     desc: '全隊獨立終傷 ×2.00 · 虛空星塵獨立 ×1.50 · 溢傷跳關上限 +15 關' },
+      { req: 6,  title: '深淵裂解',     desc: '全隊獨立終傷 ×2.00 · 虛空星塵獨立 ×1.50 · 溢傷跳關上限 +4 關' },
       { req: 12, title: '星界鍛造共鳴', desc: '全隊獨立終傷 ×2.50 · 裝備雙星界詞條全局放大 ×1.50' },
       { req: 20, title: '高維聖域',     desc: '全隊基礎戰力永久次方升維（不受引擎熱度衰減影響）' },
-      { req: 30, title: '終焉星界殿堂', desc: '全隊獨立終傷 ×12.0 · 離線自動推關上限提升至 3,000 關' }
+      { req: 30, title: '終焉星界殿堂', desc: '全隊獨立終傷 ×12.0 · 離線自動推關上限提升至最高關 85%（至少 3,000 關）' }
     ];
 
     let ocMilestonesExpanded = true;
@@ -4256,10 +4258,11 @@
           prestigeDustMult: cnt >= 3 ? 1.25 : 1.0,
           prestigeStartStageRatio: cnt >= 3 ? 0.50 : 0.35,
           dustMult: cnt >= 6 ? 1.50 : 1.0,
-          skipCapAdd: cnt >= 6 ? 15 : 0,
+          skipCapAdd: cnt >= 6 ? 4 : 0,
           affixScaleMult: cnt >= 12 ? 1.50 : 1.0,
           powerExpBonus: cnt >= 20 ? 0.03 : 0,
-          maxOfflineAdvance: cnt >= 30 ? 3000 : 2000
+          maxOfflineAdvance: cnt >= 30 ? 3000 : 2000,
+          maxOfflineAdvanceRatio: cnt >= 30 ? 0.85 : 0.60
         };
       });
     }
@@ -4333,14 +4336,19 @@
     }
 
     function getMaxStageSkipCap() {
+      const setSkip = (typeof getSetBonusSummary === 'function') ? (getSetBonusSummary().skipCapAdd || 0) : 0;
       const afxSkip = (typeof getEquipAffixSummary === 'function') ? (getEquipAffixSummary().skipCapAdd || 0) : 0;
       const awSkip = getArtifactAwakeningSummary().skipCapAdd || 0;
       const msSkip = getArtifactOverdriveMilestones().skipCapAdd || 0;
-      return Math.min(120, 65 + afxSkip + awSkip + msSkip);
+      return Math.min(30, 15 + setSkip + afxSkip + awSkip + msSkip);
     }
 
     function getMaxOfflineAdvanceStages() {
-      return getArtifactOverdriveMilestones().maxOfflineAdvance || 2000;
+      const ms = getArtifactOverdriveMilestones();
+      const minFloor = ms.maxOfflineAdvance || 2000;
+      const ratio = ms.maxOfflineAdvanceRatio || 0.60;
+      const maxStg = Math.max(1, (state && state.game && state.game.maxStage) || 1);
+      return Math.max(minFloor, Math.floor(maxStg * ratio));
     }
 
     function calcPrestigeDust(stage = state.game.stage) {
@@ -5279,7 +5287,7 @@
 
     const EQUIP_OVERLIMIT_TIER_BONUS = { B: 0.06, A: 0.08, S: 0.12, SR: 0.18, SSR: 0.25 };
     const EQUIP_AFFIX_TIER_MULT = { B: 1.0, A: 1.1, S: 1.2, SR: 1.35, SSR: 1.5 };
-    const WARP_SURGE_SKIP_BY_TIER = { B: 2, A: 2, S: 3, SR: 5, SSR: 8 };
+    const WARP_SURGE_SKIP_BY_TIER = { B: 1, A: 1, S: 1, SR: 2, SSR: 3 };
 
     const ASTRAL_AFFIX_META = {
       allFinalDmg:      { label: '全隊星界終傷',   mode: 'indep', bucket: 'allFinalDmg',     fmt: v => `+${Math.round(v)}%`, desc: '獨立乘算全隊（武士＋英雄）最終傷害，不受其他詞條稀釋' },
@@ -5572,7 +5580,7 @@
               relicFinalMultVal = safeMulCap(relicFinalMultVal, 1 + eff / 100, 1e80);
             } else if (tKey === 'trait_warp_surge') {
               offlineFinalMultVal = safeMulCap(offlineFinalMultVal, 1 + eff / 100, 1e80);
-              skipCapAdd += (WARP_SURGE_SKIP_BY_TIER[item.trait.tier] || 2);
+              skipCapAdd += (WARP_SURGE_SKIP_BY_TIER[item.trait.tier] || 1);
               stageSkipAdd += (eff * 0.25) / 100;
             }
           }
@@ -5663,7 +5671,7 @@
         const trMeta = getTraitMeta(tr.key);
         if (trMeta) {
           const eff = tr.val * scale;
-          const skipTxt = tr.key === 'trait_warp_surge' ? ` · 跳+${WARP_SURGE_SKIP_BY_TIER[tr.tier] || 2}` : '';
+          const skipTxt = tr.key === 'trait_warp_surge' ? ` · 跳+${WARP_SURGE_SKIP_BY_TIER[tr.tier] || 1}` : '';
           affixHtml += `<span class="inline-block px-1.5 py-0.5 rounded-md bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 text-[10px] font-bold mr-1 mb-0.5">◈ [${tr.tier}] ${trMeta.label} ${trMeta.fmt(eff)}${skipTxt}</span>`;
         }
       }
@@ -5770,7 +5778,7 @@
           chainLightningChance: 0, chainColor: '#C084FC', killCdrSec: 0,
           executeMult: 1.0, executeThreshold: 0,
           critPctHp: 0, heroPlasmaChance: 0, orbitalSalvo: false, omegaCannon: false,
-          bossSkipChance: 0, bossSkipAmt: 1,
+          bossSkipChance: 0, bossSkipAmt: 1, skipCapAdd: 0,
           lifeRewardMult: 1.0, extraStreakPerDay: 0, ironFuryActive: false,
           waterHabitManaMult: 1.0, activeLists
         };
@@ -5827,7 +5835,7 @@
         }
         if (hasSet('set_sr_tycoon', 2)) res.goldMult += 1.00;
         if (hasSet('set_sr_hunter', 2)) res.mobHpDown += 0.12;
-        if (hasSet('set_sr_hunter', 4)) { res.bossSkipChance = Math.max(res.bossSkipChance, 0.35); res.bossSkipAmt = Math.max(res.bossSkipAmt, 2); }
+        if (hasSet('set_sr_hunter', 4)) { res.bossSkipChance = Math.max(res.bossSkipChance, 0.35); res.bossSkipAmt = Math.max(res.bossSkipAmt, 2); res.skipCapAdd = Math.max(res.skipCapAdd, 2); }
 
         // SSR Tier
         if (hasSet('set_ssr_astral', 2)) { res.apsMult += 0.45; res.cloneDmgIndepMult *= 1.40; }
@@ -5837,7 +5845,7 @@
         if (hasSet('set_ssr_gold', 2)) res.jackpotMult = 25;
         if (hasSet('set_ssr_gold', 4)) { res.relicGain += 0.70; res.bonusChest += 0.40; }
         if (hasSet('set_ssr_chrono', 2)) res.cdr += 0.20;
-        if (hasSet('set_ssr_chrono', 4)) { res.bossSkipChance = Math.max(res.bossSkipChance, 0.50); res.bossSkipAmt = Math.max(res.bossSkipAmt, 3); res.waveReduction = Math.max(res.waveReduction, 4); }
+        if (hasSet('set_ssr_chrono', 4)) { res.bossSkipChance = Math.max(res.bossSkipChance, 0.50); res.bossSkipAmt = Math.max(res.bossSkipAmt, 3); res.waveReduction = Math.max(res.waveReduction, 4); res.skipCapAdd = Math.max(res.skipCapAdd, 4); }
 
         return res;
       });
@@ -7545,6 +7553,7 @@
       const boss = isBossWave();
       monsterMaxHp = calcMonsterMaxHp(state.game.stage, boss);
       monsterHp = monsterMaxHp;
+      monsterKillLock = 0;
       bossTimer = 30 + getArtSum('bossTime') + getSkillTreeSum('bossTime') + getEquipStatSum('bossTime') + getSetBonusSummary().bossTime + getMilestoneSummary().bossTime + getDisciplineBossTimeBonus() + (getEquipAffixSummary().bossTimeAdd || 0);
       bossSpawnTs = Date.now();
       monsterSpawnAnim = 1.0;
@@ -8885,7 +8894,7 @@
       }
 
       if (!window._bossRushActive && !window._abyssRiftActive && monsterHp <= 0) {
-        onMonsterKilled();
+        if (monsterKillLock <= 0) onMonsterKilled();
       } else if (!isBonusSlash) {
         // Double Slash Afterimage Chance (Artifact + Skill Tree)
         const dblChance = Math.min(0.90, getArtSum('doubleSlash') + getSkillTreeSum('doubleSlash') + (getEquipStatSum('doubleSlash') / 100) + sb.doubleSlash + ms.doubleSlash);
@@ -8930,10 +8939,11 @@
         return;
       }
       monsterHp -= dmg;
-      if (monsterHp <= 0) onMonsterKilled();
+      if (monsterHp <= 0 && monsterKillLock <= 0) onMonsterKilled();
     }
 
     function onMonsterKilled() {
+      if (monsterKillLock > 0) return;
       const boss = isBossWave();
       const sb = getSetBonusSummary();
       let goldDrop = calcMonsterGold(state.game.stage, boss);
@@ -9062,14 +9072,14 @@
         bonusSkip += guaranteedSkip + (Math.random() < (baseSkipChance - guaranteedSkip) ? 1 : 0);
         if (ms.voidExtraSkip && Math.random() < 0.30) bonusSkip += 1;
 
-        const maxSkipCap = typeof getMaxStageSkipCap === 'function' ? getMaxStageSkipCap() : 65;
+        const maxSkipCap = typeof getMaxStageSkipCap === 'function' ? getMaxStageSkipCap() : 15;
         let overkillSkip = 1;
         const effBossDps = safeMulCap(getTotalCombinedDps(), getDisciplineBossMult(), 1e294);
         if (effBossDps >= monsterMaxHp * 10) {
           let maxExtra = 0;
-          const extraLimit = Math.max(49, maxSkipCap - 1);
+          const extraLimit = Math.max(0, maxSkipCap - 1);
           for (let extra = 1; extra <= extraLimit; extra++) {
-            if (calcMonsterMaxHp(clearedStage + extra, true) <= effBossDps * 0.5) {
+            if (calcMonsterMaxHp(clearedStage + extra, true) <= effBossDps * 0.1) {
               maxExtra = extra;
             } else {
               break;
@@ -9128,6 +9138,7 @@
       }
 
       spawnMonster();
+      monsterKillLock = MONSTER_MIN_KILL_SEC;
       saveStateThrottled();
       updateHUD();
     }
@@ -9247,7 +9258,7 @@
             floatTexts.push({ x: iw * 0.62, y: ih * 0.22, text: `+${fmtNum(bonusGold)} G`, color: '#FBBF24', size: 16, life: 1.2, source: 'system' });
           }
         }
-        if (monsterHp <= 0) onMonsterKilled();
+        if (!window._bossRushActive && !window._abyssRiftActive && monsterHp <= 0 && monsterKillLock <= 0) onMonsterKilled();
         const extraMsg = bonusGold > 0 ? `，並掠奪 +${fmtNum(bonusGold)} G！` : '！';
         showToast(`施放${comboTitle}造成 ${fmtNum(burst)} 爆發傷害${extraMsg}`, 'gold');
       } else if (key === 'overclock') {
@@ -9272,6 +9283,12 @@
       if (tickIntervalId) clearInterval(tickIntervalId);
       tickIntervalId = setInterval(() => {
         const dt = 0.1; // 100ms tick for crisp high-APS auto-slashing!
+        if (monsterKillLock > 0) {
+          monsterKillLock = Math.max(0, +(monsterKillLock - dt).toFixed(4));
+        }
+        if (!window._bossRushActive && !window._abyssRiftActive && monsterHp <= 0 && monsterKillLock <= 0) {
+          onMonsterKilled();
+        }
         // 1. Samurai Auto-Attack by APS
         samuraiCooldown -= dt;
         if (samuraiCooldown <= 0) {
@@ -9497,7 +9514,7 @@
         }
 
         // 4. Boss Countdown
-        if (isBossWave() && !window._bossRushActive && !window._abyssRiftActive) {
+        if (isBossWave() && monsterHp > 0 && !window._bossRushActive && !window._abyssRiftActive) {
           bossTimer -= dt;
           if (bossTimer <= 0) {
             state.game.bossFailed = true;
@@ -9585,10 +9602,10 @@
         let offlineChests = 0;
         let stagesCleared = 0;
         const maxOfflineAdvance = typeof getMaxOfflineAdvanceStages === 'function' ? getMaxOfflineAdvanceStages() : 2000;
-        const offMaxSkipCap = typeof getMaxStageSkipCap === 'function' ? getMaxStageSkipCap() : 65;
+        const offMaxSkipCap = typeof getMaxStageSkipCap === 'function' ? getMaxStageSkipCap() : 15;
 
-        // Offline Auto-Stage Progression (matches online 0.1s tick floor + dynamic Boss overkill skip cap)
-        const minKillSec = 0.1;
+        // Offline Auto-Stage Progression (matches online 0.20s kill floor + dynamic Boss overkill skip cap)
+        const minKillSec = MONSTER_MIN_KILL_SEC;
         while (remSec > 0 && stagesCleared < maxOfflineAdvance) {
           const prevStage = state.game.stage;
           const mobHp = calcMonsterMaxHp(prevStage, false);
@@ -9617,9 +9634,9 @@
             let offOverkillSkip = 1;
             if (bossEffDps >= bossHp * 10) {
               let maxExtra = 0;
-              const offExtraLimit = Math.max(49, offMaxSkipCap - 1);
+              const offExtraLimit = Math.max(0, offMaxSkipCap - 1);
               for (let extra = 1; extra <= offExtraLimit; extra++) {
-                if (calcMonsterMaxHp(prevStage + extra, true) <= bossEffDps * 0.5) {
+                if (calcMonsterMaxHp(prevStage + extra, true) <= bossEffDps * 0.1) {
                   maxExtra = extra;
                 } else {
                   break;
@@ -15854,6 +15871,14 @@
 
     const CHANGELOG_ENTRIES = [
       {
+        ver: 'v6.80', date: '2026-12-31', title: '爬關節奏重校、速刷流派差異化與動態離線推關上限',
+        items: [
+          '<strong>爬關節奏重校與戰鬥演出流暢化</strong>：線上與離線統一怪物最低擊殺節奏，避免單瞬連秒多波導致轉生後秒衝萬關與畫面一閃而過；同步收緊溢傷跳關煞車門檻，接近極限關卡時會自然減速進入推關硬仗（維持轉生起始金幣與自動開階順暢體驗，完全不影響每週試煉王與深淵裂隙輸出）',
+          '<strong>明確拉開「⚡ 速刷流派」價值</strong>：基礎碾壓跳關上限調整為 15 關，並將額外跳關上限分散至「時空織者」「破界獵殺者」4 件套裝、空間躍遷詞條與聖物超頻（最高 30 關）；一般輸出／金錢裝回歸穩健放置節奏，切換速刷流派可明顯提速 2～3 倍',
+          '<strong>動態離線推關上限</strong>：單次離線自動推關上限改為隨歷史最高關動態擴充（基礎至少 2,000 關、聖物全覺醒至少 3,000 關並享有更高比例），大後期轉生後離線巡航更有感'
+        ]
+      },
+      {
         ver: 'v6.79', date: '2026-12-31', title: '高關卡效能全面優化：零卡頓數值快取、極速升級試算與 3D 怪物複用池',
         items: [
           '<strong>全系統數值快取與即時失效機制</strong>：將連勝共振、自律引擎熱度、裝備／套裝／雙詞條、聖物覺醒與天賦彙總改為智慧快取（數值與平衡完全不變）；任何生活紀錄、裝備切換、升級或技能施放皆會立即同步刷新',
@@ -17568,7 +17593,7 @@
                 jump: { tab: 'battle', label: '前往賽博戰場' },
                 points: [
                   '完整期望 DPS 同步：離線已同步計算暴擊期望、二段殘影斬、對 Boss 傷害、Boss 時間、暴富金幣，以及天賦（劍聖領域／星界紫雷／星界齊射）與 5 項英雄 Lv.1000 週期獨特技能。',
-                  '結算上限與寶箱：離開超過 30 秒自動彈出戰報（單次最多 24 小時／2,000 關，含 Boss 溢傷連跳），沿途每 100 關自動收取魔王寶箱（套用額外寶箱率，上限 +100%）。'
+                  '結算上限與寶箱：離開超過 30 秒自動彈出戰報（單次最多 24 小時，推關上限隨歷史最高關動態擴充、至少 2,000 關，並與線上同步 Boss 溢傷連跳），沿途每 100 關自動收取魔王寶箱（套用額外寶箱率，上限 +100%）。'
                 ]
               },
               {
@@ -17780,7 +17805,7 @@
                 points: [
                   '雙引擎超級膨脹：所有日常紀錄都會累積自律經驗（等級永不歸零），升等同時拉升指數倍率與基礎戰力次方升維，並同步膨脹金幣、聖物點與星塵；每升 5 級領 AP 與寶箱補給（逢 10 級加碼）。',
                   '外掛引擎熱度與降載提醒：每日完成 2 個不同生活模組即可維持 100% 滿載；允許偶爾偷懶 1～2 天，連續怠惰 3 天以上將階梯降載並跳出對比提醒，補滿 2 個模組瞬間滿血復活。',
-                  '階級破規特權與 Boss 溢傷跳關：隨等級解鎖冷卻極速刷新、自律屠王、現實放置加速、深淵主宰與自律領域；輸出大幅碾壓魔王時，擊敗 Boss 可依溢傷直接連跳最高 50 關並補發百關寶箱。',
+                  '階級破規特權與 Boss 溢傷跳關：隨等級解鎖冷卻極速刷新、自律屠王、現實放置加速、深淵主宰與自律領域；輸出大幅碾壓魔王時，擊敗 Boss 可依流派與詞條配置連跳（基礎上限 15 關、頂配速刷最高 30 關）並補發百關寶箱。',
                   '指數連勝與動態爆發：運動／飲食／日記與 7 天／21 天共振全為無上限指數複利（運動享每週 2 天自動休息保護）；自律超載、狂暴與黃金狂潮倍率現隨自律等級動態大幅放大並支援滿魔零冷卻。'
                 ]
               },
@@ -17845,7 +17870,7 @@
               { name: 'Boss 時間', desc: '挑戰魔王的額外倒數秒數' },
               { name: '破甲削血', desc: '普通怪物血量 -%' },
               { name: '處決傷害', desc: '對低血量敵人（如 30%／40% 血以下）額外增傷' },
-              { name: 'Boss 跳關率', desc: '擊敗魔王依機率跳關；戰力大幅碾壓魔王時還會觸發溢傷連跳（最高連跳 50 關並補發沿途百關寶箱）' }
+              { name: 'Boss 跳關率', desc: '擊敗魔王依機率跳關；戰力大幅碾壓魔王時還會觸發溢傷連跳（基礎上限 15 關，可透過速刷套裝、空間躍遷詞條與聖物超頻擴充至最高 30 關並補發沿途百關寶箱）' }
             ]
           },
           {
@@ -18436,7 +18461,7 @@
               <div class="px-3.5 py-2 bg-obsidian-900/90">
                 <div class="flex justify-between text-[11px] font-semibold mb-1">
                   <span id="battle-hp-label" class="${boss ? 'text-rose-400' : 'text-slate-300'}">${boss ? 'BOSS 血量' : '怪物血量'}</span>
-                  <span id="battle-hp-text" class="font-mono text-slate-200">${fmtNum(monsterHp)} / ${fmtNum(monsterMaxHp)} HP</span>
+                  <span id="battle-hp-text" class="font-mono text-slate-200">${fmtNum(Math.max(0, monsterHp))} / ${fmtNum(monsterMaxHp)} HP</span>
                 </div>
                 <div class="w-full h-3 rounded-full bg-slate-800 overflow-hidden">
                   <div id="battle-hp-bar" class="h-full ${boss ? 'boss-bar-fill' : 'hp-bar-fill'} rounded-full" style="width:100%"></div>
@@ -26759,7 +26784,7 @@
         const iconSym = slotType === 'trait' ? '◈' : '✦';
         if (compact) {
           const skipShort = slotType === 'trait' && entry.key === 'trait_warp_surge'
-            ? `<div class="text-[9px] font-bold text-cyan-300">跳關上限 +${WARP_SURGE_SKIP_BY_TIER[entry.tier] || 2}</div>`
+            ? `<div class="text-[9px] font-bold text-cyan-300">跳關上限 +${WARP_SURGE_SKIP_BY_TIER[entry.tier] || 1}</div>`
             : '';
           return `<div class="space-y-1">
             <div class="flex items-center gap-1 flex-wrap">
@@ -26771,7 +26796,7 @@
           </div>`;
         }
         const extraTag = slotType === 'trait' && entry.key === 'trait_warp_surge'
-          ? `<span class="px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-[9px] font-bold">跳關上限 +${WARP_SURGE_SKIP_BY_TIER[entry.tier] || 2}</span>`
+          ? `<span class="px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-[9px] font-bold">跳關上限 +${WARP_SURGE_SKIP_BY_TIER[entry.tier] || 1}</span>`
           : (slotType === 'trait'
             ? `<span class="px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-[9px] font-bold">異能</span>`
             : `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[9px] font-bold">獨立乘區</span>`);
