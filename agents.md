@@ -73,6 +73,7 @@
   - 生活副槽維持星界超限（`★+1～+5`）＋主詞條＋收藏光環，免刷雙詞條；戰鬥 4 格直接開放 **槽 1（8 種純獨立乘區）** 與 **槽 2（8 種線上／離線等價流派異能：`斬神處決／星雷連鎖／星界回響／魔王粉碎／軍團齊射／黃金奇點／輪迴星核／空間躍遷`）** 雙獨立重鑄槽。
   - 數值乘上 `getEquipAffixScale(item) = TIER_MULT(B:1.0~SSR:1.5) * (1 + ovLv*0.20) * ocMs.affixScaleMult`，`getEquipAffixSummary()` 改為單件彼此獨立乘算不稀釋；雙軌保底 **`8` 抽 SR+ / `20` 抽 SSR**（`25` 星塵／次）；新增 **6 階 4 件戰鬥裝詞條共鳴**（`4 S+ → 8/8 SSR ×16.0` 全隊獨立終傷，金幣／聖物／離線同步增益）。
   - `trait_thunder` 傷害直接納入 `samuraiFinalMult`（線上僅播雷霆視覺特效，零雙算），`trait_execute` 線上殘血爆發／離線等價折算。
+  - **超限重鑄單屏免滑動 UX**：改用單一 `#modal-panel` 捲動容器（移除內層 `max-h-[86vh]`）並於同裝備重繪時保留 `scrollTop`；頂部共鳴條預設收合（`equipForgeResonanceOpen` / `toggleEquipForgeResonance`）、滿階 `★+5` 併入裝備卡徽章並去除重複詞條標籤；雙詞條區改採槽 1／槽 2 分頁切換（`equipForgeActiveSlot` / `setEquipForgeActiveSlot`，待選對比期間鎖定不誤丟棄），原／新詞條雙欄並排對比，並支援一鍵 `keepAndRerollEquipAffixSlot`（SR/SSR 自動保護）。
 - **5,000 關「聖物星界超頻 2.0」（`ARTIFACT_OC5_AWAKENINGS` / `ARTIFACT_OVERDRIVE_MILESTONES`）**：
   - 星塵大降約 75%（`[40, 75, 125, 195, 285]`，單件 `720` / 全 30 件 `21,600`），改以聖物點為主（`[1.5e6, 6e6, 2.5e7, 1e8, 4e8] * waveFactor`）。
   - 單件加速倍率 **`[1.00, 1.40, 2.00, 3.00, 4.50, 7.50]`**；全隊加權指數共鳴 **`1.022^總共鳴點`**（每階權重 `[0, 1, 3, 6, 11, 20]`，最高 600 點 ≈ `×4.68e5`）。

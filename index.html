@@ -15864,7 +15864,7 @@
       {
         ver: 'v6.78', date: '2026-12-31', title: '「雙星界詞條重鑄」與「聖物星界超頻 2.0」全面重製、大後期星塵經濟理順',
         items: [
-          '<strong>3,000 關「雙星界詞條重鑄」全面重製（專屬於 4 格戰鬥裝）</strong>：直接開放「槽 1：8 種主獨立乘區」與「槽 2：8 種流派異能（斬神處決／星雷連鎖／星界回響／魔王粉碎／軍團齊射／黃金奇點／輪迴星核／空間躍遷，線上／離線等價生效）」雙獨立槽，各自按鈕重鑄零誤洗風險；數值隨裝備品質與超限星數同步放大、彼此獨立疊乘不稀釋，內建雙軌高階保底與 6 階「4 件戰鬥裝詞條共鳴」（生活副槽免洗雙詞條）',
+          '<strong>3,000 關「雙星界詞條重鑄」全面重製（專屬於 4 格戰鬥裝）</strong>：直接開放「槽 1：8 種主獨立乘區」與「槽 2：8 種流派異能（斬神處決／星雷連鎖／星界回響／魔王粉碎／軍團齊射／黃金奇點／輪迴星核／空間躍遷，線上／離線等價生效）」雙獨立槽，各自按鈕重鑄零誤洗風險；數值隨裝備品質與超限星數同步放大、彼此獨立疊乘不稀釋，內建雙軌高階保底與 6 階「4 件戰鬥裝詞條共鳴」（生活副槽免洗雙詞條）；重鑄視窗改採單屏槽 1／槽 2 分頁切換、原／新詞條雙欄並排對比與捲動位置記憶，並提供一鍵保留再洗（抽中 SR／SSR 自動保護不誤跳過）',
           '<strong>5,000 關「聖物星界超頻 2.0」質變登場</strong>：大幅降低星塵門檻（改以聖物點為主、少量星塵為鑰匙），單件倍率與全隊共鳴改採加速疊乘，徹底扭轉高階性價比；全部 30 件聖物皆解鎖專屬 OC+5 覺醒效果（20 件封頂聖物同步擴容上限，機能與生活聖物補齊常駐戰鬥底薪），並新增 6 階「已覺醒件數」破規里程碑（涵蓋轉生加速、星塵倍增、跳關上限擴容、雙詞條全局放大、高維戰力升維與離線上限提升）',
           '<strong>純遊戲星塵經濟拓寬與舊存檔友善補差</strong>：新增第 3,000+ 關輪迴轉生星塵獎勵、第 1,000+ 關每週試煉王星塵獎勵、深淵裂隙高層階梯加速與滿池寶箱星塵動態縮放；既有存檔升版自動將戰鬥裝舊詞條升級至新主詞條區間、退還生活裝舊詞條星塵，並全額退還已點聖物超頻的新舊星塵差額至虛空星塵'
         ]
@@ -26656,9 +26656,40 @@
     }
 
     let equipForgePickerOpen = false;
+    let equipForgeActiveSlot = 'affix';
+    let equipForgeResonanceOpen = false;
     function toggleEquipForgePicker(eqId) {
       equipForgePickerOpen = !equipForgePickerOpen;
       openEquipForgeModal(eqId, true);
+    }
+    function toggleEquipForgeResonance(eqId) {
+      equipForgeResonanceOpen = !equipForgeResonanceOpen;
+      openEquipForgeModal(eqId, equipForgePickerOpen);
+    }
+    function setEquipForgeActiveSlot(eqId, slotType) {
+      const nextSlot = slotType === 'trait' ? 'trait' : 'affix';
+      if (window._pendingReforge && window._pendingReforge.itemId === eqId && window._pendingReforge.slot !== nextSlot) {
+        showToast('請先決定「保留原詞條」或「套用新詞條」再切換詞條槽！', 'info');
+        return;
+      }
+      equipForgeActiveSlot = nextSlot;
+      openEquipForgeModal(eqId, equipForgePickerOpen);
+    }
+    function keepAndRerollEquipAffixSlot(eqId, slotType) {
+      ensureAbyssState();
+      if (window._pendingReforge && window._pendingReforge.itemId === eqId) {
+        const rolledTier = window._pendingReforge.newEntry && window._pendingReforge.newEntry.tier;
+        if (rolledTier === 'SR' || rolledTier === 'SSR') {
+          showToast('高階 SR/SSR 詞條保護中，請手動點選保留或套用！', 'info');
+          return;
+        }
+        if ((state.game.abyssDust || 0) < EQUIP_REFORGE_COST) {
+          showToast(`虛空星塵不足（需要 ${EQUIP_REFORGE_COST}）`, 'danger');
+          return;
+        }
+        window._pendingReforge = null;
+      }
+      rollEquipAffixSlot(eqId, slotType);
     }
 
     function openEquipForgeModal(targetEqId, keepPicker = false) {
@@ -26689,6 +26720,8 @@
       const curAffix = getEquipAffix(eq.id);
       const curTrait = getEquipTrait(eq.id);
       const pendingObj = (window._pendingReforge && window._pendingReforge.itemId === eq.id) ? window._pendingReforge : null;
+      const activeSlot = pendingObj ? (pendingObj.slot === 'trait' ? 'trait' : 'affix') : (equipForgeActiveSlot === 'trait' ? 'trait' : 'affix');
+      if (pendingObj) equipForgeActiveSlot = activeSlot;
       const reforgeUnlocked = (g.maxStage || 1) >= EQUIP_REFORGE_UNLOCK_STAGE;
       const dust = g.abyssDust || 0;
       const srPity = g.reforgePity || 0;
@@ -26699,14 +26732,44 @@
       const resPct = Math.min(100, Math.round((res.progressCur / Math.max(1, res.progressMax)) * 100));
       const fallbackCombatId = g.equipped.weapon || g.equipped.helmet || g.equipped.armor || g.equipped.aura || (ownedList.find(isCombatEquipItem) || {}).id || '';
 
-      const fmtEntryBadge = (entry, slotType) => {
-        if (!entry) return `<span class="text-slate-500 text-xs">${slotType === 'trait' ? '尚未重鑄星界異能' : '尚未重鑄主獨立乘區'}</span>`;
+      const baseStatsLine = (eq.stats || []).map(st => {
+        const meta = STAT_META[st.key];
+        if (!meta) return '';
+        const val = getItemStatVal(st, lv, ovLv);
+        const fStyle = STAT_FAMILY_STYLE[meta.fam] || STAT_FAMILY_STYLE.life;
+        return `<span class="inline-block px-1.5 py-0.5 rounded-md ${fStyle.pill} text-[9px] font-bold">${meta.label} ${meta.fmt(val)}</span>`;
+      }).filter(Boolean).join('');
+
+      const fmtSlotTabSummary = (entry, slotType) => {
+        if (!entry) return '<span class="text-slate-500">尚未重鑄</span>';
         const m = slotType === 'trait' ? getTraitMeta(entry.key) : getAffixMeta(entry.key);
-        if (!m) return `<span class="text-slate-500 text-xs">無效詞條</span>`;
+        if (!m) return '<span class="text-slate-500">無效詞條</span>';
+        const effVal = Math.max(0, Number(entry.val || 0)) * affixScale;
+        const ti = TIER_INFO[entry.tier] || TIER_INFO.A;
+        return `<span class="inline-flex items-center gap-1 min-w-0 max-w-full"><span class="px-1 py-0 rounded text-[9px] font-extrabold shrink-0 ${ti.badge}">${entry.tier}</span><span class="truncate">${m.label} ${m.fmt(effVal)}</span></span>`;
+      };
+
+      const fmtEntryBadge = (entry, slotType, compact = false) => {
+        if (!entry) return `<span class="text-slate-500 ${compact ? 'text-[11px]' : 'text-xs'}">${slotType === 'trait' ? '尚未重鑄星界異能' : '尚未重鑄主獨立乘區'}</span>`;
+        const m = slotType === 'trait' ? getTraitMeta(entry.key) : getAffixMeta(entry.key);
+        if (!m) return `<span class="text-slate-500 ${compact ? 'text-[11px]' : 'text-xs'}">無效詞條</span>`;
         const ti = TIER_INFO[entry.tier] || TIER_INFO.A;
         const effVal = Math.max(0, Number(entry.val || 0)) * affixScale;
         const accentTxt = slotType === 'trait' ? 'text-cyan-200' : 'text-fuchsia-200';
         const iconSym = slotType === 'trait' ? '◈' : '✦';
+        if (compact) {
+          const skipShort = slotType === 'trait' && entry.key === 'trait_warp_surge'
+            ? `<div class="text-[9px] font-bold text-cyan-300">跳關上限 +${WARP_SURGE_SKIP_BY_TIER[entry.tier] || 2}</div>`
+            : '';
+          return `<div class="space-y-1">
+            <div class="flex items-center gap-1 flex-wrap">
+              <span class="px-1 py-0 rounded text-[9px] font-extrabold ${ti.badge}">${entry.tier}</span>
+              <span class="text-[11px] font-extrabold leading-tight ${accentTxt}">${iconSym} ${m.label} ${m.fmt(effVal)}</span>
+            </div>
+            ${skipShort}
+            <div class="text-[9px] text-slate-400 leading-snug">${m.desc}</div>
+          </div>`;
+        }
         const extraTag = slotType === 'trait' && entry.key === 'trait_warp_surge'
           ? `<span class="px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-[9px] font-bold">跳關上限 +${WARP_SURGE_SKIP_BY_TIER[entry.tier] || 2}</span>`
           : (slotType === 'trait'
@@ -26731,6 +26794,40 @@
           ? (isTrait ? 'bg-gradient-to-r from-cyan-600 to-sky-500 hover:from-cyan-500 hover:to-sky-400 text-white shadow-md' : 'bg-gradient-to-r from-fuchsia-600 to-violet-600 hover:from-fuchsia-500 hover:to-violet-500 text-white shadow-md')
           : 'bg-slate-800 text-slate-500 cursor-not-allowed';
         const isPendingHere = !!(pendingObj && pendingObj.slot === slotType);
+        const isHighRoll = !!(isPendingHere && pendingObj.newEntry && (pendingObj.newEntry.tier === 'SR' || pendingObj.newEntry.tier === 'SSR'));
+        if (isPendingHere) {
+          return `
+            <div class="p-2 rounded-xl ${isTrait ? 'bg-cyan-500/10 border-cyan-400/60' : 'bg-fuchsia-500/10 border-fuchsia-400/60'} border space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-extrabold ${titleCls}">${title} · 二選一對比</span>
+                <span class="text-[9px] text-slate-400 shrink-0">關閉視窗預設保留原詞條</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <div class="p-2 rounded-lg bg-obsidian-950/90 border border-slate-700 space-y-0.5 min-w-0">
+                  <div class="text-[9px] font-bold text-slate-400">原詞條</div>
+                  ${fmtEntryBadge(pendingObj.oldEntry || curEntry, slotType, true)}
+                </div>
+                <div class="p-2 rounded-lg bg-obsidian-950/90 border ${isTrait ? 'border-cyan-400/60' : 'border-fuchsia-400/60'} space-y-0.5 min-w-0">
+                  <div class="text-[9px] font-bold ${titleCls}">新詞條</div>
+                  ${fmtEntryBadge(pendingObj.newEntry, slotType, true)}
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button type="button" onclick="discardPendingEquipAffix('${eq.id}')" class="py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold">保留原詞條</button>
+                <button type="button" onclick="applyPendingEquipAffix('${eq.id}')" class="py-2 rounded-lg ${isTrait ? 'bg-cyan-500 hover:bg-cyan-400 text-obsidian-950' : 'bg-fuchsia-500 hover:bg-fuchsia-400 text-white'} text-[11px] font-extrabold">套用新詞條</button>
+              </div>
+              ${isHighRoll ? `
+                <div class="px-2 py-1.5 rounded-lg bg-amber-500/15 border border-amber-400/45 text-[10px] font-bold text-amber-200 text-center">
+                  ✨ 抽中稀有 [${pendingObj.newEntry.tier}] 詞條！請由上方手動選擇保留或套用
+                </div>
+              ` : (dust >= EQUIP_REFORGE_COST ? `
+                <button type="button" onclick="keepAndRerollEquipAffixSlot('${eq.id}','${slotType}')" class="w-full py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700 hover:border-slate-500 text-slate-200 text-[11px] font-bold transition">
+                  ↻ 不滿意？保留並再洗一次（✦ ${EQUIP_REFORGE_COST} 星塵）
+                </button>
+              ` : '')}
+            </div>
+          `;
+        }
         return `
           <div class="p-2.5 rounded-xl bg-obsidian-900/90 border ${borderCls} space-y-2">
             <div class="flex items-center justify-between gap-2">
@@ -26738,32 +26835,14 @@
               <span class="text-[10px] text-slate-400">${isTrait ? '線上／離線等價' : '獨立疊乘不稀釋'}</span>
             </div>
             <div class="p-2 rounded-lg bg-obsidian-950/90 border border-slate-800/90">
-              ${fmtEntryBadge(curEntry, slotType)}
+              ${fmtEntryBadge(curEntry, slotType, false)}
             </div>
             ${!reforgeUnlocked ? `
-              <button onclick="rollEquipAffixSlot('${eq.id}','${slotType}')" class="lq-locked w-full py-2 rounded-lg text-[11px] font-extrabold bg-slate-800/85 border border-slate-700 text-slate-400">
+              <button type="button" onclick="rollEquipAffixSlot('${eq.id}','${slotType}')" class="lq-locked w-full py-2 rounded-lg text-[11px] font-extrabold bg-slate-800/85 border border-slate-700 text-slate-400">
                 🔒 第 3,000 關解鎖重鑄
               </button>
-            ` : isPendingHere ? `
-              <div class="p-2 rounded-lg ${isTrait ? 'bg-cyan-500/15 border-cyan-400/60' : 'bg-fuchsia-500/15 border-fuchsia-400/60'} border space-y-2">
-                <div class="text-[10px] font-bold ${titleCls}">二選一對比（關閉視窗預設保留原詞條）</div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                  <div class="p-2 rounded-lg bg-obsidian-950/90 border border-slate-700 space-y-0.5">
-                    <div class="text-[9px] font-bold text-slate-400">原詞條</div>
-                    ${fmtEntryBadge(pendingObj.oldEntry || curEntry, slotType)}
-                  </div>
-                  <div class="p-2 rounded-lg bg-obsidian-950/90 border ${isTrait ? 'border-cyan-400/60' : 'border-fuchsia-400/60'} space-y-0.5">
-                    <div class="text-[9px] font-bold ${titleCls}">新詞條</div>
-                    ${fmtEntryBadge(pendingObj.newEntry, slotType)}
-                  </div>
-                </div>
-                <div class="grid grid-cols-2 gap-1.5">
-                  <button onclick="discardPendingEquipAffix('${eq.id}')" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold">保留原詞條</button>
-                  <button onclick="applyPendingEquipAffix('${eq.id}')" class="py-1.5 rounded-lg ${isTrait ? 'bg-cyan-500 hover:bg-cyan-400 text-obsidian-950' : 'bg-fuchsia-500 hover:bg-fuchsia-400 text-white'} text-[11px] font-extrabold">套用新詞條</button>
-                </div>
-              </div>
             ` : `
-              <button onclick="rollEquipAffixSlot('${eq.id}','${slotType}')" class="w-full py-2 rounded-lg text-[11px] font-extrabold transition ${btnCls}">
+              <button type="button" onclick="rollEquipAffixSlot('${eq.id}','${slotType}')" class="w-full py-2 rounded-lg text-[11px] font-extrabold transition ${btnCls}">
                 ✦ 消耗 ${EQUIP_REFORGE_COST} 星塵重鑄${isTrait ? '星界異能' : '主詞條'}
               </button>
             `}
@@ -26775,62 +26854,68 @@
       const lifeSlotsForge = getLifeSubSlotItems();
       const lifeMountedItems = ['weapon', 'helmet', 'armor', 'aura'].map(s => lifeSlotsForge[s]).filter(Boolean);
 
+      const modalPanel = document.getElementById('modal-panel');
+      const prevRoot = modalPanel && typeof modalPanel.querySelector === 'function' ? modalPanel.querySelector('#equip-forge-root') : null;
+      const sameItemRefresh = !!(prevRoot && prevRoot.dataset && prevRoot.dataset.eqId === eq.id);
+      const savedScrollTop = sameItemRefresh ? (modalPanel.scrollTop || 0) : null;
+
       openModal(`
-        <div class="space-y-2.5 max-h-[86vh] overflow-y-auto pr-0.5">
+        <div id="equip-forge-root" data-eq-id="${eq.id}" class="space-y-2 -my-1.5 -mx-1 sm:m-0">
           <div class="flex items-center justify-between gap-2">
-            <div>
-              <h3 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2"><span class="text-fuchsia-400">✦</span> 裝備星界超限 &amp; 雙詞條重鑄${infoTipBtn('endgame_abyss')}</h3>
-              <p class="text-[11px] text-slate-400">超限與戰鬥裝雙詞條提供不被稀釋的獨立乘區（轉生永久保留）</p>
-            </div>
-            <button onclick="closeModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            <h3 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-1.5 min-w-0"><span class="text-fuchsia-400">✦</span><span class="truncate">裝備星界超限 &amp; 雙詞條重鑄</span>${infoTipBtn('endgame_abyss')}</h3>
+            <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white shrink-0"><i data-lucide="x" class="w-5 h-5"></i></button>
           </div>
 
-          <!-- Live Power & Dust Strip -->
+          <!-- Compact Live Power & Dust Strip -->
           <div class="grid grid-cols-3 gap-1.5 text-center">
-            <button type="button" onclick="openAbyssRiftModal()" class="p-2 rounded-xl bg-obsidian-950/90 border border-amber-400/35 hover:border-fuchsia-400/60 transition cursor-pointer">
-              <div class="text-[10px] text-slate-400">虛空星塵</div>
+            <button type="button" onclick="openAbyssRiftModal()" class="p-1.5 rounded-xl bg-obsidian-950/90 border border-amber-400/35 hover:border-fuchsia-400/60 transition cursor-pointer">
+              <div class="text-[9px] text-slate-400 leading-tight">虛空星塵 <span class="text-fuchsia-300 font-bold">🌀裂隙</span></div>
               <div class="font-mono font-black text-amber-300 text-xs mt-0.5">✦ ${fmtNum(dust)}</div>
-              <div class="text-[9px] font-bold text-fuchsia-300/90 leading-tight mt-0.5">🌀 去裂隙拿星塵 →</div>
             </button>
-            <div class="p-2 rounded-xl bg-obsidian-950/90 border border-fuchsia-400/35 flex flex-col justify-center">
-              <div class="text-[10px] text-slate-400">超限獨立終傷</div>
+            <div class="p-1.5 rounded-xl bg-obsidian-950/90 border border-fuchsia-400/35 flex flex-col justify-center">
+              <div class="text-[9px] text-slate-400 leading-tight">超限獨立終傷</div>
               <div class="font-mono font-black text-fuchsia-300 text-xs mt-0.5">${fmtMultCompact(totalOvTeamMult)}</div>
             </div>
-            <div class="p-2 rounded-xl bg-obsidian-950/90 border border-cyan-400/35 flex flex-col justify-center">
-              <div class="text-[10px] text-slate-400">即時綜合 DPS</div>
+            <div class="p-1.5 rounded-xl bg-obsidian-950/90 border border-cyan-400/35 flex flex-col justify-center">
+              <div class="text-[9px] text-slate-400 leading-tight">即時 DPS</div>
               <div class="font-mono font-black text-cyan-300 text-xs mt-0.5">${fmtNum(liveDps)}/s</div>
             </div>
           </div>
 
-          <!-- 4-Piece Combat Affix Resonance Progress Bar -->
-          <div class="p-2.5 rounded-xl bg-obsidian-950/90 border ${res.activeTier > 0 ? 'border-amber-400/45' : 'border-slate-800'} space-y-1.5">
-            <div class="flex items-center justify-between gap-2 text-[11px] flex-wrap">
-              <span class="font-extrabold ${res.activeTier > 0 ? 'text-amber-300' : 'text-slate-300'}">👑 ${res.activeLabel}</span>
-              <span class="font-mono text-[10px] text-slate-300">S+:${res.sPlusCount} · SR+:${res.srPlusCount} · SSR:${res.ssrCount} / 8</span>
-            </div>
-            <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+          <!-- Collapsible 4-Piece Combat Affix Resonance Bar -->
+          <div class="px-2.5 py-1.5 rounded-xl bg-obsidian-950/90 border ${res.activeTier > 0 ? 'border-amber-400/45' : 'border-slate-800'} space-y-1">
+            <button type="button" onclick="toggleEquipForgeResonance('${eq.id}')" aria-expanded="${equipForgeResonanceOpen}" class="w-full flex items-center justify-between gap-2 text-[10px] text-left">
+              <span class="font-extrabold truncate ${res.activeTier > 0 ? 'text-amber-300' : 'text-slate-300'}">👑 ${res.activeLabel}</span>
+              <span class="font-mono text-[9px] text-slate-300 shrink-0">S+:${res.sPlusCount} · SR+:${res.srPlusCount} · SSR:${res.ssrCount}/8 ${equipForgeResonanceOpen ? '▴' : '▾'}</span>
+            </button>
+            <div class="h-1 rounded-full bg-slate-800 overflow-hidden">
               <div class="h-full bg-gradient-to-r from-fuchsia-500 via-cyan-400 to-amber-400 transition-all" style="width:${resPct}%"></div>
             </div>
-            <div class="flex items-center justify-between gap-2 text-[10px] flex-wrap">
-              <span class="text-amber-200/90 font-semibold">${res.activeDesc}</span>
-              <span class="text-slate-400">${res.nextTierHint}</span>
-            </div>
+            ${equipForgeResonanceOpen ? `
+              <div class="flex items-center justify-between gap-2 text-[10px] flex-wrap pt-0.5">
+                <span class="text-amber-200/90 font-semibold">${res.activeDesc}</span>
+                <span class="text-slate-400">${res.nextTierHint}</span>
+              </div>
+            ` : ''}
           </div>
 
-          <!-- Selected Item Card -->
-          <div class="p-3 rounded-xl bg-obsidian-950/90 border ${tInfo.cls} space-y-2">
+          <!-- Compact Selected Item Card -->
+          <div class="px-2.5 py-2 rounded-xl bg-obsidian-950/90 border ${tInfo.cls} space-y-1.5">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-1.5 min-w-0">
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${tInfo.badge}">${eq.tier}</span>
-                <span class="text-sm font-extrabold text-white truncate">${esc(eq.name)}</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${tInfo.badge}">${eq.tier}</span>
+                <span class="text-xs sm:text-sm font-extrabold text-white truncate">${esc(eq.name)}</span>
                 <span class="text-[10px] text-slate-400 shrink-0">(${slotInfo.label})</span>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
-                <span class="text-xs font-mono font-extrabold ${ovLv > 0 ? 'text-fuchsia-300' : 'text-amber-300'}">Lv.${lv}${ovLv > 0 ? ` ★+${ovLv}` : '/10'}</span>
+                <span class="text-[11px] font-mono font-extrabold ${ovLv > 0 ? 'text-fuchsia-300' : 'text-amber-300'}">Lv.${lv}${ovLv > 0 ? ` ★+${ovLv}` : '/10'}</span>
                 <button type="button" onclick="toggleEquipForgePicker('${eq.id}')" aria-expanded="${equipForgePickerOpen}" class="px-2 py-0.5 rounded-lg border text-[10px] font-bold transition ${equipForgePickerOpen ? 'bg-fuchsia-500/25 border-fuchsia-400 text-white' : 'bg-slate-800/90 hover:bg-slate-700 border-slate-600/80 text-slate-200'}">${equipForgePickerOpen ? '收合' : '⇄ 換件'}</button>
               </div>
             </div>
-            <div class="flex flex-wrap">${formatItemStatsHtml(eq, lv)}</div>
+            <div class="flex flex-wrap items-center gap-1">
+              ${baseStatsLine}
+              ${ovLv >= 5 ? `<span class="inline-block px-1.5 py-0.5 rounded-md bg-emerald-950/60 border border-emerald-500/45 text-emerald-300 text-[9px] font-bold">✨ ★+5 滿階 · 主×${(1 + ovLv * 0.20).toFixed(2)} · 終傷 +${curPieceTeamPct}%</span>` : ''}
+            </div>
             ${equipForgePickerOpen ? `
               <div class="pt-2 border-t border-slate-800/90 space-y-2">
                 <div class="space-y-1">
@@ -26865,40 +26950,35 @@
             ` : ''}
           </div>
 
-          <!-- Section A: Astral Overlimit (1,000+) -->
-          ${ovLv >= 5 ? `
-            <div class="px-3 py-2 rounded-xl bg-emerald-950/25 border border-emerald-500/40 flex items-center justify-between gap-2 flex-wrap text-[11px]">
-              <span class="font-bold text-emerald-300">✨ ★+5 星界超限已滿階</span>
-              <span class="font-mono text-slate-200">主詞條 ×${(1 + ovLv * 0.20).toFixed(2)} · 獨立終傷 +${curPieceTeamPct}%</span>
-            </div>
-          ` : `
-            <div class="p-3 rounded-xl bg-obsidian-950/90 border border-amber-500/35 space-y-2">
+          <!-- Section A: Astral Overlimit (shown only while below max ★+5) -->
+          ${ovLv < 5 ? `
+            <div class="p-2.5 rounded-xl bg-obsidian-950/90 border border-amber-500/35 space-y-1.5">
               <div class="flex items-center justify-between gap-2 flex-wrap">
                 <div class="text-xs font-extrabold text-amber-300">★ 星界超限突破（${ovLv} / 5 階）</div>
-                <div class="text-[11px] text-slate-300 font-mono">主詞條 ×${(1 + ovLv * 0.20).toFixed(2)} · 獨立終傷 +${curPieceTeamPct}%</div>
+                <div class="text-[10px] text-slate-300 font-mono">主詞條 ×${(1 + ovLv * 0.20).toFixed(2)} · 獨立終傷 +${curPieceTeamPct}%</div>
               </div>
               <div class="grid grid-cols-5 gap-1">
                 ${[1,2,3,4,5].map(step => `<div class="h-1.5 rounded-full ${ovLv >= step ? 'bg-gradient-to-r from-amber-400 to-fuchsia-400' : 'bg-slate-800'}"></div>`).join('')}
               </div>
               ${lv < 10
-                ? `<div class="text-[11px] text-slate-400">需先透過寶箱將此裝備升至滿級 <strong class="text-amber-300">Lv.10</strong> 後，即可開啟星界超限（此階每星提供全隊獨立終傷 <strong class="text-amber-300">+${perStarTeamPct}%</strong> 與主詞條／雙詞條 +20%）。</div>`
-                : `<div class="flex items-center justify-between gap-2 pt-1">
-                    <div class="text-[11px] text-slate-300">突破至 <strong class="text-fuchsia-300">★+${ovLv + 1}</strong>：全隊獨立終傷 <strong class="text-amber-300">+${perStarTeamPct}%</strong>、主詞條與雙詞條同步放大</div>
-                    <button onclick="upgradeEquipOverlimit('${eq.id}')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold shrink-0 transition ${dust >= nextOvCost ? 'bg-amber-400 hover:bg-amber-300 text-obsidian-950' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">✦ ${nextOvCost} 超限突破</button>
+                ? `<div class="text-[10px] text-slate-400">需先透過寶箱升至滿級 <strong class="text-amber-300">Lv.10</strong> 後開啟星界超限（每星全隊獨立終傷 <strong class="text-amber-300">+${perStarTeamPct}%</strong>、主詞條與雙詞條 +20%）。</div>`
+                : `<div class="flex items-center justify-between gap-2 pt-0.5">
+                    <div class="text-[10px] text-slate-300">突破至 <strong class="text-fuchsia-300">★+${ovLv + 1}</strong>：終傷 <strong class="text-amber-300">+${perStarTeamPct}%</strong>、雙詞條同步放大</div>
+                    <button type="button" onclick="upgradeEquipOverlimit('${eq.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold shrink-0 transition ${dust >= nextOvCost ? 'bg-amber-400 hover:bg-amber-300 text-obsidian-950' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">✦ ${nextOvCost} 超限突破</button>
                   </div>`}
             </div>
-          `}
+          ` : ''}
 
           <!-- Section B: Dual Astral Affix Reforge (3,000+, Combat gear only) -->
-          <div class="p-3 rounded-xl bg-obsidian-950/90 border ${reforgeUnlocked ? (isCombatEq ? 'border-fuchsia-500/35' : 'border-emerald-500/35') : 'border-slate-700/80'} space-y-2.5">
+          <div class="p-2.5 rounded-xl bg-obsidian-950/90 border ${reforgeUnlocked ? (isCombatEq ? 'border-fuchsia-500/35' : 'border-emerald-500/35') : 'border-slate-700/80'} space-y-2">
             <div class="flex items-center justify-between gap-2 flex-wrap">
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-1.5">
                 <span class="text-xs font-extrabold ${reforgeUnlocked ? (isCombatEq ? 'text-fuchsia-300' : 'text-emerald-300') : 'text-slate-300'}">✦ 雙星界詞條重鑄</span>
-                <button onclick="openAffixCatalogModal('${eq.id}')" class="px-2 py-0.5 rounded-md bg-fuchsia-500/20 hover:bg-fuchsia-500/35 border border-fuchsia-400/45 text-fuchsia-200 text-[10px] font-bold transition">📖 詞條圖鑑</button>
+                <button type="button" onclick="openAffixCatalogModal('${eq.id}')" class="px-1.5 py-0.5 rounded-md bg-fuchsia-500/20 hover:bg-fuchsia-500/35 border border-fuchsia-400/45 text-fuchsia-200 text-[9px] font-bold transition">📖 圖鑑</button>
               </div>
               <div class="text-[10px] text-slate-400 font-mono">
                 ${reforgeUnlocked
-                  ? (isCombatEq ? `SR+ <span class="text-fuchsia-200 font-bold">${srPity}/${EQUIP_REFORGE_PITY}</span> · SSR <span class="text-amber-300 font-bold">${ssrPity}/${EQUIP_REFORGE_SSR_PITY}</span> · 放大 <span class="text-cyan-300 font-bold">×${affixScale.toFixed(2)}</span>` : '🌿 生活副槽專用說明')
+                  ? (isCombatEq ? `SR+ <span class="text-fuchsia-200 font-bold">${srPity}/${EQUIP_REFORGE_PITY}</span> · SSR <span class="text-amber-300 font-bold">${ssrPity}/${EQUIP_REFORGE_SSR_PITY}</span> · <span class="text-cyan-300 font-bold">×${affixScale.toFixed(2)}</span>` : '🌿 生活副槽專用說明')
                   : '第 3,000 關解鎖'}
               </div>
             </div>
@@ -26908,14 +26988,28 @@
                 ${fallbackCombatId ? `<button type="button" onclick="openEquipForgeModal('${fallbackCombatId}')" class="w-full py-2 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/50 text-emerald-200 font-extrabold text-xs transition">切換至目前戰鬥裝備 ▸</button>` : ''}
               </div>
             ` : `
-              <div class="grid grid-cols-1 gap-2">
-                ${renderSlotCard('affix', curAffix)}
-                ${renderSlotCard('trait', curTrait)}
+              <div class="grid grid-cols-2 gap-1.5">
+                <button type="button" onclick="setEquipForgeActiveSlot('${eq.id}','affix')" aria-pressed="${activeSlot === 'affix'}" class="px-2 py-1.5 rounded-xl border text-left transition min-w-0 ${activeSlot === 'affix' ? 'bg-fuchsia-500/20 border-fuchsia-400 text-white shadow-sm' : (pendingObj ? 'bg-obsidian-900/60 border-slate-800 text-slate-400 opacity-65' : 'bg-obsidian-900/90 border-slate-700/80 text-slate-300 hover:border-fuchsia-400/50')}">
+                  <div class="flex items-center justify-between gap-1 text-[10px] font-extrabold ${activeSlot === 'affix' ? 'text-fuchsia-300' : 'text-slate-400'}">
+                    <span class="truncate">✦ 槽 1・主乘區</span>
+                    ${pendingObj && pendingObj.slot === 'affix' ? '<span class="px-1 py-0 rounded bg-fuchsia-500/30 border border-fuchsia-400/60 text-fuchsia-100 text-[8px] shrink-0">待選</span>' : ''}
+                  </div>
+                  <div class="text-[10px] font-bold truncate mt-0.5">${fmtSlotTabSummary(curAffix, 'affix')}</div>
+                </button>
+                <button type="button" onclick="setEquipForgeActiveSlot('${eq.id}','trait')" aria-pressed="${activeSlot === 'trait'}" class="px-2 py-1.5 rounded-xl border text-left transition min-w-0 ${activeSlot === 'trait' ? 'bg-cyan-500/20 border-cyan-400 text-white shadow-sm' : (pendingObj ? 'bg-obsidian-900/60 border-slate-800 text-slate-400 opacity-65' : 'bg-obsidian-900/90 border-slate-700/80 text-slate-300 hover:border-cyan-400/50')}">
+                  <div class="flex items-center justify-between gap-1 text-[10px] font-extrabold ${activeSlot === 'trait' ? 'text-cyan-300' : 'text-slate-400'}">
+                    <span class="truncate">◈ 槽 2・星界異能</span>
+                    ${pendingObj && pendingObj.slot === 'trait' ? '<span class="px-1 py-0 rounded bg-cyan-500/30 border border-cyan-400/60 text-cyan-100 text-[8px] shrink-0">待選</span>' : ''}
+                  </div>
+                  <div class="text-[10px] font-bold truncate mt-0.5">${fmtSlotTabSummary(curTrait, 'trait')}</div>
+                </button>
               </div>
+              ${renderSlotCard(activeSlot, activeSlot === 'trait' ? curTrait : curAffix)}
             `}
           </div>
         </div>
       `);
+      if (modalPanel) modalPanel.scrollTop = savedScrollTop !== null ? savedScrollTop : 0;
     }
 
     function upgradeEquipOverlimit(eqId) {
@@ -26954,6 +27048,7 @@
       }
       if ((state.game.abyssDust || 0) < EQUIP_REFORGE_COST) { showToast(`虛空星塵不足（需要 ${EQUIP_REFORGE_COST}）`, 'danger'); return; }
       const isTrait = slotType === 'trait';
+      equipForgeActiveSlot = isTrait ? 'trait' : 'affix';
       state.game.abyssDust -= EQUIP_REFORGE_COST;
       const nextSrPity = (state.game.reforgePity || 0) + 1;
       const nextSsrPity = (state.game.reforgeSsrPity || 0) + 1;
