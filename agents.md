@@ -63,7 +63,7 @@
   - 5 套生活套裝（`set_b_init` / `set_a_walker` / `set_s_iron` / `set_sr_will` / `set_ssr_eternal`）完全獨立於戰鬥 4 格，改由 4 個唯讀副槽自動掛載每部位最強持有生活裝（分數 `TIER_INFO.mult * (1 + 0.12*(lv-1)) * (1 + ovLv*0.20)`）。
   - `getEquipStatSum`、`getEquipOverlimitTeamMult`、`getEquipAffixSummary` 統一經 `getAllActiveEquipItems()` 以 `item.id` 去重計算，零雙算；`getActiveNamedSets()` 排除 `life` 類。
   - **5 套 2/4 件收藏永久疊加生效**（不需穿戴）：`set_b_init`（2pc 離線 +25% / 4pc 喝水習慣魔力 ×1.25）、`set_a_walker`（2pc 魔力上限與回魔 +25%＋每次打卡自律超載 +5 分鐘 / 4pc 連勝傷 +2%/天）、`set_s_iron`（2pc 額外掉箱 +10% / 4pc 當日 3 項紀錄後 `allDmgIndepMult ×1.6`）、`set_sr_will`（2pc 聖物 +30% / 4pc 動態聖物加成＋主動技 +10s）、`set_ssr_eternal`（2pc 生活獎勵 ×2 / 4pc 連勝傷 +5%/天＋每日首登 1 寶箱）。
-  - 裝備抽屜頂部新增可展開翡翠綠光環卡（`lifeAuraExpanded`、`toggleLifeAuraPanel()`）；超限重鑄視窗新增生活副槽快速切換列；軍械庫與裝備圖鑑標註「🌿 自動生效中／副槽啟用中／收藏光環」。
+  - 裝備抽屜頂部新增可展開翡翠綠光環卡（`lifeAuraExpanded`、`toggleLifeAuraPanel()`）；超限重鑄視窗移除常駐雙排切換網格，改為標題列 `⇄ 換件` 預設收合（`equipForgePickerOpen` / `toggleEquipForgePicker`）與滿階單行超限條，方便刷詞條免滑動；軍械庫與裝備圖鑑標註「🌿 自動生效中／副槽啟用中／收藏光環」。
 - **三大戰鬥流派精簡與 Schema `v10 -> v11` 遷移**：
   - `EQUIP_PRESET_DEFS`、`#battle-preset-bar`（3 欄）、`#equip-presets-card`（保留 `infoTipBtn('equip_presets')`）、`computeBestEquipLoadout`、`openBestEquipModal`、`openEquipSlotModal`、`equipOwnedItem`、`equipNamedSet`、`openChests` 均排除 `life` 類。
   - `STATE_MIGRATIONS` 第 11 項（TDZ 安全，僅用預先初始化常數）自動將舊存檔戰鬥槽中的生活裝替換為最強戰鬥裝，清除 `equipPresets.life` 與自訂組殘留生活裝，並修正 `lastEquipPreset`。

@@ -14929,7 +14929,7 @@
       {
         ver: 'v6.77', date: '2026-12-31', title: '「🌿 生活副裝備槽」全自動生效光環、三大戰鬥流派精簡與全 25 套裝備體檢重製',
         items: [
-          '<strong>全新「🌿 生活副裝備槽」醒目光環卡</strong>：裝備抽屜新增獨立翡翠綠「生活副裝備槽」卡片，常駐顯示亮燈狀態、總生活獎勵倍率與已點亮套裝徽章；點擊即可展開檢視 4 個部位各自自動掛載的最強生活裝，以及全部 5 套生活套裝的 2／4 件光環點燈進度（支援「超限重鑄」視窗直接快速切換生活副槽裝備）',
+          '<strong>全新「🌿 生活副裝備槽」醒目光環卡</strong>：裝備抽屜新增獨立翡翠綠「生活副裝備槽」卡片，常駐顯示亮燈狀態、總生活獎勵倍率與已點亮套裝徽章；點擊即可展開檢視 4 個部位各自自動掛載的最強生活裝，以及全部 5 套生活套裝的 2／4 件光環點燈進度（支援從副槽卡片點擊 ✦ 直開超限重鑄，視窗內亦可按 ⇄ 換件，刷詞條不擋視線）',
           '<strong>5 套生活套裝 100% 自動生效＋收藏永久疊加</strong>：持有任一生活套裝即自動掛載主詞條、星界超限與重鑄詞條，湊齊 2／4 件更會永久點亮疊加生效，升階不倒退；同步強化「晨間行者」2 件（每次打卡自律超載額外延長）與「鋼鐵紀律」4 件（當日完成 3 項紀錄後全隊最終傷害獨立放大）；舊存檔若原本穿著生活裝將自動無痛替換為最強戰鬥裝',
           '<strong>預設組與換裝精簡為三大戰鬥流派</strong>：移除重複的「生活」切換鈕，戰場快速列與裝備抽屜專注「⚔️ 輸出／💰 金錢／⚡ 速刷」三大流派；單件換裝與「一鍵最強」僅排列戰鬥裝，軍械庫與裝備圖鑑內的生活裝統一標註「🌿 自動生效中／副槽啟用中／收藏光環」',
           '<strong>救活速刷流派與修補 4 處戰鬥套裝弱點</strong>：套裝與裝備跳關率改為疊加於碾壓跳關之上（單殺上限提高至 65 關，線上／離線同步）；「時空織者」4 件新增減少每關小怪波數並修復開技暴擊溢出倒扣問題；「超頻魔導」4 件與「量子統帥」4 件改為真正獨立翻倍；「星界永夜」2 件移除過時攻速上限說明並補上二段殘影斬獨立增傷；「深淵大亨」4 件改掉 Boss 本身 10 倍金幣（可觸發暴富）；「重裝軍團」2 件補上對 Boss 增傷；同步修復「BUFF 來源」抽屜套裝敘述空白問題'
@@ -25619,11 +25619,18 @@
       `);
     }
 
-    function openEquipForgeModal(targetEqId) {
+    let equipForgePickerOpen = false;
+    function toggleEquipForgePicker(eqId) {
+      equipForgePickerOpen = !equipForgePickerOpen;
+      openEquipForgeModal(eqId, true);
+    }
+
+    function openEquipForgeModal(targetEqId, keepPicker = false) {
       if (!canAccessEquipForge()) {
         showToast(`歷史最高關卡達第 ${ABYSS_RIFT_UNLOCK_STAGE.toLocaleString()} 關解鎖「裝備星界超限」`, 'info');
         return;
       }
+      if (!keepPicker) equipForgePickerOpen = false;
       ensureAbyssState();
       const g = state.game;
       if ((g.maxStage || 1) >= EQUIP_REFORGE_UNLOCK_STAGE && typeof markOnboardingFlag === 'function') markOnboardingFlag('seenEquipReforge');
@@ -25670,10 +25677,10 @@
       const lifeMountedItems = ['weapon', 'helmet', 'armor', 'aura'].map(s => lifeSlotsForge[s]).filter(Boolean);
 
       openModal(`
-        <div class="space-y-3.5 max-h-[84vh] overflow-y-auto pr-0.5">
+        <div class="space-y-2.5 max-h-[86vh] overflow-y-auto pr-0.5">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <h3 class="text-lg font-extrabold text-white flex items-center gap-2"><span class="text-fuchsia-400">✦</span> 裝備星界超限 &amp; 詞條重鑄${infoTipBtn('endgame_abyss')}</h3>
+              <h3 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2"><span class="text-fuchsia-400">✦</span> 裝備星界超限 &amp; 詞條重鑄${infoTipBtn('endgame_abyss')}</h3>
               <p class="text-[11px] text-slate-400">超限與星界詞條皆提供不被稀釋的獨立乘區（轉生永久保留）</p>
             </div>
             <button onclick="closeModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
@@ -25681,56 +25688,20 @@
 
           <!-- Live Power & Dust Strip -->
           <div class="grid grid-cols-3 gap-1.5 text-center">
-            <div class="p-2 rounded-xl bg-obsidian-950/90 border border-amber-400/35">
+            <button type="button" onclick="openAbyssRiftModal()" class="p-2 rounded-xl bg-obsidian-950/90 border border-amber-400/35 hover:border-fuchsia-400/60 transition cursor-pointer">
               <div class="text-[10px] text-slate-400">虛空星塵</div>
               <div class="font-mono font-black text-amber-300 text-xs mt-0.5">✦ ${fmtNum(dust)}</div>
-            </div>
-            <div class="p-2 rounded-xl bg-obsidian-950/90 border border-fuchsia-400/35">
+              <div class="text-[9px] font-bold text-fuchsia-300/90 leading-tight mt-0.5">🌀 去深淵裂隙拿星塵 →</div>
+            </button>
+            <div class="p-2 rounded-xl bg-obsidian-950/90 border border-fuchsia-400/35 flex flex-col justify-center">
               <div class="text-[10px] text-slate-400">超限獨立終傷</div>
               <div class="font-mono font-black text-fuchsia-300 text-xs mt-0.5">×${totalOvTeamMult.toFixed(2)}</div>
             </div>
-            <div class="p-2 rounded-xl bg-obsidian-950/90 border border-cyan-400/35">
+            <div class="p-2 rounded-xl bg-obsidian-950/90 border border-cyan-400/35 flex flex-col justify-center">
               <div class="text-[10px] text-slate-400">即時綜合 DPS</div>
               <div class="font-mono font-black text-cyan-300 text-xs mt-0.5">${fmtNum(liveDps)}/s</div>
             </div>
           </div>
-
-          <!-- Quick select equipped 4 slots -->
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between">
-              <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">快速切換已穿戴裝備</span>
-              <button onclick="openAbyssRiftModal()" class="text-[10px] font-bold text-fuchsia-300 hover:text-fuchsia-200">🌀 去深淵裂隙拿星塵 →</button>
-            </div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-              ${equippedItems.map(it => {
-                const active = it.id === eq.id;
-                const ov = getEquipOverlimitLv(it.id);
-                return `<button onclick="openEquipForgeModal('${it.id}')" class="p-2 rounded-xl border text-left transition ${active ? 'bg-fuchsia-500/20 border-fuchsia-400 text-white' : 'bg-obsidian-950/80 border-slate-800 text-slate-300 hover:border-slate-600'}">
-                  <div class="text-[10px] text-slate-400 flex items-center justify-between"><span>${EQUIP_SLOTS[it.slot].label}</span><span class="font-mono text-amber-300">Lv.${it.lv}${ov > 0 ? ` ★+${ov}` : ''}</span></div>
-                  <div class="text-[11px] font-bold truncate mt-0.5">${esc(it.name)}</div>
-                </button>`;
-              }).join('')}
-            </div>
-          </div>
-
-          ${lifeMountedItems.length > 0 ? `
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between">
-                <span class="text-[10px] font-bold text-emerald-300 tracking-wider">🌿 快速切換生活副槽裝備（自動生效）</span>
-                <span class="text-[9px] text-emerald-400/80">超限／詞條同步生效</span>
-              </div>
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                ${lifeMountedItems.map(it => {
-                  const active = it.id === eq.id;
-                  const ov = getEquipOverlimitLv(it.id);
-                  return `<button onclick="openEquipForgeModal('${it.id}')" class="p-2 rounded-xl border text-left transition ${active ? 'bg-emerald-500/25 border-emerald-400 text-white' : 'bg-emerald-950/25 border-emerald-500/35 text-emerald-100 hover:border-emerald-400/70'}">
-                    <div class="text-[10px] text-emerald-300/80 flex items-center justify-between"><span>${EQUIP_SLOTS[it.slot].label}</span><span class="font-mono text-amber-300">Lv.${it.lv}${ov > 0 ? ` ★+${ov}` : ''}</span></div>
-                    <div class="text-[11px] font-bold truncate mt-0.5">${esc(it.name)}</div>
-                  </button>`;
-                }).join('')}
-              </div>
-            </div>
-          ` : ''}
 
           <!-- Selected Item Card -->
           <div class="p-3 rounded-xl bg-obsidian-950/90 border ${tInfo.cls} space-y-2">
@@ -25738,31 +25709,71 @@
               <div class="flex items-center gap-1.5 min-w-0">
                 <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${tInfo.badge}">${eq.tier}</span>
                 <span class="text-sm font-extrabold text-white truncate">${esc(eq.name)}</span>
-                <span class="text-[10px] text-slate-400">(${slotInfo.label})</span>
+                <span class="text-[10px] text-slate-400 shrink-0">(${slotInfo.label})</span>
               </div>
-              <span class="text-xs font-mono font-extrabold ${ovLv > 0 ? 'text-fuchsia-300' : 'text-amber-300'} shrink-0">Lv.${lv}${ovLv > 0 ? ` ★+${ovLv}` : '/10'}</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="text-xs font-mono font-extrabold ${ovLv > 0 ? 'text-fuchsia-300' : 'text-amber-300'}">Lv.${lv}${ovLv > 0 ? ` ★+${ovLv}` : '/10'}</span>
+                <button type="button" onclick="toggleEquipForgePicker('${eq.id}')" aria-expanded="${equipForgePickerOpen}" class="px-2 py-0.5 rounded-lg border text-[10px] font-bold transition ${equipForgePickerOpen ? 'bg-fuchsia-500/25 border-fuchsia-400 text-white' : 'bg-slate-800/90 hover:bg-slate-700 border-slate-600/80 text-slate-200'}">${equipForgePickerOpen ? '收合' : '⇄ 換件'}</button>
+              </div>
             </div>
             <div class="flex flex-wrap">${formatItemStatsHtml(eq, lv)}</div>
+            ${equipForgePickerOpen ? `
+              <div class="pt-2 border-t border-slate-800/90 space-y-2">
+                <div class="space-y-1">
+                  <div class="text-[10px] font-bold text-slate-400 tracking-wider">已穿戴戰鬥裝備</div>
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                    ${equippedItems.map(it => {
+                      const active = it.id === eq.id;
+                      const ov = getEquipOverlimitLv(it.id);
+                      return `<button type="button" onclick="openEquipForgeModal('${it.id}')" class="p-1.5 rounded-lg border text-left transition ${active ? 'bg-fuchsia-500/20 border-fuchsia-400 text-white' : 'bg-obsidian-900/90 border-slate-800 text-slate-300 hover:border-slate-600'}">
+                        <div class="text-[9px] text-slate-400 flex items-center justify-between"><span>${EQUIP_SLOTS[it.slot].label}</span><span class="font-mono text-amber-300">Lv.${it.lv}${ov > 0 ? ` ★+${ov}` : ''}</span></div>
+                        <div class="text-[10px] font-bold truncate mt-0.5">${esc(it.name)}</div>
+                      </button>`;
+                    }).join('')}
+                  </div>
+                </div>
+                ${lifeMountedItems.length > 0 ? `
+                  <div class="space-y-1">
+                    <div class="text-[10px] font-bold text-emerald-300 tracking-wider">🌿 生活副槽裝備（自動生效）</div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                      ${lifeMountedItems.map(it => {
+                        const active = it.id === eq.id;
+                        const ov = getEquipOverlimitLv(it.id);
+                        return `<button type="button" onclick="openEquipForgeModal('${it.id}')" class="p-1.5 rounded-lg border text-left transition ${active ? 'bg-emerald-500/25 border-emerald-400 text-white' : 'bg-emerald-950/25 border-emerald-500/35 text-emerald-100 hover:border-emerald-400/70'}">
+                          <div class="text-[9px] text-emerald-300/80 flex items-center justify-between"><span>${EQUIP_SLOTS[it.slot].label}</span><span class="font-mono text-amber-300">Lv.${it.lv}${ov > 0 ? ` ★+${ov}` : ''}</span></div>
+                          <div class="text-[10px] font-bold truncate mt-0.5">${esc(it.name)}</div>
+                        </button>`;
+                      }).join('')}
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+            ` : ''}
           </div>
 
           <!-- Section A: Astral Overlimit (1,000+) -->
-          <div class="p-3 rounded-xl bg-obsidian-950/90 border border-amber-500/35 space-y-2">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <div class="text-xs font-extrabold text-amber-300">★ 星界超限突破（${ovLv} / 5 階）</div>
-              <div class="text-[11px] text-slate-300 font-mono">主詞條 ×${(1 + ovLv * 0.20).toFixed(2)} · 獨立終傷 +${curPieceTeamPct}%</div>
+          ${ovLv >= 5 ? `
+            <div class="px-3 py-2 rounded-xl bg-emerald-950/25 border border-emerald-500/40 flex items-center justify-between gap-2 flex-wrap text-[11px]">
+              <span class="font-bold text-emerald-300">✨ ★+5 星界超限已滿階</span>
+              <span class="font-mono text-slate-200">主詞條 ×${(1 + ovLv * 0.20).toFixed(2)} · 獨立終傷 +${curPieceTeamPct}%</span>
             </div>
-            <div class="grid grid-cols-5 gap-1">
-              ${[1,2,3,4,5].map(step => `<div class="h-1.5 rounded-full ${ovLv >= step ? 'bg-gradient-to-r from-amber-400 to-fuchsia-400' : 'bg-slate-800'}"></div>`).join('')}
-            </div>
-            ${lv < 10
-              ? `<div class="text-[11px] text-slate-400">需先透過寶箱將此裝備升至滿級 <strong class="text-amber-300">Lv.10</strong> 後，即可開啟星界超限（此階每星提供全隊獨立終傷 <strong class="text-amber-300">+${perStarTeamPct}%</strong> 與主詞條 +20%）。</div>`
-              : (ovLv >= 5
-                ? `<div class="text-xs font-bold text-emerald-300">✨ 已達星界超限最高階（★+5・本件全隊獨立終傷 +${curPieceTeamPct}%）！</div>`
+          ` : `
+            <div class="p-3 rounded-xl bg-obsidian-950/90 border border-amber-500/35 space-y-2">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="text-xs font-extrabold text-amber-300">★ 星界超限突破（${ovLv} / 5 階）</div>
+                <div class="text-[11px] text-slate-300 font-mono">主詞條 ×${(1 + ovLv * 0.20).toFixed(2)} · 獨立終傷 +${curPieceTeamPct}%</div>
+              </div>
+              <div class="grid grid-cols-5 gap-1">
+                ${[1,2,3,4,5].map(step => `<div class="h-1.5 rounded-full ${ovLv >= step ? 'bg-gradient-to-r from-amber-400 to-fuchsia-400' : 'bg-slate-800'}"></div>`).join('')}
+              </div>
+              ${lv < 10
+                ? `<div class="text-[11px] text-slate-400">需先透過寶箱將此裝備升至滿級 <strong class="text-amber-300">Lv.10</strong> 後，即可開啟星界超限（此階每星提供全隊獨立終傷 <strong class="text-amber-300">+${perStarTeamPct}%</strong> 與主詞條 +20%）。</div>`
                 : `<div class="flex items-center justify-between gap-2 pt-1">
                     <div class="text-[11px] text-slate-300">突破至 <strong class="text-fuchsia-300">★+${ovLv + 1}</strong>：全隊獨立終傷 <strong class="text-amber-300">+${perStarTeamPct}%</strong>、主詞條 +20%</div>
                     <button onclick="upgradeEquipOverlimit('${eq.id}')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold shrink-0 transition ${dust >= nextOvCost ? 'bg-amber-400 hover:bg-amber-300 text-obsidian-950' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">✦ ${nextOvCost} 超限突破</button>
-                  </div>`)}
-          </div>
+                  </div>`}
+            </div>
+          `}
 
           <!-- Section B: Astral Affix Reforge (3,000+) -->
           <div class="p-3 rounded-xl bg-obsidian-950/90 border ${reforgeUnlocked ? 'border-fuchsia-500/35' : 'border-slate-700/80'} space-y-2.5">
