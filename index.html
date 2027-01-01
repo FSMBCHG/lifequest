@@ -671,6 +671,21 @@
       90% { transform: translate(2px, 0) rotate(2deg) scale(1.22); }
     }
     .chest-shake-anim { animation: chestShakeGlow 0.72s cubic-bezier(.36,.07,.19,.97) both; }
+    @keyframes astralPrismGlow {
+      0%, 100% { border-color: rgba(34, 211, 238, 0.85); box-shadow: 0 0 14px rgba(34, 211, 238, 0.35), 0 0 28px rgba(217, 70, 239, 0.18); }
+      33% { border-color: rgba(232, 121, 249, 0.90); box-shadow: 0 0 16px rgba(232, 121, 249, 0.42), 0 0 30px rgba(251, 191, 36, 0.22); }
+      66% { border-color: rgba(251, 191, 36, 0.90); box-shadow: 0 0 16px rgba(251, 191, 36, 0.40), 0 0 28px rgba(34, 211, 238, 0.22); }
+    }
+    .astral-ex-card {
+      border-width: 1.5px;
+      border-style: solid;
+      border-color: rgba(232, 121, 249, 0.85);
+      background-image: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(46, 16, 101, 0.45), rgba(69, 26, 3, 0.35));
+      animation: astralPrismGlow 3.2s ease-in-out infinite;
+    }
+    .astral-ur-card {
+      box-shadow: 0 0 12px rgba(251, 113, 133, 0.24);
+    }
       /* === Scheme A: Reusable Declarative Feature Lock === */
     .lq-locked {
       opacity: 0.36 !important;
@@ -2329,6 +2344,18 @@
             totalSmeltedCores: 0,
             totalDustSpent: 0
           },
+          astralGacha: {
+            chips: {},
+            sparkCoins: 0,
+            pitySr: 0,
+            pitySsr: 0,
+            pityUr: 0,
+            pityEx: 0,
+            totalDraws: 0,
+            totalJackpotRelics: 0,
+            totalJackpotCores: 0,
+            skipAnim: false
+          },
           dailyLifeDustDate: '',
           discipline: { exp: 0, rank: 1, claimedMilestoneRank: 0, dailyExpTracker: {}, expCurveV: 10, lastEngineWarnDate: '' },
           bonusCompletedTotal: 0,
@@ -3097,7 +3124,7 @@
       return 80 + Math.min(r - 1, 20) * 6;
     }
 
-    const DATA_SCHEMA_VERSION = 13;
+    const DATA_SCHEMA_VERSION = 14;
     const STATE_MIGRATIONS = [
       // v0 -> v1: Legacy equipment + baseline schemaVersion stamp
       (st) => migrateLegacyEquip(st),
@@ -3487,6 +3514,41 @@
           apWeekCount: toNonNegInt(sg.apWeekCount),
           totalSmeltedCores: toNonNegInt(sg.totalSmeltedCores),
           totalDustSpent: toNonNegInt(sg.totalDustSpent)
+        };
+        return st;
+      },
+      // v13 -> v14: Astral Relic Gacha (post-max 100/100 infinite collectible gacha, TDZ-safe)
+      (st) => {
+        if (!st || !st.game || typeof st.game !== 'object') return st;
+        const toNonNegInt = (v) => (typeof v === 'number' && isFinite(v) && v > 0) ? Math.floor(v) : 0;
+        const ag = (st.game.astralGacha && typeof st.game.astralGacha === 'object' && !Array.isArray(st.game.astralGacha))
+          ? st.game.astralGacha
+          : {};
+        const cleanChips = {};
+        if (ag.chips && typeof ag.chips === 'object' && !Array.isArray(ag.chips)) {
+          Object.keys(ag.chips).forEach(cid => {
+            const raw = ag.chips[cid];
+            if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return;
+            const lv = toNonNegInt(raw.lv);
+            if (lv <= 0) return;
+            cleanChips[cid] = {
+              lv,
+              shards: toNonNegInt(raw.shards),
+              totalPulls: Math.max(1, toNonNegInt(raw.totalPulls))
+            };
+          });
+        }
+        st.game.astralGacha = {
+          chips: cleanChips,
+          sparkCoins: toNonNegInt(ag.sparkCoins),
+          pitySr: Math.min(10, toNonNegInt(ag.pitySr)),
+          pitySsr: Math.min(50, toNonNegInt(ag.pitySsr)),
+          pityUr: Math.min(150, toNonNegInt(ag.pityUr)),
+          pityEx: Math.min(400, toNonNegInt(ag.pityEx)),
+          totalDraws: toNonNegInt(ag.totalDraws),
+          totalJackpotRelics: toNonNegInt(ag.totalJackpotRelics),
+          totalJackpotCores: toNonNegInt(ag.totalJackpotCores),
+          skipAnim: !!ag.skipAnim
         };
         return st;
       }
@@ -4371,7 +4433,8 @@
       const discDust = (typeof getDisciplineDustMult === 'function') ? getDisciplineDustMult() : 1;
       const awDust = getArtifactAwakeningSummary().dustMult || 1;
       const msDust = getArtifactOverdriveMilestones().dustMult || 1;
-      return safeMulCap(apDust * perkMult * discDust, awDust * msDust, 1e12);
+      const agDust = (typeof getAstralGachaSummary === 'function') ? getAstralGachaSummary().dustMult : 1;
+      return safeMulCap(apDust * perkMult * discDust, safeMulCap(awDust * msDust, agDust, 1e12), 1e12);
     }
 
     function getMaxStageSkipCap() {
@@ -4384,8 +4447,9 @@
 
     function getMaxOfflineAdvanceStages() {
       const ms = getArtifactOverdriveMilestones();
-      const minFloor = ms.maxOfflineAdvance || 2000;
-      const ratio = ms.maxOfflineAdvanceRatio || 0.60;
+      const agSum = (typeof getAstralGachaSummary === 'function') ? getAstralGachaSummary() : null;
+      const minFloor = (ms.maxOfflineAdvance || 2000) + (agSum ? agSum.offlineCapFloorAdd : 0);
+      const ratio = Math.min(0.97, (ms.maxOfflineAdvanceRatio || 0.60) + (agSum ? agSum.offlineCapRatioAdd : 0));
       const maxStg = Math.max(1, (state && state.game && state.game.maxStage) || 1);
       return Math.max(minFloor, Math.floor(maxStg * ratio));
     }
@@ -4395,15 +4459,17 @@
       if (stg < 3000) return 0;
       const base = 12 + Math.pow((stg - 2999) / 100, 0.85) * 6;
       const msDust = getArtifactOverdriveMilestones().prestigeDustMult || 1;
-      return Math.max(1, Math.round(base * getTotalAbyssDustMult() * msDust));
+      const agPDust = (typeof getAstralGachaSummary === 'function') ? getAstralGachaSummary().prestigeDustMult : 1;
+      return Math.max(1, Math.round(base * getTotalAbyssDustMult() * msDust * agPDust));
     }
 
     function getArtifactOverdriveCost(art, curLv) {
       if (!art || curLv < 0 || curLv >= 5) return null;
       const waveFactor = !art.unlockStage ? 1.0 : (art.unlockStage === 1000 ? 1.5 : 2.5);
+      const disc = (typeof getAstralGachaSummary === 'function') ? getAstralGachaSummary().overdriveCostDisc : 1;
       return {
-        dust: ARTIFACT_OVERDRIVE_DUST_COSTS[curLv],
-        relics: Math.round(ARTIFACT_OVERDRIVE_RELIC_COSTS[curLv] * waveFactor)
+        dust: Math.max(1, Math.round(ARTIFACT_OVERDRIVE_DUST_COSTS[curLv] * disc)),
+        relics: Math.max(1, Math.round(ARTIFACT_OVERDRIVE_RELIC_COSTS[curLv] * waveFactor * disc))
       };
     }
 
@@ -4776,9 +4842,10 @@
         const spBatchAmt = 1 + Math.floor(spLv / 8);
         const goldLg = Math.min(goldLv, 500) * Math.log10(1.32);
         const goldMult = Math.pow(10, Math.min(60, goldLg));
-        const coreYieldMult = (1 + 0.08 * goldLv) * (totalCoreLv >= 100 ? 1.50 : 1.0);
-        const arbitrageRelicMult = 1 + 0.15 * arbLv;
-        const arbitrageDustDisc = Math.max(0.25, 1 / (1 + 0.04 * arbLv));
+        const agSing = (typeof getAstralGachaSummary === 'function') ? getAstralGachaSummary() : null;
+        const coreYieldMult = (1 + 0.08 * goldLv) * (totalCoreLv >= 100 ? 1.50 : 1.0) * (1 + (agSing ? agSing.singCoreYieldAdd : 0));
+        const arbitrageRelicMult = (1 + 0.15 * arbLv) * (agSing ? agSing.singArbRelicMult : 1);
+        const arbitrageDustDisc = Math.max(0.20, (1 / (1 + 0.04 * arbLv)) * (agSing ? agSing.singArbDustDisc : 1));
         const capSmeltLimit = SINGULARITY_CAP_SMELT_BASE_DAILY + (totalCoreLv >= 25 ? 3 : 0) + (totalCoreLv >= 200 ? 4 : 0);
         const apWeeklyCap = SINGULARITY_AP_BASE_WEEKLY_CAP + (totalCoreLv >= 50 ? 2 : 0) + (totalCoreLv >= 200 ? 3 : 0);
         const capSmeltUsed = sg.capSmeltCount || 0;
@@ -4810,7 +4877,7 @@
 
     function getSingularitySpExchangeCost(index, dustDisc) {
       const idx = Math.max(0, Math.floor(Number(index) || 0));
-      const disc = (typeof dustDisc === 'number' && isFinite(dustDisc)) ? Math.max(0.25, Math.min(1, dustDisc)) : 1;
+      const disc = (typeof dustDisc === 'number' && isFinite(dustDisc)) ? Math.max(0.20, Math.min(1, dustDisc)) : 1;
       return {
         cores: Math.max(2, Math.round(3 + idx * 0.65 + Math.pow(idx, 1.25) * 0.12)),
         dust: Math.max(50, Math.round((150 + idx * 45 + Math.pow(idx, 1.35) * 8) * disc))
@@ -4819,7 +4886,7 @@
 
     function getSingularityApExchangeCost(weekIdx, dustDisc) {
       const idx = Math.max(0, Math.floor(Number(weekIdx) || 0));
-      const disc = (typeof dustDisc === 'number' && isFinite(dustDisc)) ? Math.max(0.25, Math.min(1, dustDisc)) : 1;
+      const disc = (typeof dustDisc === 'number' && isFinite(dustDisc)) ? Math.max(0.20, Math.min(1, dustDisc)) : 1;
       return {
         cores: Math.round(5 + idx * 2.5),
         dust: Math.max(100, Math.round((300 + idx * 140) * disc))
@@ -5427,6 +5494,1018 @@
         </div>
       `);
       if (modalPanel) modalPanel.scrollTop = savedScrollTop !== null ? savedScrollTop : 0;
+    }
+
+    // =========================================================================
+    // 4C. ASTRAL RELIC GACHA (POST-MAX 100/100 INFINITE COLLECTIBLE GACHA)
+    // =========================================================================
+    const ASTRAL_GACHA_RARITIES = {
+      R:   { label: 'R',   name: '星屑',     weight: 58.5, color: '#38BDF8', badge: 'bg-sky-500/20 text-sky-200 border border-sky-400/45', cardCls: 'border-sky-500/40', barCls: 'from-sky-500 to-cyan-300', order: 0 },
+      SR:  { label: 'SR',  name: '超新星',   weight: 28.0, color: '#C084FC', badge: 'bg-purple-500/25 text-purple-200 border border-purple-400/50', cardCls: 'border-purple-500/45', barCls: 'from-purple-500 to-fuchsia-300', order: 1 },
+      SSR: { label: 'SSR', name: '星界秘寶', weight: 10.5, color: '#FBBF24', badge: 'bg-amber-500/25 text-amber-200 border border-amber-400/55', cardCls: 'border-amber-400/55', barCls: 'from-amber-400 to-yellow-200', order: 2 },
+      UR:  { label: 'UR',  name: '奇點遺物', weight: 2.6,  color: '#FB7185', badge: 'bg-rose-500/25 text-rose-200 border border-rose-400/60', cardCls: 'border-rose-400/65 astral-ur-card', barCls: 'from-rose-500 to-amber-300', order: 3 },
+      EX:  { label: 'EX',  name: '幻彩原核', weight: 0.4,  color: '#F472B6', badge: 'bg-gradient-to-r from-cyan-400 via-fuchsia-400 to-amber-300 text-obsidian-950 font-black', cardCls: 'astral-ex-card', barCls: 'from-cyan-400 via-fuchsia-400 to-amber-300', order: 4 }
+    };
+    const ASTRAL_GACHA_RARITY_ORDER = ['R', 'SR', 'SSR', 'UR', 'EX'];
+    const ASTRAL_GACHA_PITY = { sr: 10, ssr: 50, ur: 150, ex: 400 };
+    const ASTRAL_SPARK_COSTS = { factionSsr: 60, ur: 150, ex: 400 };
+
+    const ASTRAL_GACHA_FACTIONS = {
+      wealth: {
+        id: 'wealth', name: '黃金財閥', emoji: '🪙', label: '🪙 黃金財閥',
+        pill: 'bg-amber-500/15 border border-amber-400/45 text-amber-200',
+        activePill: 'bg-amber-400 text-obsidian-950 border border-amber-200',
+        border: 'border-amber-500/40', text: 'text-amber-300', bar: 'from-amber-500 to-yellow-300',
+        desc: '主掌怪物金幣、暴富倍率、轉生起始金幣與星金核產量'
+      },
+      reincarnation: {
+        id: 'reincarnation', name: '輪迴聖殿', emoji: '✨', label: '✨ 輪迴聖殿',
+        pill: 'bg-violet-500/15 border border-violet-400/45 text-violet-200',
+        activePill: 'bg-violet-400 text-obsidian-950 border border-violet-200',
+        border: 'border-violet-500/40', text: 'text-violet-300', bar: 'from-violet-500 to-fuchsia-300',
+        desc: '主掌轉生聖物點、轉生 SP、日常聖物與聖物／超頻節約'
+      },
+      voidforge: {
+        id: 'voidforge', name: '虛空工坊', emoji: '🌌', label: '🌌 虛空工坊',
+        pill: 'bg-cyan-500/15 border border-cyan-400/45 text-cyan-200',
+        activePill: 'bg-cyan-400 text-obsidian-950 border border-cyan-200',
+        border: 'border-cyan-500/40', text: 'text-cyan-300', bar: 'from-cyan-500 to-fuchsia-400',
+        desc: '主掌虛空星塵、超限／重鑄折扣、奇點套利與雙倍回響'
+      },
+      discipline: {
+        id: 'discipline', name: '自律共鳴', emoji: '🌿', label: '🌿 自律共鳴',
+        pill: 'bg-emerald-500/15 border border-emerald-400/45 text-emerald-200',
+        activePill: 'bg-emerald-400 text-obsidian-950 border border-emerald-200',
+        border: 'border-emerald-500/40', text: 'text-emerald-300', bar: 'from-emerald-500 to-teal-300',
+        desc: '主掌生活獎勵、魔力回魔、Buff／主動技延時與離線巡航'
+      }
+    };
+    const ASTRAL_FACTION_ORDER = ['wealth', 'reincarnation', 'voidforge', 'discipline'];
+
+    const ASTRAL_GACHA_CHIPS = [
+      // === 🪙 黃金財閥 (6: R2 / SR1 / SSR1 / UR1 / EX1) ===
+      { id: 'ag_w_r1', faction: 'wealth', rarity: 'R', name: '微光鑄幣機', icon: 'coins', desc: '獨立放大怪物與魔王金幣掉落倍率', fmtEffect: (u) => `金幣掉落 ×${(1 + 0.12 * u).toFixed(2)}` },
+      { id: 'ag_w_r2', faction: 'wealth', rarity: 'R', name: '暴富機率核', icon: 'dices', desc: '獨立放大暴富金幣的爆發倍率', fmtEffect: (u) => `暴富倍率 ×${(1 + 0.10 * u).toFixed(2)}` },
+      { id: 'ag_w_sr1', faction: 'wealth', rarity: 'SR', name: '離線金庫閥', icon: 'vault', desc: '獨立放大離線自動巡航收益效率', fmtEffect: (u) => `離線效率 ×${(1 + 0.14 * u).toFixed(2)}` },
+      { id: 'ag_w_ssr1', faction: 'wealth', rarity: 'SSR', name: '輪迴資本印', icon: 'landmark', desc: '放大轉生起始金幣與怪物金幣掉落', fmtEffect: (u) => `起始金幣 ×${(1 + 0.35 * u).toFixed(2)} · 金幣 ×${(1 + 0.08 * u).toFixed(2)}` },
+      { id: 'ag_w_ur1', faction: 'wealth', rarity: 'UR', name: '奇點煉金爐', icon: 'flame', desc: '大幅放大金幣掉落，並提升奇點星金核產量', fmtEffect: (u) => `金幣 ×${(1 + 0.35 * u).toFixed(2)} · 星金核 +${Math.round(Math.min(3.0, 0.04 * u) * 100)}%` },
+      { id: 'ag_w_ex1', faction: 'wealth', rarity: 'EX', name: '奇點原核・萬金矩陣', icon: 'crown', desc: '同步放大三大經濟倍率，並強化開箱聖物／星金核彩蛋機率與產量', fmtEffect: (u) => `金／聖／塵 ×${(1 + 0.25 * u).toFixed(2)} · 彩蛋 +${Math.round(Math.min(2.5, 0.12 * u) * 100)}%` },
+
+      // === ✨ 輪迴聖殿 (6: R2 / SR2 / SSR1 / UR1) ===
+      { id: 'ag_r_r1', faction: 'reincarnation', rarity: 'R', name: '聖源導流晶', icon: 'sparkles', desc: '獨立放大轉生聖物點最終獲取量', fmtEffect: (u) => `轉生聖物 ×${(1 + 0.10 * u).toFixed(2)}` },
+      { id: 'ag_r_r2', faction: 'reincarnation', rarity: 'R', name: '探索減免印', icon: 'badge-percent', desc: '平滑降低聖物探索與升級消耗（上限半價）', fmtEffect: (u) => `聖物費 -${Math.round((1 - Math.max(0.50, 1 / (1 + 0.035 * u))) * 100)}%` },
+      { id: 'ag_r_sr1', faction: 'reincarnation', rarity: 'SR', name: '神經算力晶', icon: 'cpu', desc: '獨立放大轉生天賦點 (SP) 獲取量', fmtEffect: (u) => `轉生 SP +${Math.round(0.05 * u * 100)}%` },
+      { id: 'ag_r_sr2', faction: 'reincarnation', rarity: 'SR', name: '日行聖光核', icon: 'sun', desc: '放大運動／日記與每日裂隙結算的動態聖物點', fmtEffect: (u) => `動態聖物 ×${(1 + 0.12 * u).toFixed(2)}` },
+      { id: 'ag_r_ssr1', faction: 'reincarnation', rarity: 'SSR', name: '超頻節約矩陣', icon: 'gauge', desc: '降低聖物星界超頻雙資源消耗，並強化轉生聖物點', fmtEffect: (u) => `超頻費 -${Math.round((1 - Math.max(0.55, 1 / (1 + 0.03 * u))) * 100)}% · 聖物 ×${(1 + 0.08 * u).toFixed(2)}` },
+      { id: 'ag_r_ur1', faction: 'reincarnation', rarity: 'UR', name: '永恆輪迴星環', icon: 'orbit', desc: '大幅放大轉生聖物點與轉生 SP 獲取量', fmtEffect: (u) => `轉生聖物 ×${(1 + 0.28 * u).toFixed(2)} · SP +${Math.round(0.08 * u * 100)}%` },
+
+      // === 🌌 虛空工坊 (6: R1 / SR1 / SSR2 / UR1 / EX1) ===
+      { id: 'ag_v_r1', faction: 'voidforge', rarity: 'R', name: '星塵收集器', icon: 'star', desc: '獨立放大所有來源的虛空星塵倍率', fmtEffect: (u) => `虛空星塵 ×${(1 + 0.06 * u).toFixed(2)}` },
+      { id: 'ag_v_sr1', faction: 'voidforge', rarity: 'SR', name: '超限節約芯', icon: 'shield-check', desc: '降低裝備星界超限星塵消耗，並提升全局星塵', fmtEffect: (u) => `超限費 -${Math.round((1 - Math.max(0.50, 1 / (1 + 0.035 * u))) * 100)}% · 星塵 ×${(1 + 0.04 * u).toFixed(2)}` },
+      { id: 'ag_v_ssr1', faction: 'voidforge', rarity: 'SSR', name: '重鑄淬鍊芯', icon: 'hammer', desc: '降低雙星界詞條重鑄星塵（最低 12 塵），並增加轉生星塵', fmtEffect: (u) => `重鑄費 -${Math.round((1 - Math.max(0.48, 1 / (1 + 0.032 * u))) * 100)}% · 轉生星塵 ×${(1 + 0.08 * u).toFixed(2)}` },
+      { id: 'ag_v_ssr2', faction: 'voidforge', rarity: 'SSR', name: '裂隙豐收儀', icon: 'radar', desc: '額外放大深淵裂隙首通、每日結算與滿貫星塵禮包', fmtEffect: (u) => `裂隙星塵 ×${(1 + 0.09 * u).toFixed(2)}` },
+      { id: 'ag_v_ur1', faction: 'voidforge', rarity: 'UR', name: '高維套利晶片', icon: 'repeat', desc: '強化全局星塵、奇點換匯聖物產量與換匯星塵折扣', fmtEffect: (u) => `星塵 ×${(1 + 0.16 * u).toFixed(2)} · 換匯聖物 ×${(1 + 0.10 * u).toFixed(2)} · 換匯費 -${Math.round((1 - Math.max(0.50, 1 / (1 + 0.025 * u))) * 100)}%` },
+      { id: 'ag_v_ex1', faction: 'voidforge', rarity: 'EX', name: '時空原核・雙重回響', icon: 'infinity', desc: '轉蛋機率觸發雙倍碎片回響，並放大全部陣營共鳴倍率', fmtEffect: (u) => `回響率 ${u > 0 ? Math.round(Math.min(0.50, 0.10 + 0.022 * u) * 100) : 0}% · 共鳴增幅 ×${Math.min(4.0, 1 + 0.10 * u).toFixed(2)}` },
+
+      // === 🌿 自律共鳴 (6: R2 / SR2 / SSR1 / UR1) ===
+      { id: 'ag_d_r1', faction: 'discipline', rarity: 'R', name: '自律催化晶', icon: 'leaf', desc: '獨立放大生活紀錄金幣與魔力獎勵倍率', fmtEffect: (u) => `生活獎勵 ×${(1 + 0.12 * u).toFixed(2)}` },
+      { id: 'ag_d_r2', faction: 'discipline', rarity: 'R', name: '魔能儲電容', icon: 'battery-charging', desc: '同步放大魔力上限與每秒自動回魔速率', fmtEffect: (u) => `魔力／回魔 ×${(1 + 0.08 * u).toFixed(2)}` },
+      { id: 'ag_d_sr1', faction: 'discipline', rarity: 'SR', name: '超載穩壓芯', icon: 'timer', desc: '延長生活自律超載、狂暴與黃金狂潮持續時間', fmtEffect: (u) => `自律 Buff 時長 +${Math.round((Math.min(2.2, 1 + 0.08 * u) - 1) * 100)}%` },
+      { id: 'ag_d_sr2', faction: 'discipline', rarity: 'SR', name: '超頻延時芯', icon: 'clock', desc: '延長主動技能【超頻疾風】與【黃金駭客】持續時間', fmtEffect: (u) => `雙技延長 +${Math.min(60, 1.5 * u).toFixed(1)} 秒` },
+      { id: 'ag_d_ssr1', faction: 'discipline', rarity: 'SSR', name: '巡航增程儀', icon: 'compass', desc: '提升離線自動推關比例／底限與離線收益效率', fmtEffect: (u) => `離線上限 +${(Math.min(0.12, 0.006 * u) * 100).toFixed(1)}%／+${Math.min(3000, 150 * Math.floor(u))}關 · 效率 ×${(1 + 0.10 * u).toFixed(2)}` },
+      { id: 'ag_d_ur1', faction: 'discipline', rarity: 'UR', name: '永恆自律聖徽', icon: 'award', desc: '同步強化生活獎勵、離線效率與魔力上限／回魔', fmtEffect: (u) => `生活 ×${(1 + 0.25 * u).toFixed(2)} · 離線 ×${(1 + 0.20 * u).toFixed(2)} · 魔力 ×${(1 + 0.15 * u).toFixed(2)}` }
+    ];
+    const ASTRAL_CHIP_MAP = Object.fromEntries(ASTRAL_GACHA_CHIPS.map(c => [c.id, c]));
+
+    const ASTRAL_FACTION_RESONANCES = {
+      wealth: [
+        { stars: 4,   label: '4★',   goldMult: 1.35, desc: '怪物金幣獨立 ×1.35' },
+        { stars: 15,  label: '15★',  goldMult: 2.00, jackpotChanceAdd: 0.05, desc: '金幣獨立 ×2.00 · 暴富機率 +5%' },
+        { stars: 40,  label: '40★',  goldMult: 3.50, jackpotChanceAdd: 0.05, prestigeStartGoldMult: 2.0, desc: '金幣獨立 ×3.50 · 暴富 +5% · 起始金幣 ×2.0' },
+        { stars: 90,  label: '90★',  goldMult: 6.00, jackpotChanceAdd: 0.05, prestigeStartGoldMult: 2.0, singCoreYieldAdd: 0.25, desc: '金幣獨立 ×6.00 · 暴富 +5% · 起始金幣 ×2.0 · 星金核 +25%' },
+        { stars: 200, label: '200★', goldMult: 12.0, jackpotChanceAdd: 0.05, prestigeStartGoldMult: 2.0, singCoreYieldAdd: 0.60, desc: '金幣獨立 ×12.0 · 暴富 +5% · 起始金幣 ×2.0 · 星金核 +60%' }
+      ],
+      reincarnation: [
+        { stars: 4,   label: '4★',   relicMult: 1.30, desc: '轉生聖物點獨立 ×1.30' },
+        { stars: 15,  label: '15★',  relicMult: 1.85, artifactCostDiscBonus: 0.10, desc: '聖物獨立 ×1.85 · 聖物探索／升級費 -10%' },
+        { stars: 40,  label: '40★',  relicMult: 3.00, artifactCostDiscBonus: 0.10, spBonus: 0.25, desc: '聖物獨立 ×3.00 · 聖物費 -10% · 轉生 SP +25%' },
+        { stars: 90,  label: '90★',  relicMult: 5.50, artifactCostDiscBonus: 0.10, spBonus: 0.25, overdriveCostDiscBonus: 0.15, desc: '聖物獨立 ×5.50 · 聖物費 -10% · SP +25% · 超頻費 -15%' },
+        { stars: 200, label: '200★', relicMult: 10.0, artifactCostDiscBonus: 0.10, spBonus: 0.60, overdriveCostDiscBonus: 0.15, desc: '聖物獨立 ×10.0 · 聖物費 -10% · SP +60% · 超頻費 -15%' }
+      ],
+      voidforge: [
+        { stars: 4,   label: '4★',   dustMult: 1.20, desc: '虛空星塵獨立 ×1.20' },
+        { stars: 15,  label: '15★',  dustMult: 1.50, reforgeCostDiscBonus: 0.10, desc: '星塵獨立 ×1.50 · 詞條重鑄費額外 -10%' },
+        { stars: 40,  label: '40★',  dustMult: 2.10, reforgeCostDiscBonus: 0.10, overlimitCostDiscBonus: 0.15, desc: '星塵獨立 ×2.10 · 重鑄 -10% · 裝備超限費 -15%' },
+        { stars: 90,  label: '90★',  dustMult: 3.20, reforgeCostDiscBonus: 0.10, overlimitCostDiscBonus: 0.15, singArbRelicMult: 1.30, desc: '星塵 ×3.20 · 重鑄 -10% · 超限 -15% · 換匯聖物 +30%' },
+        { stars: 200, label: '200★', dustMult: 5.00, reforgeCostDiscBonus: 0.10, overlimitCostDiscBonus: 0.15, singArbRelicMult: 1.30, boxDustMult: 1.50, desc: '星塵 ×5.00 · 重鑄 -10% · 超限 -15% · 換匯聖物 +30% · 開箱星塵 ×1.50' }
+      ],
+      discipline: [
+        { stars: 4,   label: '4★',   lifeRewardMult: 1.35, desc: '生活獎勵獨立 ×1.35' },
+        { stars: 15,  label: '15★',  lifeRewardMult: 2.00, manaMult: 1.25, desc: '生活獎勵 ×2.00 · 魔力上限＆回魔 +25%' },
+        { stars: 40,  label: '40★',  lifeRewardMult: 3.20, manaMult: 1.25, offlineMult: 1.80, desc: '生活獎勵 ×3.20 · 魔力 +25% · 離線效率 ×1.80' },
+        { stars: 90,  label: '90★',  lifeRewardMult: 5.50, manaMult: 1.25, offlineMult: 1.80, activeDurSec: 10, desc: '生活獎勵 ×5.50 · 魔力 +25% · 離線 ×1.80 · 主動技 +10s' },
+        { stars: 200, label: '200★', lifeRewardMult: 10.0, manaMult: 1.25, offlineMult: 1.80, activeDurSec: 10, offlineCapRatioAdd: 0.05, offlineCapFloorAdd: 500, desc: '生活獎勵 ×10.0 · 魔力 +25% · 離線 ×1.80 · 主動技 +10s · 離線上限 +5%／+500關' }
+      ]
+    };
+
+    let astralCodexTab = 'chips';
+    let astralCodexFactionFilter = 'ALL';
+
+    function ensureAstralGachaState() {
+      if (!state || !state.game) {
+        return {
+          chips: {}, sparkCoins: 0, pitySr: 0, pitySsr: 0, pityUr: 0, pityEx: 0,
+          totalDraws: 0, totalJackpotRelics: 0, totalJackpotCores: 0, skipAnim: false
+        };
+      }
+      const g = state.game;
+      const toInt = (v) => (typeof v === 'number' && isFinite(v) && v > 0) ? Math.floor(v) : 0;
+      if (!g.astralGacha || typeof g.astralGacha !== 'object' || Array.isArray(g.astralGacha)) {
+        g.astralGacha = {
+          chips: {}, sparkCoins: 0, pitySr: 0, pitySsr: 0, pityUr: 0, pityEx: 0,
+          totalDraws: 0, totalJackpotRelics: 0, totalJackpotCores: 0, skipAnim: false
+        };
+      }
+      const ag = g.astralGacha;
+      if (!ag.chips || typeof ag.chips !== 'object' || Array.isArray(ag.chips)) ag.chips = {};
+      ag.sparkCoins = toInt(ag.sparkCoins);
+      ag.pitySr = Math.min(ASTRAL_GACHA_PITY.sr, toInt(ag.pitySr));
+      ag.pitySsr = Math.min(ASTRAL_GACHA_PITY.ssr, toInt(ag.pitySsr));
+      ag.pityUr = Math.min(ASTRAL_GACHA_PITY.ur, toInt(ag.pityUr));
+      ag.pityEx = Math.min(ASTRAL_GACHA_PITY.ex, toInt(ag.pityEx));
+      ag.totalDraws = toInt(ag.totalDraws);
+      ag.totalJackpotRelics = toInt(ag.totalJackpotRelics);
+      ag.totalJackpotCores = toInt(ag.totalJackpotCores);
+      ag.skipAnim = !!ag.skipAnim;
+      return ag;
+    }
+
+    function isAstralGachaUnlocked() {
+      if (!state || !state.game || !state.game.ownedEquip) return false;
+      if (typeof EQUIPMENT_CATALOG === 'undefined' || !EQUIPMENT_CATALOG.length) return false;
+      const owned = state.game.ownedEquip;
+      return EQUIPMENT_CATALOG.every(e => Number(owned[e.id] || 0) >= 10);
+    }
+
+    function getAstralChipShardsNeeded(lv, rarity) {
+      const l = Math.max(1, Math.floor(Number(lv) || 1));
+      if (rarity === 'R') return Math.min(30, 1 + Math.floor(l / 2));
+      if (rarity === 'SR') return Math.min(20, 1 + Math.floor(l / 3));
+      if (rarity === 'SSR') return Math.min(12, 1 + Math.floor(l / 4));
+      if (rarity === 'UR') return Math.min(6, 1 + Math.floor(l / 5));
+      return Math.min(4, 1 + Math.floor(l / 6)); // EX
+    }
+
+    function calcAstralChipEffectiveUnits(lv) {
+      const l = Math.max(0, Math.floor(Number(lv) || 0));
+      if (l <= 0) return 0;
+      if (l <= 10) return l;
+      if (l <= 30) return 10 + (l - 10) * 0.55;
+      return 21 + 3.2 * (Math.sqrt(l - 20) - Math.sqrt(10));
+    }
+
+    function getAstralGachaSummary() {
+      return _cached('astralGachaSum', String(_perfCacheEpoch), 500, () => {
+        const defaultSum = {
+          unlocked: false, ownedCount: 0, totalStars: 0,
+          factionStars: { wealth: 0, reincarnation: 0, voidforge: 0, discipline: 0 },
+          activeFactionTiers: { wealth: null, reincarnation: null, voidforge: null, discipline: null },
+          goldMult: 1, jackpotChanceAdd: 0, jackpotMult: 1, prestigeStartGoldMult: 1,
+          relicMult: 1, spMult: 1, lifeRelicMult: 1,
+          dustMult: 1, prestigeDustMult: 1, riftDustMult: 1, boxDustMult: 1,
+          artifactCostDisc: 1, overdriveCostDisc: 1, overlimitCostDisc: 1, reforgeCostDisc: 1,
+          singCoreYieldAdd: 0, singArbRelicMult: 1, singArbDustDisc: 1,
+          lifeRewardMult: 1, manaMult: 1, lifeBuffDurMult: 1, activeDurBonusSec: 0,
+          offlineMult: 1, offlineCapRatioAdd: 0, offlineCapFloorAdd: 0,
+          echoChance: 0, resAmp: 1, jackpotEggBoost: 0
+        };
+        if (!state || !state.game) return defaultSum;
+        const unlocked = isAstralGachaUnlocked();
+        const ag = ensureAstralGachaState();
+        const chips = ag.chips || {};
+
+        let ownedCount = 0;
+        let totalStars = 0;
+        const factionStars = { wealth: 0, reincarnation: 0, voidforge: 0, discipline: 0 };
+        const activeFactionTiers = { wealth: null, reincarnation: null, voidforge: null, discipline: null };
+
+        let goldMult = 1, jackpotChanceAdd = 0, jackpotMult = 1, prestigeStartGoldMult = 1;
+        let relicMult = 1, spAdd = 0, lifeRelicMult = 1;
+        let dustMult = 1, prestigeDustMult = 1, riftDustMult = 1, boxDustMult = 1;
+        let artifactCostDisc = 1, overdriveCostDisc = 1, overlimitCostDisc = 1, reforgeCostDisc = 1;
+        let singCoreYieldAdd = 0, singArbRelicMult = 1, singArbDustDisc = 1;
+        let lifeRewardMult = 1, manaMult = 1, lifeBuffDurMult = 1, activeDurBonusSec = 0;
+        let offlineMult = 1, offlineCapRatioAdd = 0, offlineCapFloorAdd = 0;
+        let echoChance = 0, resAmp = 1, jackpotEggBoost = 0;
+
+        // Pass 1: Read all 24 chips (NOTE: NEVER call getSingularitySummary() here!)
+        ASTRAL_GACHA_CHIPS.forEach(chip => {
+          const entry = chips[chip.id];
+          const lv = entry ? Math.max(0, Math.floor(Number(entry.lv) || 0)) : 0;
+          if (lv <= 0) return;
+          ownedCount++;
+          totalStars += lv;
+          if (factionStars[chip.faction] !== undefined) factionStars[chip.faction] += lv;
+          const u = calcAstralChipEffectiveUnits(lv);
+          switch (chip.id) {
+            case 'ag_w_r1':   goldMult = safeMulCap(goldMult, 1 + 0.12 * u, 1e60); break;
+            case 'ag_w_r2':   jackpotMult = safeMulCap(jackpotMult, 1 + 0.10 * u, 1e20); break;
+            case 'ag_w_sr1':  offlineMult = safeMulCap(offlineMult, 1 + 0.14 * u, 1e40); break;
+            case 'ag_w_ssr1':
+              prestigeStartGoldMult = safeMulCap(prestigeStartGoldMult, 1 + 0.35 * u, 1e20);
+              goldMult = safeMulCap(goldMult, 1 + 0.08 * u, 1e60);
+              break;
+            case 'ag_w_ur1':
+              goldMult = safeMulCap(goldMult, 1 + 0.35 * u, 1e60);
+              singCoreYieldAdd += Math.min(3.0, 0.04 * u);
+              break;
+            case 'ag_w_ex1':
+              goldMult = safeMulCap(goldMult, 1 + 0.25 * u, 1e60);
+              relicMult = safeMulCap(relicMult, 1 + 0.25 * u, 1e60);
+              dustMult = safeMulCap(dustMult, 1 + 0.25 * u, 1e20);
+              jackpotEggBoost = Math.min(2.5, 0.12 * u);
+              break;
+            case 'ag_r_r1':   relicMult = safeMulCap(relicMult, 1 + 0.10 * u, 1e60); break;
+            case 'ag_r_r2':   artifactCostDisc *= 1 / (1 + 0.035 * u); break;
+            case 'ag_r_sr1':  spAdd += 0.05 * u; break;
+            case 'ag_r_sr2':  lifeRelicMult = safeMulCap(lifeRelicMult, 1 + 0.12 * u, 1e30); break;
+            case 'ag_r_ssr1':
+              overdriveCostDisc *= 1 / (1 + 0.03 * u);
+              relicMult = safeMulCap(relicMult, 1 + 0.08 * u, 1e60);
+              break;
+            case 'ag_r_ur1':
+              relicMult = safeMulCap(relicMult, 1 + 0.28 * u, 1e60);
+              spAdd += 0.08 * u;
+              break;
+            case 'ag_v_r1':   dustMult = safeMulCap(dustMult, 1 + 0.06 * u, 1e20); break;
+            case 'ag_v_sr1':
+              overlimitCostDisc *= 1 / (1 + 0.035 * u);
+              dustMult = safeMulCap(dustMult, 1 + 0.04 * u, 1e20);
+              break;
+            case 'ag_v_ssr1':
+              reforgeCostDisc *= 1 / (1 + 0.032 * u);
+              prestigeDustMult = safeMulCap(prestigeDustMult, 1 + 0.08 * u, 1e20);
+              break;
+            case 'ag_v_ssr2': riftDustMult = safeMulCap(riftDustMult, 1 + 0.09 * u, 1e20); break;
+            case 'ag_v_ur1':
+              dustMult = safeMulCap(dustMult, 1 + 0.16 * u, 1e20);
+              singArbRelicMult = safeMulCap(singArbRelicMult, 1 + 0.10 * u, 1e20);
+              singArbDustDisc *= 1 / (1 + 0.025 * u);
+              break;
+            case 'ag_v_ex1':
+              echoChance = Math.min(0.50, 0.10 + 0.022 * u);
+              resAmp = Math.min(4.0, 1 + 0.10 * u);
+              break;
+            case 'ag_d_r1':   lifeRewardMult = safeMulCap(lifeRewardMult, 1 + 0.12 * u, 1e30); break;
+            case 'ag_d_r2':   manaMult = safeMulCap(manaMult, 1 + 0.08 * u, 1e10); break;
+            case 'ag_d_sr1':  lifeBuffDurMult = Math.min(2.2, 1 + 0.08 * u); break;
+            case 'ag_d_sr2':  activeDurBonusSec += Math.min(60, 1.5 * u); break;
+            case 'ag_d_ssr1':
+              offlineCapRatioAdd += Math.min(0.12, 0.006 * u);
+              offlineCapFloorAdd += Math.min(3000, 150 * Math.floor(u));
+              offlineMult = safeMulCap(offlineMult, 1 + 0.10 * u, 1e40);
+              break;
+            case 'ag_d_ur1':
+              lifeRewardMult = safeMulCap(lifeRewardMult, 1 + 0.25 * u, 1e30);
+              offlineMult = safeMulCap(offlineMult, 1 + 0.20 * u, 1e40);
+              manaMult = safeMulCap(manaMult, 1 + 0.15 * u, 1e10);
+              break;
+          }
+        });
+
+        // Pass 2: Apply 4-Faction Resonance tiers amplified by EX resAmp (clamped to hard safety bounds)
+        const ampMult = (m) => 1 + (Math.max(1, Number(m) || 1) - 1) * resAmp;
+        ASTRAL_FACTION_ORDER.forEach(fid => {
+          const tiers = ASTRAL_FACTION_RESONANCES[fid] || [];
+          const stars = factionStars[fid] || 0;
+          let active = null;
+          for (let i = tiers.length - 1; i >= 0; i--) {
+            if (stars >= tiers[i].stars) { active = tiers[i]; break; }
+          }
+          activeFactionTiers[fid] = active;
+          if (!active) return;
+          if (active.goldMult) goldMult = safeMulCap(goldMult, ampMult(active.goldMult), 1e60);
+          if (active.jackpotChanceAdd) jackpotChanceAdd += active.jackpotChanceAdd;
+          if (active.prestigeStartGoldMult) prestigeStartGoldMult = safeMulCap(prestigeStartGoldMult, ampMult(active.prestigeStartGoldMult), 1e20);
+          if (active.singCoreYieldAdd) singCoreYieldAdd += active.singCoreYieldAdd;
+          if (active.relicMult) relicMult = safeMulCap(relicMult, ampMult(active.relicMult), 1e60);
+          if (active.artifactCostDiscBonus) artifactCostDisc *= (1 - active.artifactCostDiscBonus);
+          if (active.spBonus) spAdd += active.spBonus * resAmp;
+          if (active.overdriveCostDiscBonus) overdriveCostDisc *= (1 - active.overdriveCostDiscBonus);
+          if (active.dustMult) dustMult = safeMulCap(dustMult, ampMult(active.dustMult), 1e20);
+          if (active.reforgeCostDiscBonus) reforgeCostDisc *= (1 - active.reforgeCostDiscBonus);
+          if (active.overlimitCostDiscBonus) overlimitCostDisc *= (1 - active.overlimitCostDiscBonus);
+          if (active.singArbRelicMult) singArbRelicMult = safeMulCap(singArbRelicMult, ampMult(active.singArbRelicMult), 1e20);
+          if (active.boxDustMult) boxDustMult = safeMulCap(boxDustMult, ampMult(active.boxDustMult), 1e6);
+          if (active.lifeRewardMult) lifeRewardMult = safeMulCap(lifeRewardMult, ampMult(active.lifeRewardMult), 1e30);
+          if (active.manaMult) manaMult = safeMulCap(manaMult, ampMult(active.manaMult), 1e10);
+          if (active.offlineMult) offlineMult = safeMulCap(offlineMult, ampMult(active.offlineMult), 1e40);
+          if (active.activeDurSec) activeDurBonusSec += active.activeDurSec;
+          if (active.offlineCapRatioAdd) offlineCapRatioAdd += active.offlineCapRatioAdd;
+          if (active.offlineCapFloorAdd) offlineCapFloorAdd += active.offlineCapFloorAdd;
+        });
+
+        const spMult = Math.min(6.0, 1 + spAdd);
+        artifactCostDisc = Math.max(0.50, Math.min(1, artifactCostDisc));
+        overdriveCostDisc = Math.max(0.55, Math.min(1, overdriveCostDisc));
+        overlimitCostDisc = Math.max(0.50, Math.min(1, overlimitCostDisc));
+        reforgeCostDisc = Math.max(0.48, Math.min(1, reforgeCostDisc));
+        singArbDustDisc = Math.max(0.50, Math.min(1, singArbDustDisc));
+        singCoreYieldAdd = Math.min(4.5, Math.max(0, singCoreYieldAdd));
+        activeDurBonusSec = Math.min(70, Math.max(0, activeDurBonusSec));
+        offlineCapRatioAdd = Math.min(0.25, Math.max(0, offlineCapRatioAdd));
+        offlineCapFloorAdd = Math.min(4000, Math.max(0, Math.round(offlineCapFloorAdd)));
+
+        return {
+          unlocked, ownedCount, totalStars, factionStars, activeFactionTiers,
+          goldMult, jackpotChanceAdd, jackpotMult, prestigeStartGoldMult,
+          relicMult, spMult, lifeRelicMult,
+          dustMult, prestigeDustMult, riftDustMult, boxDustMult,
+          artifactCostDisc, overdriveCostDisc, overlimitCostDisc, reforgeCostDisc,
+          singCoreYieldAdd, singArbRelicMult, singArbDustDisc,
+          lifeRewardMult, manaMult, lifeBuffDurMult, activeDurBonusSec,
+          offlineMult, offlineCapRatioAdd, offlineCapFloorAdd,
+          echoChance, resAmp, jackpotEggBoost
+        };
+      });
+    }
+
+    function getEquipOverlimitCost(curOv) {
+      const idx = Math.floor(Number(curOv));
+      if (typeof EQUIP_OVERLIMIT_COSTS === 'undefined' || !isFinite(idx) || idx < 0 || idx >= EQUIP_OVERLIMIT_COSTS.length) return null;
+      const base = EQUIP_OVERLIMIT_COSTS[idx];
+      if (!base) return null;
+      const disc = getAstralGachaSummary().overlimitCostDisc;
+      return Math.max(1, Math.round(base * disc));
+    }
+
+    function getEquipReforgeCost() {
+      const base = typeof EQUIP_REFORGE_COST !== 'undefined' ? EQUIP_REFORGE_COST : 25;
+      const disc = getAstralGachaSummary().reforgeCostDisc;
+      return Math.max(12, Math.round(base * disc));
+    }
+
+    function grantAstralChipCopy(ag, chip, extraShards = 0) {
+      if (!ag.chips || typeof ag.chips !== 'object') ag.chips = {};
+      const extra = Math.max(0, Math.floor(Number(extraShards) || 0));
+      const cur = ag.chips[chip.id];
+      if (!cur || !cur.lv || cur.lv <= 0) {
+        const entry = { lv: 1, shards: extra, totalPulls: 1 };
+        let starsGained = 0;
+        while (entry.shards >= getAstralChipShardsNeeded(entry.lv, chip.rarity)) {
+          entry.shards -= getAstralChipShardsNeeded(entry.lv, chip.rarity);
+          entry.lv++;
+          starsGained++;
+        }
+        ag.chips[chip.id] = entry;
+        return { isNew: true, prevLv: 0, newLv: entry.lv, prevShards: 0, newShards: entry.shards, shardsGained: 1 + extra, starsGained };
+      }
+      const prevLv = Math.max(1, Math.floor(Number(cur.lv) || 1));
+      const prevShards = Math.max(0, Math.floor(Number(cur.shards) || 0));
+      const shardsGained = 1 + extra;
+      cur.shards = prevShards + shardsGained;
+      cur.totalPulls = (Number(cur.totalPulls) || 0) + 1;
+      let starsGained = 0;
+      while (cur.shards >= getAstralChipShardsNeeded(cur.lv, chip.rarity)) {
+        cur.shards -= getAstralChipShardsNeeded(cur.lv, chip.rarity);
+        cur.lv++;
+        starsGained++;
+      }
+      return { isNew: false, prevLv, newLv: cur.lv, prevShards, newShards: cur.shards, shardsGained, starsGained };
+    }
+
+    function pickWeightedAstralRarity(allowed) {
+      let totalW = 0;
+      for (let i = 0; i < allowed.length; i++) totalW += ASTRAL_GACHA_RARITIES[allowed[i]].weight;
+      let r = Math.random() * totalW;
+      for (let i = 0; i < allowed.length; i++) {
+        r -= ASTRAL_GACHA_RARITIES[allowed[i]].weight;
+        if (r <= 0) return allowed[i];
+      }
+      return allowed[allowed.length - 1];
+    }
+
+    function rollOneAstralGachaPull(ag, sum) {
+      ag.pitySr = (ag.pitySr || 0) + 1;
+      ag.pitySsr = (ag.pitySsr || 0) + 1;
+      ag.pityUr = (ag.pityUr || 0) + 1;
+      ag.pityEx = (ag.pityEx || 0) + 1;
+      ag.totalDraws = (ag.totalDraws || 0) + 1;
+      ag.sparkCoins = (ag.sparkCoins || 0) + 1;
+
+      let rarity = 'R';
+      let pityHit = null;
+      if (ag.pityEx >= ASTRAL_GACHA_PITY.ex) {
+        rarity = 'EX'; pityHit = 'EX';
+      } else if (ag.pityUr >= ASTRAL_GACHA_PITY.ur) {
+        rarity = pickWeightedAstralRarity(['UR', 'EX']); pityHit = 'UR+';
+      } else if (ag.pitySsr >= ASTRAL_GACHA_PITY.ssr) {
+        rarity = pickWeightedAstralRarity(['SSR', 'UR', 'EX']); pityHit = 'SSR+';
+      } else if (ag.pitySr >= ASTRAL_GACHA_PITY.sr) {
+        rarity = pickWeightedAstralRarity(['SR', 'SSR', 'UR', 'EX']); pityHit = 'SR+';
+      } else {
+        rarity = pickWeightedAstralRarity(ASTRAL_GACHA_RARITY_ORDER);
+      }
+
+      // Reset ONLY eligible pity counters (never accidentally wipe a higher-tier counter)
+      if (rarity === 'EX') {
+        ag.pityEx = 0; ag.pityUr = 0; ag.pitySsr = 0; ag.pitySr = 0;
+      } else if (rarity === 'UR') {
+        ag.pityUr = 0; ag.pitySsr = 0; ag.pitySr = 0;
+      } else if (rarity === 'SSR') {
+        ag.pitySsr = 0; ag.pitySr = 0;
+      } else if (rarity === 'SR') {
+        ag.pitySr = 0;
+      }
+
+      const pool = ASTRAL_GACHA_CHIPS.filter(c => c.rarity === rarity);
+      const chip = pool[Math.floor(Math.random() * pool.length)] || ASTRAL_GACHA_CHIPS[0];
+
+      const echoHit = !!(sum.echoChance > 0 && Math.random() < sum.echoChance);
+      const grant = grantAstralChipCopy(ag, chip, echoHit ? 1 : 0);
+
+      const maxStg = Math.max(1, (state.game.maxStage || state.game.stage || 1));
+      let dustGain = 0;
+      if (maxStg >= 1000) {
+        dustGain = Math.max(1, Math.round((8 + Math.floor(maxStg / 1000) * 2) * getTotalAbyssDustMult() * sum.boxDustMult));
+        state.game.abyssDust = (state.game.abyssDust || 0) + dustGain;
+      }
+
+      let jackpotRelics = 0;
+      if ((state.game.prestiges || 0) >= 1) {
+        const relChance = Math.min(0.40, 0.15 * (1 + sum.jackpotEggBoost));
+        if (Math.random() < relChance) {
+          const rollT = Math.random();
+          const ratio = rollT < 0.65 ? 0.08 : (rollT < 0.90 ? 0.15 : 0.25);
+          const anchor = calcPrestigeRelicsForStage(Math.max(100, maxStg));
+          const rawRel = safeMulCap(safeMulCap(anchor, ratio, 1e292), 1 + sum.jackpotEggBoost * 0.5, 1e292);
+          jackpotRelics = Math.max(25, rawRel < 1e15 ? Math.round(rawRel) : rawRel);
+          state.game.relics = safeClampNum((state.game.relics || 0) + jackpotRelics, 1e292);
+          ag.totalJackpotRelics = (ag.totalJackpotRelics || 0) + 1;
+        }
+      }
+
+      let jackpotCores = 0;
+      if (maxStg >= SINGULARITY_UNLOCK_STAGE) {
+        const coreChance = Math.min(0.08, 0.025 * (1 + sum.jackpotEggBoost));
+        if (Math.random() < coreChance) {
+          const rollC = Math.random();
+          const baseCore = rollC < 0.70 ? 1 : (rollC < 0.94 ? 2 : 3);
+          jackpotCores = Math.max(1, Math.round(baseCore * (1 + sum.jackpotEggBoost * 0.4)));
+          const sg = ensureSingularityState();
+          sg.cores = (sg.cores || 0) + jackpotCores;
+          ag.totalJackpotCores = (ag.totalJackpotCores || 0) + jackpotCores;
+        }
+      }
+
+      return { chip, rarity, pityHit, echoHit, ...grant, dustGain, jackpotRelics, jackpotCores };
+    }
+
+    function toggleAstralSkipAnim() {
+      const ag = ensureAstralGachaState();
+      ag.skipAnim = !ag.skipAnim;
+      saveState();
+      if (currentTab === 'battle') {
+        renderBattleDrawer();
+        refreshIcons(document.getElementById('battle-drawer-content'));
+      }
+    }
+
+    function renderAstralChipMiniBar(chip, lv, shards) {
+      const need = getAstralChipShardsNeeded(lv, chip.rarity);
+      const pct = Math.min(100, Math.round((shards / Math.max(1, need)) * 100));
+      const rInfo = ASTRAL_GACHA_RARITIES[chip.rarity];
+      return `
+        <div class="flex items-center gap-1.5 mt-1">
+          <div class="flex-1 h-1.5 rounded-full bg-slate-800 overflow-hidden">
+            <div class="h-full rounded-full bg-gradient-to-r ${rInfo.barCls}" style="width:${pct}%"></div>
+          </div>
+          <span class="text-[9px] font-mono text-slate-400 shrink-0">${shards}/${need} 碎片</span>
+        </div>
+      `;
+    }
+
+    function openAstralGacha(countOrAll = 1) {
+      if (!isAstralGachaUnlocked()) {
+        showToast('需先將全部 100 件裝備升至 Lv.10，即可開啟【星界秘寶轉蛋機】！', 'info');
+        return;
+      }
+      const available = state.game.chests || 0;
+      if (available <= 0) {
+        showToast('目前沒有寶箱可開啟，擊敗每 100 關 Boss、每週試煉王或完成自律里程碑可獲得！', 'info');
+        return;
+      }
+      const totalToOpen = countOrAll === 'all'
+        ? available
+        : Math.min(available, Math.max(1, countOrAll === 'ten' ? 10 : (Number(countOrAll) || 1)));
+      state.game.chests -= totalToOpen;
+
+      const ag = ensureAstralGachaState();
+      if (typeof markOnboardingFlag === 'function') {
+        markOnboardingFlag('openedChest');
+        markOnboardingFlag('seenAstralGacha');
+      }
+
+      let curSum = getAstralGachaSummary();
+      const resultsMap = {};
+      let totalDust = 0;
+      let totalJackpotRelics = 0;
+      let relicJackpotHits = 0;
+      let totalJackpotCores = 0;
+      let coreJackpotHits = 0;
+      let echoHits = 0;
+      let totalStarsGained = 0;
+      let highestOrder = -1;
+      let highestRarity = 'R';
+
+      for (let i = 0; i < totalToOpen; i++) {
+        const res = rollOneAstralGachaPull(ag, curSum);
+        totalDust += res.dustGain;
+        if (res.jackpotRelics > 0) {
+          totalJackpotRelics = safeClampNum(totalJackpotRelics + res.jackpotRelics, 1e292);
+          relicJackpotHits++;
+        }
+        if (res.jackpotCores > 0) {
+          totalJackpotCores += res.jackpotCores;
+          coreJackpotHits++;
+        }
+        if (res.echoHit) echoHits++;
+        totalStarsGained += res.starsGained;
+        const ord = ASTRAL_GACHA_RARITIES[res.rarity].order;
+        if (ord > highestOrder) { highestOrder = ord; highestRarity = res.rarity; }
+
+        if (!resultsMap[res.chip.id]) {
+          resultsMap[res.chip.id] = {
+            chip: res.chip,
+            isNew: res.isNew,
+            prevLv: res.prevLv,
+            newLv: res.newLv,
+            newShards: res.newShards,
+            pulls: 1,
+            shardsGained: res.shardsGained,
+            starsGained: res.starsGained,
+            echoCount: res.echoHit ? 1 : 0,
+            pityHit: res.pityHit
+          };
+        } else {
+          const rec = resultsMap[res.chip.id];
+          rec.newLv = res.newLv;
+          rec.newShards = res.newShards;
+          rec.pulls++;
+          rec.shardsGained += res.shardsGained;
+          rec.starsGained += res.starsGained;
+          if (res.echoHit) rec.echoCount++;
+          if (res.pityHit) rec.pityHit = res.pityHit;
+        }
+        // Recompute live multipliers when an EX chip or Voidforge chip unlocks or stars up mid-batch
+        if ((res.isNew || res.starsGained > 0) && (res.chip.id === 'ag_w_ex1' || res.chip.id === 'ag_v_ex1' || res.chip.faction === 'voidforge')) {
+          invalidatePerfCaches();
+          curSum = getAstralGachaSummary();
+        }
+      }
+
+      invalidatePerfCaches();
+      saveState();
+      updateHUD();
+      if (currentTab === 'battle') {
+        renderBattleDrawer();
+        refreshIcons(document.getElementById('battle-drawer-content'));
+      }
+
+      const merged = Object.values(resultsMap).sort((a, b) => {
+        const rd = ASTRAL_GACHA_RARITIES[b.chip.rarity].order - ASTRAL_GACHA_RARITIES[a.chip.rarity].order;
+        if (rd !== 0) return rd;
+        if (a.isNew !== b.isNew) return a.isNew ? -1 : 1;
+        if (b.starsGained !== a.starsGained) return b.starsGained - a.starsGained;
+        return b.newLv - a.newLv;
+      });
+      const highTier = highestOrder >= 2; // SSR, UR, EX
+      const isExHit = highestRarity === 'EX';
+      const chargeInfo = ASTRAL_GACHA_RARITIES[highestRarity];
+
+      const showResult = () => {
+        playSfx(highTier ? 'gacha_rare' : 'gacha');
+        if (highTier && state.settings && state.settings.confettiEnabled && typeof confetti === 'function') {
+          try {
+            confetti({ particleCount: isExHit ? 160 : (highestRarity === 'UR' ? 120 : 85), spread: isExHit ? 105 : 80, origin: { y: 0.55 } });
+            if (isExHit) setTimeout(() => { try { confetti({ particleCount: 90, spread: 120, origin: { y: 0.45 } }); } catch (_) {} }, 220);
+          } catch (_) {}
+        }
+        const remChests = state.game.chests || 0;
+        const jackpotBanner = (relicJackpotHits > 0 || coreJackpotHits > 0) ? `
+          <div class="p-2.5 rounded-xl bg-gradient-to-r from-amber-500/20 via-fuchsia-500/20 to-violet-500/20 border border-amber-400/55 text-center space-y-0.5">
+            <div class="text-[11px] font-black text-amber-200 tracking-wide">🎉 歐氣彩蛋暴擊！</div>
+            <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-xs font-extrabold">
+              ${relicJackpotHits > 0 ? `<span class="text-violet-200">✨ 聖物點 +${fmtNum(totalJackpotRelics)}（×${relicJackpotHits} 次）</span>` : ''}
+              ${coreJackpotHits > 0 ? `<span class="text-amber-300">🪙 星金核 +${fmtNum(totalJackpotCores)}（×${coreJackpotHits} 次）</span>` : ''}
+            </div>
+          </div>
+        ` : '';
+
+        if (totalToOpen === 1 && merged.length === 1) {
+          const r = merged[0];
+          const rInfo = ASTRAL_GACHA_RARITIES[r.chip.rarity];
+          const fInfo = ASTRAL_GACHA_FACTIONS[r.chip.faction];
+          const uNew = calcAstralChipEffectiveUnits(r.newLv);
+          openModal(`
+            <div class="text-center py-1 space-y-3">
+              <div>
+                <p class="text-[10px] uppercase tracking-widest font-bold ${isExHit ? 'text-fuchsia-300' : 'text-cyan-300'}">${r.isNew ? '解鎖全新星界秘寶晶片！' : (r.starsGained > 0 ? '碎片溢滿・自動星階突破！' : '獲得星界秘寶碎片')}</p>
+                <div class="mt-2.5 p-4 rounded-2xl bg-obsidian-950/95 border ${rInfo.cardCls} space-y-2">
+                  <div class="w-14 h-14 mx-auto rounded-2xl bg-slate-900/90 border flex items-center justify-center" style="border-color:${rInfo.color}; color:${rInfo.color};">
+                    <i data-lucide="${r.chip.icon}" class="w-7 h-7"></i>
+                  </div>
+                  <div class="flex items-center justify-center gap-1.5 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${rInfo.badge}">${rInfo.label} ${rInfo.name}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${fInfo.pill}">${fInfo.label}</span>
+                    ${r.pityHit ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/20 text-amber-200 border border-amber-400/40">${r.pityHit} 保底</span>` : ''}
+                  </div>
+                  <h3 class="text-lg font-extrabold text-white">${esc(r.chip.name)}</h3>
+                  <div class="text-xs font-mono font-extrabold ${r.isNew ? 'text-cyan-300' : (r.starsGained > 0 ? 'text-amber-300' : 'text-indigo-200')}">
+                    ${r.isNew ? `NEW ★${r.newLv}` : (r.starsGained > 0 ? `★${r.prevLv} → ★${r.newLv}` : `★${r.newLv}`)}
+                    <span class="text-slate-400 font-normal">（+${r.shardsGained} 碎片${r.echoCount > 0 ? ' · ⚡雙倍回響' : ''}）</span>
+                  </div>
+                  ${renderAstralChipMiniBar(r.chip, r.newLv, r.newShards)}
+                  <div class="text-[11px] font-semibold text-emerald-300 pt-1">${esc(r.chip.fmtEffect(uNew))}</div>
+                  <div class="text-[10px] text-slate-400">${esc(r.chip.desc)}</div>
+                </div>
+              </div>
+              <div class="flex items-center justify-center gap-2 flex-wrap text-[11px] font-bold">
+                <span class="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-200">🪙 天井幣 +1</span>
+                ${totalDust > 0 ? `<span class="px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-cyan-200">✦ 星塵 +${fmtNum(totalDust)}</span>` : ''}
+              </div>
+              ${jackpotBanner}
+              <div class="flex gap-2">
+                <button type="button" onclick="closeModal(); renderCurrentView()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">關閉</button>
+                ${remChests > 0 ? `<button type="button" onclick="openAstralGacha(1)" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-fuchsia-600 to-amber-500 hover:from-fuchsia-500 hover:to-amber-400 text-white text-xs font-extrabold">再抽 1 次（剩 ${remChests}）</button>` : ''}
+              </div>
+            </div>
+          `);
+          return;
+        }
+
+        const newCnt = merged.filter(r => r.isNew).length;
+        openModal(`
+          <div class="space-y-3 py-0.5">
+            <div class="text-center space-y-1">
+              <p class="text-[10px] uppercase tracking-widest font-bold ${isExHit ? 'text-fuchsia-300' : 'text-amber-300'}">星界秘寶連抽結算</p>
+              <h3 class="text-lg font-extrabold text-white">共開啟 ${totalToOpen} 個寶箱</h3>
+              <p class="text-[11px] text-slate-300 flex items-center justify-center gap-x-2 gap-y-0.5 flex-wrap">
+                <span>新解鎖 <strong class="text-cyan-300">${newCnt}</strong></span>
+                <span>升星 <strong class="text-amber-300">+${totalStarsGained}★</strong></span>
+                ${echoHits > 0 ? `<span>回響 <strong class="text-fuchsia-300">×${echoHits}</strong></span>` : ''}
+                <span>天井幣 <strong class="text-amber-200">+${totalToOpen}</strong></span>
+                ${totalDust > 0 ? `<span>星塵 <strong class="text-cyan-300">✦+${fmtNum(totalDust)}</strong></span>` : ''}
+              </p>
+            </div>
+            ${jackpotBanner}
+            <div class="space-y-1.5 max-h-[52vh] overflow-y-auto pr-1">
+              ${merged.map(r => {
+                const rInfo = ASTRAL_GACHA_RARITIES[r.chip.rarity];
+                const fInfo = ASTRAL_GACHA_FACTIONS[r.chip.faction];
+                const uNew = calcAstralChipEffectiveUnits(r.newLv);
+                const starTxt = r.isNew ? `NEW ★${r.newLv}` : (r.starsGained > 0 ? `★${r.prevLv}→★${r.newLv}` : `★${r.newLv}`);
+                return `
+                  <div class="p-2.5 rounded-xl bg-obsidian-950/90 border ${rInfo.cardCls} space-y-0.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+                        <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold shrink-0 ${rInfo.badge}">${rInfo.label}</span>
+                        <span class="text-xs font-extrabold text-white truncate">${esc(r.chip.name)}</span>
+                        <span class="text-[9px] px-1.5 py-0.5 rounded-full ${fInfo.pill} shrink-0">${fInfo.emoji}</span>
+                        ${r.pulls > 1 ? `<span class="text-[10px] font-mono text-slate-400">×${r.pulls}</span>` : ''}
+                        ${r.echoCount > 0 ? `<span class="text-[9px] px-1 rounded bg-fuchsia-500/20 text-fuchsia-200 font-bold">回響×${r.echoCount}</span>` : ''}
+                      </div>
+                      <span class="text-[11px] font-mono font-extrabold shrink-0 ${r.isNew ? 'text-cyan-300' : (r.starsGained > 0 ? 'text-amber-300' : 'text-indigo-200')}">${starTxt}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 text-[10px]">
+                      <span class="text-emerald-300/95 truncate">${esc(r.chip.fmtEffect(uNew))}</span>
+                      <span class="text-slate-400 font-mono shrink-0">+${r.shardsGained}碎</span>
+                    </div>
+                    ${renderAstralChipMiniBar(r.chip, r.newLv, r.newShards)}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            <div class="flex gap-2 pt-1">
+              ${remChests >= 10 ? `<button type="button" onclick="openAstralGacha(10)" class="flex-1 py-2.5 rounded-xl bg-fuchsia-600/90 hover:bg-fuchsia-500 text-white text-xs font-extrabold">再來 10 連</button>` : ''}
+              ${remChests > 0 ? `<button type="button" onclick="openAstralGacha('all')" class="flex-1 py-2.5 rounded-xl bg-amber-500/90 hover:bg-amber-400 text-obsidian-950 text-xs font-extrabold">全開剩餘 (${remChests})</button>` : ''}
+              <button type="button" onclick="closeModal(); renderCurrentView()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">收下戰利品</button>
+            </div>
+          </div>
+        `);
+      };
+
+      if (ag.skipAnim) {
+        showResult();
+        return;
+      }
+
+      openModal(`
+        <div class="text-center py-6 space-y-4">
+          <div class="text-[11px] font-bold tracking-widest uppercase ${isExHit ? 'text-fuchsia-300' : 'text-amber-300'}">Summoning Astral Relic</div>
+          <div class="w-24 h-24 mx-auto rounded-3xl border-2 flex items-center justify-center bg-obsidian-950 chest-shake-anim ${isExHit ? 'astral-ex-card' : ''}" style="border-color:${chargeInfo.color}; box-shadow:0 0 38px ${chargeInfo.color}77;">
+            <span class="text-5xl select-none">${isExHit ? '🌌' : '💎'}</span>
+          </div>
+          <div class="text-sm font-extrabold text-white">${totalToOpen > 1 ? `星界轉蛋機召喚中（${totalToOpen} 抽）…` : '星界轉蛋機共鳴中…'}</div>
+          <div class="w-40 h-1.5 mx-auto rounded-full bg-slate-800 overflow-hidden">
+            <div class="h-full animate-pulse" style="width:100%; background:${chargeInfo.color};"></div>
+          </div>
+        </div>
+      `);
+      setTimeout(showResult, 680);
+    }
+
+    function openAstralGachaOddsModal() {
+      const ag = ensureAstralGachaState();
+      const tierRows = ASTRAL_GACHA_RARITY_ORDER.map(rk => {
+        const info = ASTRAL_GACHA_RARITIES[rk];
+        const cnt = ASTRAL_GACHA_CHIPS.filter(c => c.rarity === rk).length;
+        const pityTxt = rk === 'SR' ? `10 抽 (${ag.pitySr}/10)` : rk === 'SSR' ? `50 抽 (${ag.pitySsr}/50)` : rk === 'UR' ? `150 抽 (${ag.pityUr}/150)` : rk === 'EX' ? `400 抽 (${ag.pityEx}/400)` : '—';
+        return `<tr class="border-t border-slate-800/80"><td class="py-1.5 px-2 text-left"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${info.badge}">${info.label} ${info.name}</span></td><td class="font-mono text-slate-200">${cnt} 種</td><td class="font-mono font-bold" style="color:${info.color}">${info.weight.toFixed(1)}%</td><td class="font-mono text-[10px] text-slate-300">${pityTxt}</td></tr>`;
+      }).join('');
+      openModal(`
+        <div class="space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="text-base font-extrabold text-white flex items-center gap-1.5"><span>🌌</span><span>星界秘寶轉蛋規則與機率</span></h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">全部 100 件裝備滿級後自動啟用 · 累計已抽 ${ag.totalDraws} 次</p>
+            </div>
+            <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-slate-700/70">
+            <table class="w-full text-[11px] text-center">
+              <thead class="bg-slate-800/80 text-slate-300"><tr><th class="py-1.5 px-2 text-left">稀有度</th><th>種類</th><th>基礎機率</th><th>獨立保底</th></tr></thead>
+              <tbody>${tierRows}</tbody>
+            </table>
+          </div>
+          <div class="rounded-xl bg-obsidian-950/90 border border-slate-700/70 p-3 space-y-1.5 text-[11px] text-slate-300 leading-relaxed">
+            <div>• <strong class="text-white">純經濟與機能定位</strong>：24 顆星界秘寶晶片與 4 大陣營共鳴皆聚焦金幣、聖物點、虛空星塵、轉生 SP、費用折扣與放置便利，轉生永久保留。</div>
+            <div>• <strong class="text-white">無上限碎片升星</strong>：重複抽到自動轉為晶片碎片並無上限升星（越高星所需碎片隨階梯平滑提升，成長永遠有效且穩健）。</div>
+            <div>• <strong class="text-white">獨立四軌保底</strong>：抽中更高階時不會誤清尚未觸發的高階保底；例如抽中 UR 會重置 SR+／SSR+／UR+，EX 的 400 抽硬保底會繼續累積直至抽中 EX。</div>
+            <div>• <strong class="text-white">必得獎勵與彩蛋</strong>：每抽必送 <strong>1 枚天井幣</strong>，第 1,000 關後保留基礎虛空星塵；已轉生有機會觸發<strong>動態聖物點暴擊</strong>，第 10,000 關後還有極低機率開出 <strong>🪙 星金核大獎</strong>。</div>
+            <div>• <strong class="text-white">天井自選商店</strong>：可用 <strong>60 幣</strong>換指定陣營 SSR+ 箱（固定 75% SSR／25% UR，不含 EX）、<strong>150 幣</strong>自選 UR、<strong>400 幣</strong>自選 EX 彩金。</div>
+          </div>
+          <button type="button" onclick="closeModal()" class="w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs">關閉說明</button>
+        </div>
+      `);
+    }
+
+    function openAstralChipCodexModal(tab = null, factionFilter = null) {
+      if (tab) astralCodexTab = tab;
+      if (factionFilter) astralCodexFactionFilter = factionFilter;
+      const ag = ensureAstralGachaState();
+      const sum = getAstralGachaSummary();
+
+      let bodyHtml = '';
+      if (astralCodexTab === 'resonance') {
+        bodyHtml = `
+          <div class="space-y-2.5">
+            ${sum.resAmp > 1.001 ? `<div class="px-2.5 py-1.5 rounded-xl bg-fuchsia-500/15 border border-fuchsia-400/45 text-[11px] font-bold text-fuchsia-200 text-center">🌌 【時空原核】共鳴增幅生效中：陣營倍率增幅 ×${sum.resAmp.toFixed(2)}</div>` : ''}
+            ${ASTRAL_FACTION_ORDER.map(fid => {
+              const f = ASTRAL_GACHA_FACTIONS[fid];
+              const stars = sum.factionStars[fid] || 0;
+              const tiers = ASTRAL_FACTION_RESONANCES[fid] || [];
+              const nextT = tiers.find(t => stars < t.stars);
+              const pct = nextT ? Math.min(100, Math.round((stars / nextT.stars) * 100)) : 100;
+              return `
+                <div class="p-3 rounded-xl bg-obsidian-950/90 border ${f.border} space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="text-xs font-extrabold ${f.text}">${f.label}</div>
+                      <div class="text-[10px] text-slate-400 truncate">${esc(f.desc)}</div>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono font-black text-white shrink-0">${stars}★</span>
+                  </div>
+                  <div class="space-y-0.5">
+                    <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r ${f.bar}" style="width:${pct}%"></div></div>
+                    <div class="text-[10px] text-slate-400 text-right">${nextT ? `距下一階 ${nextT.label} 還差 ${nextT.stars - stars}★` : '已解鎖全部 5 階陣營共鳴！'}</div>
+                  </div>
+                  <div class="space-y-1">
+                    ${tiers.map(t => {
+                      const ok = stars >= t.stars;
+                      return `<div class="px-2 py-1 rounded-lg border text-[10px] flex items-center justify-between gap-2 ${ok ? 'bg-emerald-500/15 border-emerald-400/45 text-emerald-200' : 'bg-slate-900/70 border-slate-800 text-slate-400'}">
+                        <span class="font-mono font-extrabold shrink-0">${t.label}</span>
+                        <span class="text-right">${esc(t.desc)}${ok ? ' ✓' : ''}</span>
+                      </div>`;
+                    }).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else {
+        const list = ASTRAL_GACHA_CHIPS
+          .filter(c => astralCodexFactionFilter === 'ALL' || c.faction === astralCodexFactionFilter)
+          .sort((a, b) => {
+            const rd = ASTRAL_GACHA_RARITIES[b.rarity].order - ASTRAL_GACHA_RARITIES[a.rarity].order;
+            return rd !== 0 ? rd : a.id.localeCompare(b.id);
+          });
+        bodyHtml = `
+          <div class="flex items-center gap-1 flex-wrap">
+            <button type="button" onclick="openAstralChipCodexModal('chips','ALL')" class="px-2.5 py-1 rounded-full text-[10px] font-bold transition ${astralCodexFactionFilter === 'ALL' ? 'bg-indigo-500 text-white' : 'bg-slate-800 text-slate-300'}">全部 (24)</button>
+            ${ASTRAL_FACTION_ORDER.map(fid => {
+              const f = ASTRAL_GACHA_FACTIONS[fid];
+              const act = astralCodexFactionFilter === fid;
+              return `<button type="button" onclick="openAstralChipCodexModal('chips','${fid}')" class="px-2 py-1 rounded-full text-[10px] font-bold transition ${act ? f.activePill : f.pill}">${f.label}</button>`;
+            }).join('')}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${list.map(chip => {
+              const entry = ag.chips[chip.id];
+              const lv = entry ? (entry.lv || 0) : 0;
+              const shards = entry ? (entry.shards || 0) : 0;
+              const rInfo = ASTRAL_GACHA_RARITIES[chip.rarity];
+              const fInfo = ASTRAL_GACHA_FACTIONS[chip.faction];
+              const u = calcAstralChipEffectiveUnits(lv > 0 ? lv : 1);
+              return `
+                <div class="p-2.5 rounded-xl bg-obsidian-950/90 border ${lv > 0 ? rInfo.cardCls : 'border-slate-800 opacity-65'} space-y-1">
+                  <div class="flex items-center justify-between gap-1.5">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold shrink-0 ${rInfo.badge}">${rInfo.label}</span>
+                      <span class="text-xs font-extrabold text-white truncate">${esc(chip.name)}</span>
+                    </div>
+                    <span class="text-[10px] font-mono font-black shrink-0 ${lv > 0 ? 'text-amber-300' : 'text-slate-500'}">${lv > 0 ? `★${lv}` : '未解鎖'}</span>
+                  </div>
+                  <div class="flex items-center gap-1 text-[9px]">
+                    <span class="px-1.5 py-0.5 rounded-full ${fInfo.pill}">${fInfo.emoji} ${fInfo.name}</span>
+                  </div>
+                  <div class="text-[10px] ${lv > 0 ? 'text-emerald-300 font-semibold' : 'text-slate-400'}">${lv > 0 ? esc(chip.fmtEffect(u)) : `★1 效果：${esc(chip.fmtEffect(1))}`}</div>
+                  <div class="text-[9px] text-slate-400 leading-snug">${esc(chip.desc)}</div>
+                  ${lv > 0 ? renderAstralChipMiniBar(chip, lv, shards) : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      openModal(`
+        <div class="space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="text-base font-extrabold text-white flex items-center gap-1.5"><span>💠</span><span>星界秘寶晶片圖鑑＆共鳴</span></h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">已收集 ${sum.ownedCount}/24 種 · 總星數 ${sum.totalStars}★ · 🪙 天井幣 ${ag.sparkCoins}</p>
+            </div>
+            <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-obsidian-950 border border-slate-800">
+            <button type="button" onclick="openAstralChipCodexModal('chips')" class="py-1.5 rounded-lg text-xs font-extrabold transition ${astralCodexTab === 'chips' ? 'bg-gradient-to-r from-cyan-500 to-fuchsia-500 text-obsidian-950' : 'text-slate-400 hover:text-white'}">💠 24 晶片一覽</button>
+            <button type="button" onclick="openAstralChipCodexModal('resonance')" class="py-1.5 rounded-lg text-xs font-extrabold transition ${astralCodexTab === 'resonance' ? 'bg-gradient-to-r from-amber-400 to-fuchsia-500 text-obsidian-950' : 'text-slate-400 hover:text-white'}">⚡ 4 大陣營共鳴</button>
+          </div>
+          ${bodyHtml}
+          <button type="button" onclick="closeModal()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">關閉</button>
+        </div>
+      `);
+    }
+
+    function openAstralSparkShopModal(confirmKey = null) {
+      const ag = ensureAstralGachaState();
+      const coins = ag.sparkCoins || 0;
+      const urChips = ASTRAL_GACHA_CHIPS.filter(c => c.rarity === 'UR');
+      const exChips = ASTRAL_GACHA_CHIPS.filter(c => c.rarity === 'EX');
+
+      const renderDirectCard = (chip, cost) => {
+        const key = `chip:${chip.id}`;
+        const isConfirm = confirmKey === key;
+        const can = coins >= cost;
+        const entry = ag.chips[chip.id];
+        const lv = entry ? (entry.lv || 0) : 0;
+        const rInfo = ASTRAL_GACHA_RARITIES[chip.rarity];
+        const fInfo = ASTRAL_GACHA_FACTIONS[chip.faction];
+        return `
+          <div class="p-2.5 rounded-xl bg-obsidian-950/90 border ${rInfo.cardCls} space-y-1.5 flex flex-col justify-between">
+            <div class="space-y-1">
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold ${rInfo.badge}">${rInfo.label}</span>
+                <span class="text-[10px] font-mono text-amber-300">${lv > 0 ? `目前 ★${lv}` : '未解鎖'}</span>
+              </div>
+              <div class="text-xs font-extrabold text-white">${esc(chip.name)}</div>
+              <div class="text-[9px] text-slate-400">${fInfo.label} · ${esc(chip.desc)}</div>
+            </div>
+            ${isConfirm ? `
+              <div class="grid grid-cols-2 gap-1.5 pt-1">
+                <button type="button" onclick="openAstralSparkShopModal(null)" class="py-1.5 rounded-lg bg-slate-800 text-slate-300 text-[10px] font-bold">取消</button>
+                <button type="button" onclick="redeemAstralSparkDirect('${chip.id}')" class="py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-obsidian-950 text-[10px] font-black">確認 -${cost} 幣</button>
+              </div>
+            ` : `
+              <button type="button" ${can ? `onclick="openAstralSparkShopModal('${key}')"` : 'disabled'} class="w-full py-1.5 rounded-lg text-[11px] font-extrabold transition ${can ? 'bg-gradient-to-r from-amber-500 to-fuchsia-500 hover:from-amber-400 hover:to-fuchsia-400 text-white' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">🪙 ${cost} 兌換</button>
+            `}
+          </div>
+        `;
+      };
+
+      openModal(`
+        <div class="space-y-3.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="text-base font-extrabold text-white flex items-center gap-1.5"><span>🎯</span><span>星界天井自選商店</span></h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">每抽必贈 +1 枚天井幣，純收藏自選保底（零資源失衡）</p>
+            </div>
+            <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          <div class="p-2.5 rounded-xl bg-amber-500/15 border border-amber-400/45 flex items-center justify-between">
+            <span class="text-xs font-bold text-amber-200">目前持有星界天井幣</span>
+            <span class="text-base font-mono font-black text-amber-300">🪙 ${fmtNum(coins)}</span>
+          </div>
+
+          <div class="space-y-2">
+            <div>
+              <div class="text-xs font-extrabold text-cyan-200">指定陣營 SSR+ 秘寶箱（${ASTRAL_SPARK_COSTS.factionSsr} 幣）</div>
+              <div class="text-[10px] text-slate-400">固定 75% 該陣營 SSR ／ 25% 該陣營 UR（不含 EX，四陣營完全對等）</div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              ${ASTRAL_FACTION_ORDER.map(fid => {
+                const f = ASTRAL_GACHA_FACTIONS[fid];
+                const key = `fac:${fid}`;
+                const isConfirm = confirmKey === key;
+                const can = coins >= ASTRAL_SPARK_COSTS.factionSsr;
+                return `
+                  <div class="p-2.5 rounded-xl bg-obsidian-950/90 border ${f.border} space-y-1.5">
+                    <div class="text-xs font-extrabold ${f.text}">${f.label}</div>
+                    <div class="text-[9px] text-slate-400 leading-snug">隨機獲得該陣營 SSR (75%) 或 UR (25%)</div>
+                    ${isConfirm ? `
+                      <div class="grid grid-cols-2 gap-1">
+                        <button type="button" onclick="openAstralSparkShopModal(null)" class="py-1.5 rounded-lg bg-slate-800 text-slate-300 text-[10px] font-bold">取消</button>
+                        <button type="button" onclick="redeemAstralSparkFaction('${fid}')" class="py-1.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-obsidian-950 text-[10px] font-black">確認 -60</button>
+                      </div>
+                    ` : `
+                      <button type="button" ${can ? `onclick="openAstralSparkShopModal('${key}')"` : 'disabled'} class="w-full py-1.5 rounded-lg text-[11px] font-extrabold transition ${can ? 'bg-cyan-600 hover:bg-cyan-500 text-white' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">🪙 ${ASTRAL_SPARK_COSTS.factionSsr} 兌換</button>
+                    `}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="text-xs font-extrabold text-rose-300">指定 UR 奇點遺物自選（${ASTRAL_SPARK_COSTS.ur} 幣）</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${urChips.map(c => renderDirectCard(c, ASTRAL_SPARK_COSTS.ur)).join('')}
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="text-xs font-extrabold text-fuchsia-300">指定 EX 幻彩原核自選（${ASTRAL_SPARK_COSTS.ex} 幣）</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${exChips.map(c => renderDirectCard(c, ASTRAL_SPARK_COSTS.ex)).join('')}
+            </div>
+          </div>
+
+          <button type="button" onclick="closeModal()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">關閉商店</button>
+        </div>
+      `);
+    }
+
+    function redeemAstralSparkFaction(factionId) {
+      const f = ASTRAL_GACHA_FACTIONS[factionId];
+      if (!f) return;
+      const ag = ensureAstralGachaState();
+      const cost = ASTRAL_SPARK_COSTS.factionSsr;
+      if ((ag.sparkCoins || 0) < cost) {
+        showToast(`星界天井幣不足（需要 ${cost} 枚）`, 'danger');
+        return;
+      }
+      // Strictly exclude EX chips so all 4 factions have identical expected value
+      const ssrPool = ASTRAL_GACHA_CHIPS.filter(c => c.faction === factionId && c.rarity === 'SSR');
+      const urPool = ASTRAL_GACHA_CHIPS.filter(c => c.faction === factionId && c.rarity === 'UR');
+      const pickUr = urPool.length > 0 && (ssrPool.length === 0 || Math.random() < 0.25);
+      const pool = pickUr ? urPool : ssrPool;
+      if (pool.length === 0) return;
+      const chip = pool[Math.floor(Math.random() * pool.length)];
+
+      ag.sparkCoins -= cost;
+      const grant = grantAstralChipCopy(ag, chip, 0);
+      invalidatePerfCaches();
+      saveState();
+      updateHUD();
+      if (currentTab === 'battle') renderBattleDrawer();
+      playSfx('gacha_rare');
+      showToast(`🎯 天井兌換【${f.name}】：獲得 [${chip.rarity}] ${chip.name}（${grant.isNew ? 'NEW ★1' : (grant.starsGained > 0 ? `★${grant.prevLv}→★${grant.newLv}` : '+1 碎片')}）！`, 'gold');
+      openAstralSparkShopModal(null);
+    }
+
+    function redeemAstralSparkDirect(chipId) {
+      const chip = ASTRAL_CHIP_MAP[chipId];
+      if (!chip || (chip.rarity !== 'UR' && chip.rarity !== 'EX')) return;
+      const cost = chip.rarity === 'EX' ? ASTRAL_SPARK_COSTS.ex : ASTRAL_SPARK_COSTS.ur;
+      const ag = ensureAstralGachaState();
+      if ((ag.sparkCoins || 0) < cost) {
+        showToast(`星界天井幣不足（需要 ${cost} 枚）`, 'danger');
+        return;
+      }
+      ag.sparkCoins -= cost;
+      const grant = grantAstralChipCopy(ag, chip, 0);
+      invalidatePerfCaches();
+      saveState();
+      updateHUD();
+      if (currentTab === 'battle') renderBattleDrawer();
+      playSfx('gacha_rare');
+      if (chip.rarity === 'EX' && state.settings && state.settings.confettiEnabled && typeof confetti === 'function') {
+        try { confetti({ particleCount: 120, spread: 95, origin: { y: 0.55 } }); } catch (_) {}
+      }
+      showToast(`🎯 天井自選兌換：獲得 [${chip.rarity}] ${chip.name}（${grant.isNew ? 'NEW ★1' : (grant.starsGained > 0 ? `★${grant.prevLv}→★${grant.newLv}` : '+1 碎片')}）！`, 'gold');
+      openAstralSparkShopModal(null);
     }
 
     function getArtifactMaxLv(art) {
@@ -6869,7 +7948,8 @@
       const maxCapMs = 12 * 3600 * 1000;
       if (!state.game.lifeBuffs) state.game.lifeBuffs = { overloadUntil: 0, furyUntil: 0, furyMult: 3.0, goldRushUntil: 0 };
       const lb = state.game.lifeBuffs;
-      const durMult = 1 + getSkillTreeSum('buffDur');
+      const agBuffDur = (typeof getAstralGachaSummary === 'function') ? getAstralGachaSummary().lifeBuffDurMult : 1;
+      const durMult = (1 + getSkillTreeSum('buffDur')) * agBuffDur;
       if (overloadMins > 0) {
         const extraOvMins = (typeof getSetBonusSummary === 'function' ? (getSetBonusSummary().overloadExtraMins || 0) : 0);
         const nextOv = Math.max(now, lb.overloadUntil || 0) + Math.round((overloadMins + extraOvMins) * durMult) * 60000;
@@ -7586,6 +8666,14 @@
           '第 10,000 關解鎖，轉生永久保留！透過金幣階梯鑄造與每日封頂超熔凝煉永久通貨「星金核」，承接大後期溢出的金幣與虛空星塵。',
           '四大核心純粹反哺聖物點、天賦點、金幣飛輪與換匯效率（不直接加傷害）；高維換匯站支援純星塵換聖物點、雙通貨換 SP 及每週限量 AP（引擎非休眠狀態即可兌換）。'
         ]
+      },
+      astral_gacha: {
+        guideId: 'endgame_astral_gacha',
+        title: '星界秘寶轉蛋機（滿裝無限轉蛋）',
+        items: [
+          '全部 100 件裝備達 Lv.10 滿級後永久啟用，轉生保留！可抽出 24 顆五階純經濟與機能秘寶晶片，重複自動轉碎片無上限升星，並湊齊 4 大陣營共鳴（不直接加傷害）。',
+          '內建四條互不干擾的獨立保底，每抽必送 1 枚天井幣與基礎虛空星塵，並有機會觸發動態聖物點暴擊與萬關後的星金核大獎；天井商店可自選兌換指定陣營 SSR+ 箱、UR 與 EX 原核。'
+        ]
       }
     };
 
@@ -7945,6 +9033,7 @@
         const awG = typeof getArtifactAwakeningSummary === 'function' ? getArtifactAwakeningSummary() : { goldMult: 1 };
         const discGoldBoost = (getDisciplinePerks().lifeDomain && lb.anyBoostActive) ? 2.0 : 1.0;
         const singGoldM = (typeof getSingularitySummary === 'function') ? getSingularitySummary().goldMult : 1;
+        const agGoldM = (typeof getAstralGachaSummary === 'function') ? getAstralGachaSummary().goldMult : 1;
         const baseGold = safeMulCap(
           (1 + eqGold + sb.goldMult + ms.goldMult)
             * (1 + getArtSum('gold') + getSkillTreeSum('gold'))
@@ -7954,7 +9043,7 @@
             * (1 + getEquipCodexBonusSummary().gold),
           safeMulCap(
             safeMulCap(afxG.goldFinalMultVal, awG.goldMult, 1e80),
-            safeMulCap(getApIndependentMults().goldFinalMult * discGoldBoost, singGoldM, 1e120),
+            safeMulCap(getApIndependentMults().goldFinalMult * discGoldBoost, safeMulCap(singGoldM, agGoldM, 1e100), 1e120),
             1e140
           ),
           1e200
@@ -7968,7 +9057,8 @@
       const nowMs = Date.now();
       return _cached('maxMana', `${_getCombatCacheKey(nowMs)}|${_getLifeCacheKey()}`, 200, () => {
         const sb = getSetBonusSummary();
-        return Math.round(60 * (1 + getArtSum('mana') + (getEquipStatSum('mana') / 100) + sb.mana + getMilestoneSummary().mana));
+        const agManaM = (typeof getAstralGachaSummary === 'function') ? getAstralGachaSummary().manaMult : 1;
+        return Math.round(60 * (1 + getArtSum('mana') + (getEquipStatSum('mana') / 100) + sb.mana + getMilestoneSummary().mana) * agManaM);
       });
     }
 
@@ -8113,7 +9203,10 @@
         ? (getArtifactOverdriveMilestones().prestigeStartStageRatio || 0.35)
         : 0.35;
       const refStage = Math.max(1, Math.floor(stg * ratio));
-      return Math.max(150, safeClampNum(Math.round(safeMulCap(calcMonsterGold(refStage, false), 10, 1e292)), 1e292));
+      const agStartM = (typeof getAstralGachaSummary === 'function') ? getAstralGachaSummary().prestigeStartGoldMult : 1;
+      const baseGold = safeMulCap(calcMonsterGold(refStage, false), 10, 1e292);
+      const val = safeMulCap(baseGold, agStartM, 1e292);
+      return Math.max(150, val < 1e15 ? Math.round(val) : safeClampNum(val, 1e292));
     }
 
     function getNextMilestoneLv(currentLv, milestones, isSamurai = false) {
@@ -8400,11 +9493,12 @@
       const awR = typeof getArtifactAwakeningSummary === 'function' ? getArtifactAwakeningSummary() : { relicMult: 1 };
       const msR = typeof getArtifactOverdriveMilestones === 'function' ? getArtifactOverdriveMilestones() : { relicMult: 1 };
       const singR = (typeof getSingularitySummary === 'function') ? getSingularitySummary().relicMult : 1;
+      const agR = (typeof getAstralGachaSummary === 'function') ? getAstralGachaSummary().relicMult : 1;
       const mult = safeMulCap(
         (1 + getArtSum('relicGain') + getSkillTreeSum('relicGain') + (getEquipStatSum('relicGain') / 100) + getSetBonusSummary().relicGain + getMilestoneSummary().relicGain + getEquipCodexBonusSummary().relicGain) * realRelic,
         safeMulCap(
           getEquipAffixSummary().relicFinalMultVal * apMults.relicFinalMult * ovf.bonusChestToRelicMult,
-          safeMulCap(safeMulCap(awR.relicMult, msR.relicMult, 1e40), singR, 1e80),
+          safeMulCap(safeMulCap(awR.relicMult, msR.relicMult, 1e40), safeMulCap(singR, agR, 1e70), 1e80),
           1e120
         ),
         1e160
@@ -8422,7 +9516,8 @@
       if ((stage || 1) < 100) return 0;
       const base = 3 + Math.floor(Math.pow((stage - 100) / 40, 0.68) * 2.0) + ((prestiges || 0) === 0 ? 1 : 0);
       const singSpM = (typeof getSingularitySummary === 'function') ? getSingularitySummary().spMult : 1;
-      const raw = base * getApIndependentMults().prestigeSpFinalMult * singSpM;
+      const agSpM = (typeof getAstralGachaSummary === 'function') ? getAstralGachaSummary().spMult : 1;
+      const raw = base * getApIndependentMults().prestigeSpFinalMult * singSpM * agSpM;
       return Math.min(1e9, Math.max(1, isFinite(raw) ? Math.round(raw) : 1e9));
     }
 
@@ -8463,7 +9558,8 @@
       const sb = getSetBonusSummary();
       const bestLife = getBestOwnedLifeEquipSummary();
       const apMults = getApIndependentMults();
-      const lifeMult = (1 + (bestLife.lifeRewardPct / 100)) * bestLife.lifeRewardMult * apMults.lifeRewardFinalMult;
+      const agLife = (typeof getAstralGachaSummary === 'function') ? getAstralGachaSummary() : null;
+      const lifeMult = (1 + (bestLife.lifeRewardPct / 100)) * bestLife.lifeRewardMult * apMults.lifeRewardFinalMult * (agLife ? agLife.lifeRewardMult : 1);
       // Real-life rewards scaled by Idle Gold/min with balanced caps on diet (15/day) & journal (1/day)
       const _tdKey = getTodayStr();
       if (!state.game.dailyRewardCounts) state.game.dailyRewardCounts = {};
@@ -8540,14 +9636,15 @@
       // Dynamic Relics for daily first workout & daily journal (fixes art_24 on journal + late-game scaling)
       if (state.game.prestiges >= 1) {
         const refRelics = calcPrestigeRelicsForStage(Math.max(100, state.game.maxStage || 100));
-        const relicCap = Math.max(20, Math.round(refRelics * 0.25));
+        const agLifeRelic = agLife ? agLife.lifeRelicMult : 1;
+        const relicCap = Math.max(20, Math.round(safeMulCap(refRelics, Math.min(1.0, 0.25 * agLifeRelic), 1e292)));
         const awLifeRelic = (typeof getArtifactAwakeningSummary === 'function') ? getArtifactAwakeningSummary().lifeRelicMult : 1;
         if (isWorkout) {
           if (!_drc.workoutRelic) {
             _drc.workoutRelic = 1;
             const baseR = Math.max(5, Math.round(refRelics * 0.03)) + (bestLife.hasWill4 ? Math.max(4, Math.round(refRelics * 0.02)) : 0);
-            const rGain = Math.min(relicCap, Math.round(baseR * (1 + getArtSum('lifeRelicSynergy')) * awLifeRelic * bestLife.lifeRewardMult * apMults.lifeRewardFinalMult));
-            state.game.relics += rGain;
+            const rGain = Math.min(relicCap, Math.round(safeMulCap(baseR, (1 + getArtSum('lifeRelicSynergy')) * awLifeRelic * bestLife.lifeRewardMult * apMults.lifeRewardFinalMult * agLifeRelic, 1e292)));
+            state.game.relics = safeClampNum((state.game.relics || 0) + rGain, 1e292);
             relics = rGain;
           } else {
             relics = 0; // Daily cap: prevent repeated workout entries from farming dynamic relics
@@ -8556,8 +9653,8 @@
           if (!_drc.journalRelic) {
             _drc.journalRelic = 1;
             const baseR = Math.max(5, Math.round(refRelics * 0.03)) + (bestLife.hasWill4 ? Math.max(4, Math.round(refRelics * 0.02)) : 0);
-            const rGain = Math.min(relicCap, Math.round(baseR * (1 + getArtSum('lifeRelicSynergy')) * awLifeRelic * bestLife.lifeRewardMult * apMults.lifeRewardFinalMult));
-            state.game.relics += rGain;
+            const rGain = Math.min(relicCap, Math.round(safeMulCap(baseR, (1 + getArtSum('lifeRelicSynergy')) * awLifeRelic * bestLife.lifeRewardMult * apMults.lifeRewardFinalMult * agLifeRelic, 1e292)));
+            state.game.relics = safeClampNum((state.game.relics || 0) + rGain, 1e292);
             relics = rGain;
           } else {
             relics = 0;
@@ -8565,8 +9662,8 @@
         } else {
           if (bestLife.hasWill4 && (reason.includes('復盤') || reason.includes('懸賞'))) relics += 4;
           if (relics > 0) {
-            const rGain = Math.round(relics * (1 + getArtSum('lifeRelicSynergy')) * awLifeRelic * bestLife.lifeRewardMult * apMults.lifeRewardFinalMult);
-            state.game.relics += rGain;
+            const rGain = Math.round(safeMulCap(relics, (1 + getArtSum('lifeRelicSynergy')) * awLifeRelic * bestLife.lifeRewardMult * apMults.lifeRewardFinalMult * agLifeRelic, 1e292));
+            state.game.relics = safeClampNum((state.game.relics || 0) + rGain, 1e292);
             relics = rGain;
           }
         }
@@ -8988,19 +10085,39 @@
       return [{ t: 'B', w: 68 }, { t: 'A', w: 32 }];
     }
 
-    let chestDrawMode = 'one'; // 'one' | 'all'
+    let chestDrawMode = 'one'; // 'one' | 'ten' | 'all'
+    function setChestDrawMode(mode) {
+      chestDrawMode = (mode === 'all' || mode === 'ten') ? mode : 'one';
+      renderBattleDrawer();
+      refreshIcons(document.getElementById('battle-drawer-content'));
+    }
     function toggleChestDrawMode() {
-      chestDrawMode = chestDrawMode === 'one' ? 'all' : 'one';
+      chestDrawMode = chestDrawMode === 'one' ? 'ten' : (chestDrawMode === 'ten' ? 'all' : 'one');
       renderBattleDrawer();
       refreshIcons(document.getElementById('battle-drawer-content'));
     }
     function triggerChestDraw() {
-      openChests(chestDrawMode === 'all' ? 'all' : 1);
+      const arg = chestDrawMode === 'all' ? 'all' : (chestDrawMode === 'ten' ? 10 : 1);
+      if (isAstralGachaUnlocked()) {
+        openAstralGacha(arg);
+        return;
+      }
+      openChests(arg);
     }
     function openChest() {
-      if (typeof markOnboardingFlag === 'function') markOnboardingFlag('openedChest'); openChests(1); }
+      if (typeof markOnboardingFlag === 'function') markOnboardingFlag('openedChest');
+      if (isAstralGachaUnlocked()) {
+        openAstralGacha(1);
+        return;
+      }
+      openChests(1);
+    }
 
     function openChests(countOrAll = 1) {
+      if (isAstralGachaUnlocked()) {
+        openAstralGacha(countOrAll);
+        return;
+      }
       const available = state.game.chests || 0;
       if (available <= 0) {
         showToast('目前沒有裝備寶箱，擊敗每 100 關 Boss、每週試煉王、連勝月大獎或習慣里程碑可獲得！', 'info');
@@ -9016,6 +10133,9 @@
       let overflowDust = 0;
       let hasHighTier = false;
       let bestPulledBySlot = {};
+      let justUnlockedAstral = false;
+      let refundedChests = 0;
+      let openedActual = totalToOpen;
 
       for (let i = 0; i < totalToOpen; i++) {
         const eligibleByTier = tierWeights.map(tw => ({
@@ -9069,8 +10189,18 @@
           resultsMap[picked.id].pulls += 1;
           if (newLv === 10) resultsMap[picked.id].hitMax = true;
         }
+
+        if (newLv === 10 && isAstralGachaUnlocked()) {
+          const remaining = totalToOpen - (i + 1);
+          if (remaining > 0) state.game.chests += remaining;
+          justUnlockedAstral = true;
+          refundedChests = remaining;
+          openedActual = i + 1;
+          break;
+        }
       }
 
+      invalidatePerfCaches();
       saveState();
       updateHUD();
 
@@ -9088,13 +10218,19 @@
 
       const bestTierObj = TIER_INFO[merged[0].item.tier] || TIER_INFO.B;
       const chargeColor = hasHighTier ? bestTierObj.color : '#FB923C';
+      const unlockBannerHtml = justUnlockedAstral ? `
+        <div class="p-3 rounded-xl astral-ex-card text-center space-y-1">
+          <div class="text-xs font-black text-amber-200">🌌 恭喜！全部 100 件裝備皆已 Lv.10 滿級</div>
+          <div class="text-[11px] font-bold text-fuchsia-200">已正式解鎖【星界秘寶轉蛋機】！${refundedChests > 0 ? `剩餘 <strong class="text-amber-300">${refundedChests} 個寶箱</strong>已自動保留，快來開啟星界轉蛋！` : '後續獲得的裝備寶箱都將升級為星界秘寶轉蛋！'}</div>
+        </div>
+      ` : '';
       openModal(`
         <div class="text-center py-6 space-y-4">
           <div class="text-[11px] font-bold tracking-widest uppercase text-orange-300">Unboxing Cyber Crate</div>
           <div class="w-24 h-24 mx-auto rounded-3xl border-2 flex items-center justify-center bg-obsidian-950 chest-shake-anim" style="border-color:${chargeColor}; box-shadow:0 0 36px ${chargeColor}66;">
             <span class="text-5xl select-none">🎁</span>
           </div>
-          <div class="text-sm font-extrabold text-white">${totalToOpen > 1 ? `正在一次開啟 ${totalToOpen} 個裝備寶箱…` : '正在蓄力開啟裝備寶箱…'}</div>
+          <div class="text-sm font-extrabold text-white">${openedActual > 1 ? `正在一次開啟 ${openedActual} 個裝備寶箱…` : '正在蓄力開啟裝備寶箱…'}</div>
           <div class="w-40 h-1.5 mx-auto rounded-full bg-slate-800 overflow-hidden">
             <div class="h-full animate-pulse" style="width:100%; background:${chargeColor};"></div>
           </div>
@@ -9102,30 +10238,33 @@
       `);
 
       setTimeout(() => {
-        playSfx(hasHighTier ? 'gacha_rare' : 'gacha');
-        if (hasHighTier && state.settings.confettiEnabled && typeof confetti === 'function') {
-          try { confetti({ particleCount: totalToOpen > 1 ? 110 : 80, spread: 80, origin: { y: 0.55 } }); } catch (_) {}
+        playSfx((hasHighTier || justUnlockedAstral) ? 'gacha_rare' : 'gacha');
+        if ((hasHighTier || justUnlockedAstral) && state.settings.confettiEnabled && typeof confetti === 'function') {
+          try { confetti({ particleCount: (openedActual > 1 || justUnlockedAstral) ? 115 : 80, spread: 85, origin: { y: 0.55 } }); } catch (_) {}
         }
 
-      if (totalToOpen === 1 && merged.length === 1) {
+      if (openedActual === 1 && merged.length === 1) {
         const r = merged[0];
         const tInfo = TIER_INFO[r.item.tier];
         const sInfo = EQUIP_SLOTS[r.item.slot];
         openModal(`
-          <div class="text-center py-2">
-            <p class="text-xs uppercase tracking-widest text-cyan-400 font-bold">${r.isNew ? '獲得全新套裝裝備' : '重複裝備自動突破升級！'}</p>
-            <div class="w-16 h-16 mx-auto mt-3 rounded-2xl border-2 flex items-center justify-center bg-obsidian-950 ${tInfo.cls}" style="color:${tInfo.color}">
-              <i data-lucide="${sInfo.icon}" class="w-8 h-8"></i>
+          <div class="text-center py-2 space-y-3">
+            ${unlockBannerHtml}
+            <div>
+              <p class="text-xs uppercase tracking-widest text-cyan-400 font-bold">${r.isNew ? '獲得全新套裝裝備' : '重複裝備自動突破升級！'}</p>
+              <div class="w-16 h-16 mx-auto mt-3 rounded-2xl border-2 flex items-center justify-center bg-obsidian-950 ${tInfo.cls}" style="color:${tInfo.color}">
+                <i data-lucide="${sInfo.icon}" class="w-8 h-8"></i>
+              </div>
+              <div class="mt-3 flex items-center justify-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-full text-xs font-bold ${tInfo.badge}">${tInfo.label} · ${sInfo.label}</span>
+                <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-500/20 text-indigo-300">Lv.${r.newLv} / 10${r.hitMax ? ' (MAX 移出卡池)' : ''}</span>
+              </div>
+              <h3 class="text-xl font-extrabold text-white mt-2">${esc(r.item.name)}</h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">所屬套裝：【${esc(r.item.setName)}】</p>
+              <div class="mt-2.5 flex flex-wrap justify-center">${formatItemStatsHtml(r.item, r.newLv)}</div>
             </div>
-            <div class="mt-3 flex items-center justify-center gap-1.5 flex-wrap">
-              <span class="px-2 py-0.5 rounded-full text-xs font-bold ${tInfo.badge}">${tInfo.label} · ${sInfo.label}</span>
-              <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-500/20 text-indigo-300">Lv.${r.newLv} / 10${r.hitMax ? ' (MAX 移出卡池)' : ''}</span>
-            </div>
-            <h3 class="text-xl font-extrabold text-white mt-2">${esc(r.item.name)}</h3>
-            <p class="text-[11px] text-slate-400 mt-0.5">所屬套裝：【${esc(r.item.setName)}】</p>
-            <div class="mt-2.5 flex flex-wrap justify-center">${formatItemStatsHtml(r.item, r.newLv)}</div>
-            <div class="flex gap-2 mt-5">
-              <button onclick="closeModal(); renderCurrentView()" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-sm">確認</button>
+            <div class="flex gap-2">
+              <button onclick="closeModal(); renderCurrentView()" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-sm">${justUnlockedAstral ? '前往轉蛋機' : '確認'}</button>
               <button onclick="equipOwnedItem('${r.item.id}'); closeModal()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold">立即換裝</button>
             </div>
           </div>
@@ -9137,10 +10276,11 @@
       const newCount = merged.filter(r => r.isNew).length;
       const maxCount = merged.filter(r => r.hitMax).length;
       openModal(`
-        <div class="py-1">
-          <div class="text-center mb-3">
+        <div class="py-1 space-y-2.5">
+          ${unlockBannerHtml}
+          <div class="text-center">
             <p class="text-xs uppercase tracking-widest text-amber-400 font-bold">連抽開箱結算總覽</p>
-            <h3 class="text-lg font-extrabold text-white mt-1">共開啟 ${totalToOpen} 個裝備寶箱</h3>
+            <h3 class="text-lg font-extrabold text-white mt-1">共開啟 ${openedActual} 個裝備寶箱${refundedChests > 0 ? `（保留 ${refundedChests}）` : ''}</h3>
             <p class="text-[11px] text-slate-400 mt-0.5">
               新解鎖 <strong class="text-cyan-300">${newCount}</strong> 件 · 涵蓋 <strong class="text-white">${merged.length}</strong> 種裝備${maxCount > 0 ? ` · <strong class="text-amber-300">${maxCount} 件滿級移出卡池</strong>` : ''}
               ${overflowGold > 0 ? `<br><span class="text-amber-300">滿池溢出轉換：+${fmtNum(overflowGold)} G${overflowRelics > 0 ? ` / +${fmtNum(overflowRelics)} 聖物點` : ''}${overflowDust > 0 ? ` / ✦ +${fmtNum(overflowDust)} 星塵` : ''}</span>` : ''}
@@ -9170,7 +10310,8 @@
               `;
             }).join('')}
           </div>
-          <div class="flex gap-2 mt-4">
+          <div class="flex gap-2 pt-1">
+            ${justUnlockedAstral && refundedChests > 0 ? `<button onclick="openAstralGacha(Math.min(${refundedChests}, 10))" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-fuchsia-600 to-amber-500 hover:from-fuchsia-500 hover:to-amber-400 text-white text-sm font-extrabold">體驗星界轉蛋</button>` : ''}
             <button onclick="closeModal(); renderCurrentView()" class="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-white text-sm font-extrabold">收下戰利品</button>
           </div>
         </div>
@@ -9224,15 +10365,17 @@
 
     function getDiscoverArtifactCost() {
       const owned = getOwnedArtifactCount();
-      if (owned < 12) return Math.round(6 * Math.pow(1.80, owned));
+      const disc = (typeof getAstralGachaSummary === 'function') ? getAstralGachaSummary().artifactCostDisc : 1;
+      if (owned < 12) return Math.max(1, Math.round(6 * Math.pow(1.80, owned) * disc));
       const base12 = Math.round(6 * Math.pow(1.80, 12));
-      if (owned < 22) return Math.round(base12 * Math.pow(1.62, owned - 12));
+      if (owned < 22) return Math.max(1, Math.round(base12 * Math.pow(1.62, owned - 12) * disc));
       const base22 = Math.round(base12 * Math.pow(1.62, 10));
-      return Math.round(base22 * Math.pow(1.48, owned - 22));
+      return Math.max(1, Math.round(base22 * Math.pow(1.48, owned - 22) * disc));
     }
 
     function getUpgradeArtifactCost(art, lv) {
-      return Math.max(1, Math.round(art.baseCost * Math.pow(1.38, lv)));
+      const disc = (typeof getAstralGachaSummary === 'function') ? getAstralGachaSummary().artifactCostDisc : 1;
+      return Math.max(1, Math.round(art.baseCost * Math.pow(1.38, lv) * disc));
     }
 
     function isArtifactUnlocked(art) {
@@ -9850,10 +10993,11 @@
       const ms = getMilestoneSummary();
       const afxK = getEquipAffixSummary();
       const awK = typeof getArtifactAwakeningSummary === 'function' ? getArtifactAwakeningSummary() : { jackpotMult: 1 };
-      const jpChance = getArtSum('jackpot') + getSkillTreeSum('jackpot') + (getEquipStatSum('jackpot') / 100) + sb.jackpotChance + ms.jackpotChance;
+      const agK = typeof getAstralGachaSummary === 'function' ? getAstralGachaSummary() : null;
+      const jpChance = Math.min(1, getArtSum('jackpot') + getSkillTreeSum('jackpot') + (getEquipStatSum('jackpot') / 100) + sb.jackpotChance + ms.jackpotChance + (agK ? agK.jackpotChanceAdd : 0));
       const isJackpot = Math.random() < jpChance;
       const skMsK = getSkillMilestoneFlags();
-      const jpMult = safeMulCap((sb.jackpotMult + ms.jackpotMultAdd) * (skMsK.l3_lv12 ? 1.5 : 1), safeMulCap(awK.jackpotMult || 1, afxK.jackpotTraitMult || 1, 1e20), 1e30);
+      const jpMult = safeMulCap((sb.jackpotMult + ms.jackpotMultAdd) * (skMsK.l3_lv12 ? 1.5 : 1), safeMulCap(awK.jackpotMult || 1, safeMulCap(afxK.jackpotTraitMult || 1, agK ? agK.jackpotMult : 1, 1e20), 1e25), 1e30);
       if (isJackpot) {
         goldDrop = safeMulCap(goldDrop, jpMult, 1e292);
         if (skMsK.l3_lv5) {
@@ -10163,13 +11307,15 @@
         showToast(`施放${comboTitle}造成 ${fmtNum(burst)} 爆發傷害${extraMsg}`, 'gold');
       } else if (key === 'overclock') {
         const discExtraSec = (getDisciplinePerks().lifeDomain && getLifeBuffSummary().anyBoostActive) ? 10 : 0;
-        const dur = (30 + getArtSum('overclockDur') + sb.activeSkillExtraSec + discExtraSec + (awAct.activeDurBonusSec || 0)) * 1000;
+        const agActDur = (typeof getAstralGachaSummary === 'function') ? getAstralGachaSummary().activeDurBonusSec : 0;
+        const dur = (30 + getArtSum('overclockDur') + sb.activeSkillExtraSec + discExtraSec + (awAct.activeDurBonusSec || 0) + agActDur) * 1000;
         sk.activeUntil = now + dur;
         playSfx('buff');
         showToast(`施放【超頻疾風】英雄 ×3.5 ＆ 武士攻速 +35%（${Number((dur / 1000).toFixed(1))}秒）！`, 'reward');
       } else if (key === 'hacker') {
         const discExtraSecH = (getDisciplinePerks().lifeDomain && getLifeBuffSummary().anyBoostActive) ? 10 : 0;
-        const hDur = (30 + getArtSum('overclockDur') + sb.hackerExtraSec + sb.activeSkillExtraSec + discExtraSecH + (awAct.activeDurBonusSec || 0)) * 1000;
+        const agActDurH = (typeof getAstralGachaSummary === 'function') ? getAstralGachaSummary().activeDurBonusSec : 0;
+        const hDur = (30 + getArtSum('overclockDur') + sb.hackerExtraSec + sb.activeSkillExtraSec + discExtraSecH + (awAct.activeDurBonusSec || 0) + agActDurH) * 1000;
         sk.activeUntil = now + hDur;
         playSfx('buff');
         showToast(`施放【黃金駭客】金幣掉落 500%（${Number((hDur / 1000).toFixed(1))}秒）！`, 'gold');
@@ -10410,7 +11556,8 @@
         const maxMp = getMaxMana();
         if ((state.game.mana || 0) < maxMp) {
           const riftMpMult = (typeof getAbyssRiftCombatMods === 'function' && window._abyssRiftActive) ? getAbyssRiftCombatMods().mpRegenMult : 1;
-          state.game.mana = Math.min(maxMp, (state.game.mana || 0) + 0.55 * (1 + getArtSum('mana') + (getEquipStatSum('mana') / 100) + sbTick.mana) * riftMpMult * dt);
+          const agMpMult = (typeof getAstralGachaSummary === 'function') ? getAstralGachaSummary().manaMult : 1;
+          state.game.mana = Math.min(maxMp, (state.game.mana || 0) + 0.55 * (1 + getArtSum('mana') + (getEquipStatSum('mana') / 100) + sbTick.mana) * agMpMult * riftMpMult * dt);
         }
 
         // 4. Boss Countdown
@@ -10479,9 +11626,10 @@
         const capped = Math.min(diffSec, 86400);
         const afxOff = getEquipAffixSummary();
         const discOffMult = (getDisciplinePerks().offlineCheat && getTodayLifeActionCount() >= 3) ? 2.5 : 1.0;
+        const agOff = typeof getAstralGachaSummary === 'function' ? getAstralGachaSummary() : null;
         const offMult = safeMulCap(
           (1 + getArtSum('offline') + getSkillTreeSum('offline') + (getEquipStatSum('offline') / 100) + sbOff.offline) * getApIndependentMults().offlineFinalMult * discOffMult,
-          safeMulCap(afxOff.offlineFinalMultVal, awOff.offlineMult || 1, 1e60),
+          safeMulCap(afxOff.offlineFinalMultVal, safeMulCap(awOff.offlineMult || 1, agOff ? agOff.offlineMult : 1, 1e50), 1e60),
           1e120
         );
         const effDps = safeMulCap(dps, offMult, 1e292);
@@ -10491,8 +11639,8 @@
           1e180
         );
         const bossEffDps = safeMulCap(effDps, bossDmgMult, 1e294);
-        const jpChance = Math.min(1, getArtSum('jackpot') + getSkillTreeSum('jackpot') + (getEquipStatSum('jackpot') / 100) + sbOff.jackpotChance + msOff.jackpotChance);
-        const jpMult = safeMulCap((sbOff.jackpotMult + msOff.jackpotMultAdd) * (skMsOff.l3_lv12 ? 1.5 : 1), safeMulCap(awOff.jackpotMult || 1, afxOff.jackpotTraitMult || 1, 1e20), 1e30);
+        const jpChance = Math.min(1, getArtSum('jackpot') + getSkillTreeSum('jackpot') + (getEquipStatSum('jackpot') / 100) + sbOff.jackpotChance + msOff.jackpotChance + (agOff ? agOff.jackpotChanceAdd : 0));
+        const jpMult = safeMulCap((sbOff.jackpotMult + msOff.jackpotMultAdd) * (skMsOff.l3_lv12 ? 1.5 : 1), safeMulCap(awOff.jackpotMult || 1, safeMulCap(afxOff.jackpotTraitMult || 1, agOff ? agOff.jackpotMult : 1, 1e20), 1e25), 1e30);
         const jpExpected = 1 + jpChance * Math.max(0, jpMult - 1);
         const bossTimeCap = 30 + getArtSum('bossTime') + getSkillTreeSum('bossTime') + getEquipStatSum('bossTime') + sbOff.bossTime + msOff.bossTime + getDisciplineBossTimeBonus() + (afxOff.bossTimeAdd || 0);
 
@@ -16771,6 +17919,15 @@
 
     const CHANGELOG_ENTRIES = [
       {
+        ver: 'v6.82', date: '2027-01-01', title: '滿裝後無限轉蛋「星界秘寶轉蛋機」：24 顆純經濟晶片、四軌保底與天井商店',
+        items: [
+          '<strong>寶箱永久晉升「星界秘寶轉蛋機」</strong>：全部 100 件裝備達 Lv.10 滿級後，裝備抽屜頂部寶箱卡自動進化為紫金星界轉蛋機（連抽途中剛好補滿時會自動停抽裝備並保留剩餘寶箱），並同步新增條件教學引導（贈送 10 寶箱）、系統指南與總數值表摘要；原寶箱掉落來源與數量維持不變',
+          '<strong>24 顆五階純經濟／機能秘寶晶片與 4 大陣營共鳴</strong>：涵蓋 R／SR／SSR／UR／EX 幻彩原核五階稀有度與「黃金財閥／輪迴聖殿／虛空工坊／自律共鳴」四大陣營，重複抽到自動轉碎片無上限平滑升星，聚焦金幣、聖物點、虛空星塵、轉生 SP、各類消耗折扣、離線與生活便利（不直接增加傷害倍率，轉生永久保留）',
+          '<strong>四軌獨立保底與單抽／10 連／全開體驗</strong>：內建 SR+／SSR+／UR+／EX 四條互不干擾的獨立保底計數器，支援「單抽／10 連／全開」切換與「⚡ 略過動畫」開關，讓大後期一次開數十～數百箱依舊爽快',
+          '<strong>必得星塵、歐氣彩蛋與天井自選商店</strong>：每抽必送 1 枚星界天井幣並保留基礎虛空星塵，有機會開出動態聖物點暴擊與（第 10,000 關後）稀有的星金核大獎；天井商店可兩段式確認兌換指定陣營 SSR+ 秘寶箱、自選 UR 與自選 EX 原核'
+        ]
+      },
+      {
         ver: 'v6.81', date: '2027-01-01', title: '第 10,000 關「星界奇點殿堂」：金幣壓縮提煉、純經濟核心與高維換匯',
         items: [
           '<strong>全新萬關系統「星界奇點殿堂」（歷史最高第 10,000 關解鎖）</strong>：於戰場頂部「裂隙」旁與聖物頁新增專屬入口，採單屏雙分頁設計方便單手操作，所有進度於輪迴轉生時永久保留；同步補齊條件教學引導、路線圖與總數值面板展示',
@@ -18557,7 +19714,7 @@
                 jump: { tab: 'battle', sub: 'equip', label: '前往裝備與切套' },
                 points: [
                   '每 100 關魔王、連勝月大獎、習慣連擊、≥15 天短期目標、每週試煉王與跨月守預算皆可取得寶箱。',
-                  '重複裝備自動升等，滿級 Lv.10 後移出抽池；全數滿級時多餘寶箱自動轉為金幣、聖物點，達第 1,000 關後還會額外產出虛空星塵。',
+                  '重複裝備自動升等，滿級 Lv.10 後移出抽池；未解鎖全卡池前暫時滿池時會自動轉為金幣、聖物點與虛空星塵，而當全部 100 件裝備皆達 Lv.10 時，寶箱將永久晉升為【星界秘寶轉蛋機】。',
                   '戰場技能列下方常駐「輸出／金錢／速刷」三大戰鬥流派一鍵切套列；裝備分頁可將目前 4 件存為自訂配置或隨時重置回自動最強，且轉生、試煉、深淵裂隙與卡王提示條皆附智慧切套捷徑。',
                   '5 套生活套裝專屬獨立「🌿 生活副裝備槽」：每部位自動掛載最強生活裝並生效主詞條、超限與星界詞條，湊齊 2／4 件光環永久疊加、完全免佔戰鬥格；戰鬥 4 格亦支援 2+2 混搭與圖鑑節點強化。'
                 ]
@@ -18601,6 +19758,17 @@
                   '金幣雙段壓縮提煉：大後期溢出金幣可透過 108 階常規鑄造壓縮成永久通貨「星金核」，完成全部階數後自動開啟「每日封頂超熔」（清空當局金庫並搭配少量星塵提煉星金核，轉生永久保留進度）。',
                   '4 條無上限純經濟核心與 5 階里程碑：完全不直接加傷害，改為放大轉生聖物點、轉生 SP 與換匯批產、怪物金幣與星金核產量、以及換匯效率折扣；達成總階數門檻可解鎖轉生自動鑄金、每日超熔擴容、星金核倍增與每週 AP 配額提升。',
                   '三軌防卡死高維換匯站：提供純星塵無限批量直換動態聖物點（即刻消化囤積星塵），以及星金核搭配星塵精煉永久 SP 與每週限量 AP（需外掛引擎非休眠狀態，每週一重置）。'
+                ]
+              },
+              {
+                id: 'endgame_astral_gacha',
+                icon: 'gem', color: 'text-fuchsia-300', title: '星界秘寶轉蛋機（滿裝後的無限轉蛋）',
+                summary: '全部 100 件裝備 Lv.10 滿級後自動啟用，轉生永久保留純經濟與機能成長。',
+                jump: { tab: 'battle', sub: 'equip', label: '前往星界秘寶轉蛋機' },
+                points: [
+                  '24 顆五階秘寶晶片與無限升星：涵蓋 R／SR／SSR／UR／EX 幻彩原核五階稀有度，重複抽到自動轉為碎片無上限升星；全數聚焦金幣、聖物點、虛空星塵、轉生 SP、費用折扣、離線與生活便利（不直接加傷害）。',
+                  '4 大陣營共鳴與四軌獨立保底：依「黃金財閥／輪迴聖殿／虛空工坊／自律共鳴」總星數點亮 5 階共鳴加成；內建 SR+／SSR+／UR+／EX 四條互不干擾的獨立保底，支援單抽／10 連／全開與略過動畫開關。',
+                  '必得星塵、歐氣彩蛋與天井自選：每抽必送 1 枚天井幣並保留基礎虛空星塵，有機率觸發動態聖物點暴擊與（萬關後）星金核大獎；天井商店可用積分兌換指定陣營 SSR+ 箱、自選 UR 與自選 EX 原核。'
                 ]
               },
               {
@@ -19180,28 +20348,29 @@
       const flatCdrLabel = `暴擊 -${(ms.critCdrSec || 0).toFixed(1)}s · 擊殺 -${(sb.killCdrSec + ms.killCdrSec).toFixed(1)}s`;
 
       const goldMult = getGoldMult();
-      const jpChance = Math.min(1, getArtSum('jackpot') + getSkillTreeSum('jackpot') + getEquipStatSum('jackpot') / 100 + sb.jackpotChance + ms.jackpotChance) * 100;
-      const jpMult = safeMulCap((sb.jackpotMult + ms.jackpotMultAdd) * (skMsModal.l3_lv12 ? 1.5 : 1), safeMulCap(awUI.jackpotMult || 1, afxUI.jackpotTraitMult || 1, 1e20), 1e30);
+      const agUI = typeof getAstralGachaSummary === 'function' ? getAstralGachaSummary() : null;
+      const jpChance = Math.min(1, getArtSum('jackpot') + getSkillTreeSum('jackpot') + getEquipStatSum('jackpot') / 100 + sb.jackpotChance + ms.jackpotChance + (agUI ? agUI.jackpotChanceAdd : 0)) * 100;
+      const jpMult = safeMulCap((sb.jackpotMult + ms.jackpotMultAdd) * (skMsModal.l3_lv12 ? 1.5 : 1), safeMulCap(awUI.jackpotMult || 1, safeMulCap(afxUI.jackpotTraitMult || 1, agUI ? agUI.jackpotMult : 1, 1e20), 1e25), 1e30);
       const costDisc = (1 - getCostDiscount()) * 100;
       const discPerksUI = getDisciplinePerks();
       const discOffActiveUI = discPerksUI.offlineCheat && getTodayLifeActionCount() >= 3;
       const offMult = safeMulCap(
         (1 + getArtSum('offline') + getSkillTreeSum('offline') + getEquipStatSum('offline') / 100 + sb.offline) * apM.offlineFinalMult * (discOffActiveUI ? 2.5 : 1.0) * 100,
-        safeMulCap(afxUI.offlineFinalMultVal, awUI.offlineMult || 1, 1e60),
+        safeMulCap(afxUI.offlineFinalMultVal, safeMulCap(awUI.offlineMult || 1, agUI ? agUI.offlineMult : 1, 1e50), 1e60),
         1e120
       );
       const relicMult = safeMulCap(
         (1 + getArtSum('relicGain') + getSkillTreeSum('relicGain') + getEquipStatSum('relicGain') / 100 + sb.relicGain + getMilestoneSummary().relicGain + getEquipCodexBonusSummary().relicGain) * apM.relicFinalMult * ovfUI.bonusChestToRelicMult,
-        safeMulCap(afxUI.relicFinalMultVal, safeMulCap(awUI.relicMult * ocMsUI.relicMult, getDisciplineRelicMult(), 1e120), 1e160),
+        safeMulCap(afxUI.relicFinalMultVal, safeMulCap(awUI.relicMult * ocMsUI.relicMult, safeMulCap(getDisciplineRelicMult(), agUI ? agUI.relicMult : 1, 1e100), 1e120), 1e160),
         1e180
       );
       const bonusChest = Math.min(100, ovfUI.rawBonusChest * 100);
       const maxMp = getMaxMana();
-      const mpRegen = 0.55 * (1 + getArtSum('mana') + getEquipStatSum('mana') / 100 + sb.mana);
+      const mpRegen = 0.55 * (1 + getArtSum('mana') + getEquipStatSum('mana') / 100 + sb.mana) * (agUI ? agUI.manaMult : 1);
       const cdrPct = Math.min(75, (getArtSum('cdr') + getSkillTreeSum('cdr') + getEquipStatSum('cdr') / 100 + sb.cdr + ms.cdr) * 100);
 
       const bestLifeUI = getBestOwnedLifeEquipSummary();
-      const lifeMult = (1 + bestLifeUI.lifeRewardPct / 100) * bestLifeUI.lifeRewardMult * apM.lifeRewardFinalMult * 100;
+      const lifeMult = (1 + bestLifeUI.lifeRewardPct / 100) * bestLifeUI.lifeRewardMult * apM.lifeRewardFinalMult * (agUI ? agUI.lifeRewardMult : 1) * 100;
       const dStateUI = ensureDisciplineState();
       const dTierUI = getDisciplineTierInfo(dStateUI.rank);
       const dDmgMUI = getDisciplineDamageMult(dStateUI.rank);
@@ -19298,6 +20467,11 @@
                 const singS = typeof getSingularitySummary === 'function' ? getSingularitySummary() : null;
                 if (!singS || !singS.unlocked) return row('星界奇點經濟核心', '第 10,000 關解鎖', 'text-slate-400');
                 return row('星界奇點經濟核心', `🪙${fmtNum(singS.cores)} 核 · 總 ${singS.totalCoreLv} 階（聖${fmtMultCompact(singS.relicMult)} · SP${fmtMultCompact(singS.spMult)} · 金${fmtMultCompact(singS.goldMult)} · 套×${singS.arbitrageRelicMult.toFixed(2)}）`, 'text-amber-200');
+              })()}
+              ${(() => {
+                if (!agUI || !agUI.unlocked) return row('星界秘寶晶片', '100 件裝備全 Lv.10 解鎖', 'text-slate-400');
+                const agCoins = ensureAstralGachaState().sparkCoins || 0;
+                return row('星界秘寶晶片', `${agUI.ownedCount}/24 · ${agUI.totalStars}★ · 🪙${fmtNum(agCoins)} 幣（金${fmtMultCompact(agUI.goldMult)} · 聖${fmtMultCompact(agUI.relicMult)} · 塵×${agUI.dustMult.toFixed(2)}）`, 'text-fuchsia-200');
               })()}
               ${row('額外寶箱率', `${bonusChest.toFixed(1)}%` + (ovfUI.bonusChestOver > 0 ? ` (溢出 +${(ovfUI.bonusChestOver * 100).toFixed(1)}%→聖物×${ovfUI.bonusChestToRelicMult.toFixed(2)})` : (bonusChest >= 100 ? ' (上限，保底+1)' : '')), 'text-violet-300')}
               ${row('魔力上限／回魔', `${maxMp} MP · ${mpRegen.toFixed(2)}/秒`, 'text-violet-300')}
@@ -20324,9 +21498,100 @@
         const activeSets = getActiveNamedSets();
         const bestLifeUI = getBestOwnedLifeEquipSummary();
         const apMultsUI = getApIndependentMults();
-        const lifeTotalMultUI = (1 + bestLifeUI.lifeRewardPct / 100) * bestLifeUI.lifeRewardMult * apMultsUI.lifeRewardFinalMult * 100;
+        const agSumUI = typeof getAstralGachaSummary === 'function' ? getAstralGachaSummary() : null;
+        const lifeTotalMultUI = (1 + bestLifeUI.lifeRewardPct / 100) * bestLifeUI.lifeRewardMult * apMultsUI.lifeRewardFinalMult * (agSumUI ? agSumUI.lifeRewardMult : 1) * 100;
         const todayLifeCntUI = getTodayLifeActionCount();
         const totalOwnedCount = Object.values(g.ownedEquip || {}).filter(v => v > 0).length;
+        const astralUnlockedUI = typeof isAstralGachaUnlocked === 'function' && isAstralGachaUnlocked();
+        const agStateUI = astralUnlockedUI ? ensureAstralGachaState() : null;
+        const chestCntUI = Math.max(0, Math.floor(Number(g.chests || 0)));
+        const chestModeBtn = (mode, label, activeCls) => `<button type="button" onclick="setChestDrawMode('${mode}')" class="py-1 rounded-lg text-[11px] font-extrabold transition ${chestDrawMode === mode ? activeCls : 'text-slate-400 hover:text-white'}">${label}</button>`;
+        const chestPanelHtml = astralUnlockedUI ? `
+          <!-- Evolved Astral Relic Gacha Machine (100/100 Max Equip) -->
+          <div class="glass-card rounded-2xl p-3.5 astral-ex-card space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-extrabold text-white text-sm flex items-center gap-1 flex-wrap">
+                  <span>🌌 星界秘寶轉蛋機</span>
+                  ${infoTipBtn('astral_gacha')}
+                  <button type="button" onclick="openAstralGachaOddsModal()" title="星界轉蛋機率與規則" class="w-4 h-4 rounded-full bg-slate-800/90 border border-slate-600/80 text-slate-300 hover:text-fuchsia-300 hover:border-fuchsia-400/60 flex items-center justify-center transition shrink-0"><i data-lucide="info" class="w-2.5 h-2.5"></i></button>
+                </div>
+                <div class="mt-1 flex items-center gap-x-2.5 gap-y-0.5 flex-wrap text-[11px]">
+                  <span class="text-slate-300">寶箱 <strong class="font-mono text-orange-300">${chestCntUI}</strong></span>
+                  <span class="text-slate-300">🪙 天井幣 <strong class="font-mono text-amber-300">${fmtNum(agStateUI.sparkCoins || 0)}</strong></span>
+                  <span class="text-slate-400 font-mono text-[10px]">${agSumUI.ownedCount}/24 · ${agSumUI.totalStars}★</span>
+                </div>
+              </div>
+              <button type="button" onclick="toggleAstralSkipAnim()" class="px-2 py-1 rounded-full text-[10px] font-extrabold border shrink-0 transition active:scale-95 ${agStateUI.skipAnim ? 'bg-cyan-500/20 border-cyan-400/60 text-cyan-200' : 'bg-slate-900/85 border-slate-700 text-slate-400 hover:text-white'}">
+                ⚡ ${agStateUI.skipAnim ? '略過中' : '播動畫'}
+              </button>
+            </div>
+            <div class="grid grid-cols-4 gap-1 text-center font-mono text-[9px]">
+              <div class="py-1 px-1 rounded-lg bg-obsidian-950/90 border border-purple-500/35 text-purple-200">SR+ <strong>${agStateUI.pitySr}/10</strong></div>
+              <div class="py-1 px-1 rounded-lg bg-obsidian-950/90 border border-amber-400/35 text-amber-200">SSR+ <strong>${agStateUI.pitySsr}/50</strong></div>
+              <div class="py-1 px-1 rounded-lg bg-obsidian-950/90 border border-rose-400/40 text-rose-200">UR+ <strong>${agStateUI.pityUr}/150</strong></div>
+              <div class="py-1 px-1 rounded-lg bg-obsidian-950/90 border border-fuchsia-400/50 text-fuchsia-200">EX <strong>${agStateUI.pityEx}/400</strong></div>
+            </div>
+            <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-obsidian-950/90 border border-slate-800">
+              ${chestModeBtn('one', '單抽', 'bg-fuchsia-500 text-white')}
+              ${chestModeBtn('ten', '10 連', 'bg-gradient-to-r from-fuchsia-500 to-amber-400 text-obsidian-950')}
+              ${chestModeBtn('all', '全開', 'bg-amber-400 text-obsidian-950')}
+            </div>
+            <button id="btn-open-chest" onclick="triggerChestDraw()" class="w-full py-3.5 px-4 rounded-2xl font-extrabold text-sm tracking-wide transition active:scale-[0.98] ${
+              chestCntUI <= 0
+                ? 'bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed'
+                : chestDrawMode === 'all'
+                  ? 'bg-gradient-to-r from-fuchsia-500 via-amber-400 to-cyan-300 hover:from-fuchsia-400 hover:to-cyan-200 text-obsidian-950 shadow-lg shadow-fuchsia-500/30 border border-amber-200/75 animate-pulse'
+                  : 'bg-gradient-to-r from-violet-600 via-fuchsia-500 to-amber-400 hover:from-violet-500 hover:to-amber-300 text-white shadow-lg shadow-fuchsia-600/30 border border-fuchsia-300/60'
+            }">
+              ${chestCntUI <= 0
+                ? '目前沒有可召喚的星界寶箱'
+                : chestDrawMode === 'all'
+                  ? `🌌 一鍵全開星界轉蛋（${chestCntUI} 抽）`
+                  : chestDrawMode === 'ten'
+                    ? `💎 星界 ${Math.min(10, chestCntUI)} 連召喚`
+                    : '💎 召喚 1 次星界秘寶'}
+            </button>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="openAstralChipCodexModal('chips')" class="py-2 px-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/45 text-cyan-200 text-[11px] font-extrabold transition">💠 晶片圖鑑＆共鳴</button>
+              <button type="button" onclick="openAstralSparkShopModal()" class="py-2 px-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/45 text-amber-200 text-[11px] font-extrabold transition">🎯 天井自選商店</button>
+            </div>
+          </div>
+        ` : `
+          <!-- Big Dopamine Toggleable Chest Panel -->
+          <div class="glass-card rounded-2xl p-3.5 border-orange-500/45 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-bold text-white text-sm flex items-center gap-2">
+                  <i data-lucide="box" class="w-4 h-4 text-orange-400 shrink-0"></i>
+                  <span>裝備寶箱：<span class="text-orange-300 font-mono">${chestCntUI}</span> 個</span>
+                  <button onclick="openChestOddsModal()" title="裝備抽取規則與機率" class="w-4 h-4 rounded-full bg-slate-800 border border-slate-600/80 text-slate-300 hover:text-cyan-300 hover:border-cyan-400/60 flex items-center justify-center transition shrink-0"><i data-lucide="info" class="w-2.5 h-2.5"></i></button>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-0.5">${unlockedDesc} · 收集 ${totalOwnedCount}/100 件</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-obsidian-950/90 border border-slate-800">
+              ${chestModeBtn('one', '單抽', 'bg-orange-500 text-white')}
+              ${chestModeBtn('ten', '10 連', 'bg-orange-400 text-obsidian-950')}
+              ${chestModeBtn('all', '全開', 'bg-amber-400 text-obsidian-950')}
+            </div>
+            <button id="btn-open-chest" onclick="triggerChestDraw()" class="w-full py-3.5 px-4 rounded-2xl font-extrabold text-sm tracking-wide transition active:scale-[0.98] ${
+              chestCntUI <= 0
+                ? 'bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed'
+                : chestDrawMode === 'all'
+                  ? 'bg-gradient-to-r from-orange-500 via-amber-400 to-yellow-300 hover:from-orange-400 hover:to-yellow-200 text-obsidian-950 shadow-lg shadow-amber-500/30 border border-amber-200/70 animate-pulse'
+                  : 'bg-gradient-to-r from-orange-600 via-orange-500 to-orange-400 hover:from-orange-500 hover:to-orange-300 text-white shadow-lg shadow-orange-600/30 border border-orange-300/60'
+            }">
+              ${chestCntUI <= 0
+                ? '目前沒有可開啟的裝備寶箱'
+                : chestDrawMode === 'all'
+                  ? `🔥 一鍵全開裝備寶箱（${chestCntUI} 個）`
+                  : chestDrawMode === 'ten'
+                    ? `🎁 10 連開裝備寶箱（${Math.min(10, chestCntUI)} 個）`
+                    : '🎁 開啟 1 個裝備寶箱'}
+            </button>
+          </div>
+        `;
         const ownedSets = EQUIPMENT_SETS.filter(set => {
           const ownedInSet = EQUIPMENT_CATALOG.filter(e => e.setId === set.id && (g.ownedEquip[e.id] || 0) > 0).length;
           if (ownedInSet === 0) return false;
@@ -20336,35 +21601,7 @@
         });
 
         box.innerHTML = `
-          <!-- Big Dopamine Toggleable Chest Panel -->
-          <div class="glass-card rounded-2xl p-3.5 border-orange-500/45 space-y-3">
-            <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0">
-                <div class="font-bold text-white text-sm flex items-center gap-2">
-                  <i data-lucide="box" class="w-4 h-4 text-orange-400 shrink-0"></i>
-                  <span>裝備寶箱：<span class="text-orange-300 font-mono">${g.chests || 0}</span> 個</span>
-                  <button onclick="openChestOddsModal()" title="裝備抽取規則與機率" class="w-4 h-4 rounded-full bg-slate-800 border border-slate-600/80 text-slate-300 hover:text-cyan-300 hover:border-cyan-400/60 flex items-center justify-center transition shrink-0"><i data-lucide="info" class="w-2.5 h-2.5"></i></button>
-                </div>
-                <p class="text-[11px] text-slate-400 mt-0.5">${unlockedDesc} · 收集 ${totalOwnedCount}/100 件</p>
-              </div>
-              <button onclick="toggleChestDrawMode()" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold border shrink-0 transition active:scale-95 ${chestDrawMode === 'all' ? 'bg-amber-400/20 border-amber-400 text-amber-200 hover:bg-amber-400/30' : 'bg-orange-500/20 border-orange-400 text-orange-200 hover:bg-orange-500/30'}">
-                ${chestDrawMode === 'all' ? '全開 ⇄ 單抽' : '單抽 ⇄ 全開'}
-              </button>
-            </div>
-            <button id="btn-open-chest" onclick="triggerChestDraw()" class="w-full py-3.5 px-4 rounded-2xl font-extrabold text-sm tracking-wide transition active:scale-[0.98] ${
-              (g.chests || 0) <= 0
-                ? 'bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed'
-                : chestDrawMode === 'all'
-                  ? 'bg-gradient-to-r from-orange-500 via-amber-400 to-yellow-300 hover:from-orange-400 hover:to-yellow-200 text-obsidian-950 shadow-lg shadow-amber-500/30 border border-amber-200/70 animate-pulse'
-                  : 'bg-gradient-to-r from-orange-600 via-orange-500 to-orange-400 hover:from-orange-500 hover:to-orange-300 text-white shadow-lg shadow-orange-600/30 border border-orange-300/60'
-            }">
-              ${(g.chests || 0) <= 0
-                ? '目前沒有可開啟的裝備寶箱'
-                : chestDrawMode === 'all'
-                  ? `🔥 一鍵全開裝備寶箱（${g.chests} 個）`
-                  : '🎁 開啟 1 個裝備寶箱'}
-            </button>
-          </div>
+          ${chestPanelHtml}
 
           <!-- Dedicated Auto-Active Life Sub-Slots & Collection Aura Card -->
           <div class="glass-card rounded-2xl p-3.5 border border-emerald-500/45 bg-emerald-950/15 space-y-2.5">
@@ -21980,6 +23217,17 @@
           grant: () => { state.game.abyssDust = Number(state.game.abyssDust || 0) + 30; },
           target: { tab: 'battle' },
           focusSelector: '#btn-singularity-vault'
+        },
+        {
+          id: 'trig_astral_gacha_unlock',
+          title: '星界秘寶轉蛋機解鎖',
+          desc: '全部 100 件裝備皆已 Lv.10 滿級！寶箱已永久晉升為【星界秘寶轉蛋機】，抽 24 顆純經濟／機能秘寶晶片、湊齊 4 大陣營共鳴並享四軌保底與天井自選商店。',
+          rewardText: '10 裝備寶箱',
+          isUnlocked: () => typeof isAstralGachaUnlocked === 'function' && isAstralGachaUnlocked(),
+          isDone: () => !!flags.seenAstralGacha || ((g.astralGacha && g.astralGacha.totalDraws) || 0) > 0,
+          grant: () => { state.game.chests = Number(state.game.chests || 0) + 10; },
+          target: { tab: 'battle', sub: 'equip' },
+          focusSelector: '#btn-open-chest'
         }
       ];
     }
@@ -27250,16 +28498,19 @@
     function calcRiftFirstClearDust(tier) {
       const t = Math.max(1, Math.floor(Number(tier) || 1));
       const base = 20 + t * 6 + Math.max(0, t - 25) * 4;
-      return Math.round(base * getTotalAbyssDustMult());
+      const agRiftD = (typeof getAstralGachaSummary === 'function') ? getAstralGachaSummary().riftDustMult : 1;
+      return Math.round(base * getTotalAbyssDustMult() * agRiftD);
     }
 
     function getRiftDailyRewardPreview(tier) {
       const t = Math.max(1, Math.floor(Number(tier) || 1));
       const base = 25 + t * 10 + Math.max(0, t - 25) * 6 + Math.max(0, t - 60) * 8;
-      const dust = Math.round(base * getTotalAbyssDustMult());
+      const agRift = (typeof getAstralGachaSummary === 'function') ? getAstralGachaSummary() : null;
+      const dust = Math.round(base * getTotalAbyssDustMult() * (agRift ? agRift.riftDustMult : 1));
       const refStage = Math.max(ABYSS_RIFT_UNLOCK_STAGE, (state && state.game && state.game.maxStage) || ABYSS_RIFT_UNLOCK_STAGE);
       const relicMult = Math.min(1.5, 0.5 + t * 0.02);
-      const relics = Math.max(10, Math.round(calcPrestigeRelicsForStage(refStage) * relicMult));
+      const rawRel = safeMulCap(calcPrestigeRelicsForStage(refStage) * relicMult, agRift ? agRift.lifeRelicMult : 1, 1e292);
+      const relics = Math.max(10, rawRel < 1e15 ? Math.round(rawRel) : rawRel);
       return { dust, relics, tier: t };
     }
 
@@ -27684,8 +28935,9 @@
           showToast('高階 SR/SSR 詞條保護中，請手動點選保留或套用！', 'info');
           return;
         }
-        if ((state.game.abyssDust || 0) < EQUIP_REFORGE_COST) {
-          showToast(`虛空星塵不足（需要 ${EQUIP_REFORGE_COST}）`, 'danger');
+        const rfCost = getEquipReforgeCost();
+        if ((state.game.abyssDust || 0) < rfCost) {
+          showToast(`虛空星塵不足（需要 ${rfCost}）`, 'danger');
           return;
         }
         window._pendingReforge = null;
@@ -27712,7 +28964,8 @@
       const isCombatEq = isCombatEquipItem(eq);
       const lv = g.ownedEquip[eq.id] || 1;
       const ovLv = getEquipOverlimitLv(eq.id);
-      const nextOvCost = ovLv < 5 ? EQUIP_OVERLIMIT_COSTS[ovLv] : null;
+      const nextOvCost = ovLv < 5 ? getEquipOverlimitCost(ovLv) : null;
+      const reforgeCost = getEquipReforgeCost();
       const perStarTeamPct = Math.round((EQUIP_OVERLIMIT_TIER_BONUS[eq.tier] || 0.08) * 100);
       const curPieceTeamPct = Math.round(getEquipOverlimitPieceTeamBonus(eq) * 100);
       const totalOvTeamMult = getEquipOverlimitTeamMult();
@@ -27791,7 +29044,7 @@
         const title = isTrait ? '◈ 槽 2・星界異能特效' : '✦ 槽 1・主獨立乘區';
         const borderCls = isTrait ? 'border-cyan-500/40' : 'border-fuchsia-500/40';
         const titleCls = isTrait ? 'text-cyan-300' : 'text-fuchsia-300';
-        const btnCls = dust >= EQUIP_REFORGE_COST
+        const btnCls = dust >= reforgeCost
           ? (isTrait ? 'bg-gradient-to-r from-cyan-600 to-sky-500 hover:from-cyan-500 hover:to-sky-400 text-white shadow-md' : 'bg-gradient-to-r from-fuchsia-600 to-violet-600 hover:from-fuchsia-500 hover:to-violet-500 text-white shadow-md')
           : 'bg-slate-800 text-slate-500 cursor-not-allowed';
         const isPendingHere = !!(pendingObj && pendingObj.slot === slotType);
@@ -27821,9 +29074,9 @@
                 <div class="px-2 py-1.5 rounded-lg bg-amber-500/15 border border-amber-400/45 text-[10px] font-bold text-amber-200 text-center">
                   ✨ 抽中稀有 [${pendingObj.newEntry.tier}] 詞條！請由上方手動選擇保留或套用
                 </div>
-              ` : (dust >= EQUIP_REFORGE_COST ? `
+              ` : (dust >= reforgeCost ? `
                 <button type="button" onclick="keepAndRerollEquipAffixSlot('${eq.id}','${slotType}')" class="w-full py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700 hover:border-slate-500 text-slate-200 text-[11px] font-bold transition">
-                  ↻ 不滿意？保留並再洗一次（✦ ${EQUIP_REFORGE_COST} 星塵）
+                  ↻ 不滿意？保留並再洗一次（✦ ${reforgeCost} 星塵）
                 </button>
               ` : '')}
             </div>
@@ -27844,7 +29097,7 @@
               </button>
             ` : `
               <button type="button" onclick="rollEquipAffixSlot('${eq.id}','${slotType}')" class="w-full py-2 rounded-lg text-[11px] font-extrabold transition ${btnCls}">
-                ✦ 消耗 ${EQUIP_REFORGE_COST} 星塵重鑄${isTrait ? '星界異能' : '主詞條'}
+                ✦ 消耗 ${reforgeCost} 星塵重鑄${isTrait ? '星界異能' : '主詞條'}
               </button>
             `}
           </div>
@@ -28023,7 +29276,8 @@
       if (lv < 10) { showToast('需達 Lv.10 滿級才能進行星界超限！', 'danger'); return; }
       const curOv = getEquipOverlimitLv(eqId);
       if (curOv >= 5) { showToast('此裝備已達星界超限最高階！', 'info'); return; }
-      const cost = EQUIP_OVERLIMIT_COSTS[curOv];
+      const cost = getEquipOverlimitCost(curOv);
+      if (cost === null) return;
       if ((state.game.abyssDust || 0) < cost) { showToast(`虛空星塵不足（需要 ${cost}）`, 'danger'); return; }
       state.game.abyssDust -= cost;
       state.game.equipOverlimit[eqId] = curOv + 1;
@@ -28047,10 +29301,11 @@
         showToast('雙星界詞條僅對 4 格戰鬥裝備生效，生活副槽免洗詞條！', 'info');
         return;
       }
-      if ((state.game.abyssDust || 0) < EQUIP_REFORGE_COST) { showToast(`虛空星塵不足（需要 ${EQUIP_REFORGE_COST}）`, 'danger'); return; }
+      const rfCost = getEquipReforgeCost();
+      if ((state.game.abyssDust || 0) < rfCost) { showToast(`虛空星塵不足（需要 ${rfCost}）`, 'danger'); return; }
       const isTrait = slotType === 'trait';
       equipForgeActiveSlot = isTrait ? 'trait' : 'affix';
-      state.game.abyssDust -= EQUIP_REFORGE_COST;
+      state.game.abyssDust -= rfCost;
       const nextSrPity = (state.game.reforgePity || 0) + 1;
       const nextSsrPity = (state.game.reforgeSsrPity || 0) + 1;
       const ssrPityHit = nextSsrPity >= EQUIP_REFORGE_SSR_PITY;
@@ -28387,6 +29642,8 @@
               <button onclick="testerAction('gold', 1e60)" class="py-2 px-2 rounded-lg bg-amber-500/25 border border-amber-400/50 text-amber-100 hover:bg-amber-500/35 text-xs font-extrabold">+1e60 金幣</button>
               <button onclick="testerAction('relics', 5000)" class="py-2 px-2 rounded-lg bg-violet-500/15 border border-violet-400/45 text-violet-300 hover:bg-violet-500/25 text-xs font-semibold">+5,000 聖物點</button>
               <button onclick="testerAction('chests', 50)" class="py-2 px-2 rounded-lg bg-orange-500/20 border border-orange-500/50 text-orange-200 hover:bg-orange-500/30 text-xs font-semibold">+50 裝備寶箱</button>
+              <button onclick="testerAction('chests', 100)" class="py-2 px-2 rounded-lg bg-orange-500/25 border border-orange-400/60 text-orange-100 hover:bg-orange-500/35 text-xs font-bold">+100 裝備寶箱</button>
+              <button onclick="testerAction('max_all_equip')" class="py-2 px-2 rounded-lg bg-fuchsia-500/20 border border-fuchsia-400/55 text-fuchsia-200 hover:bg-fuchsia-500/30 text-xs font-bold">裝備全滿 Lv.10</button>
               <button onclick="testerAction('sp', 20)" class="py-2 px-2 rounded-lg bg-indigo-500/15 border border-indigo-400/45 text-indigo-300 hover:bg-indigo-500/25 text-xs font-semibold">+20 天賦點 (SP)</button>
               <button onclick="testerAction('ap', 20)" class="py-2 px-2 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-200 hover:bg-emerald-500/25 text-xs font-semibold">+20 自律點 (AP)</button>
             </div>
@@ -28475,6 +29732,11 @@
       } else if (type === 'chests') {
         g.chests = (g.chests || 0) + val;
         showToast(`已補給 +${val} 個裝備寶箱！`, 'reward');
+      } else if (type === 'max_all_equip') {
+        EQUIPMENT_CATALOG.forEach(e => { g.ownedEquip[e.id] = 10; });
+        g.maxStage = Math.max(g.maxStage || 1, 1000);
+        invalidatePerfCaches();
+        showToast('已將全部 100 件裝備升滿 Lv.10，解鎖【星界秘寶轉蛋機】！', 'gold');
       } else if (type === 'sp') {
         g.skillPointsEarned = (g.skillPointsEarned || 0) + val;
         showToast(`已補給 +${val} 天賦點 (SP)！`, 'success');
