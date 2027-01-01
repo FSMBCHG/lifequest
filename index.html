@@ -2317,6 +2317,18 @@
           reforgePity: 0,
           reforgeSsrPity: 0,
           artifactOverdrive: {},
+          singularity: {
+            cores: 0,
+            smeltTier: 0,
+            capSmeltDay: '',
+            capSmeltCount: 0,
+            axes: { relic: 0, sp: 0, gold: 0, arbitrage: 0 },
+            spExchangedTotal: 0,
+            apWeekKey: '',
+            apWeekCount: 0,
+            totalSmeltedCores: 0,
+            totalDustSpent: 0
+          },
           dailyLifeDustDate: '',
           discipline: { exp: 0, rank: 1, claimedMilestoneRank: 0, dailyExpTracker: {}, expCurveV: 10, lastEngineWarnDate: '' },
           bonusCompletedTotal: 0,
@@ -3085,7 +3097,7 @@
       return 80 + Math.min(r - 1, 20) * 6;
     }
 
-    const DATA_SCHEMA_VERSION = 12;
+    const DATA_SCHEMA_VERSION = 13;
     const STATE_MIGRATIONS = [
       // v0 -> v1: Legacy equipment + baseline schemaVersion stamp
       (st) => migrateLegacyEquip(st),
@@ -3449,6 +3461,33 @@
           });
           if (st.activityLog.length > 80) st.activityLog.pop();
         }
+        return st;
+      },
+      // v12 -> v13: Singularity Vault (10,000+ endgame pure-economy core & exchange, TDZ-safe)
+      (st) => {
+        if (!st || !st.game || typeof st.game !== 'object') return st;
+        const toNonNegInt = (v) => (typeof v === 'number' && isFinite(v) && v > 0) ? Math.floor(v) : 0;
+        const sg = (st.game.singularity && typeof st.game.singularity === 'object' && !Array.isArray(st.game.singularity))
+          ? st.game.singularity
+          : {};
+        const axes = (sg.axes && typeof sg.axes === 'object' && !Array.isArray(sg.axes)) ? sg.axes : {};
+        st.game.singularity = {
+          cores: toNonNegInt(sg.cores),
+          smeltTier: Math.min(108, toNonNegInt(sg.smeltTier)),
+          capSmeltDay: typeof sg.capSmeltDay === 'string' ? sg.capSmeltDay : '',
+          capSmeltCount: toNonNegInt(sg.capSmeltCount),
+          axes: {
+            relic: toNonNegInt(axes.relic),
+            sp: toNonNegInt(axes.sp),
+            gold: toNonNegInt(axes.gold),
+            arbitrage: toNonNegInt(axes.arbitrage)
+          },
+          spExchangedTotal: toNonNegInt(sg.spExchangedTotal),
+          apWeekKey: typeof sg.apWeekKey === 'string' ? sg.apWeekKey : '',
+          apWeekCount: toNonNegInt(sg.apWeekCount),
+          totalSmeltedCores: toNonNegInt(sg.totalSmeltedCores),
+          totalDustSpent: toNonNegInt(sg.totalDustSpent)
+        };
         return st;
       }
     ];
@@ -4545,6 +4584,849 @@
           </div>
         </div>
       `);
+    }
+
+    // =========================================================================
+    // 4B. SINGULARITY VAULT (10,000+ PURE-ECONOMY FEEDBACK CORE & EXCHANGE)
+    // =========================================================================
+    const SINGULARITY_UNLOCK_STAGE = 10000;
+    const SINGULARITY_LADDER_MAX_TIER = 108;
+    const SINGULARITY_CAP_SMELT_REQ_GOLD = 1e290;
+    const SINGULARITY_CAP_SMELT_DUST = 250;
+    const SINGULARITY_CAP_SMELT_BASE_CORES = 12;
+    const SINGULARITY_CAP_SMELT_BASE_DAILY = 5;
+    const SINGULARITY_RELIC_EXCH_DUST = 100;
+    const SINGULARITY_RELIC_EXCH_RATIO = 0.08;
+    const SINGULARITY_AP_BASE_WEEKLY_CAP = 10;
+
+    const SINGULARITY_AXES = [
+      {
+        id: 'relic',
+        name: '輪迴聖源核心',
+        tilt: '主吃星塵 · 輕量星金核',
+        tiltCls: 'bg-violet-500/15 border-violet-400/40 text-violet-200',
+        borderCls: 'border-violet-500/35',
+        icon: 'sparkles',
+        color: 'text-violet-300',
+        desc: '獨立放大轉生聖物點倍率（同步影響換匯與日常動態聖物點）'
+      },
+      {
+        id: 'sp',
+        name: '神經算力核心',
+        tilt: '星塵 ＋ 星金核雙驅動',
+        tiltCls: 'bg-indigo-500/15 border-indigo-400/40 text-indigo-200',
+        borderCls: 'border-indigo-500/35',
+        icon: 'cpu',
+        color: 'text-indigo-300',
+        desc: '獨立放大轉生 SP 倍率，且每 8 級使換匯站單次 SP 產量 +1'
+      },
+      {
+        id: 'gold',
+        name: '奇點煉金核心',
+        tilt: '主吃星金核 · 輕量星塵',
+        tiltCls: 'bg-amber-500/15 border-amber-400/40 text-amber-200',
+        borderCls: 'border-amber-500/35',
+        icon: 'coins',
+        color: 'text-amber-300',
+        desc: '獨立放大怪物金幣倍率，並提升每次鑄造與封頂超熔的星金核產量'
+      },
+      {
+        id: 'arbitrage',
+        name: '高維套利核心',
+        tilt: '星塵 ＋ 星金核雙驅動',
+        tiltCls: 'bg-cyan-500/15 border-cyan-400/40 text-cyan-200',
+        borderCls: 'border-cyan-500/35',
+        icon: 'repeat',
+        color: 'text-cyan-300',
+        desc: '放大換匯站聖物點產出倍率，並平滑降低 SP／AP 換匯的星塵消耗'
+      }
+    ];
+
+    const SINGULARITY_MILESTONES = [
+      { req: 10,  title: '輪迴自動鑄金',   desc: '執行轉生時，自動將當局跨越下階門檻的溢出金幣免費鑄造為星金核' },
+      { req: 25,  title: '超熔爐心擴容 I', desc: '每日封頂超熔上限 +3 次（基礎 5 → 8 次／日）' },
+      { req: 50,  title: '自律脈絡擴容 I', desc: '每週限量 AP 兌換上限 +2 次（基礎 10 → 12 點／週）' },
+      { req: 100, title: '黃金奇點共振',   desc: '全部階梯鑄造與封頂超熔的星金核產量獨立 ×1.50' },
+      { req: 200, title: '永恆套利聖殿',   desc: '每日封頂超熔再 +4 次（共 12 次／日）· 每週 AP 兌換再 +3 次（共 15 點／週）' }
+    ];
+
+    let singularityVaultTab = 'core';
+    let singularityCoreBuyMult = 1;
+    let singularityRelicExchMult = 1;
+    let singularitySpExchMult = 1;
+    let singularityMilestonesExpanded = false;
+
+    function ensureSingularityState() {
+      const today = typeof getTodayStr === 'function' ? getTodayStr() : '';
+      const wk = typeof getIsoWeekKey === 'function' ? getIsoWeekKey() : '';
+      if (!state || !state.game) {
+        return {
+          cores: 0, smeltTier: 0, capSmeltDay: today, capSmeltCount: 0,
+          axes: { relic: 0, sp: 0, gold: 0, arbitrage: 0 },
+          spExchangedTotal: 0, apWeekKey: wk, apWeekCount: 0,
+          totalSmeltedCores: 0, totalDustSpent: 0
+        };
+      }
+      const g = state.game;
+      const toInt = (v) => (typeof v === 'number' && isFinite(v) && v > 0) ? Math.floor(v) : 0;
+      if (!g.singularity || typeof g.singularity !== 'object' || Array.isArray(g.singularity)) {
+        g.singularity = {
+          cores: 0, smeltTier: 0, capSmeltDay: today, capSmeltCount: 0,
+          axes: { relic: 0, sp: 0, gold: 0, arbitrage: 0 },
+          spExchangedTotal: 0, apWeekKey: wk, apWeekCount: 0,
+          totalSmeltedCores: 0, totalDustSpent: 0
+        };
+      }
+      const sg = g.singularity;
+      sg.cores = toInt(sg.cores);
+      sg.smeltTier = Math.min(SINGULARITY_LADDER_MAX_TIER, toInt(sg.smeltTier));
+      if (!sg.axes || typeof sg.axes !== 'object' || Array.isArray(sg.axes)) {
+        sg.axes = { relic: 0, sp: 0, gold: 0, arbitrage: 0 };
+      }
+      sg.axes.relic = toInt(sg.axes.relic);
+      sg.axes.sp = toInt(sg.axes.sp);
+      sg.axes.gold = toInt(sg.axes.gold);
+      sg.axes.arbitrage = toInt(sg.axes.arbitrage);
+      sg.spExchangedTotal = toInt(sg.spExchangedTotal);
+      sg.totalSmeltedCores = toInt(sg.totalSmeltedCores);
+      sg.totalDustSpent = toInt(sg.totalDustSpent);
+      sg.capSmeltCount = toInt(sg.capSmeltCount);
+      sg.apWeekCount = toInt(sg.apWeekCount);
+      if (typeof sg.capSmeltDay !== 'string') sg.capSmeltDay = '';
+      if (today && sg.capSmeltDay !== today) {
+        sg.capSmeltDay = today;
+        sg.capSmeltCount = 0;
+      }
+      if (typeof sg.apWeekKey !== 'string') sg.apWeekKey = '';
+      if (wk && sg.apWeekKey !== wk) {
+        sg.apWeekKey = wk;
+        sg.apWeekCount = 0;
+      }
+      return sg;
+    }
+
+    function getSingularityLadderCost(tier) {
+      const t = Math.max(0, Math.floor(Number(tier) || 0));
+      return Math.pow(10, 75 + t * 2);
+    }
+
+    function getSingularityLadderBaseYield(tier) {
+      const t = Math.max(0, Math.floor(Number(tier) || 0));
+      return 2 + Math.floor(t / 10);
+    }
+
+    function getSingularityAxisCost(axisId, lv) {
+      const l = Math.max(0, Math.floor(Number(lv) || 0));
+      const cleanCost = (raw) => {
+        const clamped = safeClampNum(raw, 1e290);
+        return Math.max(1, clamped < 1e15 ? Math.round(clamped) : clamped);
+      };
+      if (axisId === 'relic') {
+        return {
+          dust: cleanCost((160 + l * 95 + l * l * 14) * Math.pow(1.025, l)),
+          cores: cleanCost(1 + l * 0.45 + Math.pow(l, 1.35) * 0.12)
+        };
+      }
+      if (axisId === 'sp') {
+        return {
+          dust: cleanCost((140 + l * 85 + l * l * 12) * Math.pow(1.022, l)),
+          cores: cleanCost(2 + l * 0.90 + Math.pow(l, 1.40) * 0.20)
+        };
+      }
+      if (axisId === 'gold') {
+        return {
+          dust: cleanCost((60 + l * 35 + l * l * 5) * Math.pow(1.018, l)),
+          cores: cleanCost(3 + l * 1.40 + Math.pow(l, 1.45) * 0.28)
+        };
+      }
+      return {
+        dust: cleanCost((120 + l * 75 + l * l * 10) * Math.pow(1.022, l)),
+        cores: cleanCost(2 + l * 0.80 + Math.pow(l, 1.38) * 0.18)
+      };
+    }
+
+    function getSingularitySummary() {
+      const maxStg = (state && state.game && state.game.maxStage) || 1;
+      const unlocked = maxStg >= SINGULARITY_UNLOCK_STAGE;
+      const dayKey = typeof getTodayStr === 'function' ? getTodayStr() : '';
+      const wkKey = typeof getIsoWeekKey === 'function' ? getIsoWeekKey() : '';
+      return _cached('singularitySum', `${_perfCacheEpoch}|${unlocked ? 1 : 0}|${dayKey}|${wkKey}`, 500, () => {
+        if (!unlocked) {
+          return {
+            unlocked: false, cores: 0, smeltTier: 0, ladderDone: false, totalCoreLv: 0,
+            axes: { relic: 0, sp: 0, gold: 0, arbitrage: 0 },
+            relicMult: 1, spMult: 1, spBatchAmt: 1, goldMult: 1, coreYieldMult: 1,
+            arbitrageRelicMult: 1, arbitrageDustDisc: 1,
+            capSmeltLimit: SINGULARITY_CAP_SMELT_BASE_DAILY, capSmeltUsed: 0, capSmeltRem: SINGULARITY_CAP_SMELT_BASE_DAILY,
+            apWeeklyCap: SINGULARITY_AP_BASE_WEEKLY_CAP, apWeekUsed: 0, apWeekRem: SINGULARITY_AP_BASE_WEEKLY_CAP,
+            autoSmeltOnPrestige: false
+          };
+        }
+        const sg = ensureSingularityState();
+        const relicLv = sg.axes.relic || 0;
+        const spLv = sg.axes.sp || 0;
+        const goldLv = sg.axes.gold || 0;
+        const arbLv = sg.axes.arbitrage || 0;
+        const totalCoreLv = relicLv + spLv + goldLv + arbLv;
+        const relicLg = Math.log10(1 + 0.35 * relicLv)
+          + Math.min(relicLv, 250) * Math.log10(1.06)
+          + Math.max(0, relicLv - 250) * Math.log10(1.025);
+        const relicMult = Math.pow(10, Math.min(40, relicLg));
+        const spMult = safeClampNum(1 + 0.12 * spLv, 1e4);
+        const spBatchAmt = 1 + Math.floor(spLv / 8);
+        const goldLg = Math.min(goldLv, 500) * Math.log10(1.32);
+        const goldMult = Math.pow(10, Math.min(60, goldLg));
+        const coreYieldMult = (1 + 0.08 * goldLv) * (totalCoreLv >= 100 ? 1.50 : 1.0);
+        const arbitrageRelicMult = 1 + 0.15 * arbLv;
+        const arbitrageDustDisc = Math.max(0.25, 1 / (1 + 0.04 * arbLv));
+        const capSmeltLimit = SINGULARITY_CAP_SMELT_BASE_DAILY + (totalCoreLv >= 25 ? 3 : 0) + (totalCoreLv >= 200 ? 4 : 0);
+        const apWeeklyCap = SINGULARITY_AP_BASE_WEEKLY_CAP + (totalCoreLv >= 50 ? 2 : 0) + (totalCoreLv >= 200 ? 3 : 0);
+        const capSmeltUsed = sg.capSmeltCount || 0;
+        const apWeekUsed = sg.apWeekCount || 0;
+        return {
+          unlocked: true,
+          cores: sg.cores,
+          smeltTier: sg.smeltTier,
+          ladderDone: sg.smeltTier >= SINGULARITY_LADDER_MAX_TIER,
+          totalCoreLv,
+          axes: { relic: relicLv, sp: spLv, gold: goldLv, arbitrage: arbLv },
+          relicMult,
+          spMult,
+          spBatchAmt,
+          goldMult,
+          coreYieldMult,
+          arbitrageRelicMult,
+          arbitrageDustDisc,
+          capSmeltLimit,
+          capSmeltUsed,
+          capSmeltRem: Math.max(0, capSmeltLimit - capSmeltUsed),
+          apWeeklyCap,
+          apWeekUsed,
+          apWeekRem: Math.max(0, apWeeklyCap - apWeekUsed),
+          autoSmeltOnPrestige: totalCoreLv >= 10
+        };
+      });
+    }
+
+    function getSingularitySpExchangeCost(index, dustDisc) {
+      const idx = Math.max(0, Math.floor(Number(index) || 0));
+      const disc = (typeof dustDisc === 'number' && isFinite(dustDisc)) ? Math.max(0.25, Math.min(1, dustDisc)) : 1;
+      return {
+        cores: Math.max(2, Math.round(3 + idx * 0.65 + Math.pow(idx, 1.25) * 0.12)),
+        dust: Math.max(50, Math.round((150 + idx * 45 + Math.pow(idx, 1.35) * 8) * disc))
+      };
+    }
+
+    function getSingularityApExchangeCost(weekIdx, dustDisc) {
+      const idx = Math.max(0, Math.floor(Number(weekIdx) || 0));
+      const disc = (typeof dustDisc === 'number' && isFinite(dustDisc)) ? Math.max(0.25, Math.min(1, dustDisc)) : 1;
+      return {
+        cores: Math.round(5 + idx * 2.5),
+        dust: Math.max(100, Math.round((300 + idx * 140) * disc))
+      };
+    }
+
+    function getSingularityRelicExchangeUnit() {
+      const maxStg = Math.max(SINGULARITY_UNLOCK_STAGE, (state && state.game && state.game.maxStage) || SINGULARITY_UNLOCK_STAGE);
+      const anchor = calcPrestigeRelicsForStage(maxStg);
+      const sum = getSingularitySummary();
+      const val = safeMulCap(safeMulCap(anchor, SINGULARITY_RELIC_EXCH_RATIO, 1e292), sum.arbitrageRelicMult, 1e292);
+      return Math.max(1, val < 1e15 ? Math.round(val) : val);
+    }
+
+    function previewSingularityLadderSmelt(goldPool = null, maxSteps = Infinity) {
+      const sum = getSingularitySummary();
+      if (!sum.unlocked || sum.ladderDone) return { tiers: 0, totalGoldCost: 0, totalCores: 0, nextTier: sum.smeltTier };
+      let remGold = goldPool !== null ? Number(goldPool || 0) : Number((state && state.game && state.game.gold) || 0);
+      let cursor = sum.smeltTier;
+      let tiers = 0;
+      let totalGoldCost = 0;
+      let totalCores = 0;
+      while (cursor < SINGULARITY_LADDER_MAX_TIER && tiers < maxSteps) {
+        const cost = getSingularityLadderCost(cursor);
+        if (!isFinite(cost) || remGold < cost) break;
+        remGold -= cost;
+        totalGoldCost += cost;
+        totalCores += Math.max(1, Math.round(getSingularityLadderBaseYield(cursor) * sum.coreYieldMult));
+        cursor++;
+        tiers++;
+      }
+      return { tiers, totalGoldCost, totalCores, nextTier: cursor };
+    }
+
+    function smeltSingularityLadder(allAffordable = false) {
+      if ((state.game.maxStage || 1) < SINGULARITY_UNLOCK_STAGE) {
+        showToast(`歷史最高關卡達第 ${SINGULARITY_UNLOCK_STAGE.toLocaleString()} 關解鎖「星界奇點殿堂」`, 'info');
+        return;
+      }
+      const sg = ensureSingularityState();
+      if (sg.smeltTier >= SINGULARITY_LADDER_MAX_TIER) {
+        showToast('已完成全部 108 階常規鑄造，請改用「🔥 封頂超熔」！', 'info');
+        return;
+      }
+      const plan = previewSingularityLadderSmelt(state.game.gold, allAffordable ? Infinity : 1);
+      if (plan.tiers <= 0) {
+        const nextCost = getSingularityLadderCost(sg.smeltTier);
+        showToast(`金幣不足（下一階需要 ${fmtNum(nextCost)} G）`, 'danger');
+        return;
+      }
+      state.game.gold = Math.max(0, state.game.gold - plan.totalGoldCost);
+      sg.smeltTier = Math.min(SINGULARITY_LADDER_MAX_TIER, sg.smeltTier + plan.tiers);
+      sg.cores += plan.totalCores;
+      sg.totalSmeltedCores += plan.totalCores;
+      invalidatePerfCaches();
+      if (typeof playSfx === 'function') playSfx(sg.smeltTier >= SINGULARITY_LADDER_MAX_TIER ? 'gacha_rare' : 'levelup');
+      saveState();
+      updateHUD();
+      if (currentTab === 'battle' && battleDrawerTab === 'artifacts') renderBattleDrawer();
+      updateBattleHudLive(true);
+      if (sg.smeltTier >= SINGULARITY_LADDER_MAX_TIER) {
+        if (state.settings && state.settings.confettiEnabled && typeof confetti === 'function') {
+          try { confetti({ particleCount: 70, spread: 70, origin: { y: 0.55 } }); } catch (_) {}
+        }
+        showToast(`🔥 鑄造達標 108/108！獲得 🪙 +${fmtNum(plan.totalCores)} 星金核，正式解鎖「每日封頂超熔」！`, 'gold');
+      } else {
+        showToast(`🪙 鑄造成功！跨越 ${plan.tiers} 階，獲得 +${fmtNum(plan.totalCores)} 星金核（進度 ${sg.smeltTier}/${SINGULARITY_LADDER_MAX_TIER}）`, 'gold');
+      }
+      openSingularityVaultModal('core', { preserveScroll: true });
+    }
+
+    function executeSingularityCapOvermelt() {
+      if ((state.game.maxStage || 1) < SINGULARITY_UNLOCK_STAGE) {
+        showToast(`歷史最高關卡達第 ${SINGULARITY_UNLOCK_STAGE.toLocaleString()} 關解鎖「星界奇點殿堂」`, 'info');
+        return;
+      }
+      const sg = ensureSingularityState();
+      const sum = getSingularitySummary();
+      if (sg.smeltTier < SINGULARITY_LADDER_MAX_TIER) {
+        showToast('請先完成全部 108 階常規階梯鑄造！', 'info');
+        return;
+      }
+      if (sum.capSmeltRem <= 0) {
+        showToast(`今日封頂超熔次數已用盡（${sum.capSmeltUsed}/${sum.capSmeltLimit}），明日跨日重置！`, 'info');
+        return;
+      }
+      if ((state.game.gold || 0) < SINGULARITY_CAP_SMELT_REQ_GOLD) {
+        showToast(`金幣尚未達超熔門檻（需要 ${fmtNum(SINGULARITY_CAP_SMELT_REQ_GOLD)} G）`, 'danger');
+        return;
+      }
+      if ((state.game.abyssDust || 0) < SINGULARITY_CAP_SMELT_DUST) {
+        showToast(`虛空星塵不足（需要 ✦ ${fmtNum(SINGULARITY_CAP_SMELT_DUST)}）`, 'danger');
+        return;
+      }
+      const coresGain = Math.max(1, Math.round(SINGULARITY_CAP_SMELT_BASE_CORES * sum.coreYieldMult));
+      state.game.gold = Math.min(Math.floor(state.game.gold * 0.001), 1e287);
+      state.game.abyssDust -= SINGULARITY_CAP_SMELT_DUST;
+      sg.totalDustSpent += SINGULARITY_CAP_SMELT_DUST;
+      sg.capSmeltCount += 1;
+      sg.cores += coresGain;
+      sg.totalSmeltedCores += coresGain;
+      invalidatePerfCaches();
+      if (typeof playSfx === 'function') playSfx('gacha_rare');
+      if (state.settings && state.settings.confettiEnabled && typeof confetti === 'function') {
+        try { confetti({ particleCount: 55, spread: 65, origin: { y: 0.55 } }); } catch (_) {}
+      }
+      saveState();
+      updateHUD();
+      if (currentTab === 'battle' && battleDrawerTab === 'artifacts') renderBattleDrawer();
+      updateBattleHudLive(true);
+      showToast(`🔥 封頂超熔完成！金庫已清空壓縮，獲得 🪙 +${fmtNum(coresGain)} 星金核（今日 ${sg.capSmeltCount}/${sum.capSmeltLimit}）`, 'gold');
+      openSingularityVaultModal('core', { preserveScroll: true });
+    }
+
+    function autoSmeltLadderOnPrestige() {
+      const sum = getSingularitySummary();
+      if (!sum.unlocked || !sum.autoSmeltOnPrestige || sum.ladderDone) return null;
+      const plan = previewSingularityLadderSmelt(state.game.gold, Infinity);
+      if (plan.tiers <= 0) return null;
+      const sg = ensureSingularityState();
+      state.game.gold = Math.max(0, state.game.gold - plan.totalGoldCost);
+      sg.smeltTier = Math.min(SINGULARITY_LADDER_MAX_TIER, sg.smeltTier + plan.tiers);
+      sg.cores += plan.totalCores;
+      sg.totalSmeltedCores += plan.totalCores;
+      invalidatePerfCaches();
+      return { tiers: plan.tiers, cores: plan.totalCores };
+    }
+
+    function calcSingularityAxisBulk(axisId, mult = 1) {
+      const sg = ensureSingularityState();
+      const curLv = sg.axes[axisId] || 0;
+      const dustPool = Number((state && state.game && state.game.abyssDust) || 0);
+      const corePool = Number(sg.cores || 0);
+      if (mult === 1) {
+        const c = getSingularityAxisCost(axisId, curLv);
+        return { levels: 1, dust: c.dust, cores: c.cores, canAfford: dustPool >= c.dust && corePool >= c.cores };
+      }
+      if (mult === 10) {
+        let dust = 0, cores = 0;
+        for (let i = 0; i < 10; i++) {
+          const c = getSingularityAxisCost(axisId, curLv + i);
+          dust = safeClampNum(dust + c.dust, 1e290);
+          cores = safeClampNum(cores + c.cores, 1e290);
+        }
+        return { levels: 10, dust, cores, canAfford: dustPool >= dust && corePool >= cores };
+      }
+      // MAX mode: up to 200 levels per click
+      let dust = 0, cores = 0, count = 0;
+      while (count < 200) {
+        const c = getSingularityAxisCost(axisId, curLv + count);
+        if (dust + c.dust > dustPool || cores + c.cores > corePool) break;
+        dust += c.dust;
+        cores += c.cores;
+        count++;
+      }
+      if (count === 0) {
+        const c1 = getSingularityAxisCost(axisId, curLv);
+        return { levels: 1, dust: c1.dust, cores: c1.cores, canAfford: false };
+      }
+      return { levels: count, dust, cores, canAfford: true };
+    }
+
+    function upgradeSingularityAxis(axisId) {
+      if ((state.game.maxStage || 1) < SINGULARITY_UNLOCK_STAGE) {
+        showToast(`歷史最高關卡達第 ${SINGULARITY_UNLOCK_STAGE.toLocaleString()} 關解鎖「星界奇點殿堂」`, 'info');
+        return;
+      }
+      const axis = SINGULARITY_AXES.find(a => a.id === axisId);
+      if (!axis) return;
+      const sg = ensureSingularityState();
+      const prevTotal = sg.axes.relic + sg.axes.sp + sg.axes.gold + sg.axes.arbitrage;
+      const bulk = calcSingularityAxisBulk(axisId, singularityCoreBuyMult);
+      if (bulk.levels <= 0 || !bulk.canAfford) {
+        if ((state.game.abyssDust || 0) < bulk.dust) {
+          showToast(`虛空星塵不足（需要 ✦ ${fmtNum(bulk.dust)}）`, 'danger');
+        } else {
+          showToast(`星金核不足（需要 🪙 ${fmtNum(bulk.cores)}）`, 'danger');
+        }
+        return;
+      }
+      state.game.abyssDust -= bulk.dust;
+      sg.cores -= bulk.cores;
+      sg.totalDustSpent += bulk.dust;
+      sg.axes[axisId] = (sg.axes[axisId] || 0) + bulk.levels;
+      const nextTotal = sg.axes.relic + sg.axes.sp + sg.axes.gold + sg.axes.arbitrage;
+      invalidatePerfCaches();
+      const hitMs = SINGULARITY_MILESTONES.filter(m => prevTotal < m.req && nextTotal >= m.req);
+      if (typeof playSfx === 'function') playSfx(hitMs.length > 0 ? 'gacha_rare' : 'node_up');
+      saveState();
+      updateHUD();
+      if (currentTab === 'battle' && battleDrawerTab === 'artifacts') renderBattleDrawer();
+      updateBattleHudLive(true);
+      if (hitMs.length > 0) {
+        if (state.settings && state.settings.confettiEnabled && typeof confetti === 'function') {
+          try { confetti({ particleCount: 70, spread: 72, origin: { y: 0.55 } }); } catch (_) {}
+        }
+        const lastMs = hitMs[hitMs.length - 1];
+        showToast(`🌌 【${axis.name}】+${bulk.levels} 級！突破奇點里程碑「${lastMs.title}（${lastMs.req} 階）」：${lastMs.desc}`, 'gold');
+      } else {
+        showToast(`⚡ 【${axis.name}】升級 +${bulk.levels} 級（Lv.${sg.axes[axisId]}）`, 'gold');
+      }
+      openSingularityVaultModal('core', { preserveScroll: true });
+    }
+
+    function exchangeSingularityRelics() {
+      if ((state.game.maxStage || 1) < SINGULARITY_UNLOCK_STAGE) return;
+      const sg = ensureSingularityState();
+      const dustPool = Number(state.game.abyssDust || 0);
+      const maxBatches = Math.min(500, Math.floor(dustPool / SINGULARITY_RELIC_EXCH_DUST));
+      const batches = singularityRelicExchMult === 'MAX' ? maxBatches : singularityRelicExchMult;
+      const totalDust = batches * SINGULARITY_RELIC_EXCH_DUST;
+      if (batches <= 0 || dustPool < totalDust) {
+        showToast(`虛空星塵不足（每次需 ✦ ${SINGULARITY_RELIC_EXCH_DUST}）`, 'danger');
+        return;
+      }
+      const unitRelics = getSingularityRelicExchangeUnit();
+      const totalRelics = safeMulCap(unitRelics, batches, 1e292);
+      state.game.abyssDust -= totalDust;
+      sg.totalDustSpent += totalDust;
+      state.game.relics = safeClampNum((state.game.relics || 0) + totalRelics, 1e292);
+      invalidatePerfCaches();
+      if (typeof playSfx === 'function') playSfx('chest');
+      saveState();
+      updateHUD();
+      if (currentTab === 'battle' && battleDrawerTab === 'artifacts') renderBattleDrawer();
+      updateBattleHudLive(true);
+      showToast(`💎 換匯成功！消耗 ✦ ${fmtNum(totalDust)} 星塵，獲得 +${fmtNum(totalRelics)} 聖物點（${batches} 批）`, 'gold');
+      openSingularityVaultModal('exchange', { preserveScroll: true });
+    }
+
+    function calcSingularitySpExchPlan(batches) {
+      const sg = ensureSingularityState();
+      const sum = getSingularitySummary();
+      let totalCores = 0, totalDust = 0;
+      for (let i = 0; i < batches; i++) {
+        const c = getSingularitySpExchangeCost(sg.spExchangedTotal + i, sum.arbitrageDustDisc);
+        totalCores += c.cores;
+        totalDust += c.dust;
+      }
+      const totalSp = batches * sum.spBatchAmt;
+      const canAfford = sg.cores >= totalCores && (state.game.abyssDust || 0) >= totalDust;
+      return { batches, totalCores, totalDust, totalSp, canAfford };
+    }
+
+    function exchangeSingularitySp() {
+      if ((state.game.maxStage || 1) < SINGULARITY_UNLOCK_STAGE) return;
+      const sg = ensureSingularityState();
+      const plan = calcSingularitySpExchPlan(singularitySpExchMult);
+      if (!plan.canAfford) {
+        if (sg.cores < plan.totalCores) showToast(`星金核不足（需要 🪙 ${fmtNum(plan.totalCores)}）`, 'danger');
+        else showToast(`虛空星塵不足（需要 ✦ ${fmtNum(plan.totalDust)}）`, 'danger');
+        return;
+      }
+      sg.cores -= plan.totalCores;
+      state.game.abyssDust -= plan.totalDust;
+      sg.totalDustSpent += plan.totalDust;
+      sg.spExchangedTotal += plan.batches;
+      state.game.skillPointsEarned = (state.game.skillPointsEarned || 0) + plan.totalSp;
+      invalidatePerfCaches();
+      if (typeof playSfx === 'function') playSfx('levelup');
+      saveState();
+      updateHUD();
+      if (currentTab === 'battle' && (battleDrawerTab === 'skills' || battleDrawerTab === 'artifacts')) renderBattleDrawer();
+      updateBattleHudLive(true);
+      showToast(`🧠 精煉成功！獲得 +${fmtNum(plan.totalSp)} 天賦點 (SP)（共 ${plan.batches} 批）`, 'gold');
+      openSingularityVaultModal('exchange', { preserveScroll: true });
+    }
+
+    function exchangeSingularityAp() {
+      if ((state.game.maxStage || 1) < SINGULARITY_UNLOCK_STAGE) return;
+      const heat = typeof getDisciplineEngineHeat === 'function' ? getDisciplineEngineHeat() : { status: 'full' };
+      if (heat.status === 'dormant') {
+        showToast('自律外掛引擎目前休眠中！請先完成 2 個不同生活模組喚醒引擎後再兌換 AP', 'danger');
+        return;
+      }
+      const sg = ensureSingularityState();
+      const sum = getSingularitySummary();
+      if (sum.apWeekRem <= 0) {
+        showToast(`本週 AP 兌換配額已滿（${sum.apWeekUsed}/${sum.apWeeklyCap}），每週一重置！`, 'info');
+        return;
+      }
+      const cost = getSingularityApExchangeCost(sg.apWeekCount, sum.arbitrageDustDisc);
+      if (sg.cores < cost.cores) {
+        showToast(`星金核不足（需要 🪙 ${fmtNum(cost.cores)}）`, 'danger');
+        return;
+      }
+      if ((state.game.abyssDust || 0) < cost.dust) {
+        showToast(`虛空星塵不足（需要 ✦ ${fmtNum(cost.dust)}）`, 'danger');
+        return;
+      }
+      sg.cores -= cost.cores;
+      state.game.abyssDust -= cost.dust;
+      sg.totalDustSpent += cost.dust;
+      sg.apWeekCount += 1;
+      state.game.apEarned = (state.game.apEarned || 0) + 1;
+      invalidatePerfCaches();
+      if (typeof playSfx === 'function') playSfx('levelup');
+      saveState();
+      updateHUD();
+      if (currentTab === 'battle' && (battleDrawerTab === 'skills' || battleDrawerTab === 'artifacts')) renderBattleDrawer();
+      updateBattleHudLive(true);
+      showToast(`🌿 兌換成功！獲得 +1 自律點 (AP)（本週 ${sg.apWeekCount}/${sum.apWeeklyCap}）`, 'gold');
+      openSingularityVaultModal('exchange', { preserveScroll: true });
+    }
+
+    function setSingularityVaultTab(tab) {
+      singularityVaultTab = tab === 'exchange' ? 'exchange' : 'core';
+      openSingularityVaultModal(singularityVaultTab);
+    }
+    function setSingularityCoreBuyMult(m) {
+      singularityCoreBuyMult = m;
+      openSingularityVaultModal('core', { preserveScroll: true });
+    }
+    function setSingularityRelicExchMult(m) {
+      singularityRelicExchMult = m;
+      openSingularityVaultModal('exchange', { preserveScroll: true });
+    }
+    function setSingularitySpExchMult(m) {
+      singularitySpExchMult = m;
+      openSingularityVaultModal('exchange', { preserveScroll: true });
+    }
+    function toggleSingularityMilestonesPanel() {
+      singularityMilestonesExpanded = !singularityMilestonesExpanded;
+      openSingularityVaultModal('core', { preserveScroll: true });
+    }
+
+    function formatSingularityAxisEffect(axisId, sum) {
+      if (axisId === 'relic') return `轉生聖物點 ${fmtMultCompact(sum.relicMult)}`;
+      if (axisId === 'sp') return `轉生 SP ${fmtMultCompact(sum.spMult)} · 換匯 +${sum.spBatchAmt} SP/批`;
+      if (axisId === 'gold') return `怪物金幣 ${fmtMultCompact(sum.goldMult)} · 核產量 ×${sum.coreYieldMult.toFixed(2)}`;
+      return `換匯聖物 ×${sum.arbitrageRelicMult.toFixed(2)} · 星塵省 ${Math.round((1 - sum.arbitrageDustDisc) * 100)}%`;
+    }
+
+    function openSingularityVaultModal(tab = null, opts = {}) {
+      const maxStg = (state && state.game && state.game.maxStage) || 1;
+      if (maxStg < SINGULARITY_UNLOCK_STAGE) {
+        showToast(`歷史最高關卡達第 ${SINGULARITY_UNLOCK_STAGE.toLocaleString()} 關解鎖「星界奇點殿堂」（目前最高第 ${fmtNum(maxStg)} 關）`, 'info');
+        return;
+      }
+      if (tab === 'core' || tab === 'exchange') singularityVaultTab = tab;
+      if (typeof markOnboardingFlag === 'function') markOnboardingFlag('seenSingularityVault');
+      const sg = ensureSingularityState();
+      const sum = getSingularitySummary();
+      const g = state.game;
+      const dust = g.abyssDust || 0;
+      const gold = g.gold || 0;
+      const relics = g.relics || 0;
+      const nextMs = SINGULARITY_MILESTONES.find(m => sum.totalCoreLv < m.req) || null;
+      const modalPanel = document.getElementById('modal-panel');
+      const savedScrollTop = (opts && opts.preserveScroll && modalPanel) ? (modalPanel.scrollTop || 0) : null;
+
+      let bodyHtml = '';
+      if (singularityVaultTab === 'core') {
+        let reactorHtml = '';
+        if (!sum.ladderDone) {
+          const nextCost = getSingularityLadderCost(sg.smeltTier);
+          const onePlan = previewSingularityLadderSmelt(gold, 1);
+          const allPlan = previewSingularityLadderSmelt(gold, Infinity);
+          const pct = Math.min(100, Math.round((sg.smeltTier / SINGULARITY_LADDER_MAX_TIER) * 100));
+          const goldMatched = typeof isEquipPresetMatched === 'function' ? isEquipPresetMatched('gold') : true;
+          reactorHtml = `
+            <div class="rounded-2xl p-3 bg-gradient-to-br from-amber-500/12 via-obsidian-950/95 to-fuchsia-500/10 border border-amber-400/45 space-y-2.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="text-xs font-extrabold text-amber-300 flex items-center gap-1.5">🔥 金幣壓縮反應爐｜常規階梯鑄造</div>
+                <span class="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-[10px] font-mono font-bold text-amber-200">${sg.smeltTier} / ${SINGULARITY_LADDER_MAX_TIER} 階</span>
+              </div>
+              <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-amber-400 via-orange-400 to-fuchsia-400 transition-all" style="width:${pct}%"></div>
+              </div>
+              <div class="flex items-center justify-between gap-2 text-[11px] flex-wrap">
+                <span class="text-slate-300">下階門檻：<strong class="font-mono text-amber-200">${fmtNum(nextCost)} G</strong></span>
+                <span class="text-slate-300">可鑄：<strong class="font-mono text-emerald-300">${allPlan.tiers > 0 ? `+${allPlan.tiers} 階 / 🪙${fmtNum(allPlan.totalCores)}` : '金幣尚未達標'}</strong></span>
+              </div>
+              <div class="flex gap-2">
+                <button type="button" onclick="smeltSingularityLadder(false)" ${onePlan.tiers <= 0 ? 'disabled' : ''} class="flex-1 py-2 px-2 rounded-xl text-xs font-extrabold transition ${onePlan.tiers > 0 ? 'bg-amber-500 hover:bg-amber-400 text-obsidian-950' : 'bg-slate-800 text-slate-500'}">
+                  ${onePlan.tiers > 0 ? `鑄造 1 階 (+🪙${fmtNum(onePlan.totalCores)})` : '金幣不足'}
+                </button>
+                <button type="button" onclick="smeltSingularityLadder(true)" ${allPlan.tiers <= 0 ? 'disabled' : ''} class="flex-1 py-2 px-2 rounded-xl text-xs font-extrabold transition ${allPlan.tiers > 0 ? 'bg-gradient-to-r from-amber-400 to-fuchsia-400 hover:brightness-110 text-obsidian-950' : 'bg-slate-800 text-slate-500'}">
+                  ${allPlan.tiers > 0 ? `一鍵全鑄 (+${allPlan.tiers} 階)` : '尚無可鑄階'}
+                </button>
+              </div>
+              <div class="flex items-center justify-between gap-2 text-[10px] text-slate-400">
+                <span>完成 108 階後開啟「每日封頂超熔」；進度永久保留不受轉生影響</span>
+                ${!goldMatched ? `<button type="button" onclick="applyEquipPreset('gold', { silent: true }); openSingularityVaultModal('core', { preserveScroll: true });" class="px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-400/45 text-amber-200 font-bold shrink-0">💰 切金錢套</button>` : ''}
+              </div>
+            </div>
+          `;
+        } else {
+          const coresGain = Math.max(1, Math.round(SINGULARITY_CAP_SMELT_BASE_CORES * sum.coreYieldMult));
+          const hasGold = gold >= SINGULARITY_CAP_SMELT_REQ_GOLD;
+          const hasDust = dust >= SINGULARITY_CAP_SMELT_DUST;
+          const canMelt = sum.capSmeltRem > 0 && hasGold && hasDust;
+          const goldMatched = typeof isEquipPresetMatched === 'function' ? isEquipPresetMatched('gold') : true;
+          reactorHtml = `
+            <div class="rounded-2xl p-3 bg-gradient-to-br from-rose-500/15 via-obsidian-950/95 to-amber-500/12 border border-rose-400/45 space-y-2.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="text-xs font-extrabold text-rose-300 flex items-center gap-1.5">🔥 封頂超熔模式（已畢業 108 階）</div>
+                <span class="px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/45 text-[10px] font-mono font-bold text-rose-200">今日 ${sum.capSmeltUsed} / ${sum.capSmeltLimit}</span>
+              </div>
+              <div class="text-[11px] text-slate-300 leading-snug">
+                消耗 <strong class="font-mono text-amber-200">✦ ${SINGULARITY_CAP_SMELT_DUST}</strong> 並將當局封頂金庫清空壓縮至低位，提煉 <strong class="font-mono text-amber-300">🪙 +${fmtNum(coresGain)} 星金核</strong>！
+              </div>
+              <div class="flex items-center justify-between gap-2 text-[10px] flex-wrap">
+                <span class="${hasGold ? 'text-emerald-300' : 'text-rose-300'} font-bold">${hasGold ? '✓' : '✕'} 金幣門檻：${fmtNum(SINGULARITY_CAP_SMELT_REQ_GOLD)} G</span>
+                <span class="${hasDust ? 'text-emerald-300' : 'text-rose-300'} font-bold">${hasDust ? '✓' : '✕'} 星塵：✦ ${SINGULARITY_CAP_SMELT_DUST}</span>
+                ${!goldMatched ? `<button type="button" onclick="applyEquipPreset('gold', { silent: true }); openSingularityVaultModal('core', { preserveScroll: true });" class="px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-400/45 text-amber-200 font-bold">💰 一鍵切金錢套</button>` : ''}
+              </div>
+              <button type="button" onclick="executeSingularityCapOvermelt()" ${!canMelt ? 'disabled' : ''} class="w-full py-2.5 rounded-xl text-xs font-extrabold transition ${canMelt ? 'bg-gradient-to-r from-rose-500 via-amber-400 to-fuchsia-400 hover:brightness-110 text-obsidian-950' : 'bg-slate-800 text-slate-500'}">
+                ${sum.capSmeltRem <= 0 ? '今日超熔次數已滿（明日重置）' : canMelt ? `🔥 立即清空金庫超熔 (+🪙${fmtNum(coresGain)})` : '資源尚未達標'}
+              </button>
+            </div>
+          `;
+        }
+
+        const milestonesHtml = `
+          <div class="rounded-xl bg-obsidian-950/90 border border-fuchsia-500/35 overflow-hidden">
+            <button type="button" onclick="toggleSingularityMilestonesPanel()" class="w-full px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-fuchsia-500/5 transition">
+              <div class="text-[11px] font-extrabold text-fuchsia-300 truncate">
+                👑 奇點純經濟里程碑（總 ${sum.totalCoreLv} 階）${nextMs ? `<span class="text-slate-400 font-semibold ml-1">・距下階還差 ${nextMs.req - sum.totalCoreLv} 階</span>` : `<span class="text-emerald-300 font-semibold ml-1">・已全數啟用！</span>`}
+              </div>
+              <span class="text-[10px] text-slate-400 shrink-0">${singularityMilestonesExpanded ? '收合 ▾' : '展開 ▸'}</span>
+            </button>
+            ${singularityMilestonesExpanded ? `
+              <div class="px-2.5 pb-2.5 pt-1 border-t border-slate-800/80 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                ${SINGULARITY_MILESTONES.map(m => {
+                  const done = sum.totalCoreLv >= m.req;
+                  return `<div class="p-2 rounded-lg border text-[10px] ${done ? 'bg-fuchsia-500/15 border-fuchsia-400/45 text-fuchsia-100' : 'bg-obsidian-900/80 border-slate-800 text-slate-400'}">
+                    <div class="flex items-center justify-between gap-1 font-extrabold">
+                      <span class="${done ? 'text-fuchsia-200' : 'text-slate-300'}">${done ? '✓ ' : ''}${m.req} 階・${esc(m.title)}</span>
+                      <span class="font-mono text-[9px] ${done ? 'text-emerald-300' : 'text-slate-500'}">${done ? '已生效' : `${sum.totalCoreLv}/${m.req}`}</span>
+                    </div>
+                    <div class="mt-0.5 leading-snug ${done ? 'text-fuchsia-100/90' : 'text-slate-400'}">${esc(m.desc)}</div>
+                  </div>`;
+                }).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+
+        const axesHtml = SINGULARITY_AXES.map(axis => {
+          const lv = sum.axes[axis.id] || 0;
+          const bulk = calcSingularityAxisBulk(axis.id, singularityCoreBuyMult);
+          const effectStr = formatSingularityAxisEffect(axis.id, sum);
+          return `
+            <div class="p-2.5 rounded-xl bg-obsidian-950/90 border ${axis.borderCls} flex items-center justify-between gap-2.5">
+              <div class="min-w-0 space-y-1 flex-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <i data-lucide="${axis.icon}" class="w-3.5 h-3.5 ${axis.color} shrink-0"></i>
+                  <span class="font-extrabold text-xs text-white">${esc(axis.name)}</span>
+                  <span class="text-[10px] font-mono font-bold text-slate-300">Lv.${fmtNum(lv)}</span>
+                  <span class="px-1.5 py-0.5 rounded border text-[9px] font-bold ${axis.tiltCls}">${esc(axis.tilt)}</span>
+                </div>
+                <div class="text-[10px] text-slate-400 leading-snug">${esc(axis.desc)}</div>
+                <div class="text-[10px] font-bold text-emerald-300 font-mono">${effectStr}</div>
+              </div>
+              <button type="button" onclick="upgradeSingularityAxis('${axis.id}')" ${!bulk.canAfford ? 'disabled' : ''} class="px-2.5 py-2 rounded-xl text-[10px] font-extrabold shrink-0 text-right leading-tight transition ${bulk.canAfford ? 'bg-gradient-to-br from-cyan-500 to-fuchsia-500 hover:brightness-110 text-obsidian-950' : 'bg-slate-800 text-slate-500'}">
+                <div>+${bulk.levels} 級</div>
+                <div class="font-mono mt-0.5">✦${fmtNum(bulk.dust)}</div>
+                <div class="font-mono">🪙${fmtNum(bulk.cores)}</div>
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        bodyHtml = `
+          <div class="space-y-2.5">
+            ${reactorHtml}
+            ${milestonesHtml}
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-slate-300">無上限純經濟核心（零直接加傷）</span>
+              <div class="inline-flex gap-1 bg-obsidian-950 p-0.5 rounded-lg border border-slate-800">
+                ${[1, 10, 'MAX'].map(m => `<button type="button" onclick="setSingularityCoreBuyMult(${typeof m === 'string' ? `'${m}'` : m})" class="px-2 py-0.5 rounded text-[10px] font-bold transition ${singularityCoreBuyMult === m ? 'bg-fuchsia-500 text-white' : 'text-slate-400 hover:text-slate-200'}">${m === 'MAX' ? 'MAX' : `×${m}`}</button>`).join('')}
+              </div>
+            </div>
+            <div class="space-y-2">${axesHtml}</div>
+          </div>
+        `;
+      } else {
+        // Exchange Tab (3-lane anti-deadlock, NO chests)
+        const maxRelicBatches = Math.min(500, Math.floor(dust / SINGULARITY_RELIC_EXCH_DUST));
+        const rBatches = singularityRelicExchMult === 'MAX' ? Math.max(1, maxRelicBatches) : singularityRelicExchMult;
+        const rCostDust = rBatches * SINGULARITY_RELIC_EXCH_DUST;
+        const rUnit = getSingularityRelicExchangeUnit();
+        const rTotal = safeMulCap(rUnit, rBatches, 1e292);
+        const rCanAfford = maxRelicBatches >= 1 && dust >= rCostDust;
+
+        const spPlan = calcSingularitySpExchPlan(singularitySpExchMult);
+
+        const heat = typeof getDisciplineEngineHeat === 'function' ? getDisciplineEngineHeat() : { status: 'full', heatPct: 100 };
+        const heatBadge = typeof getEngineHeatBadgeInfo === 'function' ? getEngineHeatBadgeInfo(heat) : { text: '🔥 滿載 100%', cls: 'bg-emerald-500/20 border-emerald-400/55 text-emerald-200' };
+        const apCost = getSingularityApExchangeCost(sg.apWeekCount, sum.arbitrageDustDisc);
+        const apDormant = heat.status === 'dormant';
+        const apCanAfford = !apDormant && sum.apWeekRem > 0 && sg.cores >= apCost.cores && dust >= apCost.dust;
+        const apPct = Math.min(100, Math.round((sum.apWeekUsed / Math.max(1, sum.apWeeklyCap)) * 100));
+
+        bodyHtml = `
+          <div class="space-y-2.5">
+            <!-- Lane A: Pure Dust -> Relics -->
+            <div class="rounded-2xl p-3 bg-obsidian-950/90 border border-violet-500/40 space-y-2">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="text-xs font-extrabold text-violet-300">💎 通道 A｜純星塵 → 動態聖物點</div>
+                <div class="inline-flex gap-1 bg-obsidian-900 p-0.5 rounded-lg border border-slate-800">
+                  ${[1, 10, 'MAX'].map(m => `<button type="button" onclick="setSingularityRelicExchMult(${typeof m === 'string' ? `'${m}'` : m})" class="px-2 py-0.5 rounded text-[10px] font-bold transition ${singularityRelicExchMult === m ? 'bg-violet-500 text-white' : 'text-slate-400 hover:text-slate-200'}">${m === 'MAX' ? 'MAX' : `×${m}`}</button>`).join('')}
+                </div>
+              </div>
+              <div class="text-[10px] text-slate-400 leading-snug">不需星金核、隨時即換即用！錨定最高關轉生聖物點並享套利核心放大（目前 ×${sum.arbitrageRelicMult.toFixed(2)}）。</div>
+              <div class="flex items-center justify-between gap-2 text-[11px]">
+                <span class="text-slate-300">預估獲得：<strong class="font-mono text-violet-200">+${fmtNum(rTotal)} 聖物點</strong></span>
+                <span class="font-mono text-amber-200 font-bold">✦ ${fmtNum(rCostDust)}</span>
+              </div>
+              <button type="button" onclick="exchangeSingularityRelics()" ${!rCanAfford ? 'disabled' : ''} class="w-full py-2 rounded-xl text-xs font-extrabold transition ${rCanAfford ? 'bg-violet-600 hover:bg-violet-500 text-white' : 'bg-slate-800 text-slate-500'}">
+                ${rCanAfford ? `兌換 ${singularityRelicExchMult === 'MAX' ? `${maxRelicBatches} 批` : `${rBatches} 批`}聖物點` : '虛空星塵不足'}
+              </button>
+            </div>
+
+            <!-- Lane B: Dual -> SP -->
+            <div class="rounded-2xl p-3 bg-obsidian-950/90 border border-indigo-500/40 space-y-2">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="text-xs font-extrabold text-indigo-300">🧠 通道 B｜星金核＋星塵 → 天賦點 SP</div>
+                <div class="inline-flex gap-1 bg-obsidian-900 p-0.5 rounded-lg border border-slate-800">
+                  ${[1, 10].map(m => `<button type="button" onclick="setSingularitySpExchMult(${m})" class="px-2 py-0.5 rounded text-[10px] font-bold transition ${singularitySpExchMult === m ? 'bg-indigo-500 text-white' : 'text-slate-400 hover:text-slate-200'}">×${m}</button>`).join('')}
+                </div>
+              </div>
+              <div class="text-[10px] text-slate-400 leading-snug">永久保留、無硬上限（已累計兌換 ${fmtNum(sg.spExchangedTotal)} 批）；目前每批產出 <strong class="text-indigo-200">+${sum.spBatchAmt} SP</strong>，星塵享套利折扣省 ${Math.round((1 - sum.arbitrageDustDisc) * 100)}%。</div>
+              <div class="flex items-center justify-between gap-2 text-[11px] flex-wrap">
+                <span class="text-slate-300">獲得：<strong class="font-mono text-indigo-200">+${fmtNum(spPlan.totalSp)} SP</strong></span>
+                <span class="font-mono font-bold text-amber-200">🪙 ${fmtNum(spPlan.totalCores)} ＋ ✦ ${fmtNum(spPlan.totalDust)}</span>
+              </div>
+              <button type="button" onclick="exchangeSingularitySp()" ${!spPlan.canAfford ? 'disabled' : ''} class="w-full py-2 rounded-xl text-xs font-extrabold transition ${spPlan.canAfford ? 'bg-indigo-600 hover:bg-indigo-500 text-white' : 'bg-slate-800 text-slate-500'}">
+                ${spPlan.canAfford ? `精煉 +${fmtNum(spPlan.totalSp)} SP` : '星金核或星塵不足'}
+              </button>
+            </div>
+
+            <!-- Lane C: Dual -> Weekly AP -->
+            <div class="rounded-2xl p-3 bg-obsidian-950/90 border border-emerald-500/40 space-y-2">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="text-xs font-extrabold text-emerald-300">🌿 通道 C｜星金核＋星塵 → 每週限量 AP</div>
+                <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${heatBadge.cls}">${heatBadge.text}</span>
+              </div>
+              <div class="space-y-1">
+                <div class="flex justify-between text-[10px] text-slate-400">
+                  <span>本週配額（每週一重置）</span>
+                  <span class="font-mono font-bold text-emerald-300">${sum.apWeekUsed} / ${sum.apWeeklyCap} 點</span>
+                </div>
+                <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                  <div class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all" style="width:${apPct}%"></div>
+                </div>
+              </div>
+              ${apDormant ? `
+                <div class="p-2 rounded-xl bg-rose-500/15 border border-rose-400/40 flex items-center justify-between gap-2 text-[10px] text-rose-200">
+                  <span>引擎休眠中，請先完成 2 個生活模組喚醒即可兌換</span>
+                  <button type="button" onclick="closeModal(); switchTab('dashboard');" class="px-2.5 py-1 rounded-lg bg-rose-500 hover:bg-rose-400 text-white font-bold shrink-0">前往打卡</button>
+                </div>
+              ` : `
+                <div class="flex items-center justify-between gap-2 text-[11px] flex-wrap">
+                  <span class="text-slate-300">單次獲得：<strong class="font-mono text-emerald-200">+1 AP</strong></span>
+                  <span class="font-mono font-bold text-amber-200">${sum.apWeekRem > 0 ? `🪙 ${fmtNum(apCost.cores)} ＋ ✦ ${fmtNum(apCost.dust)}` : '本週已滿'}</span>
+                </div>
+                <button type="button" onclick="exchangeSingularityAp()" ${!apCanAfford ? 'disabled' : ''} class="w-full py-2 rounded-xl text-xs font-extrabold transition ${apCanAfford ? 'bg-emerald-500 hover:bg-emerald-400 text-obsidian-950' : 'bg-slate-800 text-slate-500'}">
+                  ${sum.apWeekRem <= 0 ? '本週 AP 配額已滿（週一重置）' : apCanAfford ? '兌換 +1 自律點 (AP)' : '星金核或星塵不足'}
+                </button>
+              `}
+            </div>
+          </div>
+        `;
+      }
+
+      openModal(`
+        <div id="singularity-vault-root" class="space-y-3 -my-1 -mx-0.5 sm:m-0">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <h3 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-1.5">
+                <span>🌌</span><span class="truncate">星界奇點殿堂</span>${infoTipBtn('singularity_vault')}
+              </h3>
+              <p class="text-[10px] text-slate-400">萬關專屬純經濟反哺・金幣壓縮提煉 × 無上限核心 × 三軌換匯（轉生永久保留）</p>
+            </div>
+            <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white shrink-0"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="grid grid-cols-4 gap-1.5 text-center">
+            <div class="p-1.5 rounded-xl bg-obsidian-950/90 border border-amber-400/40">
+              <div class="text-[9px] text-slate-400">星金核</div>
+              <div class="font-mono font-black text-amber-300 text-[11px] mt-0.5 truncate">🪙${fmtNum(sg.cores)}</div>
+            </div>
+            <div class="p-1.5 rounded-xl bg-obsidian-950/90 border border-cyan-400/40">
+              <div class="text-[9px] text-slate-400">虛空星塵</div>
+              <div class="font-mono font-black text-cyan-300 text-[11px] mt-0.5 truncate">✦${fmtNum(dust)}</div>
+            </div>
+            <div class="p-1.5 rounded-xl bg-obsidian-950/90 border border-yellow-500/35">
+              <div class="text-[9px] text-slate-400">當前金幣</div>
+              <div class="font-mono font-black text-yellow-200 text-[11px] mt-0.5 truncate">${fmtNum(gold)}</div>
+            </div>
+            <div class="p-1.5 rounded-xl bg-obsidian-950/90 border border-violet-400/40">
+              <div class="text-[9px] text-slate-400">聖物點</div>
+              <div class="font-mono font-black text-violet-300 text-[11px] mt-0.5 truncate">${fmtNum(relics)}</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-obsidian-950 border border-slate-800">
+            <button type="button" onclick="setSingularityVaultTab('core')" class="py-1.5 rounded-lg text-xs font-extrabold transition ${singularityVaultTab === 'core' ? 'bg-gradient-to-r from-amber-500/90 to-fuchsia-500/90 text-obsidian-950' : 'text-slate-400 hover:text-white'}">⚡ 奇點核心</button>
+            <button type="button" onclick="setSingularityVaultTab('exchange')" class="py-1.5 rounded-lg text-xs font-extrabold transition ${singularityVaultTab === 'exchange' ? 'bg-gradient-to-r from-cyan-500/90 to-violet-500/90 text-obsidian-950' : 'text-slate-400 hover:text-white'}">💱 高維換匯</button>
+          </div>
+
+          ${bodyHtml}
+        </div>
+      `);
+      if (modalPanel) modalPanel.scrollTop = savedScrollTop !== null ? savedScrollTop : 0;
     }
 
     function getArtifactMaxLv(art) {
@@ -6696,6 +7578,14 @@
           '第 1,000 關解鎖「深淵裂隙」與「裝備星界超限」：每日挑戰異變詞綴累積虛空星塵，突破滿級裝備解鎖全隊獨立終傷倍率。',
           '第 3,000 關解鎖「雙星界詞條重鑄」：專屬於 4 格戰鬥裝備（生活副槽免洗），分「主獨立乘區」與「流派異能」雙槽獨立重鑄、隨品質與超限同步放大，內建雙軌高階保底與 4 件詞條共鳴，轉生永久保留。'
         ]
+      },
+      singularity_vault: {
+        guideId: 'endgame_singularity',
+        title: '星界奇點殿堂（萬關純經濟反哺）',
+        items: [
+          '第 10,000 關解鎖，轉生永久保留！透過金幣階梯鑄造與每日封頂超熔凝煉永久通貨「星金核」，承接大後期溢出的金幣與虛空星塵。',
+          '四大核心純粹反哺聖物點、天賦點、金幣飛輪與換匯效率（不直接加傷害）；高維換匯站支援純星塵換聖物點、雙通貨換 SP 及每週限量 AP（引擎非休眠狀態即可兌換）。'
+        ]
       }
     };
 
@@ -7054,6 +7944,7 @@
         const afxG = getEquipAffixSummary();
         const awG = typeof getArtifactAwakeningSummary === 'function' ? getArtifactAwakeningSummary() : { goldMult: 1 };
         const discGoldBoost = (getDisciplinePerks().lifeDomain && lb.anyBoostActive) ? 2.0 : 1.0;
+        const singGoldM = (typeof getSingularitySummary === 'function') ? getSingularitySummary().goldMult : 1;
         const baseGold = safeMulCap(
           (1 + eqGold + sb.goldMult + ms.goldMult)
             * (1 + getArtSum('gold') + getSkillTreeSum('gold'))
@@ -7063,8 +7954,8 @@
             * (1 + getEquipCodexBonusSummary().gold),
           safeMulCap(
             safeMulCap(afxG.goldFinalMultVal, awG.goldMult, 1e80),
-            getApIndependentMults().goldFinalMult * discGoldBoost,
-            1e120
+            safeMulCap(getApIndependentMults().goldFinalMult * discGoldBoost, singGoldM, 1e120),
+            1e140
           ),
           1e200
         );
@@ -7508,9 +8399,14 @@
       const ovf = getCombatOverflowSummary();
       const awR = typeof getArtifactAwakeningSummary === 'function' ? getArtifactAwakeningSummary() : { relicMult: 1 };
       const msR = typeof getArtifactOverdriveMilestones === 'function' ? getArtifactOverdriveMilestones() : { relicMult: 1 };
+      const singR = (typeof getSingularitySummary === 'function') ? getSingularitySummary().relicMult : 1;
       const mult = safeMulCap(
         (1 + getArtSum('relicGain') + getSkillTreeSum('relicGain') + (getEquipStatSum('relicGain') / 100) + getSetBonusSummary().relicGain + getMilestoneSummary().relicGain + getEquipCodexBonusSummary().relicGain) * realRelic,
-        safeMulCap(getEquipAffixSummary().relicFinalMultVal * apMults.relicFinalMult * ovf.bonusChestToRelicMult, safeMulCap(awR.relicMult, msR.relicMult, 1e40), 1e100),
+        safeMulCap(
+          getEquipAffixSummary().relicFinalMultVal * apMults.relicFinalMult * ovf.bonusChestToRelicMult,
+          safeMulCap(safeMulCap(awR.relicMult, msR.relicMult, 1e40), singR, 1e80),
+          1e120
+        ),
         1e160
       );
       const val = safeMulCap(base * mult, getDisciplineRelicMult(), 1e180);
@@ -7525,7 +8421,9 @@
     function calcPrestigeSp(stage = state.game.stage, prestiges = state.game.prestiges) {
       if ((stage || 1) < 100) return 0;
       const base = 3 + Math.floor(Math.pow((stage - 100) / 40, 0.68) * 2.0) + ((prestiges || 0) === 0 ? 1 : 0);
-      return Math.max(1, Math.round(base * getApIndependentMults().prestigeSpFinalMult));
+      const singSpM = (typeof getSingularitySummary === 'function') ? getSingularitySummary().spMult : 1;
+      const raw = base * getApIndependentMults().prestigeSpFinalMult * singSpM;
+      return Math.min(1e9, Math.max(1, isFinite(raw) ? Math.round(raw) : 1e9));
     }
 
     function getAvailableSkillPoints() {
@@ -8531,7 +9429,8 @@
       const spGain = calcPrestigeSp(prestigeFromStage, state.game.prestiges);
       const startGold = calcPrestigeStartGold(prestigeFromStage);
       const dustGain = typeof calcPrestigeDust === 'function' ? calcPrestigeDust(prestigeFromStage) : 0;
-      state.game.relics += gain;
+      const autoSmeltRes = typeof autoSmeltLadderOnPrestige === 'function' ? autoSmeltLadderOnPrestige() : null;
+      state.game.relics = safeClampNum((state.game.relics || 0) + gain, 1e292);
       state.game.skillPointsEarned = (state.game.skillPointsEarned || 0) + spGain;
       if (dustGain > 0) state.game.abyssDust = (state.game.abyssDust || 0) + dustGain;
       state.game.prestiges += 1;
@@ -8562,7 +9461,8 @@
         try { confetti({ particleCount: 90, spread: 80, origin: { y: 0.55 } }); } catch (_) {}
       }
       const dustNote = dustGain > 0 ? `、✦ +${fmtNum(dustGain)} 虛空星塵` : '';
-      showToast(isFirst ? `首次轉生成功！起始金幣 ${fmtNum(startGold)} G，獲得 +${fmtNum(gain)} 聖物點、+${spGain} 天賦點 (SP)！已解鎖聖物與天賦樹${autoNote}` : `轉生成功！起始金幣 ${fmtNum(startGold)} G，獲得 +${fmtNum(gain)} 聖物點、+${spGain} SP${dustNote}${autoNote}`, 'gold');
+      const autoSmeltNote = (autoSmeltRes && autoSmeltRes.cores > 0) ? `、🪙 自動鑄金 +${fmtNum(autoSmeltRes.cores)} 星金核` : '';
+      showToast(isFirst ? `首次轉生成功！起始金幣 ${fmtNum(startGold)} G，獲得 +${fmtNum(gain)} 聖物點、+${spGain} 天賦點 (SP)！已解鎖聖物與天賦樹${autoNote}` : `轉生成功！起始金幣 ${fmtNum(startGold)} G，獲得 +${fmtNum(gain)} 聖物點、+${spGain} SP${dustNote}${autoSmeltNote}${autoNote}`, 'gold');
       battleDrawerTab = 'artifacts';
       renderCurrentView();
     }
@@ -15658,8 +16558,8 @@
       {
         key: 'end', title: '大後期', badge: 'Stage 8,001+', minStage: 8001, nextStage: null,
         accent: 'border-rose-400/60', pill: 'bg-rose-500/20 text-rose-200 border-rose-400/45', bar: 'from-rose-400 to-amber-400',
-        unlocks: '長線萬關推進、四流派 ∞ 無上限天賦核心、無上限深淵裂隙共鳴與巔峰稱號挑戰',
-        desc: '一年以上長線自律陪伴，持續拓展深淵層數與自律共鳴巔峰。',
+        unlocks: '長線萬關推進、第 10,000 關「星界奇點殿堂」（金幣提煉星金核、純經濟核心與高維換匯）、四流派 ∞ 無上限天賦核心、無上限深淵裂隙共鳴與巔峰稱號挑戰',
+        desc: '一年以上長線自律陪伴，突破萬關後開啟奇點殿堂承接溢出金幣與星塵，持續推進深淵與自律共鳴巔峰。',
         jump: { tab: 'battle', sub: 'skills', label: '前往天賦樹' }
       }
     ];
@@ -15870,6 +16770,15 @@
     function setCodexArtCatFilter(c) { codexArtCatFilter = c; renderCurrentView(); }
 
     const CHANGELOG_ENTRIES = [
+      {
+        ver: 'v6.81', date: '2027-01-01', title: '第 10,000 關「星界奇點殿堂」：金幣壓縮提煉、純經濟核心與高維換匯',
+        items: [
+          '<strong>全新萬關系統「星界奇點殿堂」（歷史最高第 10,000 關解鎖）</strong>：於戰場頂部「裂隙」旁與聖物頁新增專屬入口，採單屏雙分頁設計方便單手操作，所有進度於輪迴轉生時永久保留；同步補齊條件教學引導、路線圖與總數值面板展示',
+          '<strong>金幣雙段壓縮提煉「星金核」</strong>：大後期溢出金幣可透過 108 階常規階梯鑄造壓縮為永久通貨「星金核」（轉生不重置進度，杜絕重複刷階）；完成 108 階後自動解鎖「每日封頂超熔」，可清空高水位金庫搭配少量虛空星塵提煉額外星金核，讓金錢套裝與黃金駭客在萬關後重獲核心價值',
+          '<strong>4 條無上限純經濟核心與 5 階便利里程碑</strong>：完全不直接增加傷害倍率，改為專注反哺聖物點、天賦點 (SP)、金幣飛輪與換匯效率（含轉生自動鑄金、每日超熔擴容、星金核產量加成與每週 AP 配額擴充）',
+          '<strong>三軌防卡死「高維換匯站」</strong>：開放純虛空星塵批量直換動態聖物點（即刻消化囤積星塵），並支援星金核搭配虛空星塵精煉永久天賦點 (SP) 與每週限量自律點 (AP，外掛引擎非休眠狀態即可兌換，每週一重置)'
+        ]
+      },
       {
         ver: 'v6.80', date: '2026-12-31', title: '爬關節奏重校、速刷流派差異化與動態離線推關上限',
         items: [
@@ -17684,6 +18593,17 @@
                 ]
               },
               {
+                id: 'endgame_singularity',
+                icon: 'atom', color: 'text-amber-300', title: '星界奇點殿堂（萬關經濟反哺）',
+                summary: '第 10,000 關解鎖，將溢出的金幣與虛空星塵轉化為聖物點、SP、AP 與純經濟飛輪。',
+                jump: { action: 'singularity_vault', unlockStage: 10000, label: '前往奇點殿堂' },
+                points: [
+                  '金幣雙段壓縮提煉：大後期溢出金幣可透過 108 階常規鑄造壓縮成永久通貨「星金核」，完成全部階數後自動開啟「每日封頂超熔」（清空當局金庫並搭配少量星塵提煉星金核，轉生永久保留進度）。',
+                  '4 條無上限純經濟核心與 5 階里程碑：完全不直接加傷害，改為放大轉生聖物點、轉生 SP 與換匯批產、怪物金幣與星金核產量、以及換匯效率折扣；達成總階數門檻可解鎖轉生自動鑄金、每日超熔擴容、星金核倍增與每週 AP 配額提升。',
+                  '三軌防卡死高維換匯站：提供純星塵無限批量直換動態聖物點（即刻消化囤積星塵），以及星金核搭配星塵精煉永久 SP 與每週限量 AP（需外掛引擎非休眠狀態，每週一重置）。'
+                ]
+              },
+              {
                 id: 'prog_skills',
                 icon: 'git-branch', color: 'text-indigo-300', title: '四流派天賦樹（SP／AP）',
                 summary: '3 個戰鬥流派用 SP，自律覺醒流用 AP（全獨立乘區），隨時免費重置。',
@@ -17900,7 +18820,8 @@
               { name: '額外寶箱率', desc: '每 100 關 Boss 多掉 1 個寶箱的機率（上限 +100%，最多每隻掉 2 箱）' },
               { name: '虛空星塵', desc: '深淵裂隙（1,000+）、每週試煉王（1,000+）、輪迴轉生（3,000+）、滿池寶箱溢出與四大自律禮包產出，用於裝備星界超限、雙詞條重鑄與聖物超頻' },
               { name: '雙星界詞條', desc: '第 3,000 關解鎖（僅限 4 格戰鬥裝），分主獨立乘區與流派異能雙獨立槽，隨品質與超限放大並提供 6 階 4 件詞條共鳴' },
-              { name: '聖物星界超頻', desc: '第 5,000 關解鎖，以聖物點為主、星塵為鑰匙，採加速共鳴疊乘、30 件專屬 OC+5 覺醒擴容與 6 階破規里程碑' }
+              { name: '聖物星界超頻', desc: '第 5,000 關解鎖，以聖物點為主、星塵為鑰匙，採加速共鳴疊乘、30 件專屬 OC+5 覺醒擴容與 6 階破規里程碑' },
+              { name: '星金核與奇點殿堂', desc: '第 10,000 關解鎖，透過溢出金幣鑄造與每日封頂超熔凝煉星金核，驅動 4 條無上限純經濟核心與三軌高維換匯（聖物點、SP、每週限量 AP）' }
             ]
           },
           {
@@ -18373,6 +19294,11 @@
               ${row('升級折扣', `-${costDisc.toFixed(1)}%`, 'text-amber-300')}
               ${row('離線收益', `${offMult >= 1e5 ? fmtMultCompact(offMult / 100) : `${fmtNum(Math.round(offMult))}%`}${discOffActiveUI ? ' (放置外掛×2.5)' : ''}`, 'text-amber-300')}
               ${row('轉生聖物點', relicMult >= 10 ? fmtMultCompact(relicMult) : `${Math.round(relicMult * 100)}%`, 'text-violet-300')}
+              ${(() => {
+                const singS = typeof getSingularitySummary === 'function' ? getSingularitySummary() : null;
+                if (!singS || !singS.unlocked) return row('星界奇點經濟核心', '第 10,000 關解鎖', 'text-slate-400');
+                return row('星界奇點經濟核心', `🪙${fmtNum(singS.cores)} 核 · 總 ${singS.totalCoreLv} 階（聖${fmtMultCompact(singS.relicMult)} · SP${fmtMultCompact(singS.spMult)} · 金${fmtMultCompact(singS.goldMult)} · 套×${singS.arbitrageRelicMult.toFixed(2)}）`, 'text-amber-200');
+              })()}
               ${row('額外寶箱率', `${bonusChest.toFixed(1)}%` + (ovfUI.bonusChestOver > 0 ? ` (溢出 +${(ovfUI.bonusChestOver * 100).toFixed(1)}%→聖物×${ovfUI.bonusChestToRelicMult.toFixed(2)})` : (bonusChest >= 100 ? ' (上限，保底+1)' : '')), 'text-violet-300')}
               ${row('魔力上限／回魔', `${maxMp} MP · ${mpRegen.toFixed(2)}/秒`, 'text-violet-300')}
               ${row('技能冷卻', `-${cdrPct.toFixed(1)}%`, 'text-violet-300')}
@@ -18439,7 +19365,7 @@
                   <div class="text-xs font-extrabold text-amber-300" id="battle-stage-label">第 ${g.stage} 關 · 最高 ${g.maxStage} 關</div>
                   <div class="text-[11px] text-slate-400" id="battle-wave-label">自動討伐進行中...</div>
                 </div>
-                <div class="flex items-center gap-1.5">
+                <div class="flex items-center gap-1.5 flex-wrap justify-end">
                   ${g.bossFailed ? `<button onclick="retryBoss()" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">重戰 Boss</button>` : ''}
                   ${g.stage >= 100 ? `<button onclick="openPrestigeConfirm()" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-obsidian-950 text-xs font-extrabold">轉生</button>` : `<span class="px-2 py-1 rounded-lg bg-slate-800/90 text-[10px] text-slate-400">100關解鎖轉生</span>`}
                   <button id="btn-boss-rush" onclick="openBossRushModal()" class="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 text-rose-300 text-[11px] font-bold" title="每週 60 秒極限 Boss Rush">
@@ -18449,6 +19375,10 @@
                   <button id="btn-abyss-rift" onclick="openAbyssRiftModal()" class="flex items-center gap-1 px-2 py-1.5 rounded-lg ${(g.maxStage || 1) >= 1000 ? 'bg-fuchsia-500/15 hover:bg-fuchsia-500/25 border border-fuchsia-400/40 text-fuchsia-300' : 'lq-locked bg-slate-800/80 border border-slate-700 text-slate-400'} text-[11px] font-bold" title="${(g.maxStage || 1) >= 1000 ? '每日深淵裂隙異變討伐' : '最高關卡達第 1,000 關解鎖'}">
                     <i data-lucide="${(g.maxStage || 1) >= 1000 ? 'orbit' : 'lock'}" class="w-3.5 h-3.5"></i>
                     <span>裂隙</span>
+                  </button>
+                  <button id="btn-singularity-vault" onclick="openSingularityVaultModal()" class="flex items-center gap-1 px-2 py-1.5 rounded-lg ${(g.maxStage || 1) >= 10000 ? 'bg-gradient-to-r from-amber-500/20 to-fuchsia-500/20 hover:from-amber-500/30 hover:to-fuchsia-500/30 border border-amber-400/50 text-amber-200' : 'lq-locked bg-slate-800/80 border border-slate-700 text-slate-400'} text-[11px] font-bold" title="${(g.maxStage || 1) >= 10000 ? '星界奇點殿堂（萬關純經濟反哺）' : '最高關卡達第 10,000 關解鎖'}">
+                    <i data-lucide="${(g.maxStage || 1) >= 10000 ? 'atom' : 'lock'}" class="w-3.5 h-3.5"></i>
+                    <span>奇點</span>
                   </button>
                   <button onclick="openAllStatsModal()" class="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-[11px] font-bold" title="查看全部總數值">
                     <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i>
@@ -19792,6 +20722,20 @@
                   ${ocUnlocked ? `⚡ 超頻殿堂 (✦${fmtNum(g.abyssDust || 0)})` : '🔒 5,000關解鎖'}
                 </button>
               </div>
+              ${(() => {
+                const singSum = typeof getSingularitySummary === 'function' ? getSingularitySummary() : { unlocked: false, cores: 0, totalCoreLv: 0 };
+                return `
+                  <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800 text-xs flex-wrap">
+                    <div class="text-slate-300">
+                      <span class="font-bold ${singSum.unlocked ? 'text-amber-300' : 'text-slate-400'}">🌌 星界奇點殿堂</span>
+                      <span class="text-[11px] text-slate-400 ml-1">${singSum.unlocked ? `(🪙${fmtNum(singSum.cores)} 核 · 總 ${singSum.totalCoreLv} 階)` : '（第 10,000 關解鎖）'}</span>
+                    </div>
+                    <button id="btn-artifact-singularity" onclick="openSingularityVaultModal()" class="px-3 py-1.5 rounded-lg text-[11px] font-extrabold transition ${singSum.unlocked ? 'bg-gradient-to-r from-amber-500/20 to-fuchsia-500/20 hover:from-amber-500/30 hover:to-fuchsia-500/30 border border-amber-400/50 text-amber-200' : 'lq-locked bg-slate-800/80 border border-slate-700 text-slate-400'}">
+                      ${singSum.unlocked ? `🌌 奇點殿堂 (🪙${fmtNum(singSum.cores)})` : '🔒 10,000關解鎖'}
+                    </button>
+                  </div>
+                `;
+              })()}
               <div class="flex items-center justify-between pt-2 border-t border-slate-800 text-xs">
                 <span class="text-slate-400">已轉生 ${g.prestiges} 次 · 目前可轉生聖物點：+${fmtNum(calcPrestigeRelics())}</span>
                 <button onclick="openPrestigeConfirm()" class="px-3 py-1.5 rounded-lg font-bold ${calcPrestigeRelics() > 0 ? 'bg-amber-500 text-obsidian-950' : 'bg-slate-800 text-slate-500'}">執行轉生</button>
@@ -20272,6 +21216,25 @@
           </div>
         `;
       }
+      let singHintHtml = '';
+      if (typeof getSingularitySummary === 'function' && typeof previewSingularityLadderSmelt === 'function') {
+        const singSum = getSingularitySummary();
+        if (singSum.unlocked && !singSum.ladderDone) {
+          const sPlan = previewSingularityLadderSmelt(state.game.gold, Infinity);
+          if (sPlan.tiers > 0) {
+            if (singSum.autoSmeltOnPrestige) {
+              singHintHtml = `<div class="mb-3 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-400/35 text-[11px] font-bold text-emerald-300">✓ 輪迴自動鑄金：轉生將同步免費提煉 +${fmtNum(sPlan.totalCores)} 🪙 星金核（${sPlan.tiers} 階）</div>`;
+            } else {
+              singHintHtml = `
+                <div class="mb-3 px-3 py-2 rounded-xl bg-fuchsia-500/10 border border-fuchsia-400/45 flex items-center justify-between gap-2 flex-wrap">
+                  <span class="text-[11px] text-fuchsia-100">轉生前尚可鑄造 <strong class="text-amber-200 font-mono">${sPlan.tiers} 階</strong>（🪙+${fmtNum(sPlan.totalCores)} 星金核）</span>
+                  <button type="button" onclick="openSingularityVaultModal('core')" class="px-2.5 py-1 rounded-lg bg-fuchsia-500 hover:bg-fuchsia-400 text-white text-[11px] font-extrabold shrink-0 transition">🌌 先前往奇點鑄造</button>
+                </div>
+              `;
+            }
+          }
+        }
+      }
       openModal(`
         <h3 class="text-lg font-bold text-white mb-2">確認執行輪迴轉生？</h3>
         <p class="text-xs text-slate-300 leading-relaxed mb-3">
@@ -20279,6 +21242,7 @@
           你的所有<strong>裝備造型、聖物、天賦、稱號與生活管理資料</strong>都會完整保留。
         </p>
         ${goldHintHtml}
+        ${singHintHtml}
         <div class="flex gap-2">
           <button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-sm">再推幾關</button>
           <button onclick="executePrestige()" class="flex-1 py-2.5 rounded-xl bg-amber-500 text-obsidian-950 font-bold text-sm">立即轉生</button>
@@ -21005,6 +21969,17 @@
           grant: () => { state.game.abyssDust = Number(state.game.abyssDust || 0) + 30; },
           target: { tab: 'battle', sub: 'artifacts' },
           focusSelector: '#btn-artifact-overdrive'
+        },
+        {
+          id: 'trig_singularity_10k',
+          title: '星界奇點殿堂',
+          desc: '突破第 10,000 關！點擊戰場頂部「奇點」開啟殿堂，將溢出金幣壓縮提煉成「星金核」，搭配虛空星塵培育純經濟核心與高維換匯。',
+          rewardText: '30 虛空星塵',
+          isUnlocked: () => maxStage >= SINGULARITY_UNLOCK_STAGE,
+          isDone: () => !!flags.seenSingularityVault || ((g.singularity && g.singularity.totalSmeltedCores) || 0) > 0,
+          grant: () => { state.game.abyssDust = Number(state.game.abyssDust || 0) + 30; },
+          target: { tab: 'battle' },
+          focusSelector: '#btn-singularity-vault'
         }
       ];
     }
@@ -21200,6 +22175,7 @@
       if (t.action === 'abyss_rift') { switchTab('battle'); if (typeof openAbyssRiftModal === 'function') openAbyssRiftModal(); return; }
       if (t.action === 'equip_forge') { switchTab('battle'); setBattleDrawer('equip'); if (typeof openEquipForgeModal === 'function') openEquipForgeModal(); return; }
       if (t.action === 'artifact_overdrive') { switchTab('battle'); setBattleDrawer('artifacts'); if (typeof openArtifactOverdriveModal === 'function') openArtifactOverdriveModal(); return; }
+      if (t.action === 'singularity_vault') { switchTab('battle'); if (typeof openSingularityVaultModal === 'function') openSingularityVaultModal(); return; }
       if (t.sub) setBattleDrawer(t.sub);
       if (t.hsub) currentHealthSubtab = t.hsub;
       if (t.habsub) currentHabitsSubtab = t.habsub;
