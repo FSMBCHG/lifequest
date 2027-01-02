@@ -91,8 +91,10 @@
       const bountyDbl = Math.min(100, (getEquipStatSum('bountyDoubleChest') / 100 + sb.bountyDoubleChest) * 100);
       const activeSets = getActiveNamedSets();
       const hbAll = getHealthStreakBuffs();
-      const resPctRawUI = (getAbyssRiftResonanceMult() - 1) * 100;
-      const resPctLabelUI = Math.abs(resPctRawUI - Math.round(resPctRawUI)) < 0.05 ? Math.round(resPctRawUI) : resPctRawUI.toFixed(1);
+      const resMultUI = getAbyssRiftResonanceMult();
+      const resPctRawUI = (resMultUI - 1) * 100;
+      const resPctLabelUI = resMultUI >= 100 ? fmtMultCompact(resMultUI) : `+${Math.abs(resPctRawUI - Math.round(resPctRawUI)) < 0.05 ? fmtNum(Math.round(resPctRawUI)) : resPctRawUI.toFixed(1)}%`;
+      const tbUI = typeof getTrialBreakerBossMult === 'function' ? getTrialBreakerBossMult() : 1;
       const ovfPartsUI = [];
       if (ovfUI.dblToCloneDmgMult > 1) ovfPartsUI.push(`殘影×${ovfUI.dblToCloneDmgMult.toFixed(2)}`);
       if (ovfUI.critToCritDmgMult > 1) ovfPartsUI.push(`暴傷×${ovfUI.critToCritDmgMult.toFixed(2)}`);
@@ -133,7 +135,7 @@
               ${row('全隊傷害', allDmgLabelUI, 'text-rose-300')}
               ${row('全隊覺醒共鳴', `+${getTotalAscensionCount() * 15}%（${getTotalAscensionCount()} ★）`, 'text-amber-300')}
               ${row('聖物星界超頻共鳴', `${fmtMultCompact(ocTeamMultUI)}（${ocMsUI.awakenedCount}/30 覺醒 · ${totalOcLvUI} 階${ocMsUI.powerExpBonus > 0 ? ' · 高維次方' : ''}）`, 'text-cyan-300')}
-              ${row('深淵裂隙共鳴', `+${resPctLabelUI}%（最高第 ${(g.abyssRift && g.abyssRift.bestTier) || 0} 層 · ✦ ${fmtNum(g.abyssDust || 0)} 星塵）`, 'text-fuchsia-300')}
+              ${row('深淵裂隙共鳴', `${resPctLabelUI}（最高第 ${(g.abyssRift && g.abyssRift.bestTier) || 0} 層 · ✦ ${fmtNum(g.abyssDust || 0)} 星塵）`, 'text-fuchsia-300')}
               ${row('星界超限獨立終傷', `${fmtMultCompact(getEquipOverlimitTeamMult())}（獨立乘區）`, 'text-amber-300')}
               ${(() => {
                 const afx = afxUI;
@@ -153,7 +155,7 @@
               ${row('綜合推估總 DPS', `${fmtNum(getTotalCombinedDps())} / 秒`, 'text-white')}
               ${row('暴擊機率 / 暴擊傷害', `${critChance.toFixed(1)}% · ${fmtMultCompact(critMult)}`, 'text-orange-300')}
               ${row('即時自律爆發', boostPartsUI.length > 0 ? boostPartsUI.join(' · ') + (lb.anyBoostActive ? `（總傷${fmtMultCompact(lb.dmgMult)}）` : '') : '未啟動', 'text-rose-300')}
-              ${row('對 Boss 傷害', `${bossDmg >= 10000 ? fmtMultCompact(1 + bossDmg / 100) : `+${fmtNum(Math.round(bossDmg))}%`}${ovfUI.mobHpToBossDmgMult > 1 ? ` (溢出×${ovfUI.mobHpToBossDmgMult.toFixed(2)})` : ''}${dBossMultUI > 1 ? ' (屠王×2)' : ''}${awUI.bossMult > 1 ? ` (覺醒${fmtMultCompact(awUI.bossMult)})` : ''}`, 'text-rose-300')}
+              ${row('對 Boss 傷害', `${bossDmg >= 10000 ? fmtMultCompact(1 + bossDmg / 100) : `+${fmtNum(Math.round(bossDmg))}%`}${ovfUI.mobHpToBossDmgMult > 1 ? ` (溢出×${ovfUI.mobHpToBossDmgMult.toFixed(2)})` : ''}${dBossMultUI > 1 ? ' (屠王×2)' : ''}${awUI.bossMult > 1 ? ` (覺醒${fmtMultCompact(awUI.bossMult)})` : ''}${tbUI > 1 ? ` (破界${fmtMultCompact(tbUI)})` : ''}`, 'text-rose-300')}
               ${row('Boss 時間', `${Math.round(bossSec)} 秒${getDisciplineBossTimeBonus() > 0 ? ' (含屠王+15s)' : ''}${afxUI.bossTimeAdd > 0 ? ` (粉碎+${afxUI.bossTimeAdd}s)` : ''}`, 'text-rose-300')}
               ${row('破甲削血', `-${mobHpDown.toFixed(1)}%`, 'text-rose-300')}
               ${row('處決傷害', execLabel, 'text-rose-300')}

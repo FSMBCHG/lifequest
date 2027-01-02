@@ -71,6 +71,19 @@ const LEGACY_API_NAMES = [
   'openDisciplineDetailModal',
   'openTitlesAndFlexModal',
   'updateAchBadges',
+  'getAbyssRiftResonanceMult',
+  'getTrialBreakerBossMult',
+  'getTrialBreakerBossBonus',
+  'getTrialRiftDustMult',
+  'getArtifactMaxLv',
+  'getBossRushTierObj',
+  'getBossRushReachedTierForDamage',
+  'getBossRushTierReward',
+  'finishBossRush',
+  'calcRiftFirstClearDust',
+  'getRiftDailyRewardPreview',
+  'TITLES_CATALOG',
+  'checkTitleUnlocks',
 ];
 
 function collectTopLevelFunctions(src) {
@@ -152,6 +165,7 @@ export function bootLegacyApp() {
   tryRestoreFromIDB();
   setTimeout(() => {
     if (typeof scheduleDisciplineEngineWarning === 'function') scheduleDisciplineEngineWarning(false);
+    if (typeof flushPendingMigrationNotice === 'function') flushPendingMigrationNotice();
   }, 450);
 }
 

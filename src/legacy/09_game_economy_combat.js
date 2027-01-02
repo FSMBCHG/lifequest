@@ -769,9 +769,10 @@
         }
       }
       if (window._bossRushActive || window._abyssRiftActive || isBossWave()) {
+        const tbMult = typeof getTrialBreakerBossMult === 'function' ? getTrialBreakerBossMult() : 1;
         const bossChain = safeMulCap(
           (1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sb.bossDmg + ms.bossDmg + getEquipCodexBonusSummary().bossDmg) * ovfP.mobHpToBossDmgMult,
-          safeMulCap(safeMulCap(afxS.bossFinalMult, awS.bossMult || 1, 1e100), afxS.executeBossBaseMult * getDisciplineBossMult(), 1e100),
+          safeMulCap(safeMulCap(afxS.bossFinalMult, safeMulCap(awS.bossMult || 1, tbMult, 1e100), 1e100), afxS.executeBossBaseMult * getDisciplineBossMult(), 1e100),
           1e180
         );
         dmg = safeMulCap(dmg, bossChain, 1e294);
@@ -793,8 +794,7 @@
 
       dmg = safeClampNum(dmg, 1e294);
       if (window._bossRushActive) {
-        const brMult = safeMulCap(1 + getArtSum('bossRushDmg'), awS.bossRushMult || 1, 1e60);
-        window._bossRushDamage = safeClampNum((window._bossRushDamage || 0) + safeMulCap(dmg, brMult, 1e294), 1e296);
+        window._bossRushDamage = safeClampNum((window._bossRushDamage || 0) + dmg, 1e296);
         if (typeof checkBossRushTierBreak === 'function') checkBossRushTierBreak();
       } else if (window._abyssRiftActive) {
         if (typeof recordAbyssRiftDamage === 'function') recordAbyssRiftDamage(dmg);
@@ -1038,7 +1038,7 @@
           const ssMult = Math.max(1.5, getSkillTreeSum('swordSaintMult'));
           const ssDmg = dmg * ssMult;
           if (window._bossRushActive) {
-            window._bossRushDamage = (window._bossRushDamage || 0) + ssDmg * (1 + getArtSum('bossRushDmg'));
+            window._bossRushDamage = safeClampNum((window._bossRushDamage || 0) + ssDmg, 1e296);
             if (typeof checkBossRushTierBreak === 'function') checkBossRushTierBreak();
           } else if (window._abyssRiftActive) {
             if (typeof recordAbyssRiftDamage === 'function') recordAbyssRiftDamage(ssDmg);
@@ -1056,7 +1056,7 @@
         if (sb.chainLightningChance > 0 && Math.random() < sb.chainLightningChance) {
           const boltDmg = dmg * 1.4;
           if (window._bossRushActive) {
-            window._bossRushDamage = (window._bossRushDamage || 0) + boltDmg * (1 + getArtSum('bossRushDmg'));
+            window._bossRushDamage = safeClampNum((window._bossRushDamage || 0) + boltDmg, 1e296);
             if (typeof checkBossRushTierBreak === 'function') checkBossRushTierBreak();
           } else if (window._abyssRiftActive) {
             if (typeof recordAbyssRiftDamage === 'function') recordAbyssRiftDamage(boltDmg);
@@ -1088,9 +1088,10 @@
       const afxH = getEquipAffixSummary();
       const awH = typeof getArtifactAwakeningSummary === 'function' ? getArtifactAwakeningSummary() : { bossMult: 1, bossRushMult: 1 };
       if (window._bossRushActive || window._abyssRiftActive || isBossWave()) {
+        const tbMultH = typeof getTrialBreakerBossMult === 'function' ? getTrialBreakerBossMult() : 1;
         const bossChainH = safeMulCap(
           (1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sbH.bossDmg + msH.bossDmg + getEquipCodexBonusSummary().bossDmg) * getCombatOverflowSummary().mobHpToBossDmgMult,
-          safeMulCap(safeMulCap(afxH.bossFinalMult, awH.bossMult || 1, 1e100), afxH.executeBossBaseMult * getDisciplineBossMult(), 1e100),
+          safeMulCap(safeMulCap(afxH.bossFinalMult, safeMulCap(awH.bossMult || 1, tbMultH, 1e100), 1e100), afxH.executeBossBaseMult * getDisciplineBossMult(), 1e100),
           1e180
         );
         dmg = safeMulCap(dmg, bossChainH, 1e294);
@@ -1103,8 +1104,6 @@
       }
       dmg = safeClampNum(dmg, 1e294);
       if (window._bossRushActive) {
-        const brMultH = safeMulCap(1 + getArtSum('bossRushDmg'), awH.bossRushMult || 1, 1e60);
-        dmg = safeMulCap(dmg, brMultH, 1e294);
         window._bossRushDamage = safeClampNum((window._bossRushDamage || 0) + dmg, 1e296);
         if (typeof checkBossRushTierBreak === 'function') checkBossRushTierBreak();
         return;
@@ -1373,12 +1372,17 @@
         }
         screenShake = ocActive ? 16 : 12;
         hitStopVisual = ocActive ? 4 : 3;
-        if (window._bossRushActive) {
-          const brMultI = safeMulCap(1 + getArtSum('bossRushDmg'), awAct.bossRushMult || 1, 1e60);
-          window._bossRushDamage = safeClampNum((window._bossRushDamage || 0) + safeMulCap(burst, brMultI, 1e294), 1e296);
-          if (typeof checkBossRushTierBreak === 'function') checkBossRushTierBreak();
-        } else if (window._abyssRiftActive) {
-          if (typeof recordAbyssRiftDamage === 'function') recordAbyssRiftDamage(burst);
+        if (window._bossRushActive || window._abyssRiftActive || isBossWave()) {
+          const tbMultI = typeof getTrialBreakerBossMult === 'function' ? getTrialBreakerBossMult() : 1;
+          const iaidoDmg = safeMulCap(burst, tbMultI, 1e294);
+          if (window._bossRushActive) {
+            window._bossRushDamage = safeClampNum((window._bossRushDamage || 0) + iaidoDmg, 1e296);
+            if (typeof checkBossRushTierBreak === 'function') checkBossRushTierBreak();
+          } else if (window._abyssRiftActive) {
+            if (typeof recordAbyssRiftDamage === 'function') recordAbyssRiftDamage(iaidoDmg);
+          } else {
+            monsterHp -= iaidoDmg;
+          }
         } else {
           monsterHp -= burst;
         }
@@ -1765,9 +1769,10 @@
           1e120
         );
         const effDps = safeMulCap(dps, offMult, 1e292);
+        const tbOff = typeof getTrialBreakerBossMult === 'function' ? getTrialBreakerBossMult() : 1;
         const bossDmgMult = safeMulCap(
           (1 + getArtSum('bossDmg') + getSkillTreeSum('bossDmg') + (getEquipStatSum('bossDmg') / 100) + sbOff.bossDmg + msOff.bossDmg + cxOff.bossDmg) * ovfOff.mobHpToBossDmgMult,
-          safeMulCap(safeMulCap(afxOff.bossFinalMult, awOff.bossMult || 1, 1e100), afxOff.executeOfflineBossMult * getDisciplineBossMult(), 1e100),
+          safeMulCap(safeMulCap(afxOff.bossFinalMult, safeMulCap(awOff.bossMult || 1, tbOff, 1e100), 1e100), afxOff.executeOfflineBossMult * getDisciplineBossMult(), 1e100),
           1e180
         );
         const bossEffDps = safeMulCap(effDps, bossDmgMult, 1e294);

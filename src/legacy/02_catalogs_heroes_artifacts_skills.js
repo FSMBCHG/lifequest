@@ -184,7 +184,7 @@
       { id: 'art_18', cat: '經濟聖物', name: '暗影之書', desc: '轉生聖物點獲取量 +40% / 級（第 3,000 關解鎖）', effect: 'relicGain', perLv: 0.40, maxLv: 0, baseCost: 4, unlockStage: 3000, icon: 'book-marked' },
       { id: 'art_21', cat: '經濟聖物', name: '寶箱幸運骰', desc: '每 100 關 Boss 額外掉箱機率 +6% / 級（第 3,000 關解鎖，總上限 +100%）', effect: 'bonusChest', perLv: 0.06, maxLv: 15, baseCost: 5, unlockStage: 3000, icon: 'dices' },
       { id: 'art_23', cat: '自律連動', name: '紀律複利引擎', desc: '四大自律連勝總天數每 1 天提供全隊 +3%×級 傷害（第 3,000 關解鎖）', effect: 'streakSynergy', perLv: 0.03, maxLv: 30, baseCost: 4, unlockStage: 3000, icon: 'trending-up' },
-      { id: 'art_27', cat: '關卡討伐', name: '試煉破壞者核心', desc: '每週 Boss Rush 總傷害 +30% / 級（第 3,000 關解鎖）', effect: 'bossRushDmg', perLv: 0.30, maxLv: 0, baseCost: 5, unlockStage: 3000, icon: 'skull' },
+      { id: 'art_27', cat: '關卡討伐', name: '試煉破壞者核心', desc: '深淵裂隙每層全隊共鳴額外 +4% / 級，且對主線 Boss／裂隙王／試煉王獨立破界 +10% / 級（第 3,000 關解鎖）', effect: 'trialBreaker', perLv: 0.04, bossPerLv: 0.10, maxLv: 25, baseCost: 5, unlockStage: 3000, icon: 'skull' },
       { id: 'art_28', cat: '軍團放置', name: '星界覺醒增幅器', desc: '每顆英雄覺醒星全隊共鳴額外 +5% / 級（第 3,000 關解鎖）', effect: 'ascendTeamBonus', perLv: 0.05, maxLv: 20, baseCost: 5, unlockStage: 3000, icon: 'star' },
       { id: 'art_29', cat: '經濟聖物', name: '黃金駭客超載器', desc: '【黃金駭客】額外金幣倍率 +25% / 級（第 3,000 關解鎖）', effect: 'hackerGold', perLv: 0.25, maxLv: 20, baseCost: 5, unlockStage: 3000, icon: 'badge-dollar-sign' },
       { id: 'art_30', cat: '武士攻速', name: '終焉虛空核心', desc: '全隊傷害（獨立乘區） +20% / 級（第 3,000 關解鎖）', effect: 'allFinalDmg', perLv: 0.20, maxLv: 0, baseCost: 6, unlockStage: 3000, icon: 'orbit' }
@@ -308,7 +308,7 @@
       { id: 't_weight_goal', tier: 'A', name: '體態掌控者', desc: '最新體重進入目標 ±0.5 kg 區間', group: '自律稱號', check: (s) => isWeightGoalReached(s) },
       { id: 't_workout_bal', tier: 'A', name: '全能鍛鍊者', desc: '近 7 天訓練涵蓋 5 個以上大部位', group: '自律稱號', check: (s) => getRecent7WorkoutGroupSet(s).size >= 5 },
       { id: 't_budget_keep', tier: 'A', name: '預算守門員', desc: '單月記帳滿 15 天且守住月預算', group: '自律稱號', check: (s) => getBudgetKeptMonthsCount(s) >= 1 },
-      { id: 't_rush1',    tier: 'A',   name: '試煉挑戰者',   desc: '每週 Boss Rush 突破 T1', group: '試煉稱號', check: (s) => ((s.game.bossRush && s.game.bossRush.bestTier) || 0) >= 1 },
+      { id: 't_rush1',    tier: 'A',   name: '試煉挑戰者',   desc: '每週 Boss Rush 突破 T1', group: '試煉稱號', check: (s) => Math.max((s.game.bossRush && s.game.bossRush.bestTier) || 0, (s.game.bossRush && s.game.bossRush.allTimeBestTier) || 0) >= 1 },
       // === S 史詩 ===
       { id: 't_stg500',   tier: 'S',   name: '修羅覺醒者',   desc: '推進至第 500 關（解鎖 SR 裝）', group: '關卡稱號', check: (s) => s.game.maxStage >= 500 },
       { id: 't_stg1000',  tier: 'S',   name: '千關深淵霸主', desc: '推進至第 1,000 關', group: '關卡稱號', check: (s) => s.game.maxStage >= 1000 },
@@ -320,7 +320,9 @@
       { id: 't_stg5000',  tier: 'SSR', name: '五千關半神',   desc: '推進至第 5,000 關', group: '關卡稱號', check: (s) => s.game.maxStage >= 5000 },
       { id: 't_stg10k',   tier: 'SSR', name: '萬關永恆神話', desc: '推進至第 10,000 關傳奇境界', group: '關卡稱號', check: (s) => s.game.maxStage >= 10000 },
       { id: 't_art30',    tier: 'SSR', name: '聖物大宗師',   desc: '集滿全部 30 件遠古聖物', group: '收藏稱號', check: (s) => Object.values(s.game.artifacts || {}).filter(v => v > 0).length >= 30 },
-      { id: 't_rush5',    tier: 'SSR', name: '終焉征服者',   desc: '每週 Boss Rush 突破 T5', group: '試煉稱號', check: (s) => ((s.game.bossRush && s.game.bossRush.bestTier) || 0) >= 5 }
+      { id: 't_rush5',    tier: 'SSR', name: '終焉征服者',   desc: '每週 Boss Rush 突破 T5', group: '試煉稱號', check: (s) => Math.max((s.game.bossRush && s.game.bossRush.bestTier) || 0, (s.game.bossRush && s.game.bossRush.allTimeBestTier) || 0) >= 5 },
+      { id: 't_rush_ex1', tier: 'SSR', name: '破界試煉者',   desc: '每週 Boss Rush 突破 EX-1 破界階', group: '試煉稱號', check: (s) => Math.max((s.game.bossRush && s.game.bossRush.bestTier) || 0, (s.game.bossRush && s.game.bossRush.allTimeBestTier) || 0) >= 6 },
+      { id: 't_rush_ex5', tier: 'SSR', name: '奇點終焉者',   desc: '每週 Boss Rush 突破 EX-5 破界階', group: '試煉稱號', check: (s) => Math.max((s.game.bossRush && s.game.bossRush.bestTier) || 0, (s.game.bossRush && s.game.bossRush.allTimeBestTier) || 0) >= 10 }
     ];
 
 

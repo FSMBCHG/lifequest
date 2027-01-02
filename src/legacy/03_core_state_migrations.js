@@ -182,7 +182,7 @@
             hacker: { cdUntil: 0, activeUntil: 0 }
           },
           totalKills: 0,
-          bossRush: { weekKey: '', bestDamage: 0, bestTier: 0, allTimeBestDamage: 0, claimedTier: 0 },
+          bossRush: { weekKey: '', bestDamage: 0, bestTier: 0, allTimeBestDamage: 0, allTimeBestTier: 0, claimedTier: 0 },
           abyssDust: 0,
           abyssRift: { bestTier: 0, dayKey: '', dayBestTier: 0, dayClaimed: false, totalClears: 0 },
           equipOverlimit: {},
@@ -987,7 +987,18 @@
       return 80 + Math.min(r - 1, 20) * 6;
     }
 
-    const DATA_SCHEMA_VERSION = 15;
+    let _pendingArt27RefundNotice = null;
+    function flushPendingMigrationNotice() {
+      if (!_pendingArt27RefundNotice) return;
+      const info = _pendingArt27RefundNotice;
+      _pendingArt27RefundNotice = null;
+      if (typeof showToast === 'function') {
+        const fmt = typeof fmtNum === 'function' ? fmtNum : String;
+        showToast(`♻️ 試煉破壞者核心改版封頂（Lv.${info.oldLv}→Lv.${info.newCap}），已全額退還 ${fmt(info.refund)} 聖物點！`, 'gold');
+      }
+    }
+
+    const DATA_SCHEMA_VERSION = 16;
     const STATE_MIGRATIONS = [
       // v0 -> v1: Legacy equipment + baseline schemaVersion stamp
       (st) => migrateLegacyEquip(st),
@@ -1004,7 +1015,7 @@
       // v2 -> v3: Weekly Boss Rush state
       (st) => {
         if (!st.game.bossRush || typeof st.game.bossRush !== 'object') {
-          st.game.bossRush = { weekKey: '', bestDamage: 0, bestTier: 0, allTimeBestDamage: 0, claimedTier: 0 };
+          st.game.bossRush = { weekKey: '', bestDamage: 0, bestTier: 0, allTimeBestDamage: 0, allTimeBestTier: 0, claimedTier: 0 };
         }
         return st;
       },
@@ -1446,6 +1457,66 @@
               source
             };
           });
+        return st;
+      },
+      // v15 -> v16: Boss Rush allTimeBestTier backfill + art_27 cap (Lv.25 / OC+5 Lv.40) with full relic refund
+      (st) => {
+        if (!st || typeof st !== 'object') return st;
+        if (!st.game || typeof st.game !== 'object') return st;
+        const g = st.game;
+        if (!g.bossRush || typeof g.bossRush !== 'object') {
+          g.bossRush = { weekKey: '', bestDamage: 0, bestTier: 0, allTimeBestDamage: 0, allTimeBestTier: 0, claimedTier: 0 };
+        }
+        const br = g.bossRush;
+        const allDmg = Number(br.allTimeBestDamage || 0);
+        const classicThresholds = [5e15, 2e25, 5e40, 2e56, 1e73];
+        let inferredTier = 0;
+        if (allDmg > 0 && isFinite(allDmg)) {
+          for (let i = 0; i < classicThresholds.length; i++) {
+            if (allDmg >= classicThresholds[i]) inferredTier = i + 1;
+          }
+          if (allDmg >= 1e83) {
+            const ex = Math.min(21, Math.floor((Math.log10(allDmg) - 73 + 1e-9) / 10));
+            inferredTier = 5 + Math.max(0, ex);
+          }
+        }
+        br.allTimeBestTier = Math.max(
+          Math.floor(Number(br.allTimeBestTier || 0)) || 0,
+          Math.floor(Number(br.bestTier || 0)) || 0,
+          inferredTier
+        );
+
+        const oldLv = Math.floor(Number((g.artifacts && g.artifacts.art_27) || 0));
+        const ocLv = Math.max(0, Math.min(5, Math.floor(Number((g.artifactOverdrive && g.artifactOverdrive.art_27) || 0))));
+        const newCap = ocLv >= 5 ? 40 : 25;
+        if (oldLv > newCap) {
+          let refund = 0;
+          const log5 = Math.log10(5);
+          const log138 = Math.log10(1.38);
+          for (let lv = newCap; lv < oldLv; lv++) {
+            const costLg = log5 + lv * log138;
+            const stepCost = costLg >= 292 ? 1e292 : Math.max(1, Math.round(5 * Math.pow(1.38, lv)));
+            refund = refund + stepCost >= 1e292 ? 1e292 : (refund + stepCost);
+          }
+          g.artifacts.art_27 = newCap;
+          const curRelics = Number(g.relics || 0);
+          g.relics = (isFinite(curRelics) ? curRelics : 0) + refund >= 1e292 ? 1e292 : ((isFinite(curRelics) ? curRelics : 0) + refund);
+          _pendingArt27RefundNotice = { oldLv, newCap, refund };
+          if (Array.isArray(st.activityLog)) {
+            const today = (typeof getTodayStr === 'function') ? getTodayStr() : '2027-01-02';
+            const timeStr = new Date().toTimeString().slice(0, 5);
+            st.activityLog.unshift({
+              id: `act_mig_art27_${Date.now().toString(36)}`,
+              date: today,
+              time: timeStr,
+              reason: `♻️ 試煉破壞者核心重製封頂（Lv.${oldLv}→Lv.${newCap}），已全額退還聖物點`,
+              gold: 0,
+              chests: 0,
+              relics: refund
+            });
+            if (st.activityLog.length > 80) st.activityLog.pop();
+          }
+        }
         return st;
       }
     ];

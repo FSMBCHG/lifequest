@@ -14,8 +14,29 @@
       return lin;
     }
 
+    function getTrialBreakerBossBonus(lvOverride = null) {
+      const art = ARTIFACT_CATALOG.find(a => a.id === 'art_27');
+      if (!art) return 0;
+      const rawLv = lvOverride !== null ? lvOverride : ((state && state.game && state.game.artifacts && state.game.artifacts.art_27) || 0);
+      const safeLv = Math.min(getArtifactMaxLv(art), Math.max(0, rawLv || 0));
+      if (safeLv <= 0) return 0;
+      const ocMult = getArtifactOverdriveSingleMult(getArtifactOverdriveLv('art_27'));
+      return safeLv * (art.bossPerLv || 0.10) * ocMult;
+    }
+
+    function getTrialBreakerBossMult() {
+      return safeClampNum(1 + getTrialBreakerBossBonus(), 1e40);
+    }
+
     function formatArtifactCurrentBonus(art, lv) {
       const val = calcArtifactEffectValue(art, lv);
+      if (art.effect === 'trialBreaker') {
+        const bossVal = getTrialBreakerBossBonus(lv);
+        const riftPct = val * 100;
+        const riftTxt = Math.abs(riftPct - Math.round(riftPct)) < 0.05 ? fmtNum(Math.round(riftPct)) : riftPct.toFixed(1);
+        const bossTxt = bossVal >= 100 ? fmtMultCompact(1 + bossVal) : `+${fmtNum(Math.round(bossVal * 100))}%`;
+        return `目前 裂隙 +${riftTxt}%/層 · 全頭目破界 ${bossTxt}`;
+      }
       if (art.effect === 'overclockDur') { const lv = Math.round(val / 3); return `目前 居合 -${Number((lv * 0.6).toFixed(1))}s · 雙技 +${Math.round(val)}s`; }
       if (art.effect === 'bossTime') return `目前 +${Math.round(val)} 秒`;
       if (art.effect === 'costDown' || art.effect === 'cdr' || art.effect === 'mobHpDown') return `目前 -${(val * 100).toFixed(1)}%`;
@@ -2427,7 +2448,10 @@
 
     function getAbyssRiftResonanceMult() {
       const best = Math.max(0, (state && state.game && state.game.abyssRift && state.game.abyssRift.bestTier) || 0);
-      return best <= 100 ? (1 + best * 0.02) : (3.0 + (best - 100) * 0.005);
+      const baseRes = best <= 100 ? (1 + best * 0.02) : (3.0 + (best - 100) * 0.005);
+      const artPerTier = getArtSum('trialBreaker');
+      if (best <= 0 || artPerTier <= 0) return baseRes;
+      return safeClampNum(baseRes + best * artPerTier, 1e40);
     }
 
     function getSamuraiSlashDamage() {

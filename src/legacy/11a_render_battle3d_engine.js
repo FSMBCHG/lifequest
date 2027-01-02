@@ -2060,11 +2060,13 @@
         monsterAnimData = anim;
       }
 
-      // Build 5 Colossal, Ultra-Detailed Dedicated 3D Trial Bosses (Boss Rush T1–T5)
+      // Build 5 Colossal, Ultra-Detailed Dedicated 3D Trial Bosses (Boss Rush T1–T5 + EX endless cycle)
       function buildTrialBoss3D(rushTierObj) {
         detachCurrentMonster();
         const g = new THREE.Group();
-        const tier = Math.max(1, Math.min(5, (rushTierObj && rushTierObj.tier) || 1));
+        const rawTier = Math.max(1, (rushTierObj && rushTierObj.tier) || 1);
+        const isEx = rawTier > 5;
+        const tier = isEx ? (((rawTier - 6) % 5) + 1) : rawTier;
         const colMain = (rushTierObj && rushTierObj.color) || '#22D3EE';
 
         const obsidian = mkArmorMat('#080d1a', colMain, 0.14, 0.88, 0.22, 'panel');
@@ -2082,7 +2084,7 @@
         const anim = {
           parts: [],
           hitMats: [obsidian, darkScale, titanium, crimsonMetal, magmaArmor, holyWhite],
-          baseScale: 1.88 + (tier - 1) * 0.05,
+          baseScale: isEx ? Math.min(2.26, 2.08 + (rawTier - 6) * 0.015) : (1.88 + (tier - 1) * 0.05),
           isTrial: true
         };
 
@@ -2090,6 +2092,11 @@
         const godHalo = mkGlowSprite(colMain, 4.4, 0.46);
         godHalo.position.set(0.1, 1.75, -0.55);
         g.add(godHalo);
+        if (isEx) {
+          const exHalo = mkGlowSprite('#fbbf24', 5.2, 0.34);
+          exHalo.position.set(0.1, 1.75, -0.62);
+          g.add(exHalo);
+        }
 
         if (tier === 1) {
           // T1 新星處刑者・零式 — Colossal Plasma Dreadnought Mecha

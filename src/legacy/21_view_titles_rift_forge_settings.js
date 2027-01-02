@@ -196,9 +196,13 @@
     function ensureBossRushState() {
       const wk = getIsoWeekKey();
       if (!state.game.bossRush || typeof state.game.bossRush !== 'object') {
-        state.game.bossRush = { weekKey: wk, bestDamage: 0, bestTier: 0, allTimeBestDamage: 0, claimedTier: 0 };
+        state.game.bossRush = { weekKey: wk, bestDamage: 0, bestTier: 0, allTimeBestDamage: 0, allTimeBestTier: 0, claimedTier: 0 };
       }
       const br = state.game.bossRush;
+      if (typeof br.allTimeBestTier !== 'number' || !isFinite(br.allTimeBestTier)) {
+        br.allTimeBestTier = Math.max(0, Math.floor(Number(br.bestTier || 0)));
+      }
+      br.allTimeBestTier = Math.max(br.allTimeBestTier || 0, Math.floor(Number(br.bestTier || 0)));
       if (br.weekKey !== wk) {
         br.weekKey = wk;
         br.bestDamage = 0;
@@ -329,26 +333,75 @@
         }
       }
     ];
+    const BOSS_RUSH_EX_MAX = 21;
+    const BOSS_RUSH_EX_THEMES = [
+      { prefix: '破界處刑者・零式', color: '#38BDF8', glow: 'rgba(56,189,248,0.45)' },
+      { prefix: '混沌影刃・夜叉',   color: '#FB7185', glow: 'rgba(251,113,133,0.48)' },
+      { prefix: '超新星炎核・阿修羅', color: '#FBBF24', glow: 'rgba(251,191,36,0.48)' },
+      { prefix: '虛空審判・熾天使', color: '#E879F9', glow: 'rgba(232,121,249,0.48)' },
+      { prefix: '奇點吞星者・歐米茄', color: '#FDE047', glow: 'rgba(253,224,71,0.52)' }
+    ];
     let _brTimerId = null;
 
-    function getCurrentBossRushSpriteObj() {
-      const dmg = window._bossRushDamage || 0;
-      let cur = BOSS_RUSH_TIERS[0];
+    function formatBossRushTierTag(tier) {
+      const t = Math.floor(Number(tier) || 0);
+      if (t <= 0) return '尚未突破';
+      if (t <= 5) return `T${t}`;
+      return `EX-${t - 5}`;
+    }
+
+    function getBossRushTierObj(tier) {
+      const t = Math.max(1, Math.floor(Number(tier) || 1));
+      if (t <= 5) return BOSS_RUSH_TIERS[t - 1];
+      const exIdx = Math.min(BOSS_RUSH_EX_MAX, t - 5);
+      const cycle = (exIdx - 1) % BOSS_RUSH_TIERS.length;
+      const baseRef = BOSS_RUSH_TIERS[cycle];
+      const theme = BOSS_RUSH_EX_THEMES[cycle];
+      const shortLabel = `EX-${exIdx}`;
+      const fullName = `${shortLabel} ${theme.prefix}`;
+      return {
+        tier: 5 + exIdx,
+        exIndex: exIdx,
+        isEx: true,
+        dmg: Math.pow(10, 73 + exIdx * 10),
+        chests: 10,
+        prestigeMult: 20,
+        sp: 0,
+        dustBase: 260 + exIdx * 40,
+        coresBase: 6 + exIdx * 2,
+        shortLabel,
+        label: fullName,
+        color: theme.color,
+        glow: theme.glow,
+        sprite: Object.assign({}, baseRef.sprite, { name: fullName })
+      };
+    }
+
+    function getBossRushReachedTierForDamage(dmg) {
+      const d = Number(dmg) || 0;
+      if (!(d > 0) || !isFinite(d)) return 0;
+      let highest = 0;
       for (let i = 0; i < BOSS_RUSH_TIERS.length; i++) {
-        if (dmg >= BOSS_RUSH_TIERS[i].dmg) cur = BOSS_RUSH_TIERS[Math.min(BOSS_RUSH_TIERS.length - 1, i + 1)];
+        if (d >= BOSS_RUSH_TIERS[i].dmg) highest = BOSS_RUSH_TIERS[i].tier;
       }
-      return cur;
+      if (highest === 5 && d >= 1e83 * (1 - 1e-12)) {
+        let ex = Math.min(BOSS_RUSH_EX_MAX, Math.floor((Math.log10(d) - 73 + 1e-9) / 10));
+        while (ex > 0 && d < Math.pow(10, 73 + ex * 10) * (1 - 1e-12)) ex--;
+        highest = 5 + Math.max(0, ex);
+      }
+      return highest;
+    }
+
+    function getCurrentBossRushSpriteObj() {
+      const reached = getBossRushReachedTierForDamage(window._bossRushDamage || 0);
+      return getBossRushTierObj(Math.min(5 + BOSS_RUSH_EX_MAX, reached + 1));
     }
 
     function checkBossRushTierBreak() {
-      const dmg = window._bossRushDamage || 0;
-      let highest = 0;
-      for (let i = 0; i < BOSS_RUSH_TIERS.length; i++) {
-        if (dmg >= BOSS_RUSH_TIERS[i].dmg) highest = BOSS_RUSH_TIERS[i].tier;
-      }
+      const highest = getBossRushReachedTierForDamage(window._bossRushDamage || 0);
       if (highest > (window._bossRushReachedTier || 0)) {
         window._bossRushReachedTier = highest;
-        const tObj = BOSS_RUSH_TIERS[highest - 1];
+        const tObj = getBossRushTierObj(highest);
         screenShake = 16;
         hitFlash = 1.0;
         if (typeof playSfx === 'function') playSfx('levelup');
@@ -357,7 +410,7 @@
         if (canvas && currentTab === 'battle') {
           const { w: bw, h: bh } = getBattleBox(canvas);
           shockwaves.push({ x: bw * 0.68, y: bh * 0.45, r: 16, maxR: 160, color: tObj.color, life: 1.0, lineWidth: 6 });
-          floatTexts.push({ x: bw * 0.5, y: bh * 0.25, vy: -1.1, text: `⚡ TIER ${highest} BREAK!`, color: tObj.color, size: 22, life: 1.6, bold: true, source: 'system' });
+          floatTexts.push({ x: bw * 0.5, y: bh * 0.25, vy: -1.1, text: tObj.isEx ? `⚡ EX-${tObj.exIndex} BREAK!` : `⚡ TIER ${highest} BREAK!`, color: tObj.color, size: 22, life: 1.6, bold: true, source: 'system' });
         }
         showToast(`突破 ${tObj.label}！魔王已進化！`, 'gold');
       }
@@ -367,14 +420,23 @@
       const refStage = Math.max(100, (state.game && state.game.maxStage) || 100);
       const onePrestige = calcPrestigeRelicsForStage(refStage);
       const mult = t.prestigeMult || 1;
+      const rawRel = safeMulCap(onePrestige, mult, 1e292);
+      const relics = rawRel < 1e15 ? Math.round(rawRel) : rawRel;
+      const trialDustMult = typeof getTrialRiftDustMult === 'function' ? getTrialRiftDustMult() : 1;
       const dust = (refStage >= 1000 && t.dustBase)
-        ? Math.round(t.dustBase * (typeof getTotalAbyssDustMult === 'function' ? getTotalAbyssDustMult() : 1))
+        ? Math.round(t.dustBase * (typeof getTotalAbyssDustMult === 'function' ? getTotalAbyssDustMult() : 1) * trialDustMult)
+        : 0;
+      const singUnlock = typeof SINGULARITY_UNLOCK_STAGE !== 'undefined' ? SINGULARITY_UNLOCK_STAGE : 10000;
+      const coreYield = typeof getSingularitySummary === 'function' ? (getSingularitySummary().coreYieldMult || 1) : 1;
+      const cores = (refStage >= singUnlock && t.coresBase)
+        ? Math.max(1, Math.round(t.coresBase * coreYield))
         : 0;
       return {
         chests: t.chests || 0,
-        relics: Math.round(onePrestige * mult),
+        relics,
         sp: t.sp || 0,
         dust,
+        cores,
         prestigeMult: mult,
         refStage
       };
@@ -383,6 +445,14 @@
     function openBossRushModal() {
       const br = ensureBossRushState();
       if (typeof markOnboardingFlag === 'function') markOnboardingFlag('seenBossRush');
+      const claimedTier = br.claimedTier || 0;
+      const maxTotalTier = 5 + BOSS_RUSH_EX_MAX;
+      const exClaimedLabel = claimedTier > 5 ? `本週已領至 EX-${claimedTier - 5}` : '';
+      const startExTier = Math.min(maxTotalTier, Math.max(6, claimedTier + 1));
+      const exPreviewTiers = [];
+      for (let tier = startExTier; tier <= Math.min(maxTotalTier, startExTier + 2); tier++) {
+        exPreviewTiers.push(getBossRushTierObj(tier));
+      }
       openModal(`
         <div class="space-y-3.5">
           <div class="flex items-center justify-between">
@@ -393,12 +463,14 @@
             <div class="flex justify-between"><span class="text-slate-400">本週期數</span><span class="font-mono text-rose-300 font-bold">${br.weekKey}</span></div>
             <div class="flex justify-between"><span class="text-slate-400">本週最高輸出</span><span class="font-mono text-amber-300 font-bold">${fmtNum(br.bestDamage || 0)}</span></div>
             <div class="flex justify-between"><span class="text-slate-400">歷史巔峰輸出</span><span class="font-mono text-cyan-300 font-bold">${fmtNum(br.allTimeBestDamage || 0)}</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">本週最高突破</span><span class="font-mono text-amber-200 font-bold">${formatBossRushTierTag(br.bestTier || 0)}</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">歷史最高破界</span><span class="font-mono text-fuchsia-300 font-bold">${formatBossRushTierTag(br.allTimeBestTier || 0)}</span></div>
             <div class="flex justify-between pt-1 border-t border-slate-800/80"><span class="text-slate-400">獎勵基準關卡</span><span class="font-mono text-emerald-300 font-bold">最高第 ${fmtNum(Math.max(100, state.game.maxStage || 100))} 關（1× = ${fmtNum(calcPrestigeRelicsForStage(state.game.maxStage || 100))} 聖物點）</span></div>
           </div>
           <div class="space-y-1.5 max-h-[45vh] overflow-y-auto pr-0.5">
             ${BOSS_RUSH_TIERS.map(t => {
               const hit = (br.bestTier || 0) >= t.tier;
-              const claimed = (br.claimedTier || 0) >= t.tier;
+              const claimed = claimedTier >= t.tier;
               const rw = getBossRushTierReward(t);
               return `<div class="p-2.5 rounded-xl border flex items-center justify-between gap-2 text-xs ${claimed ? 'bg-emerald-500/10 border-emerald-400/40' : hit ? 'bg-amber-500/10 border-amber-400/50' : 'bg-obsidian-950/60 border-slate-800'}">
                 <div class="flex items-center gap-2.5 min-w-0">
@@ -411,6 +483,28 @@
                 <div class="text-right text-[10px] font-bold shrink-0 leading-snug">${claimed ? '<span class="text-emerald-300">本週已領</span>' : `<div class="text-violet-300">${rw.prestigeMult}× 轉生（${fmtNum(rw.relics)} 聖物）</div><div class="text-orange-400">${rw.chests} 寶箱 · <span class="text-indigo-300">+${rw.sp} SP</span>${rw.dust > 0 ? ` · <span class="text-amber-300">✦${fmtNum(rw.dust)}</span>` : ''}</div>`}</div>
               </div>`;
             }).join('')}
+            <div class="pt-2 mt-2 border-t border-fuchsia-500/35 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-extrabold text-fuchsia-300">⚡ EX 無盡破界階</span>
+                ${exClaimedLabel ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-bold">${exClaimedLabel}</span>` : `<span class="text-[10px] text-slate-400">突破 T5 後自動解鎖</span>`}
+              </div>
+              <p class="text-[10px] text-slate-400 leading-relaxed">突破 T5 後將持續進化為破界魔王，每階發放動態聖物點、寶箱、星塵與（萬關後）星金核（不額外發放 SP）。</p>
+              ${exPreviewTiers.map(t => {
+                const claimed = claimedTier >= t.tier;
+                const hit = (br.bestTier || 0) >= t.tier;
+                const rw = getBossRushTierReward(t);
+                return `<div class="p-2.5 rounded-xl border flex items-center justify-between gap-2 text-xs ${claimed ? 'bg-emerald-500/10 border-emerald-400/40' : hit ? 'bg-fuchsia-500/15 border-fuchsia-400/50' : 'bg-obsidian-950/60 border-fuchsia-900/60'}">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-2.5 h-8 rounded-full shrink-0" style="background:${t.color};box-shadow:0 0 8px ${t.glow}"></span>
+                    <div class="min-w-0">
+                      <div class="font-bold text-white truncate">${t.label}</div>
+                      <div class="text-[10px] text-slate-400 font-mono">門檻 ${fmtNum(t.dmg)} 總傷</div>
+                    </div>
+                  </div>
+                  <div class="text-right text-[10px] font-bold shrink-0 leading-snug">${claimed ? '<span class="text-emerald-300">本週已領</span>' : `<div class="text-violet-300">${rw.prestigeMult}× 轉生（${fmtNum(rw.relics)} 聖物）</div><div class="text-orange-400">${rw.chests} 寶箱${rw.dust > 0 ? ` · <span class="text-amber-300">✦${fmtNum(rw.dust)}</span>` : ''}${rw.cores > 0 ? ` · <span class="text-yellow-300">🪙${fmtNum(rw.cores)}</span>` : ''}</div>`}</div>
+                </div>`;
+              }).join('')}
+            </div>
           </div>
           <p class="text-[11px] text-slate-400 leading-relaxed">點擊開始後直接接管主戰場進行 60 秒決戰！突破階段會進化成下一隻專屬巨型魔王（不影響主線推關進度），支援主動技與連攜爆發。</p>
           ${(() => {
@@ -457,31 +551,36 @@
       const isNewRecord = total > prevAllTime && total > 0;
       if (total > (br.bestDamage || 0)) br.bestDamage = total;
       if (total > prevAllTime) br.allTimeBestDamage = total;
-      let reachedTier = 0, addChests = 0, addRelics = 0, addSp = 0, addDust = 0;
-      BOSS_RUSH_TIERS.forEach(t => {
-        if (total >= t.dmg) {
-          reachedTier = t.tier;
-          if (t.tier > (br.claimedTier || 0)) {
-            const rw = getBossRushTierReward(t);
-            addChests += rw.chests;
-            addRelics += rw.relics;
-            addSp += rw.sp;
-            addDust += rw.dust || 0;
-            br.claimedTier = t.tier;
-          }
-        }
-      });
+      const reachedTier = getBossRushReachedTierForDamage(total);
+      let addChests = 0, addRelics = 0, addSp = 0, addDust = 0, addCores = 0;
+      for (let tier = Math.max(1, (br.claimedTier || 0) + 1); tier <= reachedTier; tier++) {
+        const tObj = getBossRushTierObj(tier);
+        const rw = getBossRushTierReward(tObj);
+        addChests += rw.chests;
+        addRelics = safeClampNum(addRelics + rw.relics, 1e292);
+        addSp += rw.sp;
+        addDust += rw.dust || 0;
+        addCores += rw.cores || 0;
+        br.claimedTier = tier;
+      }
       if (reachedTier > (br.bestTier || 0)) br.bestTier = reachedTier;
+      if (reachedTier > (br.allTimeBestTier || 0)) br.allTimeBestTier = reachedTier;
       if (addChests > 0) state.game.chests = (state.game.chests || 0) + addChests;
-      if (addRelics > 0) state.game.relics = (state.game.relics || 0) + addRelics;
+      if (addRelics > 0) state.game.relics = safeClampNum((state.game.relics || 0) + addRelics, 1e292);
       if (addSp > 0) state.game.skillPointsEarned = (state.game.skillPointsEarned || 0) + addSp;
       if (addDust > 0) state.game.abyssDust = (state.game.abyssDust || 0) + addDust;
+      if (addCores > 0 && typeof ensureSingularityState === 'function') {
+        const sg = ensureSingularityState();
+        sg.cores += addCores;
+        sg.totalSmeltedCores += addCores;
+      }
+      if (typeof checkTitleUnlocks === 'function') checkTitleUnlocks();
       saveState();
       if (wasActive && currentTab === 'battle') renderCurrentView();
       updateHUD();
       if (reachedTier > 0 && typeof playSfx === 'function') playSfx('levelup');
       if (reachedTier > 0 && typeof launchConfetti === 'function') launchConfetti();
-      const reachedObj = reachedTier > 0 ? BOSS_RUSH_TIERS[reachedTier - 1] : null;
+      const reachedObj = reachedTier > 0 ? getBossRushTierObj(reachedTier) : null;
       openModal(`
         <div class="text-center space-y-3.5 py-2">
           <div class="text-4xl">${isNewRecord ? '👑' : '🔥'}</div>
@@ -493,9 +592,9 @@
             <div class="text-[11px] text-slate-400">本次 60 秒總傷害</div>
             <div class="text-3xl font-black font-mono text-amber-300">${fmtNum(total)}</div>
             <div class="text-xs font-bold mt-1" style="color:${reachedObj ? reachedObj.color : '#94A3B8'}">${reachedObj ? `突破 ${reachedObj.label}！` : '再強化武士與英雄即可突破 T1！'}</div>
-            <div class="text-[10px] text-slate-500 pt-1">本週最高 ${fmtNum(br.bestDamage || 0)} · 歷史巔峰 ${fmtNum(br.allTimeBestDamage || 0)}</div>
+            <div class="text-[10px] text-slate-500 pt-1">本週最高 ${fmtNum(br.bestDamage || 0)} · 歷史巔峰 ${fmtNum(br.allTimeBestDamage || 0)} · 歷史最高突破 ${formatBossRushTierTag(br.allTimeBestTier || 0)}</div>
           </div>
-          ${(addChests > 0 || addRelics > 0 || addSp > 0 || addDust > 0) ? `<div class="flex flex-wrap justify-center gap-2 text-xs font-bold"><span class="px-3 py-1 rounded-full bg-orange-500/20 border border-orange-500/50 text-orange-200">+${addChests} 裝備寶箱</span><span class="px-3 py-1 rounded-full bg-violet-500/20 border border-violet-400/50 text-violet-300">+${fmtNum(addRelics)} 聖物點</span>${addSp > 0 ? `<span class="px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/50 text-indigo-200">+${addSp} SP</span>` : ''}${addDust > 0 ? `<span class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200">✦ +${fmtNum(addDust)} 虛空星塵</span>` : ''}</div>` : ''}
+          ${(addChests > 0 || addRelics > 0 || addSp > 0 || addDust > 0 || addCores > 0) ? `<div class="flex flex-wrap justify-center gap-2 text-xs font-bold"><span class="px-3 py-1 rounded-full bg-orange-500/20 border border-orange-500/50 text-orange-200">+${addChests} 裝備寶箱</span><span class="px-3 py-1 rounded-full bg-violet-500/20 border border-violet-400/50 text-violet-300">+${fmtNum(addRelics)} 聖物點</span>${addSp > 0 ? `<span class="px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/50 text-indigo-200">+${addSp} SP</span>` : ''}${addDust > 0 ? `<span class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200">✦ +${fmtNum(addDust)} 虛空星塵</span>` : ''}${addCores > 0 ? `<span class="px-3 py-1 rounded-full bg-yellow-500/20 border border-yellow-400/50 text-yellow-200">🪙 +${fmtNum(addCores)} 星金核</span>` : ''}</div>` : ''}
           <div class="grid grid-cols-2 gap-2">
             <button onclick="openProfileHubModal('titles')" class="py-2.5 rounded-xl bg-cyan-600/25 hover:bg-cyan-600/40 border border-cyan-400/50 text-cyan-200 font-bold text-xs">炫耀卡</button>
             <button onclick="openBossRushModal()" class="py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-obsidian-950 font-extrabold text-xs">返回試煉</button>
@@ -627,14 +726,16 @@
       const t = Math.max(1, Math.floor(Number(tier) || 1));
       const base = 20 + t * 6 + Math.max(0, t - 25) * 4;
       const agRiftD = (typeof getAstralGachaSummary === 'function') ? getAstralGachaSummary().riftDustMult : 1;
-      return Math.round(base * getTotalAbyssDustMult() * agRiftD);
+      const trialRiftM = (typeof getTrialRiftDustMult === 'function') ? getTrialRiftDustMult() : 1;
+      return Math.round(base * getTotalAbyssDustMult() * agRiftD * trialRiftM);
     }
 
     function getRiftDailyRewardPreview(tier) {
       const t = Math.max(1, Math.floor(Number(tier) || 1));
       const base = 25 + t * 10 + Math.max(0, t - 25) * 6 + Math.max(0, t - 60) * 8;
       const agRift = (typeof getAstralGachaSummary === 'function') ? getAstralGachaSummary() : null;
-      const dust = Math.round(base * getTotalAbyssDustMult() * (agRift ? agRift.riftDustMult : 1));
+      const trialRiftM = (typeof getTrialRiftDustMult === 'function') ? getTrialRiftDustMult() : 1;
+      const dust = Math.round(base * getTotalAbyssDustMult() * (agRift ? agRift.riftDustMult : 1) * trialRiftM);
       const refStage = Math.max(ABYSS_RIFT_UNLOCK_STAGE, (state && state.game && state.game.maxStage) || ABYSS_RIFT_UNLOCK_STAGE);
       const relicMult = Math.min(1.5, 0.5 + t * 0.02);
       const rawRel = safeMulCap(calcPrestigeRelicsForStage(refStage) * relicMult, agRift ? agRift.lifeRelicMult : 1, 1e292);
@@ -717,8 +818,9 @@
       const claimTier = rf.dayBestTier > 0 ? rf.dayBestTier : (rf.bestTier >= 1 ? Math.max(1, rf.bestTier - 1) : 0);
       const dailyRw = claimTier > 0 ? getRiftDailyRewardPreview(claimTier) : null;
       const lifeCount = typeof getTodayLifeActionCount === 'function' ? getTodayLifeActionCount() : 0;
-      const resPctRaw = (getAbyssRiftResonanceMult() - 1) * 100;
-      const resonancePct = Math.abs(resPctRaw - Math.round(resPctRaw)) < 0.05 ? Math.round(resPctRaw) : resPctRaw.toFixed(1);
+      const resMult = getAbyssRiftResonanceMult();
+      const resPctRaw = (resMult - 1) * 100;
+      const resonanceLabel = resMult >= 100 ? fmtMultCompact(resMult) : `+${Math.abs(resPctRaw - Math.round(resPctRaw)) < 0.05 ? fmtNum(Math.round(resPctRaw)) : resPctRaw.toFixed(1)}%`;
       const dp = getDailyLifeDustPackStatus();
 
       openModal(`
@@ -739,7 +841,7 @@
             </div>
             <div class="p-2.5 rounded-xl bg-obsidian-950/90 border border-cyan-500/35">
               <div class="text-[10px] text-slate-400">深淵常駐共鳴</div>
-              <div class="text-base font-black font-mono text-cyan-300">+${resonancePct}%</div>
+              <div class="text-base font-black font-mono text-cyan-300">${resonanceLabel}</div>
             </div>
           </div>
 
@@ -1507,7 +1609,9 @@
       const dRank = ensureDisciplineState().rank, dTier = getDisciplineTierInfo(dRank);
       const dPow = getDisciplinePowerExp(dRank);
       const powTxt = dPow > 1 ? ` · 次方 ^${dPow.toFixed(2)}` : '';
-      const txt = `⚔️【LifeQuest OS 賽博武士戰績】\n冒險者：${state.player.name}｜稱號：《${t.name}》\n🌿 自律共鳴：Lv.${dRank}【${dTier.name}】（終傷 ${fmtMultCompact(getDisciplineDamageMult(dRank))}${powTxt}）\n🏰 最高推關：第 ${g.maxStage} 關（已轉生 ${g.prestiges} 次）\n⚡ 總輸出：${fmtNum(getTotalCombinedDps())}/s｜武士攻速：${getSamuraiAps().toFixed(2)} 刀/秒\n💎 遠古聖物：${getOwnedArtifactCount()}/${ARTIFACT_CATALOG.length}｜解鎖稱號：${state.player.unlockedTitles.length}/${TITLES_CATALOG.length}\n自律每一天，現實與賽博深淵同步進化！`;
+      const brAllTier = Math.max((g.bossRush && g.bossRush.allTimeBestTier) || 0, (g.bossRush && g.bossRush.bestTier) || 0);
+      const brTag = typeof formatBossRushTierTag === 'function' ? formatBossRushTierTag(brAllTier) : `T${brAllTier}`;
+      const txt = `⚔️【LifeQuest OS 賽博武士戰績】\n冒險者：${state.player.name}｜稱號：《${t.name}》\n🌿 自律共鳴：Lv.${dRank}【${dTier.name}】（終傷 ${fmtMultCompact(getDisciplineDamageMult(dRank))}${powTxt}）\n🏰 最高推關：第 ${g.maxStage} 關（已轉生 ${g.prestiges} 次）｜🔥 試煉最高：${brTag}\n⚡ 總輸出：${fmtNum(getTotalCombinedDps())}/s｜武士攻速：${getSamuraiAps().toFixed(2)} 刀/秒\n💎 遠古聖物：${getOwnedArtifactCount()}/${ARTIFACT_CATALOG.length}｜解鎖稱號：${state.player.unlockedTitles.length}/${TITLES_CATALOG.length}\n自律每一天，現實與賽博深淵同步進化！`;
       try { if (navigator.clipboard) navigator.clipboard.writeText(txt); else { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); } } catch (_) {}
       showToast('已複製社群炫耀文案！', 'success');
     }
@@ -1541,7 +1645,9 @@
       ctx.fillText(`四大自律連勝｜飲水 ${hbCard.waterDays}天 · 飲食 ${hbCard.dietDays}天 · 運動 ${hbCard.workoutDays}天 · 日記 ${hbCard.journalDays}天`, 52, 408);
       ctx.fillStyle = '#64748B'; ctx.font = '500 14px sans-serif';
       const brBest = (g.bossRush && g.bossRush.allTimeBestDamage) || 0;
-      ctx.fillText(`Boss Rush 巔峰：${fmtNum(brBest)} · 輪迴轉生 ${g.prestiges} 次 · 自律終傷 ${fmtMultCompact(getDisciplineDamageMult(dRank))}${powTxt} · ${getTodayStr()}`, 52, 444);
+      const brAllTier = Math.max((g.bossRush && g.bossRush.allTimeBestTier) || 0, (g.bossRush && g.bossRush.bestTier) || 0);
+      const brTag = typeof formatBossRushTierTag === 'function' ? formatBossRushTierTag(brAllTier) : `T${brAllTier}`;
+      ctx.fillText(`Boss Rush 巔峰：${fmtNum(brBest)} (${brTag}) · 輪迴轉生 ${g.prestiges} 次 · 自律終傷 ${fmtMultCompact(getDisciplineDamageMult(dRank))}${powTxt} · ${getTodayStr()}`, 52, 444);
       c.toBlob(blob => { if (blob) { downloadBlob(blob, `LifeQuest_CyberSamurai_Stage${g.maxStage}.png`); showToast('已下載賽博武士炫耀圖卡 PNG！', 'gold'); } });
     }
 

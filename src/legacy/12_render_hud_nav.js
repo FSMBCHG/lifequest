@@ -214,20 +214,34 @@
         const curTier = getCurrentBossRushSpriteObj();
         const dmg = window._bossRushDamage || 0;
         const rem = Math.max(0, window._bossRushRemain || 0);
-        const curIdx = curTier.tier - 1;
-        const nextTier = BOSS_RUSH_TIERS[Math.min(BOSS_RUSH_TIERS.length - 1, curIdx + (dmg >= curTier.dmg ? 1 : 0))];
-        const prevFloor = dmg >= curTier.dmg ? curTier.dmg : (curIdx > 0 ? BOSS_RUSH_TIERS[curIdx - 1].dmg : 0);
-        const ratio = nextTier.dmg > prevFloor ? Math.min(100, Math.max(0, (Math.log10(Math.max(1, dmg)) - Math.log10(Math.max(1, prevFloor))) / (Math.log10(nextTier.dmg) - Math.log10(Math.max(1, prevFloor))) * 100)) : 100;
+        const reached = typeof getBossRushReachedTierForDamage === 'function' ? getBossRushReachedTierForDamage(dmg) : 0;
+        const maxTier = 5 + (typeof BOSS_RUSH_EX_MAX !== 'undefined' ? BOSS_RUSH_EX_MAX : 21);
+        const nextTier = typeof getBossRushTierObj === 'function' ? getBossRushTierObj(Math.min(maxTier, reached + 1)) : curTier;
+        const prevFloor = (reached > 0 && typeof getBossRushTierObj === 'function') ? getBossRushTierObj(reached).dmg : 0;
+        const ratio = (nextTier.dmg > prevFloor)
+          ? Math.min(100, Math.max(0, (Math.log10(Math.max(1, dmg)) - Math.log10(Math.max(1, prevFloor))) / (Math.log10(nextTier.dmg) - Math.log10(Math.max(1, prevFloor))) * 100))
+          : 100;
         setBarW(hpBar, `${(rem / 60) * 100}%`);
         setCls(hpBar, `h-full rounded-full ${rem <= 10 ? 'bg-gradient-to-r from-rose-600 to-red-400 animate-pulse' : 'bg-gradient-to-r from-rose-500 via-orange-400 to-amber-300'}`);
         _setTxtIfDiff(hpLabel, '試煉倒數 / 總傷害'); setCls(hpLabel, 'text-amber-300');
         _setTxtIfDiff(hpText, `剩餘 ${rem.toFixed(1)}s · 總傷 ${fmtNum(dmg)}`);
         _setTxtIfDiff(stageEl, `🔥 Boss Rush · ${curTier.label}`);
-        _setTxtIfDiff(waveEl, `目標：${nextTier.label} (${fmtNum(nextTier.dmg)})`);
+        _setTxtIfDiff(waveEl, reached >= maxTier ? '👑 已達成 EX 終焉極限！' : `目標：${nextTier.label} (${fmtNum(nextTier.dmg)})`);
         setBarW(document.getElementById('br-arena-tier-fill'), `${Math.max(4, ratio)}%`);
         const brSegs = document.getElementById('br-arena-segs');
         if (brSegs) {
-          const segHtml = BOSS_RUSH_TIERS.map(t => `<div class="h-1.5 rounded-full transition-all ${dmg >= t.dmg ? 'shadow-[0_0_8px_rgba(251,191,36,0.75)]' : 'bg-slate-800'}" style="${dmg >= t.dmg ? `background:${t.color}` : ''}"></div>`).join('');
+          let segCls = 'grid grid-cols-5 gap-1';
+          let segHtml = '';
+          if (reached < 5) {
+            segHtml = BOSS_RUSH_TIERS.map(t => `<div class="h-1.5 rounded-full transition-all ${dmg >= t.dmg ? 'shadow-[0_0_8px_rgba(251,191,36,0.75)]' : 'bg-slate-800'}" style="${dmg >= t.dmg ? `background:${t.color}` : ''}"></div>`).join('');
+          } else {
+            segCls = 'space-y-1';
+            const tagNow = typeof formatBossRushTierTag === 'function' ? formatBossRushTierTag(reached) : `EX-${reached - 5}`;
+            const nextTxt = reached >= maxTier ? '👑 EX 終焉極限達成' : `下一階 ${nextTier.shortLabel || nextTier.label}`;
+            const barCol = nextTier.color || '#FBBF24';
+            segHtml = `<div class="flex items-center justify-between text-[10px] font-bold"><span style="color:${barCol}">⚡ EX 破界模式（已破 ${tagNow}）</span><span class="text-slate-300 font-mono">${nextTxt}</span></div><div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full rounded-full transition-all" style="width:${Math.max(4, ratio).toFixed(1)}%;background:${barCol};box-shadow:0 0 8px ${nextTier.glow || 'rgba(251,191,36,0.75)'}"></div></div>`;
+          }
+          if (brSegs._lastCls !== segCls) { brSegs._lastCls = segCls; brSegs.className = segCls; }
           if (brSegs._lastHtml !== segHtml) { brSegs._lastHtml = segHtml; brSegs.innerHTML = segHtml; }
         }
         _setTxtIfDiff(document.getElementById('br-arena-dmg-label'), `總傷害 ${fmtNum(dmg)}`);

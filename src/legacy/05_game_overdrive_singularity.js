@@ -36,7 +36,7 @@
       art_18: { name: '輪迴禁典', desc: '轉生聖物點獨立 ×2.50 · 全隊終傷獨立 +45%', relicMult: 2.50, allDmgAdd: 0.45 },
       art_21: { name: '命運千面骰', desc: '上限擴容至 Lv.25 · 轉生聖物點獨立 ×1.40 · 虛空星塵獨立 ×1.15', extraMaxLv: 10, relicMult: 1.40, dustMult: 1.15 },
       art_23: { name: '恆星紀律', desc: '上限擴容至 Lv.45 · 連勝傷害再 ×1.5 · 常駐全隊終傷獨立 +80%', extraMaxLv: 15, streakAwakeMult: 1.5, allDmgAdd: 0.80 },
-      art_27: { name: '極限破界者', desc: '每週試煉王傷害獨立 ×3.00 · 對 Boss／裂隙王獨立終傷 ×1.60', bossRushMult: 3.00, bossMult: 1.60 },
+      art_27: { name: '極限破界者', desc: '上限擴容至 Lv.40 · 對 Boss／裂隙王／試煉王獨立終傷 ×2.00 · 裂隙＆每週試煉星塵產出獨立 ×1.30', extraMaxLv: 15, bossMult: 2.00, trialRiftDustMult: 1.30 },
       art_28: { name: '星辰統帥', desc: '上限擴容至 Lv.35 · 全體英雄總 DPS 獨立 ×1.90', extraMaxLv: 15, heroMult: 1.90 },
       art_29: { name: '金融駭入協議', desc: '上限擴容至 Lv.35 · 怪物金幣獨立 ×2.00 · 全隊終傷獨立 +45%', extraMaxLv: 15, goldMult: 2.00, allDmgAdd: 0.45 },
       art_30: { name: '終焉奇點', desc: '全隊星界終傷獨立 ×3.00', allDmgMult: 3.00 }
@@ -136,7 +136,7 @@
           allFinalMult: 1, samuraiMult: 1, heroMult: 1, bossMult: 1, critMult: 1,
           goldMult: 1, jackpotMult: 1, relicMult: 1, dustMult: 1, offlineMult: 1,
           apsMult: 1, cloneMult: 1, iaidoMult: 1, comboAwakeMult: 1,
-          activeDurBonusSec: 0, skipCapAdd: 0, bossRushMult: 1,
+          activeDurBonusSec: 0, skipCapAdd: 0, bossRushMult: 1, trialRiftDustMult: 1,
           waterMult: 1, lifeRelicMult: 1, streakAwakeMult: 1
         };
         if (!g || !g.artifactOverdrive) return out;
@@ -167,6 +167,7 @@
           if (aw.activeDurBonusSec) out.activeDurBonusSec += aw.activeDurBonusSec;
           if (aw.skipCapAdd) out.skipCapAdd += aw.skipCapAdd;
           if (aw.bossRushMult) out.bossRushMult = safeMulCap(out.bossRushMult, aw.bossRushMult, 1e20);
+          if (aw.trialRiftDustMult) out.trialRiftDustMult = safeMulCap(out.trialRiftDustMult, aw.trialRiftDustMult, 1e10);
           if (aw.waterMult) out.waterMult = safeMulCap(out.waterMult, aw.waterMult, 1e10);
           if (aw.lifeRelicMult) out.lifeRelicMult = safeMulCap(out.lifeRelicMult, aw.lifeRelicMult, 1e10);
           if (aw.streakAwakeMult) out.streakAwakeMult = safeMulCap(out.streakAwakeMult, aw.streakAwakeMult, 1e10);
@@ -185,6 +186,11 @@
       const msDust = getArtifactOverdriveMilestones().dustMult || 1;
       const agDust = (typeof getAstralGachaSummary === 'function') ? getAstralGachaSummary().dustMult : 1;
       return safeMulCap(apDust * perkMult * discDust, safeMulCap(awDust * msDust, agDust, 1e12), 1e12);
+    }
+
+    function getTrialRiftDustMult() {
+      const aw = typeof getArtifactAwakeningSummary === 'function' ? getArtifactAwakeningSummary() : null;
+      return (aw && aw.trialRiftDustMult) ? aw.trialRiftDustMult : 1;
     }
 
     function getMaxStageSkipCap() {
