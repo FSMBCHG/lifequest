@@ -3,6 +3,7 @@ import './core/bootstrapGlobals.js';
 import { bindWindowGlobals, bootLegacyApp } from 'virtual:lq-legacy-core';
 import { registerPhase2Globals } from './ai/phase2Bridge.js';
 import { handleStartupCaptureQuery } from './ai/captureUi.js';
+import { checkAndShowUpdateCard } from './core/updateNotice.js';
 import { registerSW } from 'virtual:pwa-register';
 
 bindWindowGlobals();
@@ -10,7 +11,8 @@ registerPhase2Globals();
 
 function bootAll() {
   bootLegacyApp();
-  handleStartupCaptureQuery();
+  const launchedCapture = handleStartupCaptureQuery();
+  checkAndShowUpdateCard({ defer: !!launchedCapture });
 }
 
 if (document.readyState === 'loading') {

@@ -541,10 +541,10 @@ export function openCaptureModal({ mode = 'auto', autoStartVoice = false, initia
 }
 
 export function handleStartupCaptureQuery() {
-  if (typeof window === 'undefined' || !window.location || !window.location.search) return;
+  if (typeof window === 'undefined' || !window.location || !window.location.search) return false;
   const params = new URLSearchParams(window.location.search);
   const capture = params.get('capture');
-  if (!capture) return;
+  if (!capture) return false;
 
   const sharedParts = [params.get('title'), params.get('text'), params.get('url')].filter(Boolean);
   const initialText = sharedParts.join('\n').trim();
@@ -562,6 +562,7 @@ export function handleStartupCaptureQuery() {
     else if (capture === 'note') openCaptureModal({ mode: 'note', initialText });
     else if (capture === 'share') openCaptureModal({ mode: 'auto', initialText });
   }, 350);
+  return true;
 }
 
 // ---------- Settings Modal UI Section for Google Gemini BYOK ----------

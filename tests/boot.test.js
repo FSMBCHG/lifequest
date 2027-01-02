@@ -66,6 +66,7 @@ describe('App Boot, Tab Navigation & Core Modals Smoke Test', () => {
 
   it('mounts unified 3+1+3 bottom dock with center AI orb and right-handed order (no corner FAB)', () => {
     expect(document.getElementById('lq-ai-fab')).toBeNull();
+    expect(document.getElementById('lq-pwa-update-banner')).toBeNull();
     const grid = document.getElementById('mob-nav-grid');
     expect(grid).toBeTruthy();
     expect(grid.className).toContain('grid-cols-7');

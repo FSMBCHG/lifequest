@@ -63,6 +63,10 @@ const LEGACY_API_NAMES = [
   'showTwoStepDelete',
   'getDisciplineEngineHeat',
   'checkFinanceStreakMilestones',
+  'CHANGELOG_ENTRIES',
+  'setCodexSubtab',
+  'isMainGuideActive',
+  'hasMeaningfulProgress',
 ];
 
 function collectTopLevelFunctions(src) {

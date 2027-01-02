@@ -39,7 +39,7 @@ describe('Inline HTML Handler Global Bindings Audit', () => {
     const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
     for (const h of extractHandlers(indexHtml)) allReferenced.add(h);
 
-    for (const sub of ['legacy', 'life', 'ai']) {
+    for (const sub of ['legacy', 'core', 'life', 'ai']) {
       const dir = path.join(root, 'src', sub);
       if (!fs.existsSync(dir)) continue;
       for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.js'))) {

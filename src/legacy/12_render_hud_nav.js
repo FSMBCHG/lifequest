@@ -40,6 +40,8 @@
       } else if (typeof _pendingEngineWarnModal !== 'undefined' && _pendingEngineWarnModal && typeof scheduleDisciplineEngineWarning === 'function') {
         _pendingEngineWarnModal = false;
         setTimeout(() => scheduleDisciplineEngineWarning(false), 120);
+      } else if (typeof window.__hasPendingUpdateCard === 'function' && window.__hasPendingUpdateCard() && typeof window.__flushPendingUpdateCard === 'function') {
+        setTimeout(() => { if (typeof window.__flushPendingUpdateCard === 'function') window.__flushPendingUpdateCard(); }, 120);
       }
     }
     function showTwoStepDelete(wrapId, confirmFn, cancelFn, itemId, confirmLabel = '確定刪除') {

@@ -7,7 +7,7 @@
 ## 1. 專案總覽
 
 - **專案名稱**：LifeQuest OS
-- **目前正式版本**：**v7.1**（`2027-01-02`，Schema `v15`）
+- **目前正式版本**：**v7.2**（`2027-01-02`，Schema `v15`）
 - **架構**：**Vite 6 + Tailwind CSS v3 + 標準離線 PWA（`vite-plugin-pwa`）+ Vitest**
   - 既有核心邏輯切分為 `src/legacy/` 下 **22 個領域模組**，透過 `scripts/vite-plugin-lq-legacy.js` 以 `MagicString.Bundle` 虛擬組裝為 `virtual:lq-legacy-core`（含 source map 與 HMR）。
   - 所有新模組（`src/core/*`、`src/life/*`、`src/ai/*`、`src/main.js`）皆採純 **ES Modules**。
@@ -47,7 +47,7 @@
 
 ---
 
-## 3. 目前系統速覽（v7.1 / Schema `v15`）
+## 3. 目前系統速覽（v7.2 / Schema `v15`）
 
 > 完整數值公式、各版改動細節與遷移紀錄請見 [docs/version-history.md](docs/version-history.md)。
 
@@ -55,7 +55,7 @@
 - **裝備與流派**：4 格戰鬥槽＋4 格全自動生活副槽（5 套生活裝收藏永久疊加）、3 大戰鬥流派預設組。
 - **自律與引導**：雙引擎超級膨脹（`game.discipline`）、外掛引擎熱度（2 模組維護＋首日保護）、精簡 7 步核心新手引導＋全長線條件解鎖＋動態六階段路線圖＋20 組 `ⓘ` 微提示。
 - **AI 萬用紀錄與快速筆記（v7.0–v7.1）**：全裝置統一底部對稱 Dock（戰場・習慣・日記｜中央凸起 AI 快記｜總覽・健康・記帳，移除左側欄與右下角懸浮球）、一鍵直錄底部抽屜（同手勢同步啟動麥克風、停錄／拍照即自動送 AI 解析）、設定頁就地展開「ⓘ 如何取得免費金鑰？」提示卡、Google Gemini BYOK（金鑰獨立存於 `lifequest_os_ai_config_v1`）、雙軌語音、零落地拍照壓縮、批次預填確認卡與純生活工具快速筆記靈感匣（零遊戲資源獎勵）。
-- **PWA 與測試**：靜態 `public/icons/*`、`dist/manifest.webmanifest`（含 4 桌面長按捷徑與 `share_target`）、Workbox 離線快取、Vitest 黃金快照（`tests/fixtures/v683-golden.json`）。
+- **PWA 自動更新與測試（v7.2）**：靜態 `public/icons/*`、`dist/manifest.webmanifest`（含 4 桌面長按捷徑與 `share_target`）、Workbox 離線快取與靜默自動更新（`autoUpdate` + `skipWaiting` + `clientsClaim`，已移除底部更新懸浮列）、開啟 App 自動彈出版本更新字卡（每版一次、智慧避讓其他視窗與捷徑、`lifequest_os_last_seen_ver_v1` 獨立存放）、Vitest 黃金快照（`tests/fixtures/v683-golden.json`）。
 
 ---
 
@@ -74,10 +74,12 @@
 | `vite.config.js` / `tailwind.config.js` / `postcss.config.js` | Vite 建置、`base: '/lifequest/'`、PWA Manifest/Workbox、手動 chunk 與 Vitest 設定 |
 | `scripts/vite-plugin-lq-legacy.js` | 將 `src/legacy/*.js` 虛擬組裝為 `virtual:lq-legacy-core`（`bindWindowGlobals` / `bootLegacyApp` / `legacyApi`） |
 | `scripts/generate-icons.mjs` | 由原賽博浪人 SVG 產出 `public/icons/*` 靜態 PWA 圖示 |
-| `src/main.js` | ESM 啟動入口（載入 CSS → `bootstrapGlobals` → 綁定 legacy & Phase 2 全域 → 啟動 → 捷徑路由 → PWA 更新橫幅） |
+| `src/main.js` | ESM 啟動入口（載入 CSS → `bootstrapGlobals` → 綁定 legacy & Phase 2 全域 → 啟動 → 捷徑路由 → 版本更新字卡 → PWA 靜默自動更新） |
 | `src/styles/main.css` | Tailwind 指令＋全站賽博霓虹、底部 Dock 發光主鈕與底部抽屜 Modal 樣式 |
 | `src/core/storageAdapter.js` | `StorageAdapter` 抽象介面與 `LocalIdbStorageAdapter`（保留既有鍵名） |
 | `src/core/bootstrapGlobals.js` | 掛載 `window.THREE`、`Chart`（`chart.js/auto`）、`lucide`（含 `{ icons }`）、`confetti`、`__LQ_STORAGE__` |
+| `src/core/pwaUpdater.js` | 設定頁手動強制更新檢查（僅清除靜態 Cache Storage，絕不清除存檔） |
+| `src/core/updateNotice.js` | 開啟 App 版本更新字卡（每版一次、避讓其他視窗與捷徑、`lifequest_os_last_seen_ver_v1` 獨立存放） |
 | `src/life/lifeActions.js` | 共用程式化生活寫入層（飲水／飲食／體重／運動／記帳與 `commitParsedBatch`） |
 | `src/life/quickNotes.js` | 快速筆記靈感匣 CRUD、搜尋／標籤／置頂、轉小目標、併入日記（零遊戲獎勵） |
 | `src/ai/aiProvider.js` | 可擴充 `AIProvider` 註冊中心與獨立 BYOK 設定（`lifequest_os_ai_config_v1`） |

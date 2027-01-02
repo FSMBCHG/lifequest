@@ -1,6 +1,13 @@
 import './geminiProvider.js';
 import { forceCheckAppUpdate } from '../core/pwaUpdater.js';
 import {
+  openUpdateNoticeCard,
+  dismissUpdateNoticeCard,
+  openFullChangelogFromUpdateCard,
+  flushPendingUpdateCard,
+  hasPendingUpdateCard,
+} from '../core/updateNotice.js';
+import {
   openQuickNoteModal,
   saveQuickNoteForm,
   confirmDeleteQuickNoteFromModal,
@@ -71,6 +78,11 @@ export function registerPhase2Globals() {
     runAiConnectionTest,
     clearAiKeyFromSettings,
     forceCheckAppUpdate,
+    openUpdateNoticeCard,
+    dismissUpdateNoticeCard,
+    openFullChangelogFromUpdateCard,
+    __flushPendingUpdateCard: flushPendingUpdateCard,
+    __hasPendingUpdateCard: hasPendingUpdateCard,
     __cleanupCaptureModal: cleanupCaptureModal,
     __syncAiFabVisibility: syncAiFabVisibility,
     // Batch Pre-fill Confirm Card
