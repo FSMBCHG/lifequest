@@ -1,33 +1,65 @@
     // =========================================================================
     // 12. TITLES, SOCIAL FLEX CARD PNG & LOCAL BACKUP
     // =========================================================================
-    let titlesModalTab = 'titles';
+    let titlesModalTab = 'discipline';
     let achCatFilter = '全部';
-    function setTitlesModalTab(tab) { titlesModalTab = tab; openTitlesAndFlexModal(); }
-    function setAchCatFilter(cat) { achCatFilter = cat; openTitlesAndFlexModal(); }
-    function openTitlesAndFlexModal() {
+    function setTitlesModalTab(tab) { titlesModalTab = tab; openProfileHubModal(tab); }
+    function setAchCatFilter(cat) { achCatFilter = cat; openProfileHubModal('achievements'); }
+    function openTitlesAndFlexModal(tab = null) {
+      if (tab === 'discipline' || tab === 'titles' || tab === 'achievements' || tab === 'smart') {
+        openProfileHubModal(tab);
+        return;
+      }
+      openProfileHubModal(titlesModalTab === 'discipline' ? 'titles' : titlesModalTab);
+    }
+    function openProfileHubModal(tab = null) {
       checkTitleUnlocks();
       const p = state.player, g = state.game, t = getEquippedTitleObj();
       const achSum = getAchievementBonusSummary();
       const { totalClaimable, byId } = getClaimableAchievements();
+      const pendingDisc = typeof getPendingDisciplineMilestones === 'function' ? getPendingDisciplineMilestones() : { count: 0 };
+      const heatInfo = typeof getDisciplineEngineHeat === 'function' ? getDisciplineEngineHeat() : { needsWarning: false, heatPct: 100 };
+      if (tab === 'smart') {
+        if (pendingDisc.count > 0 || heatInfo.needsWarning) titlesModalTab = 'discipline';
+        else if (totalClaimable > 0) titlesModalTab = 'achievements';
+        else titlesModalTab = 'discipline';
+      } else if (tab === 'discipline' || tab === 'titles' || tab === 'achievements') {
+        titlesModalTab = tab;
+      } else if (titlesModalTab !== 'discipline' && titlesModalTab !== 'titles' && titlesModalTab !== 'achievements') {
+        titlesModalTab = 'discipline';
+      }
       const achPct = achSum.totalTiers > 0 ? Math.round((achSum.unlockedTiers / achSum.totalTiers) * 100) : 0;
       const achCats = ['全部', '賽博戰場', '收藏與養成', '習慣與健康', '理財與自律'];
       const filteredAch = (achCatFilter === '全部' ? ACHIEVEMENTS_CATALOG : ACHIEVEMENTS_CATALOG.filter(a => a.cat === achCatFilter))
         .slice()
         .sort((a, b) => ((byId[b.id] ? 1 : 0) - (byId[a.id] ? 1 : 0)));
 
+      const discTabBadge = pendingDisc.count > 0
+        ? `<span class="px-1.5 py-0.5 rounded-full bg-amber-400 text-obsidian-950 text-[9px] font-extrabold leading-none">待領 ${pendingDisc.count}</span>`
+        : (heatInfo.needsWarning
+          ? `<span class="px-1.5 py-0.5 rounded-full ${heatInfo.heat < 1.0 ? 'bg-rose-500 text-white' : 'bg-amber-400 text-obsidian-950'} text-[9px] font-extrabold leading-none animate-pulse">${heatInfo.heat < 1.0 ? `${heatInfo.heatPct}%` : '⚠️'}</span>`
+          : '');
       const tabsHtml = `
-        <div class="flex gap-1.5 p-1 rounded-xl bg-obsidian-950/90 border border-slate-800 mb-3">
-          <button onclick="setTitlesModalTab('titles')" class="flex-1 py-2 rounded-lg text-xs font-bold transition ${titlesModalTab === 'titles' ? 'bg-amber-500 text-obsidian-950' : 'text-slate-400 hover:text-white'}">稱號與炫耀卡</button>
-          <button onclick="setTitlesModalTab('achievements')" class="flex-1 py-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 ${titlesModalTab === 'achievements' ? 'bg-cyan-500 text-obsidian-950' : 'text-slate-400 hover:text-white'}">
-            <span>成就系統 (${achSum.unlockedTiers}/${achSum.totalTiers})</span>
-            ${totalClaimable > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-amber-400 text-obsidian-950 text-[9px] font-extrabold leading-none">待領 ${totalClaimable}</span>` : ''}
+        <div class="flex gap-1 p-1 rounded-xl bg-obsidian-950/90 border border-slate-800 mb-3">
+          <button type="button" onclick="setTitlesModalTab('discipline')" class="flex-1 py-2 px-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 whitespace-nowrap ${titlesModalTab === 'discipline' ? 'bg-emerald-500 text-obsidian-950' : 'text-slate-400 hover:text-white'}">
+            <span>自律等級</span>
+            ${discTabBadge}
+          </button>
+          <button type="button" onclick="setTitlesModalTab('titles')" class="flex-1 py-2 px-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 whitespace-nowrap ${titlesModalTab === 'titles' ? 'bg-amber-500 text-obsidian-950' : 'text-slate-400 hover:text-white'}">
+            <span>稱號炫耀</span>
+          </button>
+          <button type="button" onclick="setTitlesModalTab('achievements')" class="flex-1 py-2 px-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 whitespace-nowrap ${titlesModalTab === 'achievements' ? 'bg-cyan-500 text-obsidian-950' : 'text-slate-400 hover:text-white'}">
+            <span>成就</span>
+            <span class="hidden sm:inline font-mono text-[10px] opacity-85">(${achSum.unlockedTiers}/${achSum.totalTiers})</span>
+            ${totalClaimable > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-amber-400 text-obsidian-950 text-[9px] font-extrabold leading-none"><span class="hidden sm:inline">待領 </span>${totalClaimable}</span>` : ''}
           </button>
         </div>
       `;
 
       let bodyHtml = '';
-      if (titlesModalTab === 'titles') {
+      if (titlesModalTab === 'discipline') {
+        bodyHtml = typeof renderDisciplineHubBodyHtml === 'function' ? renderDisciplineHubBodyHtml() : '';
+      } else if (titlesModalTab === 'titles') {
         bodyHtml = `
           <div class="p-3.5 rounded-xl bg-gradient-to-br from-obsidian-950 via-indigo-950/70 to-purple-950/60 border border-amber-500/35 mb-4">
             <div class="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
@@ -145,7 +177,7 @@
       }
 
       openModal(`
-        <div class="flex justify-between items-center mb-3"><h3 class="text-lg font-bold text-white">稱號、炫耀卡與成就系統</h3><button onclick="closeModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+        <div class="flex justify-between items-center mb-3"><h3 class="text-lg font-bold text-white">個人中樞</h3><button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white" aria-label="關閉"><i data-lucide="x" class="w-5 h-5"></i></button></div>
         ${tabsHtml}
         ${bodyHtml}
       `);
@@ -465,7 +497,7 @@
           </div>
           ${(addChests > 0 || addRelics > 0 || addSp > 0 || addDust > 0) ? `<div class="flex flex-wrap justify-center gap-2 text-xs font-bold"><span class="px-3 py-1 rounded-full bg-orange-500/20 border border-orange-500/50 text-orange-200">+${addChests} 裝備寶箱</span><span class="px-3 py-1 rounded-full bg-violet-500/20 border border-violet-400/50 text-violet-300">+${fmtNum(addRelics)} 聖物點</span>${addSp > 0 ? `<span class="px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/50 text-indigo-200">+${addSp} SP</span>` : ''}${addDust > 0 ? `<span class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200">✦ +${fmtNum(addDust)} 虛空星塵</span>` : ''}</div>` : ''}
           <div class="grid grid-cols-2 gap-2">
-            <button onclick="openTitlesAndFlexModal()" class="py-2.5 rounded-xl bg-cyan-600/25 hover:bg-cyan-600/40 border border-cyan-400/50 text-cyan-200 font-bold text-xs">炫耀卡</button>
+            <button onclick="openProfileHubModal('titles')" class="py-2.5 rounded-xl bg-cyan-600/25 hover:bg-cyan-600/40 border border-cyan-400/50 text-cyan-200 font-bold text-xs">炫耀卡</button>
             <button onclick="openBossRushModal()" class="py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-obsidian-950 font-extrabold text-xs">返回試煉</button>
           </div>
         </div>
@@ -1468,7 +1500,7 @@
       }
       saveState();
       updateHUD();
-      openTitlesAndFlexModal();
+      openProfileHubModal('titles');
     }
     function copyFlexText() {
       const g = state.game, t = getEquippedTitleObj();

@@ -67,16 +67,18 @@
           <!-- Row 1 on mobile (Stage badge + Title + Mobile utils), Left group on desktop -->
           <div class="flex items-center justify-between gap-2 min-w-0 w-full md:w-auto">
             <div class="flex items-center gap-2 min-w-0">
-              <button onclick="openTitlesAndFlexModal()" class="relative w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-400 via-indigo-500 to-amber-400 p-[1.5px] shrink-0 hover:scale-105 transition" title="稱號殿堂與社群炫耀卡">
-                <div class="w-full h-full rounded-[6.5px] bg-obsidian-950 flex flex-col items-center justify-center leading-none">
-                  <span class="text-[7px] text-slate-400">STG</span>
-                  <span class="text-[11px] font-extrabold text-amber-300" id="mobile-stage-badge">1</span>
+              <button id="header-profile-btn" type="button" onclick="openProfileHubModal('smart')" class="relative w-9 h-9 rounded-lg bg-gradient-to-br from-teal-500 to-cyan-400 p-[1.5px] shrink-0 hover:scale-105 transition" title="個人中樞（自律等級・稱號與炫耀卡・成就系統）" aria-label="個人中樞（自律等級、稱號與成就）">
+                <div class="relative w-full h-full rounded-[6.5px] bg-obsidian-950 flex flex-col items-center justify-center leading-none overflow-hidden pb-[2px]">
+                  <span class="text-[7px] font-bold tracking-wider text-slate-400" id="header-lv-label">LV</span>
+                  <span class="text-[11px] font-extrabold text-cyan-200" id="header-lv-badge">1</span>
+                  <span class="absolute inset-x-0 bottom-0 h-[2.5px] bg-slate-800/90">
+                    <span id="header-lv-exp-fill" class="block h-full bg-gradient-to-r from-teal-500 to-cyan-400 transition-all duration-300" style="width:0%"></span>
+                  </span>
                 </div>
-                <span id="header-ach-badge" class="hidden absolute -top-1.5 -right-1.5 px-1.5 py-0.5 rounded-full bg-amber-400 text-obsidian-950 text-[9px] font-extrabold leading-none shadow"></span>
+                <span id="header-ach-badge" class="hidden pointer-events-none absolute -top-1.5 -right-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-amber-400 text-obsidian-950 text-[9px] font-extrabold leading-none inline-flex items-center justify-center shadow ring-1 ring-obsidian-950"></span>
               </button>
               <div class="flex items-center gap-2 min-w-0">
                 <div id="page-title-wrap">
-                  <span id="page-title-icon"><i data-lucide="swords" class="w-4 h-4"></i></span>
                   <h1 id="page-title" class="text-[17px] sm:text-xl font-black whitespace-nowrap">賽博戰場</h1>
                 </div>
                 <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border transition-colors shrink-0" style="background:var(--hg); color:var(--hc1); border-color:var(--hb);" id="header-date-pill"></span>
@@ -95,10 +97,9 @@
             </div>
           </div>
 
-          <!-- Row 2 on mobile (Title tag + Resource pills), Right group on desktop -->
-          <div class="flex items-center justify-between md:justify-end gap-1.5 sm:gap-2 min-w-0 w-full md:w-auto">
-            <button type="button" onclick="openTitlesAndFlexModal()" class="text-[11px] md:text-xs text-amber-400 hover:text-amber-300 truncate max-w-[120px] md:max-w-[170px] shrink-0 transition" id="mobile-title-text" title="稱號殿堂與社群炫耀卡">初入深淵者</button>
-            <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar shrink-0">
+          <!-- Row 2 on mobile (Resource pills full width), Right group on desktop -->
+          <div class="flex items-center justify-start md:justify-end gap-1.5 sm:gap-2 min-w-0 w-full md:w-auto">
+            <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar w-full md:w-auto">
               <button onclick="openQuestCenterModal()" id="header-quests-btn" class="flex items-center gap-1 px-2 py-1 md:py-1.5 rounded-lg bg-cyan-500/15 border border-cyan-400/40 text-cyan-200 text-[11px] md:text-xs font-bold whitespace-nowrap hover:bg-cyan-500/25 transition" title="任務中心（每日任務／啟動協議）">
                 <i data-lucide="clipboard-list" class="w-3.5 h-3.5 shrink-0"></i>
                 <span id="header-quests-label" class="hidden sm:inline">任務</span>

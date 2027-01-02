@@ -108,4 +108,120 @@ describe('App Boot, Tab Navigation & Core Modals Smoke Test', () => {
       expect(modalRoot.classList.contains('lq-modal-sheet'), `${name} clears sheet mode`).toBe(false);
     }
   });
+
+  it('replaces top-left STG badge with Discipline LV badge and removes redundant header chrome', () => {
+    expect(document.getElementById('header-profile-btn')).toBeTruthy();
+    expect(document.getElementById('header-lv-badge')).toBeTruthy();
+    expect(document.getElementById('header-lv-exp-fill')).toBeTruthy();
+    expect(document.getElementById('header-ach-badge')).toBeTruthy();
+    expect(document.getElementById('mobile-stage-badge')).toBeNull();
+    expect(document.getElementById('page-title-icon')).toBeNull();
+    expect(document.getElementById('mobile-title-text')).toBeNull();
+  });
+
+  it('syncs Discipline LV, EXP bar, heat warnings, combined claim badge, and unified Profile Hub routing', () => {
+    const st = getState();
+    const snapshot = {
+      discipline: JSON.parse(JSON.stringify(st.game.discipline)),
+      achievements: JSON.parse(JSON.stringify(st.game.achievements || {})),
+      maxStage: st.game.maxStage,
+      meals: JSON.parse(JSON.stringify(st.meals || [])),
+      workouts: JSON.parse(JSON.stringify(st.workouts || [])),
+    };
+    const profBtn = document.getElementById('header-profile-btn');
+    const lvBadge = document.getElementById('header-lv-badge');
+    const expFill = document.getElementById('header-lv-exp-fill');
+    const achBadge = document.getElementById('header-ach-badge');
+    const modalPanel = document.getElementById('modal-panel');
+    const today = legacyApi.getTodayStr();
+
+    try {
+      // Clean fresh state -> defaults to discipline tab
+      st.game.discipline = { exp: 0, rank: 1, claimedMilestoneRank: 0, dailyExpTracker: {}, expCurveV: 10, lastEngineWarnDate: '' };
+      st.game.achievements = { unlocked: {} };
+      st.game.maxStage = 1;
+      st.meals = [];
+      st.workouts = [];
+      legacyApi.invalidatePerfCaches();
+      legacyApi.updateHUD(true);
+      expect(lvBadge.textContent).toBe('1');
+      expect(expFill.style.width).toBe('0%');
+      expect(achBadge.classList.contains('hidden')).toBe(true);
+      expect(profBtn.classList.contains('lq-lv-warn-grace')).toBe(false);
+      expect(profBtn.classList.contains('lq-lv-warn-cool')).toBe(false);
+
+      legacyApi.openProfileHubModal('smart');
+      expect(modalPanel.innerHTML).toContain('個人中樞');
+      expect(modalPanel.innerHTML).toContain('自律共鳴 Lv.1');
+
+      // Claimable achievement only -> badge shows count & smart routes to achievements tab
+      st.game.maxStage = 100;
+      legacyApi.invalidatePerfCaches();
+      legacyApi.updateHUD(true);
+      const achOnlyCount = Number(achBadge.textContent);
+      expect(achBadge.classList.contains('hidden')).toBe(false);
+      expect(achOnlyCount).toBeGreaterThanOrEqual(1);
+      legacyApi.openProfileHubModal('smart');
+      expect(modalPanel.innerHTML).toContain('成就已領進度');
+
+      // Add pending discipline milestone (rank 5, claimedMilestoneRank 0 -> +1 milestone) -> combined badge & smart routes to discipline tab
+      st.game.discipline.rank = 5;
+      st.game.discipline.exp = 50;
+      legacyApi.invalidatePerfCaches();
+      legacyApi.updateHUD(true);
+      expect(lvBadge.textContent).toBe('5');
+      expect(parseInt(expFill.style.width, 10)).toBeGreaterThan(0);
+      expect(Number(achBadge.textContent)).toBe(achOnlyCount + 1);
+      legacyApi.openProfileHubModal('smart');
+      expect(modalPanel.innerHTML).toContain('自律共鳴 Lv.5');
+      expect(modalPanel.innerHTML).toContain('一鍵領取待領補給');
+
+      // Simulated grace2 heat warning (last qualified 2 days ago)
+      const d2 = legacyApi.shiftDateStr(today, -2);
+      st.meals = [{ id: 'm-g2', date: d2, content: 'test', calories: 500, protein: 20 }];
+      st.workouts = [{ id: 'w-g2', date: d2, name: 'test', minutes: 30 }];
+      st.game.discipline.claimedMilestoneRank = 5;
+      legacyApi.invalidatePerfCaches();
+      legacyApi.updateHUD(true);
+      expect(profBtn.classList.contains('lq-lv-warn-grace')).toBe(true);
+      expect(profBtn.classList.contains('lq-lv-warn-cool')).toBe(false);
+      legacyApi.openProfileHubModal('smart');
+      const warnIdx = modalPanel.innerHTML.indexOf('外掛引擎熱度警示');
+      const summaryIdx = modalPanel.innerHTML.indexOf('自律共鳴 Lv.5');
+      expect(warnIdx).toBeGreaterThan(-1);
+      expect(summaryIdx).toBeGreaterThan(warnIdx);
+      expect(modalPanel.innerHTML).toContain('goToRewardTarget(');
+
+      // Still allows switching to titles and achievements during warning
+      window.setTitlesModalTab('titles');
+      expect(modalPanel.innerHTML).toContain('下載炫耀圖卡 PNG');
+      window.setTitlesModalTab('achievements');
+      expect(modalPanel.innerHTML).toContain('成就已領進度');
+
+      // Simulated cool1 heat warning (last qualified 3 days ago)
+      const d3 = legacyApi.shiftDateStr(today, -3);
+      st.meals = [{ id: 'm-c1', date: d3, content: 'test', calories: 500, protein: 20 }];
+      st.workouts = [{ id: 'w-c1', date: d3, name: 'test', minutes: 30 }];
+      legacyApi.invalidatePerfCaches();
+      legacyApi.updateHUD(true);
+      expect(profBtn.classList.contains('lq-lv-warn-cool')).toBe(true);
+      expect(profBtn.classList.contains('lq-lv-warn-grace')).toBe(false);
+
+      // Legacy wrappers open unified modal on expected tabs
+      legacyApi.openDisciplineDetailModal();
+      expect(modalPanel.innerHTML).toContain('自律共鳴 Lv.5');
+      legacyApi.openTitlesAndFlexModal();
+      expect(modalPanel.innerHTML).toContain('下載炫耀圖卡 PNG');
+      legacyApi.closeModal();
+    } finally {
+      st.game.discipline = snapshot.discipline;
+      st.game.achievements = snapshot.achievements;
+      st.game.maxStage = snapshot.maxStage;
+      st.meals = snapshot.meals;
+      st.workouts = snapshot.workouts;
+      legacyApi.invalidatePerfCaches();
+      legacyApi.updateHUD(true);
+      legacyApi.closeModal();
+    }
+  });
 });

@@ -467,7 +467,7 @@
       if (state.activityLog.length > 80) state.activityLog.pop();
       saveState();
       if (p.upToRank >= 5 && typeof markOnboardingFlag === 'function') markOnboardingFlag('seenDisciplineMilestone');
-      updateHUD();
+      updateHUD(true);
       if (!silent) {
         if (typeof playSfx === 'function') playSfx('chest');
         if (state.settings && state.settings.confettiEnabled && typeof launchConfetti === 'function') launchConfetti();
@@ -521,6 +521,9 @@
         if (pending.count > 0 && pending.count <= 2) {
           claimDisciplineMilestones(false);
         }
+      }
+      if (leveled || prevHeat.status !== nextHeat.status) {
+        if (typeof updateAchBadges === 'function') updateAchBadges();
       }
       return true;
     }
@@ -668,7 +671,7 @@
       `;
     }
 
-    function openDisciplineDetailModal() {
+    function renderDisciplineHubBodyHtml() {
       const d = ensureDisciplineState();
       if (typeof markOnboardingFlag === 'function') {
         markOnboardingFlag('seenDisciplineEngine');
@@ -686,61 +689,82 @@
       const pwrE = getDisciplinePowerExp(d.rank);
       const nextDmgM = getDisciplineDamageMult(d.rank + 1);
       const pending = getPendingDisciplineMilestones();
-      openModal(`
-        <div class="space-y-3.5 max-h-[82vh] overflow-y-auto pr-1">
-          <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-800">
-            <div class="flex items-center gap-2">
-              <span class="text-xl">${tier.badge}</span>
-              <div>
-                <h3 class="text-base font-extrabold text-white">自律共鳴等級 Lv.${d.rank}</h3>
+      const jumpButtons = (h.missingModules || []).map(m => {
+        const subArg = m.subtab ? `'${m.subtab}'` : 'null';
+        return `<button type="button" onclick="closeModal(); goToRewardTarget('${m.tab}', ${subArg})" class="px-2.5 py-1.5 rounded-lg bg-obsidian-950/90 hover:bg-slate-800 border border-emerald-400/45 text-emerald-200 text-[11px] font-bold transition">${m.icon} ${esc(m.label)} →</button>`;
+      }).join('');
+      const heatCardHtml = h.needsWarning ? `
+        <div class="p-3 rounded-xl border ${h.heat < 1.0 ? 'border-rose-500/70 bg-rose-950/35' : 'border-amber-400/70 bg-amber-950/30'} space-y-2">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="text-xs font-extrabold ${h.heat < 1.0 ? 'text-rose-200' : 'text-amber-200'}">外掛引擎熱度警示</div>
+            <span class="px-2 py-0.5 rounded-full border text-[10px] font-extrabold ${hBadge.cls}">${hBadge.text}</span>
+          </div>
+          <div class="text-[11px] text-slate-200 leading-relaxed">
+            ${h.status === 'grace2'
+              ? '寬限最後 1 天！今日補滿 <strong class="text-emerald-300">2 個不同生活模組</strong> 即可鎖定 100% 滿載。'
+              : `目前僅剩 <strong class="text-rose-300">${h.heatPct}%</strong> 功率，今日補齊 <strong class="text-emerald-300">2 個不同生活模組</strong> 立刻 100% 滿血復活！`}
+          </div>
+          ${jumpButtons ? `<div class="flex flex-wrap gap-1.5">${jumpButtons}</div>` : ''}
+          <button type="button" onclick="openDisciplineEngineWarnModal()" class="px-2.5 py-1.5 rounded-lg bg-rose-600/85 hover:bg-rose-500 text-white text-[10px] font-extrabold">⚡ 檢視降載震撼對比</button>
+        </div>
+      ` : `
+        <div class="p-3 rounded-xl bg-obsidian-950/90 border border-cyan-500/35 space-y-1.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="text-xs font-bold text-white">外掛引擎熱度</div>
+            <span class="px-2 py-0.5 rounded-full border text-[10px] font-extrabold ${hBadge.cls}">${hBadge.text}</span>
+          </div>
+          <div class="text-[11px] text-slate-300 leading-relaxed">
+            每日完成 <strong class="text-emerald-300">2 個不同生活模組</strong> 即可維持 100% 滿載；允許偶爾偷懶 1～2 天，連續 3 天以上將階梯降載（最低保留底盤），補滿 2 個模組立刻 100% 滿血復活。
+          </div>
+        </div>
+      `;
+      const summaryCardHtml = `
+        <div class="p-3 rounded-xl bg-obsidian-950/90 border border-emerald-500/35 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-lg shrink-0">${tier.badge}</span>
+              <div class="min-w-0">
+                <div class="text-sm font-extrabold text-white">自律共鳴 Lv.${d.rank}</div>
                 <div class="text-[11px] text-emerald-300 font-semibold">${tier.name} · 等級永不歸零</div>
               </div>
             </div>
-            <button onclick="closeModal()" class="text-slate-400 hover:text-white text-sm px-1">✕</button>
-          </div>
-          <div class="p-3 rounded-xl bg-obsidian-950/90 border border-emerald-500/35 space-y-2.5">
-            <div class="flex justify-between text-xs font-mono">
-              <span class="text-slate-300">目前經驗</span>
-              <span class="text-emerald-300 font-bold">${d.exp} / ${nextExp} (${pct}%)</span>
-            </div>
-            <div class="w-full h-2.5 rounded-full bg-slate-900 overflow-hidden">
-              <div class="h-full bg-gradient-to-r ${tier.bar}" style="width:${pct}%"></div>
-            </div>
-            <div class="grid grid-cols-2 gap-2 pt-1 text-center">
-              <div class="p-2 rounded-lg bg-rose-500/10 border border-rose-400/30">
-                <div class="text-[10px] text-rose-200">全隊終傷指數複利</div>
-                <div class="text-sm font-black font-mono text-rose-300">${fmtMultCompact(dmgM)}</div>
-                <div class="text-[9px] text-slate-400 mt-0.5">升等後 ${fmtMultCompact(nextDmgM)}</div>
-              </div>
-              <div class="p-2 rounded-lg bg-fuchsia-500/10 border border-fuchsia-400/35">
-                <div class="text-[10px] text-fuchsia-200">基礎戰力次方升維</div>
-                <div class="text-sm font-black font-mono text-fuchsia-300">^${pwrE.toFixed(2)}</div>
-                <div class="text-[9px] text-slate-400 mt-0.5">隨階級躍升升維</div>
-              </div>
-              <div class="p-2 rounded-lg bg-amber-500/10 border border-amber-400/30">
-                <div class="text-[10px] text-amber-200">怪物金幣指數複利</div>
-                <div class="text-sm font-black font-mono text-amber-300">${fmtMultCompact(goldM)}</div>
-                <div class="text-[9px] text-slate-400 mt-0.5">獨立疊乘金幣獲取</div>
-              </div>
-              <div class="p-2 rounded-lg bg-violet-500/10 border border-violet-400/30">
-                <div class="text-[10px] text-violet-200">聖物＆星塵膨脹</div>
-                <div class="text-sm font-black font-mono text-violet-300">聖物 ${fmtMultCompact(relicM)}</div>
-                <div class="text-[9px] text-cyan-300/90 mt-0.5">星塵 ${fmtMultCompact(dustM)}</div>
-              </div>
+            <div class="text-right font-mono text-[11px] shrink-0">
+              <span class="text-emerald-300 font-bold">${d.exp} / ${nextExp}</span>
+              <span class="text-slate-400"> (${pct}%)</span>
             </div>
           </div>
-          <div class="p-3 rounded-xl bg-obsidian-950/90 border ${h.heat < 1.0 ? 'border-rose-500/60' : (h.status === 'grace2' ? 'border-amber-400/60' : 'border-cyan-500/35')} space-y-1.5">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <div class="text-xs font-bold text-white">外掛引擎熱度</div>
-              <span class="px-2 py-0.5 rounded-full border text-[10px] font-extrabold ${hBadge.cls}">${hBadge.text}</span>
-            </div>
-            <div class="text-[11px] text-slate-300 leading-relaxed">
-              每日完成 <strong class="text-emerald-300">2 個不同生活模組</strong> 即可維持 100% 滿載；允許偶爾偷懶 1～2 天，連續 3 天以上將階梯降載（最低保留底盤），補滿 2 個模組立刻 100% 滿血復活。
-            </div>
-            ${h.needsWarning ? `<button type="button" onclick="openDisciplineEngineWarnModal()" class="mt-1 px-2.5 py-1.5 rounded-lg bg-rose-600/85 hover:bg-rose-500 text-white text-[10px] font-extrabold">⚡ 檢視降載震撼對比與補救捷徑</button>` : ''}
+          <div class="w-full h-2.5 rounded-full bg-slate-900 overflow-hidden">
+            <div class="h-full bg-gradient-to-r ${tier.bar}" style="width:${pct}%"></div>
           </div>
+          <div class="grid grid-cols-2 gap-2 pt-1 text-center">
+            <div class="p-2 rounded-lg bg-rose-500/10 border border-rose-400/30">
+              <div class="text-[10px] text-rose-200">全隊終傷指數複利</div>
+              <div class="text-sm font-black font-mono text-rose-300">${fmtMultCompact(dmgM)}</div>
+              <div class="text-[9px] text-slate-400 mt-0.5">升等後 ${fmtMultCompact(nextDmgM)}</div>
+            </div>
+            <div class="p-2 rounded-lg bg-fuchsia-500/10 border border-fuchsia-400/35">
+              <div class="text-[10px] text-fuchsia-200">基礎戰力次方升維</div>
+              <div class="text-sm font-black font-mono text-fuchsia-300">^${pwrE.toFixed(2)}</div>
+              <div class="text-[9px] text-slate-400 mt-0.5">隨階級躍升升維</div>
+            </div>
+            <div class="p-2 rounded-lg bg-amber-500/10 border border-amber-400/30">
+              <div class="text-[10px] text-amber-200">怪物金幣指數複利</div>
+              <div class="text-sm font-black font-mono text-amber-300">${fmtMultCompact(goldM)}</div>
+              <div class="text-[9px] text-slate-400 mt-0.5">獨立疊乘金幣獲取</div>
+            </div>
+            <div class="p-2 rounded-lg bg-violet-500/10 border border-violet-400/30">
+              <div class="text-[10px] text-violet-200">聖物＆星塵膨脹</div>
+              <div class="text-sm font-black font-mono text-violet-300">聖物 ${fmtMultCompact(relicM)}</div>
+              <div class="text-[9px] text-cyan-300/90 mt-0.5">星塵 ${fmtMultCompact(dustM)}</div>
+            </div>
+          </div>
+        </div>
+      `;
+      return `
+        <div class="space-y-3 max-h-[70vh] overflow-y-auto pr-1">
+          ${h.needsWarning ? `${heatCardHtml}${summaryCardHtml}` : `${summaryCardHtml}${heatCardHtml}`}
           ${pending.count > 0 ? `
-            <button type="button" onclick="claimDisciplineMilestones(false); openDisciplineDetailModal(); renderCurrentView(); if (currentTab==='battle') renderBattleDrawer();" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-obsidian-950 font-black text-xs shadow-lg">
+            <button type="button" onclick="claimDisciplineMilestones(false); openProfileHubModal('discipline'); renderCurrentView(); if (currentTab==='battle') renderBattleDrawer();" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-obsidian-950 font-black text-xs shadow-lg">
               ✨ 一鍵領取待領補給（${pending.count} 階：+${pending.ap} AP、+${pending.chests} 寶箱${pending.dust > 0 ? `、+${fmtNum(pending.dust)} 星塵` : ''}）
             </button>
           ` : ''}
@@ -763,7 +787,11 @@
             所有生活紀錄（飲水達標、飲食、體重、運動、習慣打卡、小目標推進與達標、記帳與零消費日、48H 冷卻決策、每日日記、每日全清、守月預算）都會累積自律經驗；每升 5 級領取 AP 與裝備寶箱，逢 10 級額外加碼（第 1,000 關後再加虛空星塵）。
           </div>
         </div>
-      `);
+      `;
+    }
+
+    function openDisciplineDetailModal() {
+      openProfileHubModal('discipline');
     }
 
     function getSkillMilestoneFlags() {

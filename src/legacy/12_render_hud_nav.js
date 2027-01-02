@@ -66,21 +66,72 @@
       const g = state.game;
       const t = getEquippedTitleObj();
       _setTxtIfDiff(document.getElementById('sidebar-stage-badge'), String(g.stage));
-      _setTxtIfDiff(document.getElementById('mobile-stage-badge'), String(g.stage));
       _setTxtIfDiff(document.getElementById('sidebar-player-name'), state.player.name);
       const tMeta = TITLE_TIERS[t.tier] || TITLE_TIERS.C;
       const sTitleEl = document.getElementById('sidebar-title-text');
-      const mTitleEl = document.getElementById('mobile-title-text');
       if (sTitleEl) {
         _setTxtIfDiff(sTitleEl, `${t.tier === 'SSR' ? '✦ ' : t.tier === 'S' ? '◈ ' : ''}「${t.name}」`);
         const sCls = `text-xs truncate block max-w-full text-left transition ${tMeta.fx}`;
         if (sTitleEl.className !== sCls) sTitleEl.className = sCls;
       }
-      if (mTitleEl) {
-        _setTxtIfDiff(mTitleEl, `${t.tier === 'SSR' ? '✦ ' : t.tier === 'S' ? '◈ ' : ''}${t.name}`);
-        const mCls = `md:hidden text-[11px] truncate max-w-[125px] ${tMeta.fx}`;
-        if (mTitleEl.className !== mCls) mTitleEl.className = mCls;
+
+      const profBtn = document.getElementById('header-profile-btn');
+      const lvLabelEl = document.getElementById('header-lv-label');
+      const lvBadgeEl = document.getElementById('header-lv-badge');
+      const lvExpFillEl = document.getElementById('header-lv-exp-fill');
+      if (profBtn || lvBadgeEl || lvExpFillEl) {
+        const dState = typeof ensureDisciplineState === 'function' ? ensureDisciplineState() : { rank: 1, exp: 0 };
+        const dRank = Math.max(1, Math.floor(Number(dState.rank) || 1));
+        const dTier = typeof getDisciplineTierInfo === 'function'
+          ? getDisciplineTierInfo(dRank)
+          : { name: '見習自律者', bar: 'from-teal-500 to-cyan-400' };
+        const nextExp = typeof calcDisciplineExpToNext === 'function' ? Math.max(1, calcDisciplineExpToNext(dRank)) : 100;
+        const expPct = Math.min(100, Math.max(0, Math.round(((Number(dState.exp) || 0) / nextExp) * 100)));
+        const dHeat = typeof getDisciplineEngineHeat === 'function' ? getDisciplineEngineHeat() : { heat: 1.0, heatPct: 100, status: 'full' };
+        let outerGrad = `bg-gradient-to-br ${dTier.bar}`;
+        let fillGrad = dTier.bar;
+        let lvLabelCls = 'text-[7px] font-bold tracking-wider text-slate-400';
+        let lvTextTone = dRank >= 300 ? 'text-amber-200'
+          : dRank >= 160 ? 'text-fuchsia-200'
+          : dRank >= 80 ? 'text-amber-300'
+          : dRank >= 30 ? 'text-cyan-200'
+          : dRank >= 10 ? 'text-emerald-200'
+          : 'text-teal-200';
+        let heatTip = `熱度 ${dHeat.heatPct}%`;
+        if (dHeat.heat < 1.0) {
+          outerGrad = 'bg-gradient-to-br from-rose-500 via-red-400 to-orange-400 lq-lv-warn-cool';
+          fillGrad = 'from-rose-500 to-orange-400';
+          lvLabelCls = 'text-[7px] font-bold tracking-wider text-rose-300';
+          lvTextTone = 'text-rose-300';
+          heatTip = `降載 ${dHeat.heatPct}%`;
+        } else if (dHeat.status === 'grace2') {
+          outerGrad = 'bg-gradient-to-br from-amber-400 via-orange-400 to-yellow-300 lq-lv-warn-grace';
+          fillGrad = 'from-amber-400 to-yellow-300';
+          lvLabelCls = 'text-[7px] font-bold tracking-wider text-amber-300';
+          lvTextTone = 'text-amber-200';
+          heatTip = '寬限最後 1 天';
+        }
+        const lvSizeCls = dRank >= 1000 ? 'text-[9px]' : (dRank >= 100 ? 'text-[10px]' : 'text-[11px]');
+        if (profBtn) {
+          const pCls = `relative w-9 h-9 rounded-lg ${outerGrad} p-[1.5px] shrink-0 hover:scale-105 transition`;
+          if (profBtn.className !== pCls) profBtn.className = pCls;
+          const pTitle = `個人中樞｜自律 Lv.${dRank}【${dTier.name}】（${heatTip}）・稱號・成就`;
+          if (profBtn.title !== pTitle) profBtn.title = pTitle;
+        }
+        if (lvLabelEl && lvLabelEl.className !== lvLabelCls) lvLabelEl.className = lvLabelCls;
+        if (lvBadgeEl) {
+          _setTxtIfDiff(lvBadgeEl, String(dRank));
+          const bCls = `${lvSizeCls} font-extrabold ${lvTextTone}`;
+          if (lvBadgeEl.className !== bCls) lvBadgeEl.className = bCls;
+        }
+        if (lvExpFillEl) {
+          const wStr = `${expPct}%`;
+          if (lvExpFillEl._lastW !== wStr) { lvExpFillEl._lastW = wStr; lvExpFillEl.style.width = wStr; }
+          const fCls = `block h-full bg-gradient-to-r ${fillGrad} transition-all duration-300`;
+          if (lvExpFillEl.className !== fCls) lvExpFillEl.className = fCls;
+        }
       }
+
       const goldTxt = `${fmtNum(g.gold)} G`;
       _setTxtIfDiff(document.getElementById('sidebar-gold-label'), goldTxt);
       _setTxtIfDiff(document.getElementById('sidebar-relics-label'), g.prestiges >= 1 ? `${fmtNum(g.relics)} 聖物點` : '100關解鎖');
@@ -417,8 +468,6 @@
         hdr.style.setProperty('--hg', th.g);
         hdr.style.setProperty('--hb', th.b);
       }
-      const ic = document.getElementById('page-title-icon');
-      if (ic) ic.innerHTML = `<i data-lucide="${th.icon}" class="w-4 h-4"></i>`;
       const tw = document.getElementById('page-title-wrap');
       if (tw) { tw.classList.remove('title-pop-anim'); void tw.offsetWidth; tw.classList.add('title-pop-anim'); }
       if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();

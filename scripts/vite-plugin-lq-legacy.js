@@ -67,6 +67,10 @@ const LEGACY_API_NAMES = [
   'setCodexSubtab',
   'isMainGuideActive',
   'hasMeaningfulProgress',
+  'openProfileHubModal',
+  'openDisciplineDetailModal',
+  'openTitlesAndFlexModal',
+  'updateAchBadges',
 ];
 
 function collectTopLevelFunctions(src) {

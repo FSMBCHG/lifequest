@@ -676,11 +676,15 @@
     function updateAchBadges() {
       _lastAchBadgeTs = Date.now();
       const { totalClaimable } = getClaimableAchievements();
+      const discPending = (typeof getPendingDisciplineMilestones === 'function')
+        ? (getPendingDisciplineMilestones().count || 0)
+        : 0;
+      const totalBadge = totalClaimable + discPending;
       ['sidebar-ach-badge', 'header-ach-badge'].forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
-        if (totalClaimable > 0) {
-          el.textContent = totalClaimable > 99 ? '99+' : String(totalClaimable);
+        if (totalBadge > 0) {
+          el.textContent = totalBadge > 99 ? '99+' : String(totalBadge);
           el.classList.remove('hidden');
         } else {
           el.classList.add('hidden');
@@ -700,7 +704,7 @@
           if ((_notifiedAchLevels[a.id] || info.claimed) < highestReady) {
             _notifiedAchLevels[a.id] = highestReady;
             const style = ACH_TIER_STYLES[Math.min(highestReady - 1, ACH_TIER_STYLES.length - 1)];
-            showToast(`成就已達成！【${a.name} · ${style.label}】可前往「稱號 → 成就系統」領取獎勵！`, 'gold');
+            showToast(`成就已達成！【${a.name} · ${style.label}】點左上角自律徽章前往「成就系統」領取獎勵！`, 'gold');
           }
         });
       }
@@ -771,7 +775,7 @@
       if (typeof playSfx === 'function') playSfx('levelup');
       if (typeof launchConfetti === 'function') launchConfetti();
       saveState();
-      updateHUD();
+      updateHUD(true);
       openAchRewardModal(claimedEntries, totals);
     }
     function claimAllAchievements() {
@@ -802,7 +806,7 @@
       if (typeof playSfx === 'function') playSfx('levelup');
       if (typeof launchConfetti === 'function') launchConfetti();
       saveState();
-      updateHUD();
+      updateHUD(true);
       openAchRewardModal(claimedEntries, totals);
     }
     function checkTitleUnlocks() {
