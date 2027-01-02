@@ -609,7 +609,7 @@
         }
       });
       const mobGrid = document.getElementById('mob-nav-grid');
-      if (mobGrid) mobGrid.className = 'grid grid-cols-6 gap-0.5 px-1 pt-1.5 pb-1';
+      if (mobGrid) mobGrid.className = 'grid grid-cols-7 items-end gap-0.5 px-1 sm:px-2 pt-1.5 pb-1.5';
 
       const slot = getActiveGuideSlot();
       const activeMain = isMainGuideActive();

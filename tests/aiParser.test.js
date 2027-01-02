@@ -263,4 +263,60 @@ describe('Phase 2: AI Capture, Gemini Provider, Security & Quick Notes', () => {
     const sgTitle = document.getElementById('sg-title');
     expect(sgTitle && sgTitle.value).toBe('每日跑步靈感');
   });
+
+  it('auto-parses photo via Gemini when online + API key set, and toggles API key help tip in-place', async () => {
+    saveAiConfig({ apiKey: 'AIzaPhotoAutoParseKey', model: 'gemini-2.5-flash' });
+    const parseSpy = vi.spyOn(GeminiProvider, 'parseCapture').mockResolvedValueOnce({
+      transcript: '雞胸肉便當 150 元',
+      summary: '拆出飲食 1 筆・記帳 1 筆',
+      items: [
+        { kind: 'meal', confidence: 'medium', estimated: true, date: '2027-01-02', mealType: '午餐', type: '午餐', content: '雞胸肉便當', calories: 580, protein: 38, healthy: true },
+        { kind: 'transaction', confidence: 'high', estimated: false, date: '2027-01-02', txType: 'expense', amount: 150, category: '餐飲', pay: '行動支付', note: '雞胸肉便當' },
+      ],
+    });
+
+    // Mock FileReader + Image + Canvas 2D context for jsdom image compression
+    const origImg = global.Image;
+    const origFR = global.FileReader;
+    const origGetCtx = HTMLCanvasElement.prototype.getContext;
+    const origToDataUrl = HTMLCanvasElement.prototype.toDataURL;
+
+    global.FileReader = class {
+      readAsDataURL() {
+        this.result = 'data:image/png;base64,ZmFrZQ==';
+        setTimeout(() => this.onload && this.onload(), 0);
+      }
+    };
+    global.Image = class {
+      constructor() { this.naturalWidth = 800; this.naturalHeight = 600; }
+      set src(_v) { setTimeout(() => this.onload && this.onload(), 0); }
+    };
+    HTMLCanvasElement.prototype.getContext = vi.fn(() => ({ drawImage: () => {} }));
+    HTMLCanvasElement.prototype.toDataURL = vi.fn(() => 'data:image/jpeg;base64,Y29tcHJlc3NlZA==');
+
+    window.openCaptureModal({ mode: 'diet' });
+    const fakeInput = { files: [{ name: 'lunch.jpg' }], value: 'lunch.jpg' };
+    await window.onCaptureImageSelected(fakeInput, 'diet');
+
+    expect(parseSpy).toHaveBeenCalledTimes(1);
+    expect(parseSpy.mock.calls[0][0].imageBase64).toBe('Y29tcHJlc3NlZA==');
+    expect(document.getElementById('modal-panel').innerHTML).toContain('確認批次入帳');
+    expect(fakeInput.value).toBe('');
+
+    parseSpy.mockRestore();
+    global.Image = origImg;
+    global.FileReader = origFR;
+    HTMLCanvasElement.prototype.getContext = origGetCtx;
+    HTMLCanvasElement.prototype.toDataURL = origToDataUrl;
+
+    // Inline API key micro-tip toggles inside Settings modal without closing it
+    legacyApi.openSettingsModal();
+    const helpEl = document.getElementById('set-ai-key-help');
+    expect(helpEl).toBeTruthy();
+    expect(helpEl.innerHTML).toContain('https://aistudio.google.com/apikey');
+    expect(helpEl.classList.contains('hidden')).toBe(true);
+    window.toggleAiKeyHelpTip();
+    expect(helpEl.classList.contains('hidden')).toBe(false);
+    expect(document.getElementById('modal-root').classList.contains('hidden')).toBe(false);
+  });
 });

@@ -49,91 +49,114 @@ export function cleanupCaptureModal() {
 }
 
 export function syncAiFabVisibility() {
-  const fab = document.getElementById('lq-ai-fab');
-  if (!fab) return;
-  const modalRoot = document.getElementById('modal-root');
-  const modalOpen = !!(modalRoot && !modalRoot.classList.contains('hidden'));
-  fab.classList.toggle('hidden', modalOpen);
+  // Bottom dock sits at z-30 below modals (z-50); no corner FAB to toggle.
+  const stale = typeof document !== 'undefined' ? document.getElementById('lq-ai-fab') : null;
+  if (stale) stale.remove();
 }
 
 export function mountAiFab() {
-  if (typeof document === 'undefined' || document.getElementById('lq-ai-fab')) return;
-  const btn = document.createElement('button');
-  btn.id = 'lq-ai-fab';
-  btn.type = 'button';
-  btn.title = 'AI 萬用快記（短按開啟／長按直接錄音）';
-  btn.setAttribute('aria-label', 'AI 萬用快記');
-  btn.className = 'fixed bottom-20 md:bottom-6 right-4 z-[35] w-14 h-14 rounded-full bg-gradient-to-br from-cyan-400 via-sky-500 to-violet-500 text-obsidian-950 shadow-[0_0_24px_rgba(34,211,238,0.45)] border border-cyan-100/60 flex items-center justify-center active:scale-95 transition select-none touch-none';
-  btn.innerHTML = '<span class="text-xl leading-none" aria-hidden="true">🎙️</span>';
+  // Corner floating FAB removed in v7.1 in favor of the unified bottom dock center orb.
+  const stale = typeof document !== 'undefined' ? document.getElementById('lq-ai-fab') : null;
+  if (stale) stale.remove();
+}
 
-  let pressTimer = null;
-  let longPressed = false;
-  let startX = 0;
-  let startY = 0;
+function updateActionBarUi() {
+  const bar = document.getElementById('lq-cap-action-bar');
+  if (!bar) return;
+  const hasKey = hasAiApiKey();
+  const online = isOnline();
 
-  btn.addEventListener('pointerdown', (e) => {
-    longPressed = false;
-    startX = e.clientX;
-    startY = e.clientY;
-    clearTimeout(pressTimer);
-    pressTimer = setTimeout(() => {
-      longPressed = true;
-      try { navigator.vibrate?.(25); } catch (_) {}
-      openCaptureModal({ mode: 'voice', autoStartVoice: true });
-    }, 350);
-  });
+  if (_isParsing) {
+    bar.innerHTML = `
+      <button type="button" disabled class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-cyan-600 to-violet-600 text-white text-sm font-extrabold opacity-80 cursor-wait">
+        ✨ AI 智慧解析中...
+      </button>
+    `;
+    return;
+  }
 
-  const cancelPress = () => {
-    clearTimeout(pressTimer);
-    pressTimer = null;
-  };
+  if (_isRecording && _activeVoiceTrack === 'audio') {
+    bar.innerHTML = `
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="restartCaptureVoice()" class="px-3.5 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold shrink-0">重錄</button>
+        <button type="button" onclick="closeModal()" class="px-3.5 py-3.5 rounded-2xl bg-slate-800/80 hover:bg-slate-700 text-slate-400 text-xs font-semibold shrink-0">取消</button>
+        <button id="lq-cap-primary-btn" type="button" onclick="finishVoiceAndAutoParse()" class="flex-1 py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-500 border border-rose-300/60 text-white text-sm font-extrabold animate-pulse transition">
+          ⏹ 說完了・立即 AI 解析（${_recordingSec}s）
+        </button>
+      </div>
+    `;
+    return;
+  }
 
-  btn.addEventListener('pointermove', (e) => {
-    if (Math.hypot(e.clientX - startX, e.clientY - startY) > 10) {
-      cancelPress();
-    }
-  });
-  btn.addEventListener('pointerup', () => {
-    const wasLong = longPressed;
-    cancelPress();
-    if (!wasLong) openCaptureModal({ mode: 'auto' });
-  });
-  btn.addEventListener('pointercancel', cancelPress);
-  btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  if (_isRecording && _activeVoiceTrack === 'speech') {
+    bar.innerHTML = `
+      <button id="lq-cap-primary-btn" type="button" onclick="toggleCaptureVoice()" class="w-full py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-500 border border-rose-300/60 text-white text-sm font-extrabold animate-pulse transition">
+        ⏹ 停止收音・檢視文字
+      </button>
+    `;
+    return;
+  }
 
-  document.body.appendChild(btn);
-  syncAiFabVisibility();
+  if (!hasKey || !online) {
+    bar.innerHTML = `
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="toggleCaptureVoice()" class="px-3.5 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-cyan-200 text-xs font-bold shrink-0">🎙️ 語音</button>
+        <button id="lq-cap-primary-btn" type="button" onclick="saveCaptureDirectAsNote()" class="flex-1 py-3.5 rounded-2xl bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-extrabold transition">
+          💡 存入快速筆記
+        </button>
+      </div>
+    `;
+    return;
+  }
+
+  bar.innerHTML = `
+    <div class="flex items-center gap-2">
+      <button type="button" onclick="toggleCaptureVoice()" class="px-3 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-cyan-200 text-xs font-bold shrink-0">🎙️ 語音</button>
+      <button type="button" onclick="saveCaptureDirectAsNote()" class="px-3 py-3.5 rounded-2xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold shrink-0">💡 存快記</button>
+      <button id="lq-cap-primary-btn" type="button" onclick="runCaptureAiParse()" class="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-600 to-violet-600 hover:from-cyan-500 hover:to-violet-500 text-white text-sm font-extrabold transition">
+        ✨ AI 智慧解析
+      </button>
+    </div>
+  `;
 }
 
 function updateVoiceUi() {
-  const recBtn = document.getElementById('lq-cap-mic-btn');
   const statusEl = document.getElementById('lq-cap-voice-status');
+  const timerEl = document.getElementById('lq-cap-voice-timer');
   const meterEl = document.getElementById('lq-cap-meter-fill');
-  if (recBtn) {
-    if (_isRecording) {
-      recBtn.className = 'w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-500 border border-rose-300/60 text-white text-sm font-extrabold flex items-center justify-center gap-2 transition animate-pulse';
-      recBtn.textContent = `⏹ 停止錄音（${_recordingSec}s）`;
-    } else {
-      recBtn.className = 'w-full py-3 rounded-xl bg-cyan-600/90 hover:bg-cyan-500 border border-cyan-300/50 text-white text-sm font-extrabold flex items-center justify-center gap-2 transition';
-      recBtn.textContent = _pendingAudio ? `🎙️ 重新錄音（已錄 ${_pendingAudio.durationSec}s）` : '🎙️ 點此開始語音輸入';
-    }
+  const boxEl = document.getElementById('lq-cap-voice-box');
+
+  if (boxEl) {
+    boxEl.className = _isRecording
+      ? 'space-y-1.5 p-3 rounded-2xl bg-rose-950/35 border border-rose-400/50 transition'
+      : 'space-y-1.5 p-3 rounded-2xl bg-obsidian-950/85 border border-cyan-500/30 transition';
+  }
+  if (timerEl) {
+    timerEl.textContent = _isRecording
+      ? `${_recordingSec}s`
+      : (_pendingAudio ? `已錄 ${_pendingAudio.durationSec}s` : '');
   }
   if (statusEl) {
-    if (_isRecording) {
-      statusEl.textContent = _activeVoiceTrack === 'audio' ? '正在錄音（結束後直傳 Gemini 多模態解析）...' : '離線即時語音轉文字中...';
+    if (_isParsing) {
+      statusEl.textContent = '正在交由 Gemini 多模態解析內容...';
+    } else if (_isRecording) {
+      statusEl.textContent = _activeVoiceTrack === 'audio'
+        ? '聆聽中... 講完點下方按鈕即刻自動 AI 解析'
+        : '離線語音轉文字中... 停止後可檢視與存入快記';
     } else if (_pendingAudio) {
-      statusEl.textContent = `已完成 ${_pendingAudio.durationSec} 秒語音，可直接按「AI 智慧解析」或補拍照片！`;
+      statusEl.textContent = `已完成 ${_pendingAudio.durationSec} 秒錄音，可按「AI 智慧解析」或補拍照片。`;
     } else {
       const cfg = loadAiConfig();
       const track = chooseVoiceTrack({ hasApiKey: hasAiApiKey(), voiceMode: cfg.voiceMode, isOnline: isOnline() });
       statusEl.textContent = track === 'audio'
-        ? '雙軌模式：Gemini 多模態直錄（最準、支援中英混雜）'
+        ? 'Gemini 直錄就緒・拍飲食／拍收據也會直接自動解析'
         : track === 'speech'
-          ? '離線備軌：瀏覽器即時語音轉文字（可離線存入快記）'
-          : '此瀏覽器不支援語音錄製，可直接使用文字或拍照。';
+          ? '離線語音轉文字模式（存入快記不需 API Key）'
+          : '此瀏覽器不支援語音錄製，可改用打字或拍照。';
     }
   }
   if (meterEl && !_isRecording) meterEl.style.width = '0%';
+  updateActionBarUi();
 }
 
 function updateImagePreviewUi() {
@@ -147,10 +170,10 @@ function updateImagePreviewUi() {
   wrap.classList.remove('hidden');
   wrap.innerHTML = `
     <div class="flex items-center gap-3 p-2.5 rounded-xl bg-obsidian-950 border border-emerald-500/40">
-      <img src="${_pendingImage.previewDataUrl}" alt="預覽圖片" class="w-16 h-16 rounded-lg object-cover shrink-0 border border-slate-700" />
+      <img src="${_pendingImage.previewDataUrl}" alt="預覽圖片" class="w-14 h-14 rounded-lg object-cover shrink-0 border border-slate-700" />
       <div class="min-w-0 flex-1 text-xs">
-        <div class="font-bold text-emerald-200">已暫存圖片（約 ${_pendingImage.approxKB} KB）</div>
-        <div class="text-[10px] text-slate-400 mt-0.5">${_pendingImage.width}×${_pendingImage.height} ・解析後立即清除，不佔本機空間</div>
+        <div class="font-bold text-emerald-200">已壓縮圖片（約 ${_pendingImage.approxKB} KB）</div>
+        <div class="text-[10px] text-slate-400 mt-0.5">${_pendingImage.width}×${_pendingImage.height} ・解析後立即清除不佔空間</div>
       </div>
       <button type="button" onclick="clearCaptureImage()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600/30 text-rose-300 text-[11px] font-bold shrink-0">移除</button>
     </div>
@@ -159,15 +182,15 @@ function updateImagePreviewUi() {
 
 export function setCaptureMode(mode) {
   _captureMode = mode || 'auto';
-  const map = { auto: '✨ 萬用', diet: '🥗 飲食', receipt: '🧾 記帳', note: '💡 快記', voice: '✨ 萬用' };
-  document.querySelectorAll('[data-cap-mode]').forEach((el) => {
-    const active = el.getAttribute('data-cap-mode') === (_captureMode === 'voice' ? 'auto' : _captureMode);
-    el.className = active
-      ? 'py-1.5 px-2 rounded-lg text-xs font-extrabold border bg-cyan-500/25 border-cyan-400 text-cyan-100'
-      : 'py-1.5 px-2 rounded-lg text-xs font-semibold border bg-obsidian-950 border-slate-700 text-slate-400 hover:text-white';
-  });
+  const map = {
+    auto: '一句話或一張圖，自動拆出飲食・記帳・快記・飲水・運動',
+    diet: '飲食模式：含價格時自動同步拆出記帳卡片',
+    receipt: '記帳模式：餐飲收據自動同步拆出飲食卡片',
+    note: '快記模式：靈感直接整理成快速筆記（不影響遊戲資源）',
+    voice: '直錄模式：講完點一下即自動 AI 解析',
+  };
   const label = document.getElementById('lq-cap-mode-hint');
-  if (label) label.textContent = `目前模式：${map[_captureMode] || '✨ 萬用'}`;
+  if (label) label.textContent = map[_captureMode] || map.auto;
 }
 
 export function clearCaptureImage() {
@@ -175,18 +198,75 @@ export function clearCaptureImage() {
   updateImagePreviewUi();
 }
 
+export async function switchCaptureToTextMode() {
+  if (_isRecording) {
+    if (_activeVoiceTrack === 'audio' && _activeRecorder) {
+      _activeRecorder.cancel();
+      _activeRecorder = null;
+      _isRecording = false;
+    } else if (_activeVoiceTrack === 'speech' && _activeSpeech) {
+      _activeSpeech.stop();
+      _activeSpeech = null;
+      _isRecording = false;
+    }
+    updateVoiceUi();
+  }
+  const textEl = document.getElementById('lq-cap-text');
+  if (textEl) textEl.focus();
+}
+
+export function restartCaptureVoice() {
+  if (_activeRecorder) {
+    _activeRecorder.cancel();
+    _activeRecorder = null;
+  }
+  if (_activeSpeech) {
+    _activeSpeech.cancel();
+    _activeSpeech = null;
+  }
+  _isRecording = false;
+  _recordingSec = 0;
+  _pendingAudio = null;
+  toggleCaptureVoice();
+}
+
 export async function onCaptureImageSelected(inputEl, hintMode) {
   const file = inputEl && inputEl.files ? inputEl.files[0] : null;
   if (!file) return;
+
+  // Release microphone before processing image
+  if (_isRecording) {
+    if (_activeRecorder) {
+      _activeRecorder.cancel();
+      _activeRecorder = null;
+    }
+    if (_activeSpeech) {
+      _activeSpeech.cancel();
+      _activeSpeech = null;
+    }
+    _isRecording = false;
+    _recordingSec = 0;
+  }
+
   if (hintMode) setCaptureMode(hintMode);
+
   try {
     _pendingImage = await compressImageFile(file, { maxEdge: 1024, quality: 0.78 });
     updateImagePreviewUi();
-    legacyApi.showToast(`已壓縮圖片（約 ${_pendingImage.approxKB} KB），可補充口述或直接解析`, 'success');
+    updateVoiceUi();
   } catch (err) {
     legacyApi.showToast((err && err.message) || '圖片處理失敗', 'danger');
+    updateVoiceUi();
+    return;
   } finally {
     if (inputEl) inputEl.value = '';
+  }
+
+  if (isOnline() && hasAiApiKey()) {
+    legacyApi.showToast(`已壓縮圖片（約 ${_pendingImage.approxKB} KB），立即送出 AI 解析`, 'info');
+    await runCaptureAiParse();
+  } else {
+    legacyApi.showToast('尚未設定 Gemini API Key 或目前離線，請先於設定填入金鑰', 'info');
   }
 }
 
@@ -212,7 +292,8 @@ export async function toggleCaptureVoice() {
   _activeVoiceTrack = track;
 
   if (track === 'none') {
-    legacyApi.showToast('此瀏覽器不支援語音輸入，請改用文字或拍照', 'info');
+    legacyApi.showToast('此瀏覽器不支援語音輸入，請改用打字或拍照', 'info');
+    updateVoiceUi();
     return;
   }
 
@@ -225,14 +306,18 @@ export async function toggleCaptureVoice() {
       maxSeconds: 90,
       onTick: (sec) => {
         _recordingSec = sec;
-        const recBtn = document.getElementById('lq-cap-mic-btn');
-        if (recBtn && _isRecording) recBtn.textContent = `⏹ 停止錄音（${sec}s）`;
+        const timerEl = document.getElementById('lq-cap-voice-timer');
+        if (timerEl && _isRecording) timerEl.textContent = `${sec}s`;
+        const primaryBtn = document.getElementById('lq-cap-primary-btn');
+        if (primaryBtn && _isRecording && _activeVoiceTrack === 'audio') {
+          primaryBtn.textContent = `⏹ 說完了・立即 AI 解析（${sec}s）`;
+        }
       },
       onLevel: (lvl) => {
         const meterEl = document.getElementById('lq-cap-meter-fill');
         if (meterEl) meterEl.style.width = `${Math.round(lvl * 100)}%`;
       },
-      onAutoStop: () => { toggleCaptureVoice(); },
+      onAutoStop: () => { finishVoiceAndAutoParse(); },
       onError: (err) => {
         _isRecording = false;
         _activeRecorder = null;
@@ -279,7 +364,31 @@ export async function toggleCaptureVoice() {
       updateVoiceUi();
     },
   });
-  if (_activeSpeech) _activeSpeech.start();
+  if (_activeSpeech) {
+    try {
+      _activeSpeech.start();
+    } catch (_) {
+      _isRecording = false;
+      _activeSpeech = null;
+      updateVoiceUi();
+    }
+  }
+}
+
+export async function finishVoiceAndAutoParse() {
+  if (_isRecording) {
+    if (_activeVoiceTrack === 'audio' && _activeRecorder) {
+      const result = await _activeRecorder.stop();
+      _activeRecorder = null;
+      _isRecording = false;
+      if (result) _pendingAudio = result;
+    } else if (_activeVoiceTrack === 'speech' && _activeSpeech) {
+      _activeSpeech.stop();
+      _activeSpeech = null;
+      _isRecording = false;
+    }
+  }
+  await runCaptureAiParse();
 }
 
 export async function runCaptureAiParse() {
@@ -291,25 +400,23 @@ export async function runCaptureAiParse() {
   const text = textEl ? textEl.value.trim() : '';
   if (!text && !_pendingAudio && !_pendingImage) {
     legacyApi.showToast('請先錄音、拍照或輸入文字內容', 'info');
+    updateVoiceUi();
     return;
   }
   if (!hasAiApiKey()) {
     legacyApi.showToast('尚未設定 Gemini API Key，請先至設定填入或直接存為快記', 'info');
+    updateVoiceUi();
     return;
   }
   if (!isOnline()) {
     legacyApi.showToast('目前離線中，建議先直接存入快速筆記', 'info');
+    updateVoiceUi();
     return;
   }
 
   const provider = getActiveAIProvider() || GeminiProvider;
-  const parseBtn = document.getElementById('lq-cap-parse-btn');
-  const origLabel = parseBtn ? parseBtn.textContent : '';
   _isParsing = true;
-  if (parseBtn) {
-    parseBtn.disabled = true;
-    parseBtn.textContent = '✨ AI 解析中...';
-  }
+  updateVoiceUi();
 
   const localText = text;
   const localAudio = _pendingAudio;
@@ -339,10 +446,7 @@ export async function runCaptureAiParse() {
     });
   } catch (err) {
     _isParsing = false;
-    if (parseBtn) {
-      parseBtn.disabled = false;
-      parseBtn.textContent = origLabel || '✨ AI 智慧解析';
-    }
+    updateVoiceUi();
     legacyApi.showToast((err && err.message) || 'AI 解析失敗，請稍後再試', 'danger');
   }
 }
@@ -367,72 +471,72 @@ export function openCaptureModal({ mode = 'auto', autoStartVoice = false, initia
   const hasKey = hasAiApiKey();
   const online = isOnline();
 
-  legacyApi.openModal(`
-    <div class="space-y-3.5">
+  legacyApi.openModal(
+    `
+    <div class="space-y-3">
+      <div class="mx-auto w-10 h-1 rounded-full bg-slate-700/90 -mt-1 mb-1"></div>
       <div class="flex items-center justify-between gap-2">
-        <div>
-          <h3 class="text-lg font-extrabold text-white flex items-center gap-2">
-            <span>✨</span><span>萬用 AI 紀錄中心</span>
+        <div class="min-w-0">
+          <h3 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-1.5">
+            <span>✨</span><span>AI 萬用快記</span>
           </h3>
-          <div id="lq-cap-mode-hint" class="text-[11px] text-cyan-300">一句話／一張圖，自動拆出飲食・記帳・快記・飲水・運動</div>
+          <div id="lq-cap-mode-hint" class="text-[11px] text-cyan-300 truncate"></div>
         </div>
-        <button type="button" onclick="closeModal()" class="px-2 py-1 rounded-lg bg-slate-800 text-slate-400 hover:text-white text-xs">✕</button>
+        <button type="button" onclick="closeModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-400 hover:text-white text-xs shrink-0">✕</button>
       </div>
 
       <div class="grid grid-cols-4 gap-1.5">
-        <button type="button" data-cap-mode="auto" onclick="setCaptureMode('auto')" class="py-1.5 px-2 rounded-lg text-xs font-extrabold border">✨ 萬用</button>
-        <button type="button" data-cap-mode="diet" onclick="setCaptureMode('diet')" class="py-1.5 px-2 rounded-lg text-xs font-semibold border">🥗 飲食</button>
-        <button type="button" data-cap-mode="receipt" onclick="setCaptureMode('receipt')" class="py-1.5 px-2 rounded-lg text-xs font-semibold border">🧾 記帳</button>
-        <button type="button" data-cap-mode="note" onclick="setCaptureMode('note')" class="py-1.5 px-2 rounded-lg text-xs font-semibold border">💡 快記</button>
-      </div>
-
-      <div class="space-y-2 p-3 rounded-xl bg-obsidian-950/85 border border-cyan-500/30">
-        <button id="lq-cap-mic-btn" type="button" onclick="toggleCaptureVoice()" class="w-full py-3 rounded-xl bg-cyan-600/90 hover:bg-cyan-500 border border-cyan-300/50 text-white text-sm font-extrabold flex items-center justify-center gap-2 transition">🎙️ 點此開始語音輸入</button>
-        <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden"><div id="lq-cap-meter-fill" class="h-full bg-gradient-to-r from-cyan-400 to-violet-400 transition-all duration-75" style="width:0%"></div></div>
-        <div id="lq-cap-voice-status" class="text-[11px] text-slate-400"></div>
-      </div>
-
-      <div class="grid grid-cols-3 gap-2">
-        <label class="cursor-pointer py-2.5 px-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 text-xs font-bold text-center transition">
+        <label class="cursor-pointer py-2 px-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 text-xs font-bold text-center transition whitespace-nowrap">
           📷 拍飲食
           <input type="file" accept="image/*" capture="environment" class="hidden" onchange="onCaptureImageSelected(this, 'diet')" />
         </label>
-        <label class="cursor-pointer py-2.5 px-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-200 text-xs font-bold text-center transition">
+        <label class="cursor-pointer py-2 px-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-200 text-xs font-bold text-center transition whitespace-nowrap">
           🧾 拍收據
           <input type="file" accept="image/*" capture="environment" class="hidden" onchange="onCaptureImageSelected(this, 'receipt')" />
         </label>
-        <label class="cursor-pointer py-2.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold text-center transition">
+        <label class="cursor-pointer py-2 px-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold text-center transition whitespace-nowrap">
           🖼️ 選相片
           <input type="file" accept="image/*" class="hidden" onchange="onCaptureImageSelected(this)" />
         </label>
+        <button type="button" onclick="switchCaptureToTextMode()" class="py-2 px-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold transition whitespace-nowrap">
+          ✍️ 打字
+        </button>
+      </div>
+
+      <div id="lq-cap-voice-box" class="space-y-1.5 p-3 rounded-2xl bg-obsidian-950/85 border border-cyan-500/30 transition">
+        <div class="flex items-center justify-between gap-2 text-[11px]">
+          <span id="lq-cap-voice-status" class="text-slate-300 font-semibold"></span>
+          <span id="lq-cap-voice-timer" class="font-mono font-bold text-rose-300 shrink-0"></span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden"><div id="lq-cap-meter-fill" class="h-full bg-gradient-to-r from-cyan-400 via-sky-400 to-violet-400 transition-all duration-75" style="width:0%"></div></div>
       </div>
 
       <div id="lq-cap-img-preview" class="hidden"></div>
 
       <div>
-        <textarea id="lq-cap-text" rows="3" placeholder="例：剛喝水 500，午餐雞胸便當 150 元用行動支付，突然想到週末要買跑鞋..." class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-xs sm:text-sm text-white leading-relaxed focus:border-cyan-400 outline-none">${esc(initialText)}</textarea>
+        <textarea id="lq-cap-text" rows="2" placeholder="可補文字或直接說：午餐雞胸便當 150 元、喝水 500、想到週末要買跑鞋..." class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-xs sm:text-sm text-white leading-relaxed focus:border-cyan-400 outline-none">${esc(initialText)}</textarea>
       </div>
 
       ${(!hasKey || !online) ? `
-        <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-amber-500/10 border border-amber-400/35 text-[11px] text-amber-200">
-          <span>${!online ? '目前處於離線狀態，可先直接存入快速筆記。' : '尚未設定 Gemini API Key（僅存本機、永不外洩）。'}</span>
-          ${!hasKey ? `<button type="button" onclick="openSettingsModal()" class="px-2 py-1 rounded-lg bg-amber-500/25 hover:bg-amber-500/35 border border-amber-300/40 text-amber-100 font-bold shrink-0">前往設定</button>` : ''}
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-400/35 text-[11px] text-amber-200">
+          <span>${!online ? '目前離線中，可先存入快速筆記。' : '尚未設定 Gemini 金鑰（可先離線記快記）。'}</span>
+          ${!hasKey ? `<button type="button" onclick="openSettingsModal()" class="px-2.5 py-1 rounded-lg bg-amber-500/25 hover:bg-amber-500/35 border border-amber-300/40 text-amber-100 font-bold shrink-0">前往設定金鑰</button>` : ''}
         </div>
       ` : ''}
 
-      <div class="flex gap-2 pt-1">
-        <button type="button" onclick="saveCaptureDirectAsNote()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs sm:text-sm font-bold shrink-0">💡 直接存快記</button>
-        <button id="lq-cap-parse-btn" type="button" onclick="runCaptureAiParse()" ${(!hasKey || !online) ? 'disabled' : ''} class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-violet-600 hover:from-cyan-500 hover:to-violet-500 text-white text-sm font-extrabold disabled:opacity-40 disabled:cursor-not-allowed">✨ AI 智慧解析</button>
-      </div>
+      <div id="lq-cap-action-bar" class="pt-0.5"></div>
     </div>
-  `);
+    `,
+    { sheet: true }
+  );
 
   setCaptureMode(_captureMode);
   updateVoiceUi();
   updateImagePreviewUi();
 
+  // Start voice SYNCHRONOUSLY inside user click gesture so mobile browsers allow mic access
   if (autoStartVoice) {
-    setTimeout(() => toggleCaptureVoice(), 120);
+    toggleCaptureVoice();
   }
 }
 
@@ -462,6 +566,12 @@ export function handleStartupCaptureQuery() {
 
 // ---------- Settings Modal UI Section for Google Gemini BYOK ----------
 
+export function toggleAiKeyHelpTip() {
+  const el = document.getElementById('set-ai-key-help');
+  if (!el) return;
+  el.classList.toggle('hidden');
+}
+
 export function renderAiSettingsSectionHtml() {
   const esc = legacyApi.esc;
   const cfg = loadAiConfig();
@@ -469,8 +579,23 @@ export function renderAiSettingsSectionHtml() {
     <div id="settings-ai-section" class="space-y-2 pt-1">
       <div class="text-[11px] font-bold text-violet-300 uppercase tracking-wider">AI 語音與拍照辨識（Google Gemini）</div>
       <div class="p-3 rounded-xl bg-obsidian-950/85 border border-violet-500/35 space-y-2.5">
-        <div>
-          <label class="block text-[11px] text-slate-300 font-semibold mb-1">Gemini API Key（僅存本機，絕不隨存檔匯出）</label>
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-1.5">
+            <label class="text-[11px] text-slate-300 font-semibold">Gemini API Key（僅存本機，絕不隨存檔匯出）</label>
+            <button type="button" onclick="toggleAiKeyHelpTip()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 text-[10px] font-bold transition">ⓘ 如何取得免費金鑰？</button>
+          </div>
+          <div id="set-ai-key-help" class="hidden p-2.5 rounded-xl bg-slate-900/95 border border-cyan-500/35 text-[11px] text-slate-300 space-y-1.5 leading-relaxed">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-cyan-200">4 步驟取得免費 Gemini API Key</span>
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-cyan-300 hover:text-cyan-200 underline font-bold shrink-0">開啟 Google AI Studio ↗</a>
+            </div>
+            <ol class="list-decimal list-inside space-y-0.5 text-[10.5px] text-slate-300">
+              <li>點上方連結並登入你的 Google 帳號</li>
+              <li>點選「Create API key」建立一組 <code class="text-cyan-200">AIza...</code> 開頭的金鑰</li>
+              <li>複製貼回下方欄位，點「測試連線」確認出現綠勾</li>
+              <li>按視窗最下方「儲存設定」即完成（個人日常免費額度非常夠用）</li>
+            </ol>
+          </div>
           <div class="flex gap-1.5">
             <input id="set-ai-key" type="password" autocomplete="off" value="${esc(cfg.apiKey)}" placeholder="貼上 AIza... 金鑰（留空則僅使用離線語音快記）" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-violet-400 outline-none" />
             <button type="button" onclick="toggleAiKeyVisibility()" class="px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-xs shrink-0" title="顯示/隱藏金鑰">👁</button>

@@ -348,7 +348,7 @@ function renderQuickNoteCardsHtml() {
       <div class="glass-card rounded-2xl p-8 text-center space-y-2">
         <div class="text-2xl">💡</div>
         <div class="text-sm font-bold text-slate-200">${_noteSearchQuery || _noteTagFilter ? '找不到符合條件的筆記' : '靈感匣目前還是空的'}</div>
-        <div class="text-xs text-slate-400">點右上角「語音記點子」或長按右下角 AI 球，講完就自動記進來。</div>
+        <div class="text-xs text-slate-400">點右上角「語音記點子」或底部正中央「AI 快記」，講完就能記進來。</div>
       </div>
     `;
   }
@@ -450,7 +450,7 @@ export function renderDashboardQuickNotesCardHtml() {
         </div>
       </div>
       ${top3.length === 0 ? `
-        <div class="text-xs text-slate-500 text-center py-4">有突發想法時，點「語音快記」或長按右下角 AI 懸浮球即可秒記。</div>
+        <div class="text-xs text-slate-500 text-center py-4">有突發想法時，點「語音快記」或底部正中央「AI 快記」即可秒記。</div>
       ` : `
         <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
           ${top3.map((n) => `

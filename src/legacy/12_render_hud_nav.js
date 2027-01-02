@@ -20,16 +20,20 @@
       setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 2800);
     }
 
-    function openModal(html) {
+    function openModal(html, opts = {}) {
+      const root = document.getElementById('modal-root');
       document.getElementById('modal-panel').innerHTML = html;
-      document.getElementById('modal-root').classList.remove('hidden');
+      root.classList.toggle('lq-modal-sheet', !!(opts && opts.sheet));
+      root.classList.remove('hidden');
       if (window.lucide) lucide.createIcons();
       if (typeof window.__syncAiFabVisibility === 'function') window.__syncAiFabVisibility();
     }
     function closeModal() {
       window._pendingReforge = null;
       if (typeof window.__cleanupCaptureModal === 'function') window.__cleanupCaptureModal();
-      document.getElementById('modal-root').classList.add('hidden');
+      const root = document.getElementById('modal-root');
+      root.classList.remove('lq-modal-sheet');
+      root.classList.add('hidden');
       if (typeof window.__syncAiFabVisibility === 'function') window.__syncAiFabVisibility();
       if (typeof _pendingGuideModal !== 'undefined' && _pendingGuideModal && typeof flushPendingGuideModal === 'function') {
         setTimeout(flushPendingGuideModal, 90);

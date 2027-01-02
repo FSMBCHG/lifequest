@@ -7,7 +7,7 @@
 ## 1. 專案總覽
 
 - **專案名稱**：LifeQuest OS
-- **目前正式版本**：**v7.0**（`2027-01-02`，Schema `v15`）
+- **目前正式版本**：**v7.1**（`2027-01-02`，Schema `v15`）
 - **架構**：**Vite 6 + Tailwind CSS v3 + 標準離線 PWA（`vite-plugin-pwa`）+ Vitest**
   - 既有核心邏輯切分為 `src/legacy/` 下 **22 個領域模組**，透過 `scripts/vite-plugin-lq-legacy.js` 以 `MagicString.Bundle` 虛擬組裝為 `virtual:lq-legacy-core`（含 source map 與 HMR）。
   - 所有新模組（`src/core/*`、`src/life/*`、`src/ai/*`、`src/main.js`）皆採純 **ES Modules**。
@@ -47,14 +47,14 @@
 
 ---
 
-## 3. 目前系統速覽（v7.0 / Schema `v15`）
+## 3. 目前系統速覽（v7.1 / Schema `v15`）
 
 > 完整數值公式、各版改動細節與遷移紀錄請見 [docs/version-history.md](docs/version-history.md)。
 
 - **戰場與大後期**：真 2.5D PBR 3D 戰場（Three.js + `monsterPool` + 2D 自動降級）、雙匯流排沉穩賽博電漿重低音音效、6 階段怪物／金幣曲線（`log10` 防溢位）、0.20s 最低擊殺間隔、溢傷跳關上限 `15→30`、動態離線推關上限（60%/85%）、1,000 關深淵裂隙＆星界超限、3,000 關雙星界詞條重鑄、5,000 關聖物星界超頻 2.0、10,000 關奇點殿堂（含每轉奇點超熔與三軌換匯）、滿裝 100/100 星界秘寶轉蛋機（24 顆五階純經濟晶片＋四軌保底＋天井商店）。
 - **裝備與流派**：4 格戰鬥槽＋4 格全自動生活副槽（5 套生活裝收藏永久疊加）、3 大戰鬥流派預設組。
 - **自律與引導**：雙引擎超級膨脹（`game.discipline`）、外掛引擎熱度（2 模組維護＋首日保護）、精簡 7 步核心新手引導＋全長線條件解鎖＋動態六階段路線圖＋20 組 `ⓘ` 微提示。
-- **AI 萬用紀錄與快速筆記（v7.0）**：Google Gemini BYOK（金鑰獨立存於 `lifequest_os_ai_config_v1`，絕不進 `state`／備份）、雙軌語音（`MediaRecorder` 直傳／離線 Web Speech API 降級）、零落地拍照壓縮（≤1024px JPEG 解析完即清除）、右下角 AI 懸浮球＋PWA 4 捷徑、批次預填確認卡（飲食含價格自動雙卡）、純生活工具快速筆記靈感匣（零遊戲資源獎勵）。
+- **AI 萬用紀錄與快速筆記（v7.0–v7.1）**：全裝置統一底部對稱 Dock（戰場・習慣・日記｜中央凸起 AI 快記｜總覽・健康・記帳，移除左側欄與右下角懸浮球）、一鍵直錄底部抽屜（同手勢同步啟動麥克風、停錄／拍照即自動送 AI 解析）、設定頁就地展開「ⓘ 如何取得免費金鑰？」提示卡、Google Gemini BYOK（金鑰獨立存於 `lifequest_os_ai_config_v1`）、雙軌語音、零落地拍照壓縮、批次預填確認卡與純生活工具快速筆記靈感匣（零遊戲資源獎勵）。
 - **PWA 與測試**：靜態 `public/icons/*`、`dist/manifest.webmanifest`（含 4 桌面長按捷徑與 `share_target`）、Workbox 離線快取、Vitest 黃金快照（`tests/fixtures/v683-golden.json`）。
 
 ---
@@ -70,12 +70,12 @@
 
 | 路徑 | 職責 |
 | :--- | :--- |
-| `index.html` | 精簡入口骨架（~250 行：meta、靜態圖示、`#lq-splash`、版面容器） |
+| `index.html` | 精簡入口骨架（統一頂部列＋全裝置 3＋1＋3 底部對稱 Dock、`#lq-splash`、版面容器） |
 | `vite.config.js` / `tailwind.config.js` / `postcss.config.js` | Vite 建置、`base: '/lifequest/'`、PWA Manifest/Workbox、手動 chunk 與 Vitest 設定 |
 | `scripts/vite-plugin-lq-legacy.js` | 將 `src/legacy/*.js` 虛擬組裝為 `virtual:lq-legacy-core`（`bindWindowGlobals` / `bootLegacyApp` / `legacyApi`） |
 | `scripts/generate-icons.mjs` | 由原賽博浪人 SVG 產出 `public/icons/*` 靜態 PWA 圖示 |
-| `src/main.js` | ESM 啟動入口（載入 CSS → `bootstrapGlobals` → 綁定 legacy & Phase 2 全域 → 啟動 → 懸浮球與捷徑路由 → PWA 更新橫幅） |
-| `src/styles/main.css` | Tailwind 指令＋全站賽博霓虹、摺疊排版與啟動動畫樣式 |
+| `src/main.js` | ESM 啟動入口（載入 CSS → `bootstrapGlobals` → 綁定 legacy & Phase 2 全域 → 啟動 → 捷徑路由 → PWA 更新橫幅） |
+| `src/styles/main.css` | Tailwind 指令＋全站賽博霓虹、底部 Dock 發光主鈕與底部抽屜 Modal 樣式 |
 | `src/core/storageAdapter.js` | `StorageAdapter` 抽象介面與 `LocalIdbStorageAdapter`（保留既有鍵名） |
 | `src/core/bootstrapGlobals.js` | 掛載 `window.THREE`、`Chart`（`chart.js/auto`）、`lucide`（含 `{ icons }`）、`confetti`、`__LQ_STORAGE__` |
 | `src/life/lifeActions.js` | 共用程式化生活寫入層（飲水／飲食／體重／運動／記帳與 `commitParsedBatch`） |
@@ -86,7 +86,7 @@
 | `src/ai/voiceRecorder.js` | 雙軌語音（`MediaRecorder` 音量條與釋放＋Web Speech API 離線備軌） |
 | `src/ai/imageCompressor.js` | 零落地離屏 Canvas JPEG 壓縮（≤1024px，純記憶體暫存） |
 | `src/ai/batchConfirmModal.js` | 可勾選／可編輯批次預填確認卡（含動態記帳分類連動） |
-| `src/ai/captureUi.js` | 右下角 AI 懸浮球、萬用捕捉面板、URL 捷徑路由與設定頁 Gemini UI |
+| `src/ai/captureUi.js` | 一鍵直錄底部抽屜、拍照即自動解析、URL 捷徑路由與設定頁 Gemini UI（含就地金鑰小提示） |
 | `src/ai/phase2Bridge.js` | 集中註冊 Phase 2 所有 HTML 內嵌事件所需 `window.*` 函式 |
 | `src/legacy/01_catalogs_equip.js` | 儲存鍵常數、`TIER_INFO`、`EQUIPMENT_CATALOG`、`EQUIP_SETS` |
 | `src/legacy/02_catalogs_heroes_artifacts_skills.js` | 英雄、聖物、天賦樹、稱號、成就圖鑑與 2D 怪物定義 |

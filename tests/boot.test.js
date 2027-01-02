@@ -64,29 +64,47 @@ describe('App Boot, Tab Navigation & Core Modals Smoke Test', () => {
     expect(main.innerHTML).toContain('快速筆記與靈感匣');
   });
 
-  it('opens and closes core modals and Phase 2 Capture/AI Settings modals without throwing', () => {
+  it('mounts unified 3+1+3 bottom dock with center AI orb and right-handed order (no corner FAB)', () => {
+    expect(document.getElementById('lq-ai-fab')).toBeNull();
+    const grid = document.getElementById('mob-nav-grid');
+    expect(grid).toBeTruthy();
+    expect(grid.className).toContain('grid-cols-7');
+    const centerAiBtn = document.getElementById('lq-dock-ai-btn');
+    expect(centerAiBtn).toBeTruthy();
+    expect(centerAiBtn.classList.contains('mob-nav-btn')).toBe(false);
+    const tabOrder = Array.from(grid.querySelectorAll('.mob-nav-btn')).map((b) => b.dataset.tab);
+    expect(tabOrder).toEqual(['battle', 'habits', 'review', 'dashboard', 'health', 'finance']);
+  });
+
+  it('opens and closes core modals, bottom-sheet capture modal, and inline API key help tip', () => {
     const modalRoot = document.getElementById('modal-root');
     const modalPanel = document.getElementById('modal-panel');
-    const fab = document.getElementById('lq-ai-fab');
-    expect(fab).toBeTruthy();
 
     const openers = [
-      ['openSettingsModal', legacyApi.openSettingsModal],
-      ['openAllStatsModal', legacyApi.openAllStatsModal],
-      ['openBackupModal', legacyApi.openBackupModal],
-      ['openQuestCenterModal', legacyApi.openQuestCenterModal],
-      ['openCaptureModal', () => openCaptureModal({ mode: 'auto' })],
+      ['openSettingsModal', legacyApi.openSettingsModal, false],
+      ['openAllStatsModal', legacyApi.openAllStatsModal, false],
+      ['openBackupModal', legacyApi.openBackupModal, false],
+      ['openQuestCenterModal', legacyApi.openQuestCenterModal, false],
+      ['openCaptureModal', () => openCaptureModal({ mode: 'auto' }), true],
     ];
-    for (const [name, fn] of openers) {
+    for (const [name, fn, expectSheet] of openers) {
       expect(() => fn(), name).not.toThrow();
       expect(modalRoot.classList.contains('hidden'), `${name} opened`).toBe(false);
+      expect(modalRoot.classList.contains('lq-modal-sheet'), `${name} sheet mode`).toBe(expectSheet);
       expect(modalPanel.innerHTML.trim().length, `${name} rendered`).toBeGreaterThan(20);
-      expect(fab.classList.contains('hidden'), `${name} hides FAB`).toBe(true);
       if (name === 'openSettingsModal') {
         expect(modalPanel.innerHTML).toContain('set-ai-key');
+        const helpEl = document.getElementById('set-ai-key-help');
+        expect(helpEl).toBeTruthy();
+        expect(helpEl.classList.contains('hidden')).toBe(true);
+        window.toggleAiKeyHelpTip();
+        expect(helpEl.classList.contains('hidden')).toBe(false);
+        expect(modalRoot.classList.contains('hidden')).toBe(false);
+        window.toggleAiKeyHelpTip();
+        expect(helpEl.classList.contains('hidden')).toBe(true);
       }
       expect(() => legacyApi.closeModal(), `${name} close`).not.toThrow();
-      expect(fab.classList.contains('hidden'), `${name} restores FAB`).toBe(false);
+      expect(modalRoot.classList.contains('lq-modal-sheet'), `${name} clears sheet mode`).toBe(false);
     }
   });
 });

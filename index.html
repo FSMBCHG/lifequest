@@ -59,81 +59,20 @@
       setTimeout(dismissSplash, 1900);
     })();
   </script>
-  <div id="app" class="min-h-screen flex flex-col md:flex-row">
-    <!-- Left Sidebar (Z Fold 7 Unfolded Rail + PC Sidebar) -->
-    <aside class="hidden md:flex md:flex-col md:w-20 lg:w-64 shrink-0 bg-obsidian-900 border-r border-slate-800/80 sticky top-0 h-screen z-30">
-      <div class="p-3 lg:p-5 border-b border-slate-800/80">
-        <div class="flex items-center justify-center lg:justify-start gap-3">
-          <button onclick="openTitlesAndFlexModal()" class="relative w-11 h-11 rounded-xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-amber-400 p-[2px] shrink-0 hover:scale-105 transition" title="稱號殿堂與社群炫耀卡">
-            <div class="w-full h-full rounded-[10px] bg-obsidian-950 flex flex-col items-center justify-center">
-              <span class="text-[8px] text-slate-400 leading-none">STG</span>
-              <span class="font-extrabold text-amber-300 text-xs leading-tight" id="sidebar-stage-badge">1</span>
-            </div>
-          </button>
-          <div class="hidden lg:block min-w-0 flex-1">
-            <div class="font-bold text-slate-100 truncate text-sm" id="sidebar-player-name">賽博浪人</div>
-            <button onclick="openTitlesAndFlexModal()" class="text-xs text-amber-400 hover:text-amber-300 truncate block max-w-full text-left" id="sidebar-title-text">「初入深淵者」</button>
-          </div>
-        </div>
-      </div>
-
-      <nav class="flex-1 py-3 px-2 lg:px-3 space-y-1 overflow-y-auto" id="desktop-nav">
-        <button data-tab="battle" onclick="switchTab('battle')" class="nav-btn w-full flex items-center justify-center lg:justify-start gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 transition">
-          <i data-lucide="swords" class="w-5 h-5 shrink-0"></i>
-          <span class="hidden lg:inline">賽博戰場</span>
-        </button>
-        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn w-full flex items-center justify-center lg:justify-start gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 transition">
-          <i data-lucide="layout-dashboard" class="w-5 h-5 shrink-0"></i>
-          <span class="hidden lg:inline">總覽</span>
-        </button>
-        <button data-tab="habits" onclick="switchTab('habits')" class="nav-btn w-full flex items-center justify-center lg:justify-start gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 transition">
-          <i data-lucide="target" class="w-5 h-5 shrink-0"></i>
-          <span class="hidden lg:inline">習慣與目標</span>
-        </button>
-        <button data-tab="health" onclick="switchTab('health')" class="nav-btn w-full flex items-center justify-center lg:justify-start gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 transition">
-          <i data-lucide="flame" class="w-5 h-5 shrink-0"></i>
-          <span class="hidden lg:inline">健康管理</span>
-        </button>
-        <button data-tab="finance" onclick="switchTab('finance')" class="nav-btn w-full flex items-center justify-center lg:justify-start gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 transition">
-          <i data-lucide="wallet" class="w-5 h-5 shrink-0"></i>
-          <span class="hidden lg:inline">收支記帳</span>
-        </button>
-        <button data-tab="review" onclick="switchTab('review')" class="nav-btn w-full flex items-center justify-center lg:justify-start gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 transition">
-          <i data-lucide="book-open-check" class="w-5 h-5 shrink-0"></i>
-          <span class="hidden lg:inline">日記</span>
-        </button>
-        <button data-tab="codex" onclick="switchTab('codex')" class="nav-btn w-full flex items-center justify-center lg:justify-start gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 transition">
-          <i data-lucide="book-open" class="w-5 h-5 shrink-0"></i>
-          <span class="hidden lg:inline">指南與圖鑑</span>
-        </button>
-      </nav>
-
-      <div class="p-2 lg:p-3 border-t border-slate-800/80 space-y-1">
-        <button onclick="openSettingsModal()" class="w-full flex items-center justify-center lg:justify-start gap-3 px-3 py-2 rounded-xl text-sm font-medium text-cyan-300 hover:bg-cyan-500/10 transition" title="設定">
-          <i data-lucide="settings" class="w-5 h-5 shrink-0"></i>
-          <span class="hidden lg:inline">設定</span>
-        </button>
-        <button onclick="openTitlesAndFlexModal()" class="relative w-full flex items-center justify-center lg:justify-start gap-3 px-3 py-2 rounded-xl text-sm font-medium text-amber-300 hover:bg-amber-500/10 transition" title="稱號與社群炫耀卡">
-          <i data-lucide="award" class="w-5 h-5 shrink-0"></i>
-          <span class="hidden lg:inline flex-1 text-left">稱號與炫耀卡</span>
-          <span id="sidebar-ach-badge" class="hidden px-1.5 py-0.5 rounded-full bg-amber-400 text-obsidian-950 text-[10px] font-extrabold leading-none"></span>
-        </button>
-
-      </div>
-    </aside>
-
+  <div id="app" class="min-h-screen flex flex-col">
     <!-- Main Column -->
-    <div class="flex-1 flex flex-col min-w-0 pb-20 md:pb-6">
+    <div class="flex-1 flex flex-col min-w-0 pb-24 sm:pb-28">
       <header id="main-header" class="sticky top-0 z-20 bg-obsidian-950/92 backdrop-blur-md border-b border-slate-800/60">
         <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2 md:py-2.5 flex flex-col gap-1.5 md:flex-row md:items-center md:justify-between md:gap-2">
-          <!-- Row 1 on mobile (Full-width Title + Sound/Codex/Settings), Left group on desktop -->
+          <!-- Row 1 on mobile (Stage badge + Title + Mobile utils), Left group on desktop -->
           <div class="flex items-center justify-between gap-2 min-w-0 w-full md:w-auto">
             <div class="flex items-center gap-2 min-w-0">
-              <button onclick="openTitlesAndFlexModal()" class="md:hidden w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 to-amber-400 p-[1.5px] shrink-0">
+              <button onclick="openTitlesAndFlexModal()" class="relative w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-400 via-indigo-500 to-amber-400 p-[1.5px] shrink-0 hover:scale-105 transition" title="稱號殿堂與社群炫耀卡">
                 <div class="w-full h-full rounded-[6.5px] bg-obsidian-950 flex flex-col items-center justify-center leading-none">
                   <span class="text-[7px] text-slate-400">STG</span>
                   <span class="text-[11px] font-extrabold text-amber-300" id="mobile-stage-badge">1</span>
                 </div>
+                <span id="header-ach-badge" class="hidden absolute -top-1.5 -right-1.5 px-1.5 py-0.5 rounded-full bg-amber-400 text-obsidian-950 text-[9px] font-extrabold leading-none shadow"></span>
               </button>
               <div class="flex items-center gap-2 min-w-0">
                 <div id="page-title-wrap">
@@ -158,11 +97,8 @@
 
           <!-- Row 2 on mobile (Title tag + Resource pills), Right group on desktop -->
           <div class="flex items-center justify-between md:justify-end gap-1.5 sm:gap-2 min-w-0 w-full md:w-auto">
-            <div class="md:hidden text-[11px] text-amber-400 truncate max-w-[110px]" id="mobile-title-text">初入深淵者</div>
+            <button type="button" onclick="openTitlesAndFlexModal()" class="text-[11px] md:text-xs text-amber-400 hover:text-amber-300 truncate max-w-[120px] md:max-w-[170px] shrink-0 transition" id="mobile-title-text" title="稱號殿堂與社群炫耀卡">初入深淵者</button>
             <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar shrink-0">
-              <button onclick="toggleSound()" class="sfx-toggle-btn hidden md:flex items-center justify-center p-1.5 rounded-lg bg-slate-800/85 border border-slate-700/70 text-slate-400 hover:bg-slate-700 transition shrink-0" title="快速切換立體戰鬥音效">
-                <i data-lucide="volume-x" class="w-3.5 h-3.5"></i>
-              </button>
               <button onclick="openQuestCenterModal()" id="header-quests-btn" class="flex items-center gap-1 px-2 py-1 md:py-1.5 rounded-lg bg-cyan-500/15 border border-cyan-400/40 text-cyan-200 text-[11px] md:text-xs font-bold whitespace-nowrap hover:bg-cyan-500/25 transition" title="任務中心（每日任務／啟動協議）">
                 <i data-lucide="clipboard-list" class="w-3.5 h-3.5 shrink-0"></i>
                 <span id="header-quests-label" class="hidden sm:inline">任務</span>
@@ -188,6 +124,17 @@
                 <i data-lucide="leaf" class="w-3.5 h-3.5 shrink-0"></i>
                 <span id="header-ap">0</span>
               </button>
+              <div class="hidden md:flex items-center gap-1.5 shrink-0 pl-1 border-l border-slate-800">
+                <button onclick="toggleSound()" class="sfx-toggle-btn p-1.5 rounded-lg bg-slate-800/85 border border-slate-700/70 text-slate-400 hover:bg-slate-700 transition" title="快速切換立體戰鬥音效">
+                  <i data-lucide="volume-x" class="w-3.5 h-3.5"></i>
+                </button>
+                <button onclick="switchTab('codex')" class="p-1.5 rounded-lg bg-slate-800/85 border border-slate-700/70 text-sky-300 hover:bg-slate-700 transition" title="指南與圖鑑">
+                  <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                </button>
+                <button onclick="openSettingsModal()" class="p-1.5 rounded-lg bg-slate-800/85 border border-slate-700/70 text-cyan-300 hover:bg-slate-700 transition" title="設定">
+                  <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -215,27 +162,35 @@
       <main id="main-content" class="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 py-4 sm:py-5"></main>
     </div>
 
-    <!-- Mobile / Z Fold Cover Bottom Nav -->
-    <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-obsidian-900/95 backdrop-blur-lg border-t border-slate-800/90 safe-bottom">
-      <div id="mob-nav-grid" class="grid grid-cols-6 gap-0.5 px-1 pt-1.5 pb-1">
-        <button data-tab="battle" onclick="switchTab('battle')" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-lg text-slate-400">
-          <i data-lucide="swords" class="w-5 h-5"></i><span class="text-[10px] mt-0.5 font-medium">戰場</span>
-        </button>
-        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-lg text-slate-400">
-          <i data-lucide="layout-dashboard" class="w-5 h-5"></i><span class="text-[10px] mt-0.5 font-medium">總覽</span>
-        </button>
-        <button data-tab="habits" onclick="switchTab('habits')" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-lg text-slate-400">
-          <i data-lucide="target" class="w-5 h-5"></i><span class="text-[10px] mt-0.5 font-medium">習慣</span>
-        </button>
-        <button data-tab="health" onclick="switchTab('health')" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-lg text-slate-400">
-          <i data-lucide="flame" class="w-5 h-5"></i><span class="text-[10px] mt-0.5 font-medium">健康</span>
-        </button>
-        <button data-tab="finance" onclick="switchTab('finance')" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-lg text-slate-400">
-          <i data-lucide="wallet" class="w-5 h-5"></i><span class="text-[10px] mt-0.5 font-medium">記帳</span>
-        </button>
-        <button data-tab="review" onclick="switchTab('review')" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-lg text-slate-400">
-          <i data-lucide="book-open-check" class="w-5 h-5"></i><span class="text-[10px] mt-0.5 font-medium">日記</span>
-        </button>
+    <!-- Unified All-Device Symmetric Bottom Dock (Left 3 + Raised Center AI + Right 3) -->
+    <nav id="lq-bottom-dock" class="fixed bottom-0 inset-x-0 z-30 pointer-events-none safe-bottom md:pb-3 md:px-4">
+      <div class="pointer-events-auto w-full md:max-w-2xl md:mx-auto bg-obsidian-900/95 backdrop-blur-xl border-t md:border border-slate-700/80 md:rounded-2xl shadow-[0_-8px_28px_rgba(0,0,0,0.55)] md:shadow-[0_12px_36px_rgba(0,0,0,0.65)]">
+        <div id="mob-nav-grid" class="grid grid-cols-7 items-end gap-0.5 px-1 sm:px-2 pt-1.5 pb-1.5">
+          <button data-tab="battle" onclick="switchTab('battle')" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-lg text-slate-400">
+            <i data-lucide="swords" class="w-5 h-5"></i><span class="text-[10px] mt-0.5 font-medium">戰場</span>
+          </button>
+          <button data-tab="habits" onclick="switchTab('habits')" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-lg text-slate-400">
+            <i data-lucide="target" class="w-5 h-5"></i><span class="text-[10px] mt-0.5 font-medium">習慣</span>
+          </button>
+          <button data-tab="review" onclick="switchTab('review')" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-lg text-slate-400">
+            <i data-lucide="book-open-check" class="w-5 h-5"></i><span class="text-[10px] mt-0.5 font-medium">日記</span>
+          </button>
+          <div class="flex flex-col items-center justify-end relative -mt-6">
+            <button id="lq-dock-ai-btn" type="button" onclick="openCaptureModal({ mode: 'auto', autoStartVoice: true })" title="AI 語音與拍照萬用快記" aria-label="AI 語音與拍照萬用快記" class="lq-dock-ai-orb w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-cyan-400 via-sky-500 to-violet-500 text-obsidian-950 border-2 border-cyan-100/85 flex items-center justify-center active:scale-95 hover:scale-105 transition">
+              <i data-lucide="mic" class="w-6 h-6 sm:w-7 sm:h-7"></i>
+            </button>
+            <span class="text-[9.5px] sm:text-[10px] mt-0.5 font-extrabold text-cyan-300 tracking-wide leading-none whitespace-nowrap">AI 快記</span>
+          </div>
+          <button data-tab="dashboard" onclick="switchTab('dashboard')" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-lg text-slate-400">
+            <i data-lucide="layout-dashboard" class="w-5 h-5"></i><span class="text-[10px] mt-0.5 font-medium">總覽</span>
+          </button>
+          <button data-tab="health" onclick="switchTab('health')" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-lg text-slate-400">
+            <i data-lucide="flame" class="w-5 h-5"></i><span class="text-[10px] mt-0.5 font-medium">健康</span>
+          </button>
+          <button data-tab="finance" onclick="switchTab('finance')" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-lg text-slate-400">
+            <i data-lucide="wallet" class="w-5 h-5"></i><span class="text-[10px] mt-0.5 font-medium">記帳</span>
+          </button>
+        </div>
       </div>
     </nav>
   </div>

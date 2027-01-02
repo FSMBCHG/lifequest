@@ -222,6 +222,10 @@
       border-top: 2px solid transparent;
       transition: transform 0.16s ease, color 0.18s ease, background 0.2s ease, border-color 0.2s ease;
     }
+    .mob-nav-btn:hover {
+      color: #F1F5F9;
+      background: rgba(30, 41, 59, 0.45);
+    }
     .mob-nav-btn svg {
       color: var(--tc);
       opacity: 0.65;
@@ -238,6 +242,34 @@
       opacity: 1 !important;
       transform: translateY(-1px) scale(1.1);
       filter: drop-shadow(0 0 7px var(--tc));
+    }
+    .lq-dock-ai-orb {
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.52), 0 6px 18px rgba(15, 23, 42, 0.85);
+    }
+    #modal-root.lq-modal-sheet {
+      align-items: flex-end;
+      padding: 0;
+    }
+    #modal-root.lq-modal-sheet #modal-panel {
+      max-width: 34rem;
+      border-bottom-left-radius: 0;
+      border-bottom-right-radius: 0;
+      border-top-left-radius: 1.5rem;
+      border-top-right-radius: 1.5rem;
+      padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+      animation: lqSheetUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @media (min-width: 640px) {
+      #modal-root.lq-modal-sheet {
+        padding: 0 1rem 1rem 1rem;
+      }
+      #modal-root.lq-modal-sheet #modal-panel {
+        border-radius: 1.5rem;
+      }
+    }
+    @keyframes lqSheetUp {
+      from { transform: translateY(32px); opacity: 0.7; }
+      to { transform: translateY(0); opacity: 1; }
     }
     @keyframes tabDotPulse {
       0%, 100% { opacity: 1; transform: translateY(-50%) scale(1); }
