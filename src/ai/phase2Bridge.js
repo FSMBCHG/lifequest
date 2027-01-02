@@ -1,4 +1,5 @@
 import './geminiProvider.js';
+import { forceCheckAppUpdate } from '../core/pwaUpdater.js';
 import {
   openQuickNoteModal,
   saveQuickNoteForm,
@@ -69,6 +70,7 @@ export function registerPhase2Globals() {
     saveAiSettingsFromModal,
     runAiConnectionTest,
     clearAiKeyFromSettings,
+    forceCheckAppUpdate,
     __cleanupCaptureModal: cleanupCaptureModal,
     __syncAiFabVisibility: syncAiFabVisibility,
     // Batch Pre-fill Confirm Card

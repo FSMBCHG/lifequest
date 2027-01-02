@@ -7,8 +7,7 @@ export default defineConfig({
   plugins: [
     lqLegacyPlugin(),
     VitePWA({
-      registerType: 'prompt',
-      includeAssets: ['icons/*.svg', 'icons/*.png'],
+      registerType: 'autoUpdate',
       manifest: {
         name: 'LifeQuest OS — 賽博武士 × 人生管理',
         short_name: 'LifeQuest OS',
@@ -67,6 +66,9 @@ export default defineConfig({
         },
       },
       workbox: {
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         runtimeCaching: [
