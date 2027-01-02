@@ -1488,12 +1488,12 @@
       { id: 'sk_d4', branch: '自律覺醒流', tier: 2, currency: 'ap', maxLv: 12, name: '寶箱獵手',     effect: 'apAbyssDustFinal', base1: 0.12, perLv: 0.10, lateBonus: 0.04, effect2: 'apGoldFinal', base2: 0.20, perLv2: 0.18, lateBonus2: 0.06, fmt: (v,v2,lv=1) => `星塵獨立 ×${(1+v).toFixed(2)} · 金幣獨立 ×${(1+v2).toFixed(2)} · 掉箱 +${((lv||1)*2.5).toFixed(1)}%` },
       { id: 'sk_d5', branch: '自律覺醒流', tier: 3, currency: 'ap', maxLv: 10, name: '自律全傷',     effect: 'apAllFinalDmg', base1: 0.30, perLv: 0.25, lateBonus: 0.15, effect2: 'apRelicFinal', base2: 0.20, perLv2: 0.18, lateBonus2: 0.08, fmt: (v,v2) => `全隊終傷獨立 ×${(1+v).toFixed(2)} · 聖物點獨立 ×${(1+v2).toFixed(2)}` },
       { id: 'sk_d_t4', branch: '自律覺醒流', tier: 4, currency: 'ap', maxLv: 10, isKeystone: true, name: '輪迴超覺', effect: 'apPrestigeSpFinal', base1: 0.15, perLv: 0.12, lateBonus: 0.08, effect2: 'apAllFinalDmg2', base2: 0.15, perLv2: 0.12, lateBonus2: 0.08, fmt: (v,v2) => `轉生 SP 獨立 ×${(1+v).toFixed(2)} · 全隊終傷獨立 ×${(1+v2).toFixed(2)}` },
-      { id: 'sk_d6', branch: '軍團統帥流', tier: 4, currency: 'sp', maxLv: 0, isOverflow: true, fixedCost: 5, name: '∞ 現實共鳴', effect: 'realityDmg', base1: 0.25, perLv: 0.25, lateBonus: 0, effect2: 'realityRelic', base2: 0.15, perLv2: 0.15, lateBonus2: 0, fmt: (v,v2) => `超載狀態下：全隊終傷 ×${(1+v).toFixed(2)} · 聖物點 +${Math.round(v2*100)}%（無上限）` },
+      { id: 'sk_d6', branch: '軍團統帥流', tier: 4, currency: 'sp', maxLv: 0, isOverflow: true, fixedCost: 5, name: '∞ 現實共鳴', effect: 'realityDmgIndep', base1: 0.25, perLv: 0.25, lateBonus: 0, effect2: 'realityRelicIndep', base2: 0.15, perLv2: 0.15, lateBonus2: 0, fmt: (v, v2, lv = 1) => { const m = calcOverflowSkillNodeMults('sk_d6', lv); return `超載狀態下：全隊終傷獨立 ${fmtMultCompact(m.dmg)} · 聖物點獨立 ${fmtMultCompact(m.relic)}（無上限）`; } },
 
-      // ∞ 溢出核心節點（無上限消化多餘 SP / AP）
-      { id: 'sk_inf_sp', branch: '武士疾風流', tier: 4, currency: 'sp', maxLv: 0, isOverflow: true, fixedCost: 5, name: '∞ 超限核心', effect: 'allDmg', base1: 0.20, perLv: 0.20, lateBonus: 0, fmt: v => `全隊傷害 +${Math.round(v*100)}%（無上限）` },
-      { id: 'sk_inf_looter', branch: '深淵掠奪流', tier: 4, currency: 'sp', maxLv: 0, isOverflow: true, fixedCost: 5, name: '∞ 深淵超限', effect: 'gold', base1: 0.25, perLv: 0.25, lateBonus: 0, effect2: 'relicGain', base2: 0.15, perLv2: 0.15, lateBonus2: 0, fmt: (v,v2) => `金幣掉落 +${Math.round(v*100)}% · 轉生聖物點 +${Math.round(v2*100)}%（無上限）` },
-      { id: 'sk_inf_ap', branch: '自律覺醒流', tier: 4, currency: 'ap', maxLv: 0, isOverflow: true, fixedCost: 3, name: '∞ 自律超限', effect: 'apInfFinalDmg', base1: 0.12, perLv: 0.12, lateBonus: 0, effect2: 'apInfRelicFinal', base2: 0.10, perLv2: 0.10, lateBonus2: 0, fmt: (v,v2) => `全隊終傷獨立 ×${(1+v).toFixed(2)} · 聖物點獨立 ×${(1+v2).toFixed(2)}（無上限）` }
+      // ∞ 溢出核心節點（無上限消化多餘 SP / AP，全面獨立乘區）
+      { id: 'sk_inf_sp', branch: '武士疾風流', tier: 4, currency: 'sp', maxLv: 0, isOverflow: true, fixedCost: 5, name: '∞ 超限核心', effect: 'infSpFinalDmg', base1: 0.20, perLv: 0.20, lateBonus: 0, fmt: (v, v2, lv = 1) => { const m = calcOverflowSkillNodeMults('sk_inf_sp', lv); return `全隊終傷獨立 ${fmtMultCompact(m.dmg)}（無上限）`; } },
+      { id: 'sk_inf_looter', branch: '深淵掠奪流', tier: 4, currency: 'sp', maxLv: 0, isOverflow: true, fixedCost: 5, name: '∞ 深淵超限', effect: 'infLooterGoldIndep', base1: 0.25, perLv: 0.25, lateBonus: 0, effect2: 'infLooterRelicIndep', base2: 0.15, perLv2: 0.15, lateBonus2: 0, fmt: (v, v2, lv = 1) => { const m = calcOverflowSkillNodeMults('sk_inf_looter', lv); return `金幣掉落獨立 ${fmtMultCompact(m.gold)} · 轉生聖物點獨立 ${fmtMultCompact(m.relic)}（無上限）`; } },
+      { id: 'sk_inf_ap', branch: '自律覺醒流', tier: 4, currency: 'ap', maxLv: 0, isOverflow: true, fixedCost: 3, name: '∞ 自律超限', effect: 'apInfFinalDmg', base1: 0.12, perLv: 0.12, lateBonus: 0, effect2: 'apInfRelicFinal', base2: 0.10, perLv2: 0.10, lateBonus2: 0, fmt: (v, v2, lv = 1) => { const m = calcOverflowSkillNodeMults('sk_inf_ap', lv); return `全隊終傷獨立 ${fmtMultCompact(m.dmg)} · 聖物點獨立 ${fmtMultCompact(m.relic)}（無上限）`; } }
     ];
 
     const TITLE_TIERS = {
@@ -2337,6 +2337,7 @@
             smeltTier: 0,
             capSmeltDay: '',
             capSmeltCount: 0,
+            prestigeSmeltCount: 0,
             axes: { relic: 0, sp: 0, gold: 0, arbitrage: 0 },
             spExchangedTotal: 0,
             apWeekKey: '',
@@ -3503,6 +3504,7 @@
           smeltTier: Math.min(108, toNonNegInt(sg.smeltTier)),
           capSmeltDay: typeof sg.capSmeltDay === 'string' ? sg.capSmeltDay : '',
           capSmeltCount: toNonNegInt(sg.capSmeltCount),
+          prestigeSmeltCount: toNonNegInt(sg.prestigeSmeltCount),
           axes: {
             relic: toNonNegInt(axes.relic),
             sp: toNonNegInt(axes.sp),
@@ -4658,9 +4660,12 @@
     const SINGULARITY_UNLOCK_STAGE = 10000;
     const SINGULARITY_LADDER_MAX_TIER = 108;
     const SINGULARITY_CAP_SMELT_REQ_GOLD = 1e290;
-    const SINGULARITY_CAP_SMELT_DUST = 250;
+    const SINGULARITY_CAP_SMELT_DUST = 150;
+    const SINGULARITY_OVERMELT_DUST = SINGULARITY_CAP_SMELT_DUST;
     const SINGULARITY_CAP_SMELT_BASE_CORES = 12;
     const SINGULARITY_CAP_SMELT_BASE_DAILY = 5;
+    const SINGULARITY_OVERMELT_BASE_PER_PRESTIGE = 3;
+    const SINGULARITY_OVERMELT_LADDER_BONUS = 1.50;
     const SINGULARITY_RELIC_EXCH_DUST = 100;
     const SINGULARITY_RELIC_EXCH_RATIO = 0.08;
     const SINGULARITY_AP_BASE_WEEKLY_CAP = 10;
@@ -4694,7 +4699,7 @@
         borderCls: 'border-amber-500/35',
         icon: 'coins',
         color: 'text-amber-300',
-        desc: '獨立放大怪物金幣倍率，並提升每次鑄造與封頂超熔的星金核產量'
+        desc: '獨立放大怪物金幣倍率，並提升階梯鑄造、每轉超熔與星界轉蛋彩蛋的星金核產量'
       },
       {
         id: 'arbitrage',
@@ -4710,10 +4715,10 @@
 
     const SINGULARITY_MILESTONES = [
       { req: 10,  title: '輪迴自動鑄金',   desc: '執行轉生時，自動將當局跨越下階門檻的溢出金幣免費鑄造為星金核' },
-      { req: 25,  title: '超熔爐心擴容 I', desc: '每日封頂超熔上限 +3 次（基礎 5 → 8 次／日）' },
+      { req: 25,  title: '超熔爐心擴容 I', desc: '每轉奇點超熔上限 +2 次（基礎 3 → 5 次／轉）' },
       { req: 50,  title: '自律脈絡擴容 I', desc: '每週限量 AP 兌換上限 +2 次（基礎 10 → 12 點／週）' },
-      { req: 100, title: '黃金奇點共振',   desc: '全部階梯鑄造與封頂超熔的星金核產量獨立 ×1.50' },
-      { req: 200, title: '永恆套利聖殿',   desc: '每日封頂超熔再 +4 次（共 12 次／日）· 每週 AP 兌換再 +3 次（共 15 點／週）' }
+      { req: 100, title: '黃金奇點共振',   desc: '全部階梯鑄造與超熔／轉蛋彩蛋的星金核產量獨立 ×1.50' },
+      { req: 200, title: '永恆套利聖殿',   desc: '每轉奇點超熔再 +3 次（共 8 次／轉）· 每週 AP 兌換再 +3 次（共 15 點／週）' }
     ];
 
     let singularityVaultTab = 'core';
@@ -4727,7 +4732,7 @@
       const wk = typeof getIsoWeekKey === 'function' ? getIsoWeekKey() : '';
       if (!state || !state.game) {
         return {
-          cores: 0, smeltTier: 0, capSmeltDay: today, capSmeltCount: 0,
+          cores: 0, smeltTier: 0, capSmeltDay: today, capSmeltCount: 0, prestigeSmeltCount: 0,
           axes: { relic: 0, sp: 0, gold: 0, arbitrage: 0 },
           spExchangedTotal: 0, apWeekKey: wk, apWeekCount: 0,
           totalSmeltedCores: 0, totalDustSpent: 0
@@ -4737,7 +4742,7 @@
       const toInt = (v) => (typeof v === 'number' && isFinite(v) && v > 0) ? Math.floor(v) : 0;
       if (!g.singularity || typeof g.singularity !== 'object' || Array.isArray(g.singularity)) {
         g.singularity = {
-          cores: 0, smeltTier: 0, capSmeltDay: today, capSmeltCount: 0,
+          cores: 0, smeltTier: 0, capSmeltDay: today, capSmeltCount: 0, prestigeSmeltCount: 0,
           axes: { relic: 0, sp: 0, gold: 0, arbitrage: 0 },
           spExchangedTotal: 0, apWeekKey: wk, apWeekCount: 0,
           totalSmeltedCores: 0, totalDustSpent: 0
@@ -4757,6 +4762,7 @@
       sg.totalSmeltedCores = toInt(sg.totalSmeltedCores);
       sg.totalDustSpent = toInt(sg.totalDustSpent);
       sg.capSmeltCount = toInt(sg.capSmeltCount);
+      sg.prestigeSmeltCount = toInt(sg.prestigeSmeltCount);
       sg.apWeekCount = toInt(sg.apWeekCount);
       if (typeof sg.capSmeltDay !== 'string') sg.capSmeltDay = '';
       if (today && sg.capSmeltDay !== today) {
@@ -4779,6 +4785,48 @@
     function getSingularityLadderBaseYield(tier) {
       const t = Math.max(0, Math.floor(Number(tier) || 0));
       return 2 + Math.floor(t / 10);
+    }
+
+    function getSingularityOvermeltGoldReq() {
+      const maxStg = Math.max(SINGULARITY_UNLOCK_STAGE, (state && state.game && state.game.maxStage) || SINGULARITY_UNLOCK_STAGE);
+      const startG = (typeof calcPrestigeStartGold === 'function') ? calcPrestigeStartGold(maxStg) : 1e75;
+      return Math.min(1e290, Math.max(1e75, safeMulCap(startG, 1e4, 1e290)));
+    }
+
+    function getSingularityOvermeltBaseCores(gold, ladderDone = false) {
+      const gLg = Math.log10(Math.max(1e75, Number(gold) || 1e75));
+      const base = Math.floor(6 + Math.max(0, gLg - 75) * 0.16);
+      return Math.max(1, Math.round(base * (ladderDone ? SINGULARITY_OVERMELT_LADDER_BONUS : 1.0)));
+    }
+
+    function previewSingularityOvermelt(meltAll = false) {
+      const sum = getSingularitySummary();
+      const curStage = (state && state.game && state.game.stage) || 1;
+      const gold = Number((state && state.game && state.game.gold) || 0);
+      const dust = Number((state && state.game && state.game.abyssDust) || 0);
+      const goldReq = getSingularityOvermeltGoldReq();
+      const stageOk = curStage >= SINGULARITY_UNLOCK_STAGE;
+      const goldOk = gold >= goldReq;
+      const rem = sum.overmeltRem;
+      const maxByDust = Math.floor(dust / SINGULARITY_OVERMELT_DUST);
+      const batches = meltAll ? Math.min(rem, maxByDust) : (rem > 0 && maxByDust >= 1 ? 1 : 0);
+      const displayBatches = batches > 0 ? batches : (meltAll ? Math.max(1, rem) : 1);
+      const perMeltCores = Math.max(1, Math.round(getSingularityOvermeltBaseCores(Math.max(gold, goldReq), sum.ladderDone) * sum.coreYieldMult));
+      const totalCores = perMeltCores * displayBatches;
+      const totalDust = displayBatches * SINGULARITY_OVERMELT_DUST;
+      const canMelt = sum.unlocked && stageOk && goldOk && batches > 0;
+      return {
+        batches: displayBatches,
+        affordableBatches: batches,
+        perMeltCores,
+        totalCores,
+        totalDust,
+        goldReq,
+        stageOk,
+        goldOk,
+        dustOk: dust >= totalDust,
+        canMelt
+      };
     }
 
     function getSingularityAxisCost(axisId, lv) {
@@ -4823,7 +4871,8 @@
             axes: { relic: 0, sp: 0, gold: 0, arbitrage: 0 },
             relicMult: 1, spMult: 1, spBatchAmt: 1, goldMult: 1, coreYieldMult: 1,
             arbitrageRelicMult: 1, arbitrageDustDisc: 1,
-            capSmeltLimit: SINGULARITY_CAP_SMELT_BASE_DAILY, capSmeltUsed: 0, capSmeltRem: SINGULARITY_CAP_SMELT_BASE_DAILY,
+            overmeltLimit: SINGULARITY_OVERMELT_BASE_PER_PRESTIGE, overmeltUsed: 0, overmeltRem: SINGULARITY_OVERMELT_BASE_PER_PRESTIGE,
+            capSmeltLimit: SINGULARITY_OVERMELT_BASE_PER_PRESTIGE, capSmeltUsed: 0, capSmeltRem: SINGULARITY_OVERMELT_BASE_PER_PRESTIGE,
             apWeeklyCap: SINGULARITY_AP_BASE_WEEKLY_CAP, apWeekUsed: 0, apWeekRem: SINGULARITY_AP_BASE_WEEKLY_CAP,
             autoSmeltOnPrestige: false
           };
@@ -4846,9 +4895,10 @@
         const coreYieldMult = (1 + 0.08 * goldLv) * (totalCoreLv >= 100 ? 1.50 : 1.0) * (1 + (agSing ? agSing.singCoreYieldAdd : 0));
         const arbitrageRelicMult = (1 + 0.15 * arbLv) * (agSing ? agSing.singArbRelicMult : 1);
         const arbitrageDustDisc = Math.max(0.20, (1 / (1 + 0.04 * arbLv)) * (agSing ? agSing.singArbDustDisc : 1));
-        const capSmeltLimit = SINGULARITY_CAP_SMELT_BASE_DAILY + (totalCoreLv >= 25 ? 3 : 0) + (totalCoreLv >= 200 ? 4 : 0);
+        const overmeltLimit = SINGULARITY_OVERMELT_BASE_PER_PRESTIGE + (totalCoreLv >= 25 ? 2 : 0) + (totalCoreLv >= 200 ? 3 : 0);
+        const overmeltUsed = sg.prestigeSmeltCount || 0;
+        const overmeltRem = Math.max(0, overmeltLimit - overmeltUsed);
         const apWeeklyCap = SINGULARITY_AP_BASE_WEEKLY_CAP + (totalCoreLv >= 50 ? 2 : 0) + (totalCoreLv >= 200 ? 3 : 0);
-        const capSmeltUsed = sg.capSmeltCount || 0;
         const apWeekUsed = sg.apWeekCount || 0;
         return {
           unlocked: true,
@@ -4864,9 +4914,12 @@
           coreYieldMult,
           arbitrageRelicMult,
           arbitrageDustDisc,
-          capSmeltLimit,
-          capSmeltUsed,
-          capSmeltRem: Math.max(0, capSmeltLimit - capSmeltUsed),
+          overmeltLimit,
+          overmeltUsed,
+          overmeltRem,
+          capSmeltLimit: overmeltLimit,
+          capSmeltUsed: overmeltUsed,
+          capSmeltRem: overmeltRem,
           apWeeklyCap,
           apWeekUsed,
           apWeekRem: Math.max(0, apWeeklyCap - apWeekUsed),
@@ -4951,53 +5004,53 @@
         if (state.settings && state.settings.confettiEnabled && typeof confetti === 'function') {
           try { confetti({ particleCount: 70, spread: 70, origin: { y: 0.55 } }); } catch (_) {}
         }
-        showToast(`🔥 鑄造達標 108/108！獲得 🪙 +${fmtNum(plan.totalCores)} 星金核，正式解鎖「每日封頂超熔」！`, 'gold');
+        showToast(`🔥 鑄造達標 108/108！獲得 🪙 +${fmtNum(plan.totalCores)} 星金核，每轉奇點超熔產量額外 ×1.50！`, 'gold');
       } else {
         showToast(`🪙 鑄造成功！跨越 ${plan.tiers} 階，獲得 +${fmtNum(plan.totalCores)} 星金核（進度 ${sg.smeltTier}/${SINGULARITY_LADDER_MAX_TIER}）`, 'gold');
       }
       openSingularityVaultModal('core', { preserveScroll: true });
     }
 
-    function executeSingularityCapOvermelt() {
+    function executeSingularityCapOvermelt(meltAll = false) {
       if ((state.game.maxStage || 1) < SINGULARITY_UNLOCK_STAGE) {
         showToast(`歷史最高關卡達第 ${SINGULARITY_UNLOCK_STAGE.toLocaleString()} 關解鎖「星界奇點殿堂」`, 'info');
         return;
       }
       const sg = ensureSingularityState();
       const sum = getSingularitySummary();
-      if (sg.smeltTier < SINGULARITY_LADDER_MAX_TIER) {
-        showToast('請先完成全部 108 階常規階梯鑄造！', 'info');
+      const plan = previewSingularityOvermelt(!!meltAll);
+      if ((state.game.stage || 1) < SINGULARITY_UNLOCK_STAGE) {
+        showToast(`本輪需推進至第 ${SINGULARITY_UNLOCK_STAGE.toLocaleString()} 關以上才可進行奇點超熔！`, 'danger');
         return;
       }
-      if (sum.capSmeltRem <= 0) {
-        showToast(`今日封頂超熔次數已用盡（${sum.capSmeltUsed}/${sum.capSmeltLimit}），明日跨日重置！`, 'info');
+      if (sum.overmeltRem <= 0) {
+        showToast(`本輪奇點超熔次數已用盡（${sum.overmeltUsed}/${sum.overmeltLimit}），轉生後自動重置！`, 'info');
         return;
       }
-      if ((state.game.gold || 0) < SINGULARITY_CAP_SMELT_REQ_GOLD) {
-        showToast(`金幣尚未達超熔門檻（需要 ${fmtNum(SINGULARITY_CAP_SMELT_REQ_GOLD)} G）`, 'danger');
+      if ((state.game.gold || 0) < plan.goldReq) {
+        showToast(`金幣尚未達本輪超熔門檻（需要 ${fmtNum(plan.goldReq)} G）`, 'danger');
         return;
       }
-      if ((state.game.abyssDust || 0) < SINGULARITY_CAP_SMELT_DUST) {
-        showToast(`虛空星塵不足（需要 ✦ ${fmtNum(SINGULARITY_CAP_SMELT_DUST)}）`, 'danger');
+      if (plan.affordableBatches <= 0) {
+        showToast(`虛空星塵不足（每次需 ✦ ${fmtNum(SINGULARITY_OVERMELT_DUST)}）`, 'danger');
         return;
       }
-      const coresGain = Math.max(1, Math.round(SINGULARITY_CAP_SMELT_BASE_CORES * sum.coreYieldMult));
       state.game.gold = Math.min(Math.floor(state.game.gold * 0.001), 1e287);
-      state.game.abyssDust -= SINGULARITY_CAP_SMELT_DUST;
-      sg.totalDustSpent += SINGULARITY_CAP_SMELT_DUST;
-      sg.capSmeltCount += 1;
-      sg.cores += coresGain;
-      sg.totalSmeltedCores += coresGain;
+      state.game.abyssDust -= plan.totalDust;
+      sg.totalDustSpent += plan.totalDust;
+      sg.prestigeSmeltCount = (sg.prestigeSmeltCount || 0) + plan.affordableBatches;
+      sg.cores += plan.totalCores;
+      sg.totalSmeltedCores += plan.totalCores;
       invalidatePerfCaches();
       if (typeof playSfx === 'function') playSfx('gacha_rare');
       if (state.settings && state.settings.confettiEnabled && typeof confetti === 'function') {
-        try { confetti({ particleCount: 55, spread: 65, origin: { y: 0.55 } }); } catch (_) {}
+        try { confetti({ particleCount: plan.affordableBatches > 1 ? 80 : 55, spread: 70, origin: { y: 0.55 } }); } catch (_) {}
       }
       saveState();
       updateHUD();
       if (currentTab === 'battle' && battleDrawerTab === 'artifacts') renderBattleDrawer();
       updateBattleHudLive(true);
-      showToast(`🔥 封頂超熔完成！金庫已清空壓縮，獲得 🪙 +${fmtNum(coresGain)} 星金核（今日 ${sg.capSmeltCount}/${sum.capSmeltLimit}）`, 'gold');
+      showToast(`🔥 奇點超熔 ×${plan.affordableBatches} 完成！金庫已壓縮，獲得 🪙 +${fmtNum(plan.totalCores)} 星金核（本輪 ${sg.prestigeSmeltCount}/${sum.overmeltLimit}）`, 'gold');
       openSingularityVaultModal('core', { preserveScroll: true });
     }
 
@@ -5215,9 +5268,9 @@
 
     function formatSingularityAxisEffect(axisId, sum) {
       if (axisId === 'relic') return `轉生聖物點 ${fmtMultCompact(sum.relicMult)}`;
-      if (axisId === 'sp') return `轉生 SP ${fmtMultCompact(sum.spMult)} · 換匯 +${sum.spBatchAmt} SP/批`;
-      if (axisId === 'gold') return `怪物金幣 ${fmtMultCompact(sum.goldMult)} · 核產量 ×${sum.coreYieldMult.toFixed(2)}`;
-      return `換匯聖物 ×${sum.arbitrageRelicMult.toFixed(2)} · 星塵省 ${Math.round((1 - sum.arbitrageDustDisc) * 100)}%`;
+      if (axisId === 'sp') return `轉生 SP ${fmtMultCompact(sum.spMult)} · 換匯 +${fmtNum(sum.spBatchAmt)} SP/批`;
+      if (axisId === 'gold') return `怪物金幣 ${fmtMultCompact(sum.goldMult)} · 核產量 ${fmtMultCompact(sum.coreYieldMult)}`;
+      return `換匯聖物 ${fmtMultCompact(sum.arbitrageRelicMult)} · 星塵省 ${Math.round((1 - sum.arbitrageDustDisc) * 100)}%`;
     }
 
     function openSingularityVaultModal(tab = null, opts = {}) {
@@ -5240,17 +5293,17 @@
 
       let bodyHtml = '';
       if (singularityVaultTab === 'core') {
-        let reactorHtml = '';
+        const goldMatched = typeof isEquipPresetMatched === 'function' ? isEquipPresetMatched('gold') : true;
+        let ladderHtml = '';
         if (!sum.ladderDone) {
           const nextCost = getSingularityLadderCost(sg.smeltTier);
           const onePlan = previewSingularityLadderSmelt(gold, 1);
           const allPlan = previewSingularityLadderSmelt(gold, Infinity);
           const pct = Math.min(100, Math.round((sg.smeltTier / SINGULARITY_LADDER_MAX_TIER) * 100));
-          const goldMatched = typeof isEquipPresetMatched === 'function' ? isEquipPresetMatched('gold') : true;
-          reactorHtml = `
+          ladderHtml = `
             <div class="rounded-2xl p-3 bg-gradient-to-br from-amber-500/12 via-obsidian-950/95 to-fuchsia-500/10 border border-amber-400/45 space-y-2.5">
               <div class="flex items-center justify-between gap-2 flex-wrap">
-                <div class="text-xs font-extrabold text-amber-300 flex items-center gap-1.5">🔥 金幣壓縮反應爐｜常規階梯鑄造</div>
+                <div class="text-xs font-extrabold text-amber-300 flex items-center gap-1.5">🪙 金幣壓縮反應爐｜常規階梯首破鑄造</div>
                 <span class="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-[10px] font-mono font-bold text-amber-200">${sg.smeltTier} / ${SINGULARITY_LADDER_MAX_TIER} 階</span>
               </div>
               <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden">
@@ -5269,37 +5322,47 @@
                 </button>
               </div>
               <div class="flex items-center justify-between gap-2 text-[10px] text-slate-400">
-                <span>完成 108 階後開啟「每日封頂超熔」；進度永久保留不受轉生影響</span>
+                <span>永久一次性首破獎勵；完成 108 階後每轉超熔產量額外 ×1.50</span>
                 ${!goldMatched ? `<button type="button" onclick="applyEquipPreset('gold', { silent: true }); openSingularityVaultModal('core', { preserveScroll: true });" class="px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-400/45 text-amber-200 font-bold shrink-0">💰 切金錢套</button>` : ''}
               </div>
             </div>
           `;
         } else {
-          const coresGain = Math.max(1, Math.round(SINGULARITY_CAP_SMELT_BASE_CORES * sum.coreYieldMult));
-          const hasGold = gold >= SINGULARITY_CAP_SMELT_REQ_GOLD;
-          const hasDust = dust >= SINGULARITY_CAP_SMELT_DUST;
-          const canMelt = sum.capSmeltRem > 0 && hasGold && hasDust;
-          const goldMatched = typeof isEquipPresetMatched === 'function' ? isEquipPresetMatched('gold') : true;
-          reactorHtml = `
-            <div class="rounded-2xl p-3 bg-gradient-to-br from-rose-500/15 via-obsidian-950/95 to-amber-500/12 border border-rose-400/45 space-y-2.5">
-              <div class="flex items-center justify-between gap-2 flex-wrap">
-                <div class="text-xs font-extrabold text-rose-300 flex items-center gap-1.5">🔥 封頂超熔模式（已畢業 108 階）</div>
-                <span class="px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/45 text-[10px] font-mono font-bold text-rose-200">今日 ${sum.capSmeltUsed} / ${sum.capSmeltLimit}</span>
-              </div>
-              <div class="text-[11px] text-slate-300 leading-snug">
-                消耗 <strong class="font-mono text-amber-200">✦ ${SINGULARITY_CAP_SMELT_DUST}</strong> 並將當局封頂金庫清空壓縮至低位，提煉 <strong class="font-mono text-amber-300">🪙 +${fmtNum(coresGain)} 星金核</strong>！
-              </div>
-              <div class="flex items-center justify-between gap-2 text-[10px] flex-wrap">
-                <span class="${hasGold ? 'text-emerald-300' : 'text-rose-300'} font-bold">${hasGold ? '✓' : '✕'} 金幣門檻：${fmtNum(SINGULARITY_CAP_SMELT_REQ_GOLD)} G</span>
-                <span class="${hasDust ? 'text-emerald-300' : 'text-rose-300'} font-bold">${hasDust ? '✓' : '✕'} 星塵：✦ ${SINGULARITY_CAP_SMELT_DUST}</span>
-                ${!goldMatched ? `<button type="button" onclick="applyEquipPreset('gold', { silent: true }); openSingularityVaultModal('core', { preserveScroll: true });" class="px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-400/45 text-amber-200 font-bold">💰 一鍵切金錢套</button>` : ''}
-              </div>
-              <button type="button" onclick="executeSingularityCapOvermelt()" ${!canMelt ? 'disabled' : ''} class="w-full py-2.5 rounded-xl text-xs font-extrabold transition ${canMelt ? 'bg-gradient-to-r from-rose-500 via-amber-400 to-fuchsia-400 hover:brightness-110 text-obsidian-950' : 'bg-slate-800 text-slate-500'}">
-                ${sum.capSmeltRem <= 0 ? '今日超熔次數已滿（明日重置）' : canMelt ? `🔥 立即清空金庫超熔 (+🪙${fmtNum(coresGain)})` : '資源尚未達標'}
-              </button>
+          ladderHtml = `
+            <div class="rounded-xl px-3 py-2 bg-gradient-to-r from-emerald-500/15 via-amber-500/12 to-fuchsia-500/15 border border-emerald-400/45 text-[11px] font-extrabold text-emerald-200 flex items-center justify-between gap-2 flex-wrap">
+              <span>👑 常規階梯 108/108 已畢業｜每轉奇點超熔產量額外 ×1.50</span>
+              <span class="font-mono text-[10px] text-amber-200">永久生效</span>
             </div>
           `;
         }
+        const omOne = previewSingularityOvermelt(false);
+        const omAll = previewSingularityOvermelt(true);
+        const overmeltHtml = `
+          <div class="rounded-2xl p-3 bg-gradient-to-br from-rose-500/15 via-obsidian-950/95 to-amber-500/12 border border-rose-400/45 space-y-2.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="text-xs font-extrabold text-rose-300 flex items-center gap-1.5">🔥 每轉奇點超熔（轉生重置次數）</div>
+              <span class="px-2 py-0.5 rounded-full border text-[10px] font-mono font-bold ${sum.overmeltRem > 0 ? 'bg-emerald-500/15 border-emerald-400/45 text-emerald-200' : 'bg-rose-500/20 border-rose-400/45 text-rose-200'}">本輪 ${sum.overmeltUsed} / ${sum.overmeltLimit}</span>
+            </div>
+            <div class="text-[11px] text-slate-300 leading-snug">
+              依當局金幣數量級壓縮提煉 <strong class="font-mono text-amber-300">🪙 +${fmtNum(omOne.perMeltCores)} 星金核／次</strong>（轉生後次數自動補滿；一鍵全熔不重複壓縮損失產量）。
+            </div>
+            <div class="flex items-center justify-between gap-x-2.5 gap-y-1 text-[10px] flex-wrap">
+              <span class="${omOne.stageOk ? 'text-emerald-300' : 'text-rose-300'} font-bold">${omOne.stageOk ? '✓' : '✕'} 當局 ≥ 10,000 關</span>
+              <span class="${omOne.goldOk ? 'text-emerald-300' : 'text-rose-300'} font-bold">${omOne.goldOk ? '✓' : '✕'} 金幣 ≥ ${fmtNum(omOne.goldReq)} G</span>
+              <span class="${dust >= SINGULARITY_OVERMELT_DUST ? 'text-emerald-300' : 'text-rose-300'} font-bold">${dust >= SINGULARITY_OVERMELT_DUST ? '✓' : '✕'} 星塵 ✦${SINGULARITY_OVERMELT_DUST}/次</span>
+              ${!goldMatched ? `<button type="button" onclick="applyEquipPreset('gold', { silent: true }); openSingularityVaultModal('core', { preserveScroll: true });" class="px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-400/45 text-amber-200 font-bold">💰 切金錢套</button>` : ''}
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="executeSingularityCapOvermelt(false)" ${!omOne.canMelt ? 'disabled' : ''} class="flex-1 py-2 px-2 rounded-xl text-xs font-extrabold transition ${omOne.canMelt ? 'bg-rose-500 hover:bg-rose-400 text-white' : 'bg-slate-800 text-slate-500'}">
+                ${sum.overmeltRem <= 0 ? '本輪次數已滿' : `超熔 1 次 (+🪙${fmtNum(omOne.totalCores)})`}
+              </button>
+              <button type="button" onclick="executeSingularityCapOvermelt(true)" ${!omAll.canMelt ? 'disabled' : ''} class="flex-1 py-2 px-2 rounded-xl text-xs font-extrabold transition ${omAll.canMelt ? 'bg-gradient-to-r from-rose-500 via-amber-400 to-fuchsia-400 hover:brightness-110 text-obsidian-950' : 'bg-slate-800 text-slate-500'}">
+                ${sum.overmeltRem <= 0 ? '轉生後重置' : `一鍵全熔 ×${omAll.batches} (+🪙${fmtNum(omAll.totalCores)})`}
+              </button>
+            </div>
+          </div>
+        `;
+        const reactorHtml = `${ladderHtml}${overmeltHtml}`;
 
         const milestonesHtml = `
           <div class="rounded-xl bg-obsidian-950/90 border border-fuchsia-500/35 overflow-hidden">
@@ -5392,7 +5455,7 @@
                   ${[1, 10, 'MAX'].map(m => `<button type="button" onclick="setSingularityRelicExchMult(${typeof m === 'string' ? `'${m}'` : m})" class="px-2 py-0.5 rounded text-[10px] font-bold transition ${singularityRelicExchMult === m ? 'bg-violet-500 text-white' : 'text-slate-400 hover:text-slate-200'}">${m === 'MAX' ? 'MAX' : `×${m}`}</button>`).join('')}
                 </div>
               </div>
-              <div class="text-[10px] text-slate-400 leading-snug">不需星金核、隨時即換即用！錨定最高關轉生聖物點並享套利核心放大（目前 ×${sum.arbitrageRelicMult.toFixed(2)}）。</div>
+              <div class="text-[10px] text-slate-400 leading-snug">不需星金核、隨時即換即用！錨定最高關轉生聖物點並享套利核心放大（目前 ${fmtMultCompact(sum.arbitrageRelicMult)}）。</div>
               <div class="flex items-center justify-between gap-2 text-[11px]">
                 <span class="text-slate-300">預估獲得：<strong class="font-mono text-violet-200">+${fmtNum(rTotal)} 聖物點</strong></span>
                 <span class="font-mono text-amber-200 font-bold">✦ ${fmtNum(rCostDust)}</span>
@@ -5410,7 +5473,7 @@
                   ${[1, 10].map(m => `<button type="button" onclick="setSingularitySpExchMult(${m})" class="px-2 py-0.5 rounded text-[10px] font-bold transition ${singularitySpExchMult === m ? 'bg-indigo-500 text-white' : 'text-slate-400 hover:text-slate-200'}">×${m}</button>`).join('')}
                 </div>
               </div>
-              <div class="text-[10px] text-slate-400 leading-snug">永久保留、無硬上限（已累計兌換 ${fmtNum(sg.spExchangedTotal)} 批）；目前每批產出 <strong class="text-indigo-200">+${sum.spBatchAmt} SP</strong>，星塵享套利折扣省 ${Math.round((1 - sum.arbitrageDustDisc) * 100)}%。</div>
+              <div class="text-[10px] text-slate-400 leading-snug">永久保留、無硬上限（已累計兌換 ${fmtNum(sg.spExchangedTotal)} 批）；目前每批產出 <strong class="text-indigo-200">+${fmtNum(sum.spBatchAmt)} SP</strong>，星塵享套利折扣省 ${Math.round((1 - sum.arbitrageDustDisc) * 100)}%。</div>
               <div class="flex items-center justify-between gap-2 text-[11px] flex-wrap">
                 <span class="text-slate-300">獲得：<strong class="font-mono text-indigo-200">+${fmtNum(spPlan.totalSp)} SP</strong></span>
                 <span class="font-mono font-bold text-amber-200">🪙 ${fmtNum(spPlan.totalCores)} ＋ ✦ ${fmtNum(spPlan.totalDust)}</span>
@@ -5544,36 +5607,36 @@
 
     const ASTRAL_GACHA_CHIPS = [
       // === 🪙 黃金財閥 (6: R2 / SR1 / SSR1 / UR1 / EX1) ===
-      { id: 'ag_w_r1', faction: 'wealth', rarity: 'R', name: '微光鑄幣機', icon: 'coins', desc: '獨立放大怪物與魔王金幣掉落倍率', fmtEffect: (u) => `金幣掉落 ×${(1 + 0.12 * u).toFixed(2)}` },
-      { id: 'ag_w_r2', faction: 'wealth', rarity: 'R', name: '暴富機率核', icon: 'dices', desc: '獨立放大暴富金幣的爆發倍率', fmtEffect: (u) => `暴富倍率 ×${(1 + 0.10 * u).toFixed(2)}` },
-      { id: 'ag_w_sr1', faction: 'wealth', rarity: 'SR', name: '離線金庫閥', icon: 'vault', desc: '獨立放大離線自動巡航收益效率', fmtEffect: (u) => `離線效率 ×${(1 + 0.14 * u).toFixed(2)}` },
-      { id: 'ag_w_ssr1', faction: 'wealth', rarity: 'SSR', name: '輪迴資本印', icon: 'landmark', desc: '放大轉生起始金幣與怪物金幣掉落', fmtEffect: (u) => `起始金幣 ×${(1 + 0.35 * u).toFixed(2)} · 金幣 ×${(1 + 0.08 * u).toFixed(2)}` },
-      { id: 'ag_w_ur1', faction: 'wealth', rarity: 'UR', name: '奇點煉金爐', icon: 'flame', desc: '大幅放大金幣掉落，並提升奇點星金核產量', fmtEffect: (u) => `金幣 ×${(1 + 0.35 * u).toFixed(2)} · 星金核 +${Math.round(Math.min(3.0, 0.04 * u) * 100)}%` },
-      { id: 'ag_w_ex1', faction: 'wealth', rarity: 'EX', name: '奇點原核・萬金矩陣', icon: 'crown', desc: '同步放大三大經濟倍率，並強化開箱聖物／星金核彩蛋機率與產量', fmtEffect: (u) => `金／聖／塵 ×${(1 + 0.25 * u).toFixed(2)} · 彩蛋 +${Math.round(Math.min(2.5, 0.12 * u) * 100)}%` },
+      { id: 'ag_w_r1', faction: 'wealth', rarity: 'R', name: '微光鑄幣機', icon: 'coins', desc: '獨立放大怪物與魔王金幣掉落倍率', fmtEffect: (u) => `金幣掉落 ${fmtMultCompact(1 + 0.12 * u)}` },
+      { id: 'ag_w_r2', faction: 'wealth', rarity: 'R', name: '暴富機率核', icon: 'dices', desc: '獨立放大暴富金幣的爆發倍率', fmtEffect: (u) => `暴富倍率 ${fmtMultCompact(1 + 0.10 * u)}` },
+      { id: 'ag_w_sr1', faction: 'wealth', rarity: 'SR', name: '離線金庫閥', icon: 'vault', desc: '獨立放大離線自動巡航收益效率', fmtEffect: (u) => `離線效率 ${fmtMultCompact(1 + 0.14 * u)}` },
+      { id: 'ag_w_ssr1', faction: 'wealth', rarity: 'SSR', name: '輪迴資本印', icon: 'landmark', desc: '放大轉生起始金幣與怪物金幣掉落', fmtEffect: (u) => `起始金幣 ${fmtMultCompact(1 + 0.35 * u)} · 金幣 ${fmtMultCompact(1 + 0.08 * u)}` },
+      { id: 'ag_w_ur1', faction: 'wealth', rarity: 'UR', name: '奇點煉金爐', icon: 'flame', desc: '大幅放大金幣掉落，並提升奇點星金核產量', fmtEffect: (u) => `金幣 ${fmtMultCompact(1 + 0.35 * u)} · 星金核 +${Math.round(Math.min(3.0, 0.04 * u) * 100)}%` },
+      { id: 'ag_w_ex1', faction: 'wealth', rarity: 'EX', name: '奇點原核・萬金矩陣', icon: 'crown', desc: '同步放大三大經濟倍率，並強化開箱聖物／星金核彩蛋機率與產量', fmtEffect: (u) => `金／聖／塵 ${fmtMultCompact(1 + 0.25 * u)} · 彩蛋 +${Math.round(Math.min(2.5, 0.12 * u) * 100)}%` },
 
       // === ✨ 輪迴聖殿 (6: R2 / SR2 / SSR1 / UR1) ===
-      { id: 'ag_r_r1', faction: 'reincarnation', rarity: 'R', name: '聖源導流晶', icon: 'sparkles', desc: '獨立放大轉生聖物點最終獲取量', fmtEffect: (u) => `轉生聖物 ×${(1 + 0.10 * u).toFixed(2)}` },
+      { id: 'ag_r_r1', faction: 'reincarnation', rarity: 'R', name: '聖源導流晶', icon: 'sparkles', desc: '獨立放大轉生聖物點最終獲取量', fmtEffect: (u) => `轉生聖物 ${fmtMultCompact(1 + 0.10 * u)}` },
       { id: 'ag_r_r2', faction: 'reincarnation', rarity: 'R', name: '探索減免印', icon: 'badge-percent', desc: '平滑降低聖物探索與升級消耗（上限半價）', fmtEffect: (u) => `聖物費 -${Math.round((1 - Math.max(0.50, 1 / (1 + 0.035 * u))) * 100)}%` },
       { id: 'ag_r_sr1', faction: 'reincarnation', rarity: 'SR', name: '神經算力晶', icon: 'cpu', desc: '獨立放大轉生天賦點 (SP) 獲取量', fmtEffect: (u) => `轉生 SP +${Math.round(0.05 * u * 100)}%` },
-      { id: 'ag_r_sr2', faction: 'reincarnation', rarity: 'SR', name: '日行聖光核', icon: 'sun', desc: '放大運動／日記與每日裂隙結算的動態聖物點', fmtEffect: (u) => `動態聖物 ×${(1 + 0.12 * u).toFixed(2)}` },
-      { id: 'ag_r_ssr1', faction: 'reincarnation', rarity: 'SSR', name: '超頻節約矩陣', icon: 'gauge', desc: '降低聖物星界超頻雙資源消耗，並強化轉生聖物點', fmtEffect: (u) => `超頻費 -${Math.round((1 - Math.max(0.55, 1 / (1 + 0.03 * u))) * 100)}% · 聖物 ×${(1 + 0.08 * u).toFixed(2)}` },
-      { id: 'ag_r_ur1', faction: 'reincarnation', rarity: 'UR', name: '永恆輪迴星環', icon: 'orbit', desc: '大幅放大轉生聖物點與轉生 SP 獲取量', fmtEffect: (u) => `轉生聖物 ×${(1 + 0.28 * u).toFixed(2)} · SP +${Math.round(0.08 * u * 100)}%` },
+      { id: 'ag_r_sr2', faction: 'reincarnation', rarity: 'SR', name: '日行聖光核', icon: 'sun', desc: '放大運動／日記與每日裂隙結算的動態聖物點', fmtEffect: (u) => `動態聖物 ${fmtMultCompact(1 + 0.12 * u)}` },
+      { id: 'ag_r_ssr1', faction: 'reincarnation', rarity: 'SSR', name: '超頻節約矩陣', icon: 'gauge', desc: '降低聖物星界超頻雙資源消耗，並強化轉生聖物點', fmtEffect: (u) => `超頻費 -${Math.round((1 - Math.max(0.55, 1 / (1 + 0.03 * u))) * 100)}% · 聖物 ${fmtMultCompact(1 + 0.08 * u)}` },
+      { id: 'ag_r_ur1', faction: 'reincarnation', rarity: 'UR', name: '永恆輪迴星環', icon: 'orbit', desc: '大幅放大轉生聖物點與轉生 SP 獲取量', fmtEffect: (u) => `轉生聖物 ${fmtMultCompact(1 + 0.28 * u)} · SP +${Math.round(0.08 * u * 100)}%` },
 
       // === 🌌 虛空工坊 (6: R1 / SR1 / SSR2 / UR1 / EX1) ===
-      { id: 'ag_v_r1', faction: 'voidforge', rarity: 'R', name: '星塵收集器', icon: 'star', desc: '獨立放大所有來源的虛空星塵倍率', fmtEffect: (u) => `虛空星塵 ×${(1 + 0.06 * u).toFixed(2)}` },
-      { id: 'ag_v_sr1', faction: 'voidforge', rarity: 'SR', name: '超限節約芯', icon: 'shield-check', desc: '降低裝備星界超限星塵消耗，並提升全局星塵', fmtEffect: (u) => `超限費 -${Math.round((1 - Math.max(0.50, 1 / (1 + 0.035 * u))) * 100)}% · 星塵 ×${(1 + 0.04 * u).toFixed(2)}` },
-      { id: 'ag_v_ssr1', faction: 'voidforge', rarity: 'SSR', name: '重鑄淬鍊芯', icon: 'hammer', desc: '降低雙星界詞條重鑄星塵（最低 12 塵），並增加轉生星塵', fmtEffect: (u) => `重鑄費 -${Math.round((1 - Math.max(0.48, 1 / (1 + 0.032 * u))) * 100)}% · 轉生星塵 ×${(1 + 0.08 * u).toFixed(2)}` },
-      { id: 'ag_v_ssr2', faction: 'voidforge', rarity: 'SSR', name: '裂隙豐收儀', icon: 'radar', desc: '額外放大深淵裂隙首通、每日結算與滿貫星塵禮包', fmtEffect: (u) => `裂隙星塵 ×${(1 + 0.09 * u).toFixed(2)}` },
-      { id: 'ag_v_ur1', faction: 'voidforge', rarity: 'UR', name: '高維套利晶片', icon: 'repeat', desc: '強化全局星塵、奇點換匯聖物產量與換匯星塵折扣', fmtEffect: (u) => `星塵 ×${(1 + 0.16 * u).toFixed(2)} · 換匯聖物 ×${(1 + 0.10 * u).toFixed(2)} · 換匯費 -${Math.round((1 - Math.max(0.50, 1 / (1 + 0.025 * u))) * 100)}%` },
-      { id: 'ag_v_ex1', faction: 'voidforge', rarity: 'EX', name: '時空原核・雙重回響', icon: 'infinity', desc: '轉蛋機率觸發雙倍碎片回響，並放大全部陣營共鳴倍率', fmtEffect: (u) => `回響率 ${u > 0 ? Math.round(Math.min(0.50, 0.10 + 0.022 * u) * 100) : 0}% · 共鳴增幅 ×${Math.min(4.0, 1 + 0.10 * u).toFixed(2)}` },
+      { id: 'ag_v_r1', faction: 'voidforge', rarity: 'R', name: '星塵收集器', icon: 'star', desc: '獨立放大所有來源的虛空星塵倍率', fmtEffect: (u) => `虛空星塵 ${fmtMultCompact(1 + 0.06 * u)}` },
+      { id: 'ag_v_sr1', faction: 'voidforge', rarity: 'SR', name: '超限節約芯', icon: 'shield-check', desc: '降低裝備星界超限星塵消耗，並提升全局星塵', fmtEffect: (u) => `超限費 -${Math.round((1 - Math.max(0.50, 1 / (1 + 0.035 * u))) * 100)}% · 星塵 ${fmtMultCompact(1 + 0.04 * u)}` },
+      { id: 'ag_v_ssr1', faction: 'voidforge', rarity: 'SSR', name: '重鑄淬鍊芯', icon: 'hammer', desc: '降低雙星界詞條重鑄星塵（最低 12 塵），並增加轉生星塵', fmtEffect: (u) => `重鑄費 -${Math.round((1 - Math.max(0.48, 1 / (1 + 0.032 * u))) * 100)}% · 轉生星塵 ${fmtMultCompact(1 + 0.08 * u)}` },
+      { id: 'ag_v_ssr2', faction: 'voidforge', rarity: 'SSR', name: '裂隙豐收儀', icon: 'radar', desc: '額外放大深淵裂隙首通、每日結算與滿貫星塵禮包', fmtEffect: (u) => `裂隙星塵 ${fmtMultCompact(1 + 0.09 * u)}` },
+      { id: 'ag_v_ur1', faction: 'voidforge', rarity: 'UR', name: '高維套利晶片', icon: 'repeat', desc: '強化全局星塵、奇點換匯聖物產量與換匯星塵折扣', fmtEffect: (u) => `星塵 ${fmtMultCompact(1 + 0.16 * u)} · 換匯聖物 ${fmtMultCompact(1 + 0.10 * u)} · 換匯費 -${Math.round((1 - Math.max(0.50, 1 / (1 + 0.025 * u))) * 100)}%` },
+      { id: 'ag_v_ex1', faction: 'voidforge', rarity: 'EX', name: '時空原核・雙重回響', icon: 'infinity', desc: '轉蛋機率觸發雙倍碎片回響，並放大全部陣營共鳴倍率', fmtEffect: (u) => `回響率 ${u > 0 ? Math.round(Math.min(0.50, 0.10 + 0.022 * u) * 100) : 0}% · 共鳴增幅 ${fmtMultCompact(Math.min(4.0, 1 + 0.10 * u))}` },
 
       // === 🌿 自律共鳴 (6: R2 / SR2 / SSR1 / UR1) ===
-      { id: 'ag_d_r1', faction: 'discipline', rarity: 'R', name: '自律催化晶', icon: 'leaf', desc: '獨立放大生活紀錄金幣與魔力獎勵倍率', fmtEffect: (u) => `生活獎勵 ×${(1 + 0.12 * u).toFixed(2)}` },
-      { id: 'ag_d_r2', faction: 'discipline', rarity: 'R', name: '魔能儲電容', icon: 'battery-charging', desc: '同步放大魔力上限與每秒自動回魔速率', fmtEffect: (u) => `魔力／回魔 ×${(1 + 0.08 * u).toFixed(2)}` },
+      { id: 'ag_d_r1', faction: 'discipline', rarity: 'R', name: '自律催化晶', icon: 'leaf', desc: '獨立放大生活紀錄金幣與魔力獎勵倍率', fmtEffect: (u) => `生活獎勵 ${fmtMultCompact(1 + 0.12 * u)}` },
+      { id: 'ag_d_r2', faction: 'discipline', rarity: 'R', name: '魔能儲電容', icon: 'battery-charging', desc: '同步放大魔力上限與每秒自動回魔速率', fmtEffect: (u) => `魔力／回魔 ${fmtMultCompact(1 + 0.08 * u)}` },
       { id: 'ag_d_sr1', faction: 'discipline', rarity: 'SR', name: '超載穩壓芯', icon: 'timer', desc: '延長生活自律超載、狂暴與黃金狂潮持續時間', fmtEffect: (u) => `自律 Buff 時長 +${Math.round((Math.min(2.2, 1 + 0.08 * u) - 1) * 100)}%` },
       { id: 'ag_d_sr2', faction: 'discipline', rarity: 'SR', name: '超頻延時芯', icon: 'clock', desc: '延長主動技能【超頻疾風】與【黃金駭客】持續時間', fmtEffect: (u) => `雙技延長 +${Math.min(60, 1.5 * u).toFixed(1)} 秒` },
-      { id: 'ag_d_ssr1', faction: 'discipline', rarity: 'SSR', name: '巡航增程儀', icon: 'compass', desc: '提升離線自動推關比例／底限與離線收益效率', fmtEffect: (u) => `離線上限 +${(Math.min(0.12, 0.006 * u) * 100).toFixed(1)}%／+${Math.min(3000, 150 * Math.floor(u))}關 · 效率 ×${(1 + 0.10 * u).toFixed(2)}` },
-      { id: 'ag_d_ur1', faction: 'discipline', rarity: 'UR', name: '永恆自律聖徽', icon: 'award', desc: '同步強化生活獎勵、離線效率與魔力上限／回魔', fmtEffect: (u) => `生活 ×${(1 + 0.25 * u).toFixed(2)} · 離線 ×${(1 + 0.20 * u).toFixed(2)} · 魔力 ×${(1 + 0.15 * u).toFixed(2)}` }
+      { id: 'ag_d_ssr1', faction: 'discipline', rarity: 'SSR', name: '巡航增程儀', icon: 'compass', desc: '提升離線自動推關比例／底限與離線收益效率', fmtEffect: (u) => `離線上限 +${(Math.min(0.12, 0.006 * u) * 100).toFixed(1)}%／+${Math.min(3000, 150 * Math.floor(u))}關 · 效率 ${fmtMultCompact(1 + 0.10 * u)}` },
+      { id: 'ag_d_ur1', faction: 'discipline', rarity: 'UR', name: '永恆自律聖徽', icon: 'award', desc: '同步強化生活獎勵、離線效率與魔力上限／回魔', fmtEffect: (u) => `生活 ${fmtMultCompact(1 + 0.25 * u)} · 離線 ${fmtMultCompact(1 + 0.20 * u)} · 魔力 ${fmtMultCompact(1 + 0.15 * u)}` }
     ];
     const ASTRAL_CHIP_MAP = Object.fromEntries(ASTRAL_GACHA_CHIPS.map(c => [c.id, c]));
 
@@ -5951,7 +6014,8 @@
         if (Math.random() < coreChance) {
           const rollC = Math.random();
           const baseCore = rollC < 0.70 ? 1 : (rollC < 0.94 ? 2 : 3);
-          jackpotCores = Math.max(1, Math.round(baseCore * (1 + sum.jackpotEggBoost * 0.4)));
+          const singCoreYield = (typeof getSingularitySummary === 'function') ? getSingularitySummary().coreYieldMult : 1;
+          jackpotCores = Math.max(1, Math.round(baseCore * (1 + sum.jackpotEggBoost * 0.4) * singCoreYield));
           const sg = ensureSingularityState();
           sg.cores = (sg.cores || 0) + jackpotCores;
           ag.totalJackpotCores = (ag.totalJackpotCores || 0) + jackpotCores;
@@ -6519,7 +6583,16 @@
     function calcArtifactEffectValue(art, lv) {
       const safeLv = Math.min(getArtifactMaxLv(art), Math.max(0, lv || 0));
       const ocMult = getArtifactOverdriveSingleMult(getArtifactOverdriveLv(art && art.id));
-      return safeLv * art.perLv * ocMult;
+      const lin = safeLv * art.perLv * ocMult;
+      if (art && !(art.maxLv > 0) && safeLv > 60) {
+        const over = safeLv - 60;
+        const isRelicArt = art.id === 'art_18';
+        const resBase = isRelicArt ? 1.008 : 1.022;
+        const resCapLg = isRelicArt ? 25 : 60;
+        const resMult = Math.pow(10, Math.min(resCapLg, over * Math.log10(resBase)));
+        return safeMulCap(lin, resMult, 1e80);
+      }
+      return lin;
     }
 
     function formatArtifactCurrentBonus(art, lv) {
@@ -6529,6 +6602,7 @@
       if (art.effect === 'costDown' || art.effect === 'cdr' || art.effect === 'mobHpDown') return `目前 -${(val * 100).toFixed(1)}%`;
       if (['critChance', 'doubleSlash', 'stageSkip', 'jackpot', 'bonusChest'].includes(art.effect)) return `目前 +${(val * 100).toFixed(1)}%`;
       if (art.effect === 'streakSynergy') return `目前 +${(val * 100).toFixed(1)}%/天`;
+      if (val >= 100) return `目前 ${fmtMultCompact(1 + val)}`;
       return `目前 +${fmtNum(Math.round(val * 100))}%`;
     }
 
@@ -6539,7 +6613,7 @@
         ARTIFACT_CATALOG.forEach(a => {
           const lv = arts[a.id] || 0;
           if (lv <= 0) return;
-          map[a.effect] = (map[a.effect] || 0) + calcArtifactEffectValue(a, lv);
+          map[a.effect] = safeClampNum((map[a.effect] || 0) + calcArtifactEffectValue(a, lv), 1e80);
         });
         return map;
       });
@@ -6595,6 +6669,65 @@
       return _getSkillTreeSumMap()[effect] || 0;
     }
 
+    function _calcInfPowMult(lv, linRate, pwr, piv, cap) {
+      if (lv <= 0) return 1;
+      const lg = Math.log10(1 + linRate * lv) + pwr * Math.log10(1 + lv / piv);
+      return Math.pow(10, Math.min(Math.log10(cap), lg));
+    }
+
+    function _calcInfApPowMult(lv, linRate, expBase, cap) {
+      if (lv <= 0) return 1;
+      const lg = Math.log10(1 + linRate * lv)
+        + Math.min(lv, 250) * Math.log10(expBase)
+        + 1.2 * Math.log10(1 + Math.max(0, lv - 250) / 40);
+      return Math.pow(10, Math.min(Math.log10(cap), lg));
+    }
+
+    function calcOverflowSkillNodeMults(skId, lv) {
+      const l = Math.max(0, Math.floor(Number(lv) || 0));
+      if (skId === 'sk_inf_sp') {
+        return { dmg: _calcInfPowMult(l, 0.20, 0.75, 25, 1e35) };
+      }
+      if (skId === 'sk_d6') {
+        return {
+          dmg: _calcInfPowMult(l, 0.25, 0.75, 25, 1e35),
+          relic: _calcInfPowMult(l, 0.15, 0.65, 30, 1e25)
+        };
+      }
+      if (skId === 'sk_inf_looter') {
+        return {
+          gold: _calcInfPowMult(l, 0.25, 0.65, 25, 1e30),
+          relic: _calcInfPowMult(l, 0.15, 0.65, 30, 1e25)
+        };
+      }
+      if (skId === 'sk_inf_ap') {
+        return {
+          dmg: _calcInfApPowMult(l, 0.12, 1.028, 1e30),
+          relic: _calcInfApPowMult(l, 0.10, 1.022, 1e20)
+        };
+      }
+      return { dmg: 1, gold: 1, relic: 1 };
+    }
+
+    function getOverflowSkillMults() {
+      return _cached('overflowSkillMults', String(_perfCacheEpoch), 500, () => {
+        const t = (state && state.game && state.game.skillsTree) ? state.game.skillsTree : {};
+        const infSp = calcOverflowSkillNodeMults('sk_inf_sp', t.sk_inf_sp || 0);
+        const d6 = calcOverflowSkillNodeMults('sk_d6', t.sk_d6 || 0);
+        const loot = calcOverflowSkillNodeMults('sk_inf_looter', t.sk_inf_looter || 0);
+        const apInf = calcOverflowSkillNodeMults('sk_inf_ap', t.sk_inf_ap || 0);
+        return {
+          infSpDmgMult: infSp.dmg,
+          d6DmgFullMult: d6.dmg,
+          d6RelicFullMult: d6.relic,
+          infLooterGoldMult: loot.gold,
+          infLooterRelicMult: loot.relic,
+          infApDmgMult: apInf.dmg,
+          infApRelicMult: apInf.relic
+        };
+      });
+    }
+
     function getApIndependentMults() {
       return _cached('apIndepMults', String(_perfCacheEpoch), 500, () => {
         const t = (state && state.game && state.game.skillsTree) ? state.game.skillsTree : {};
@@ -6616,10 +6749,11 @@
         const d5RelicMult = 1 + getVal('sk_d5', true);
         const prestigeSpFinalMult = 1 + getVal('sk_d_t4', false);
         const dT4DmgMult = 1 + getVal('sk_d_t4', true);
-        const infApDmgMult = 1 + getVal('sk_inf_ap', false);
-        const infApRelicMult = 1 + getVal('sk_inf_ap', true);
-        const apAllFinalDmgMult = d1Lv15Mult * d5DmgMult * dT4DmgMult * infApDmgMult;
-        const apRelicFinalMult = d5RelicMult * infApRelicMult;
+        const ovSkill = getOverflowSkillMults();
+        const infApDmgMult = ovSkill.infApDmgMult;
+        const infApRelicMult = ovSkill.infApRelicMult;
+        const apAllFinalDmgMult = safeMulCap(d1Lv15Mult * d5DmgMult * dT4DmgMult, infApDmgMult, 1e40);
+        const apRelicFinalMult = safeMulCap(d5RelicMult, infApRelicMult, 1e30);
         return {
           lifeRewardFinalMult,
           d1Lv15Mult,
@@ -8663,7 +8797,7 @@
         guideId: 'endgame_singularity',
         title: '星界奇點殿堂（萬關純經濟反哺）',
         items: [
-          '第 10,000 關解鎖，轉生永久保留！透過金幣階梯鑄造與每日封頂超熔凝煉永久通貨「星金核」，承接大後期溢出的金幣與虛空星塵。',
+          '第 10,000 關解鎖，轉生永久保留！除一次性 108 階常規鑄造外，達萬關即可進行「每轉奇點超熔」提煉星金核（轉生重置次數，完成 108 階後超熔產量額外提升）。',
           '四大核心純粹反哺聖物點、天賦點、金幣飛輪與換匯效率（不直接加傷害）；高維換匯站支援純星塵換聖物點、雙通貨換 SP 及每週限量 AP（引擎非休眠狀態即可兌換）。'
         ]
       },
@@ -8853,15 +8987,18 @@
       const nowMs = Date.now();
       return _cached('samuraiSlashDmg', `${_getCombatCacheKey(nowMs)}|${_getLifeCacheKey()}`, 200, () => {
         const lv = state.game.samuraiLv || 1;
-        const milestone = Math.pow(2.35, Math.floor(lv / 25)) * getSelfMilestoneMult(SAMURAI_MILESTONES, lv, true);
-        const base = (12 + lv * 6.0) * milestone;
+        const ms25Lg = Math.floor(lv / 25) * Math.log10(2.35);
+        const selfStatic = getSelfMilestoneMult(SAMURAI_MILESTONES, lv, false);
+        const loop500Lg = lv > 1000 ? Math.floor((lv - 1000) / 500) * Math.log10(5) : 0;
+        const baseLg = Math.log10(12 + lv * 6.0) + ms25Lg + Math.log10(Math.max(1, selfStatic)) + loop500Lg;
+        const base = Math.pow(10, Math.min(280, baseLg));
         const eqDmg = getEquipStatSum('samuraiDmg') / 100;
         const sb = getSetBonusSummary();
         const ms = getMilestoneSummary();
         const lb = getLifeBuffSummary();
         const synS = getSkillSynergyStatus();
-        const realResVal = getSkillTreeSum('realityDmg');
-        const realRes = lb.overloadSec > 0 ? (1 + realResVal) : (synS.legionLife ? (1 + realResVal * 0.35) : 1);
+        const infSk = getOverflowSkillMults();
+        const realRes = lb.overloadSec > 0 ? infSk.d6DmgFullMult : (synS.legionLife ? (1 + (infSk.d6DmgFullMult - 1) * 0.35) : 1);
         const hb = getHealthStreakBuffs();
         const ovfS = getCombatOverflowSummary();
         const riftMods = typeof getAbyssRiftCombatMods === 'function' ? getAbyssRiftCombatMods() : null;
@@ -8876,10 +9013,13 @@
         );
         const nonDiscAllGlobalMult = safeMulCap(
           safeMulCap(
-            (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg'))
-              * (sb.allDmgIndepMult || 1)
-              * apMultsS.apAllFinalDmgMult
-              * (1 + getEquipCodexBonusSummary().allDmg),
+            safeMulCap(
+              (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg'))
+                * (sb.allDmgIndepMult || 1)
+                * (1 + getEquipCodexBonusSummary().allDmg),
+              safeMulCap(apMultsS.apAllFinalDmgMult, infSk.infSpDmgMult, 1e80),
+              1e160
+            ),
             safeMulCap(getStreakDamageMult(), safeMulCap(lb.dmgMult, realRes, 1e120), 1e200),
             1e240
           ),
@@ -8924,8 +9064,8 @@
         const lb = getLifeBuffSummary();
         const rateMult = 1 + getArtSum('heroRate') + getSkillTreeSum('heroRate') + eqRate + sb.heroRate + ms.heroRate;
         const synH = getSkillSynergyStatus();
-        const realResValH = getSkillTreeSum('realityDmg');
-        const realRes = lb.overloadSec > 0 ? (1 + realResValH) : (synH.legionLife ? (1 + realResValH * 0.35) : 1);
+        const infSkH = getOverflowSkillMults();
+        const realRes = lb.overloadSec > 0 ? infSkH.d6DmgFullMult : (synH.legionLife ? (1 + (infSkH.d6DmgFullMult - 1) * 0.35) : 1);
         const hb = getHealthStreakBuffs();
         const riftMods = typeof getAbyssRiftCombatMods === 'function' ? getAbyssRiftCombatMods() : null;
         const afxH = getEquipAffixSummary();
@@ -8934,13 +9074,16 @@
         const awH = typeof getArtifactAwakeningSummary === 'function' ? getArtifactAwakeningSummary() : { allFinalMult: 1, heroMult: 1 };
         const dmgMult = safeMulCap(
           safeMulCap(
-            (1 + eqHero + sb.heroDmg + ms.heroDmg)
-              * (1 + getArtSum('heroDmg') + getSkillTreeSum('heroDmg'))
-              * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg'))
-              * (sb.allDmgIndepMult || 1)
-              * (sb.heroDmgIndepMult || 1)
-              * apMultsH.apAllFinalDmgMult
-              * (1 + getEquipCodexBonusSummary().allDmg),
+            safeMulCap(
+              (1 + eqHero + sb.heroDmg + ms.heroDmg)
+                * (1 + getArtSum('heroDmg') + getSkillTreeSum('heroDmg'))
+                * (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg'))
+                * (sb.allDmgIndepMult || 1)
+                * (sb.heroDmgIndepMult || 1)
+                * (1 + getEquipCodexBonusSummary().allDmg),
+              safeMulCap(apMultsH.apAllFinalDmgMult, infSkH.infSpDmgMult, 1e80),
+              1e160
+            ),
             getStreakDamageMult(),
             1e200
           ),
@@ -9034,6 +9177,7 @@
         const discGoldBoost = (getDisciplinePerks().lifeDomain && lb.anyBoostActive) ? 2.0 : 1.0;
         const singGoldM = (typeof getSingularitySummary === 'function') ? getSingularitySummary().goldMult : 1;
         const agGoldM = (typeof getAstralGachaSummary === 'function') ? getAstralGachaSummary().goldMult : 1;
+        const infSkG = getOverflowSkillMults();
         const baseGold = safeMulCap(
           (1 + eqGold + sb.goldMult + ms.goldMult)
             * (1 + getArtSum('gold') + getSkillTreeSum('gold'))
@@ -9043,10 +9187,14 @@
             * (1 + getEquipCodexBonusSummary().gold),
           safeMulCap(
             safeMulCap(afxG.goldFinalMultVal, awG.goldMult, 1e80),
-            safeMulCap(getApIndependentMults().goldFinalMult * discGoldBoost, safeMulCap(singGoldM, agGoldM, 1e100), 1e120),
-            1e140
+            safeMulCap(
+              safeMulCap(getApIndependentMults().goldFinalMult * discGoldBoost, infSkG.infLooterGoldMult, 1e60),
+              safeMulCap(singGoldM, agGoldM, 1e100),
+              1e140
+            ),
+            1e180
           ),
-          1e200
+          1e240
         );
         const boostGold = safeMulCap(lb.goldMult, hb.goldMult || (1 + hb.goldBonus), 1e200);
         return safeMulCap(safeMulCap(baseGold, boostGold, 1e292), getDisciplineGoldMult(), 1e292);
@@ -9129,8 +9277,13 @@
 
     function getSamuraiCost(lv, disc = null) {
       const d = disc !== null ? disc : getCostDiscount();
-      const exp = lv <= 50 ? Math.pow(1.16, lv - 1) : Math.pow(1.16, 49) * Math.pow(1.075, lv - 50);
-      return Math.max(1, Math.round(15 * exp * d));
+      if (lv <= 50) {
+        return Math.max(1, Math.round(15 * Math.pow(1.16, lv - 1) * d));
+      }
+      const costLg = Math.log10(15 * d) + 49 * Math.log10(1.16) + (lv - 50) * Math.log10(1.075);
+      if (!isFinite(costLg) || costLg >= 304) return Infinity;
+      const v = Math.pow(10, costLg);
+      return Math.max(1, v < 1e15 ? Math.round(v) : v);
     }
     function getHeroCost(hero, lv, disc = null) {
       const d = disc !== null ? disc : getCostDiscount();
@@ -9154,11 +9307,13 @@
       const hiStart = Math.max(fromLv, 51);
       if (toLv > hiStart) {
         const n = toLv - hiStart;
-        const first = 15 * SAMURAI_EXP_49 * Math.pow(1.075, hiStart - 50) * d;
-        const geo = first * (Math.pow(1.075, n) - 1) / 0.075;
-        if (n <= 8 || (geo < 1e14 && n <= 400)) {
+        const firstLg = Math.log10(15 * d) + 49 * Math.log10(1.16) + (hiStart - 50) * Math.log10(1.075);
+        const endLg = firstLg + n * Math.log10(1.075);
+        if (!isFinite(endLg) || endLg >= 304) return Infinity;
+        if (n <= 8 || (endLg < 14 && n <= 400)) {
           for (let lv = hiStart; lv < toLv; lv++) total += getSamuraiCost(lv, d);
         } else {
+          const geo = (Math.pow(10, endLg) - Math.pow(10, firstLg)) / 0.075;
           total += geo < 1e15 ? Math.round(geo) : geo;
         }
       }
@@ -9212,7 +9367,7 @@
     function getNextMilestoneLv(currentLv, milestones, isSamurai = false) {
       const nextMs = (milestones || []).find(m => currentLv < m.lv);
       if (nextMs) return nextMs.lv;
-      if (isSamurai) return (Math.floor(currentLv / 500) + 1) * 500;
+      if (isSamurai) return (Math.floor(currentLv / 25) + 1) * 25;
       if (currentLv >= HERO_BASE_MAX_LV && currentLv < HERO_MAX_LV) {
         return Math.min(HERO_MAX_LV, (Math.floor(currentLv / 200) + 1) * 200);
       }
@@ -9222,19 +9377,20 @@
     function getHighestAffordableMilestone(costFn, currentLv, milestones, maxGold, maxLv = Infinity, disc = null, isSamurai = false, sumRangeFn = null) {
       if (currentLv >= maxLv || maxGold <= 0) return null;
       const d = disc !== null ? disc : getCostDiscount();
+      const maxJump = isSamurai ? 2000 : 1000;
       const candidates = [];
       (milestones || []).forEach(m => {
         if (m.lv > currentLv && m.lv <= maxLv) candidates.push(m.lv);
       });
       if (isSamurai) {
-        const startLoop = Math.max(1000, (Math.floor(currentLv / 500) + 1) * 500);
-        const capLoop = currentLv + 1000;
-        for (let lv = startLoop; lv <= capLoop && lv <= maxLv; lv += 500) {
+        const startLoop = Math.max(1025, (Math.floor(currentLv / 25) + 1) * 25);
+        const capLoop = currentLv + maxJump;
+        for (let lv = startLoop; lv <= capLoop && lv <= maxLv; lv += 25) {
           if (!candidates.includes(lv)) candidates.push(lv);
         }
       } else {
         const startLoop = Math.max(1200, (Math.floor(currentLv / 200) + 1) * 200);
-        const capLoop = Math.min(maxLv, currentLv + 1000);
+        const capLoop = Math.min(maxLv, currentLv + maxJump);
         for (let lv = startLoop; lv <= capLoop; lv += 200) {
           if (!candidates.includes(lv)) candidates.push(lv);
         }
@@ -9246,7 +9402,7 @@
       let steps = 0;
       for (let i = 0; i < candidates.length; i++) {
         const target = candidates[i];
-        if (target - currentLv > 1000) break;
+        if (target - currentLv > maxJump) break;
         let seg = 0;
         let affordable = true;
         if (sumRangeFn) {
@@ -9483,11 +9639,14 @@
         base = Math.floor(15 + Math.pow(stg - 99, 1.52) * 1.4);
       } else {
         const base3000 = 15 + Math.pow(2901, 1.52) * 1.4;
-        base = Math.floor(base3000 * Math.pow((stg - 99) / 2901, 1.62));
+        let baseLg = Math.log10(base3000) + 1.62 * Math.log10((stg - 99) / 2901);
+        if (stg > 10000) baseLg += (stg - 10000) * Math.log10(1.0012);
+        const rawBase = Math.pow(10, Math.min(120, baseLg));
+        base = rawBase < 1e15 ? Math.floor(rawBase) : rawBase;
       }
       const lbR = getLifeBuffSummary();
-      const realRelicVal = getSkillTreeSum('realityRelic');
-      const realRelic = lbR.overloadSec > 0 ? (1 + realRelicVal) : (getSkillSynergyStatus().legionLife ? (1 + realRelicVal * 0.35) : 1);
+      const infSkR = getOverflowSkillMults();
+      const realRelic = lbR.overloadSec > 0 ? infSkR.d6RelicFullMult : (getSkillSynergyStatus().legionLife ? (1 + (infSkR.d6RelicFullMult - 1) * 0.35) : 1);
       const apMults = getApIndependentMults();
       const ovf = getCombatOverflowSummary();
       const awR = typeof getArtifactAwakeningSummary === 'function' ? getArtifactAwakeningSummary() : { relicMult: 1 };
@@ -9495,15 +9654,19 @@
       const singR = (typeof getSingularitySummary === 'function') ? getSingularitySummary().relicMult : 1;
       const agR = (typeof getAstralGachaSummary === 'function') ? getAstralGachaSummary().relicMult : 1;
       const mult = safeMulCap(
-        (1 + getArtSum('relicGain') + getSkillTreeSum('relicGain') + (getEquipStatSum('relicGain') / 100) + getSetBonusSummary().relicGain + getMilestoneSummary().relicGain + getEquipCodexBonusSummary().relicGain) * realRelic,
         safeMulCap(
-          getEquipAffixSummary().relicFinalMultVal * apMults.relicFinalMult * ovf.bonusChestToRelicMult,
-          safeMulCap(safeMulCap(awR.relicMult, msR.relicMult, 1e40), safeMulCap(singR, agR, 1e70), 1e80),
+          1 + getArtSum('relicGain') + getSkillTreeSum('relicGain') + (getEquipStatSum('relicGain') / 100) + getSetBonusSummary().relicGain + getMilestoneSummary().relicGain + getEquipCodexBonusSummary().relicGain,
+          safeMulCap(realRelic, infSkR.infLooterRelicMult, 1e60),
           1e120
+        ),
+        safeMulCap(
+          safeMulCap(getEquipAffixSummary().relicFinalMultVal, apMults.relicFinalMult * ovf.bonusChestToRelicMult, 1e120),
+          safeMulCap(safeMulCap(awR.relicMult, msR.relicMult, 1e40), safeMulCap(singR, agR, 1e70), 1e80),
+          1e140
         ),
         1e160
       );
-      const val = safeMulCap(base * mult, getDisciplineRelicMult(), 1e180);
+      const val = safeMulCap(safeMulCap(base, mult, 1e180), getDisciplineRelicMult(), 1e180);
       return Math.max(1, val < 1e15 ? Math.round(val) : val);
     }
 
@@ -10411,6 +10574,7 @@
       state.game.relics -= cost;
       const picked = unowned[Math.floor(Math.random() * unowned.length)];
       state.game.artifacts[picked.id] = 1;
+      invalidatePerfCaches();
       playSfx('gacha');
       saveState();
       updateHUD();
@@ -10471,6 +10635,7 @@
       }
       state.game.relics -= bulk.cost;
       state.game.artifacts[artId] = lv + bulk.levels;
+      invalidatePerfCaches();
       playSfx('node_up');
       saveState();
       updateHUD();
@@ -10484,7 +10649,7 @@
       renderBattleDrawer();
     }
 
-    function upgradeSkillNode(skId) {
+    function upgradeSkillNode(skId, mult = 1) {
       const sk = SKILL_TREE_CATALOG.find(s => s.id === skId);
       if (!sk) return;
       if (sk.currency === 'sp' && state.game.prestiges < 1) {
@@ -10502,14 +10667,35 @@
       }
 
       const sp = getAvailableSkillPoints();
-      const cost = getSkillUpgradeCost(sk, lv);
       const avail = sk.currency === 'ap' ? sp.apFree : sp.free;
       const unit = sk.currency === 'ap' ? '自律點 (AP)' : '天賦點 (SP)';
+      if (sk.isOverflow) {
+        const unitCost = sk.fixedCost || 5;
+        const maxAff = Math.floor(avail / unitCost);
+        const want = mult === 'MAX' ? maxAff : Math.max(1, Math.floor(Number(mult) || 1));
+        if (maxAff <= 0 || avail < want * unitCost) {
+          const need = (mult === 'MAX' ? 1 : want) * unitCost;
+          showToast(`${unit}不足（升級需 ${fmtNum(need)} 點，目前剩餘 ${fmtNum(avail)} 點）`, 'danger');
+          return;
+        }
+        const levels = mult === 'MAX' ? maxAff : want;
+        state.game.skillsTree[skId] = lv + levels;
+        invalidatePerfCaches();
+        playSfx('node_up');
+        saveState();
+        updateHUD();
+        renderBattleDrawer();
+        updateBattleHudLive(true);
+        showToast(`【${sk.name}】+${fmtNum(levels)} 級（Lv.${fmtNum(lv + levels)}）！`, 'success');
+        return;
+      }
+      const cost = getSkillUpgradeCost(sk, lv);
       if (avail < cost) {
         showToast(`${unit}不足（升級需 ${cost} 點，目前剩餘 ${avail} 點）`, 'danger');
         return;
       }
       state.game.skillsTree[skId] = lv + 1;
+      invalidatePerfCaches();
       playSfx('node_up');
       saveState();
       updateHUD();
@@ -10532,12 +10718,12 @@
             <div class="rounded-lg p-2 bg-obsidian-900 border border-purple-500/30"><strong class="text-purple-300">星界齊射</strong>（軍團 T4）：英雄每次攻擊時，有機率額外射出一道協同光束造成倍率傷害（離線同算）。</div>
             <div class="rounded-lg p-2 bg-obsidian-900 border border-amber-500/30"><strong class="text-amber-300">深淵收割者</strong>（掠奪 T4）：擊殺 Boss 時有機率直接跳關，並提高額外掉落寶箱機率。</div>
             <div class="rounded-lg p-2 bg-obsidian-900 border border-emerald-500/30"><strong class="text-emerald-300">輪迴超覺</strong>（自律 T4）：獨立放大每次轉生獲得的天賦點 (SP) 與全隊終傷。</div>
-            <div class="text-[10px] font-bold text-emerald-300 uppercase tracking-wider pt-1">∞ 無上限溢出核心（點完主幹後持續投入）</div>
+            <div class="text-[10px] font-bold text-emerald-300 uppercase tracking-wider pt-1">∞ 無上限溢出核心（全數獨立乘區，支援 +1 / +10 / MAX）</div>
             <div class="rounded-lg p-2 bg-obsidian-900 border border-slate-700">
-              <div><strong class="text-cyan-300">∞ 超限核心</strong>（武士 SP）：每級固定 5 SP，全隊傷害無上限 +20%。</div>
-              <div class="mt-1"><strong class="text-purple-300">∞ 現實共鳴</strong>（軍團 SP）：每級固定 5 SP，在「生活超載 Buff」期間放大全隊終傷與轉生聖物點。</div>
-              <div class="mt-1"><strong class="text-amber-300">∞ 深淵超限</strong>（掠奪 SP）：每級固定 5 SP，金幣掉落與轉生聖物點無上限累加。</div>
-              <div class="mt-1"><strong class="text-emerald-300">∞ 自律超限</strong>（自律 AP）：每級固定 3 AP，全隊終傷與轉生聖物點以獨立乘區無上限累加。</div>
+              <div><strong class="text-cyan-300">∞ 超限核心</strong>（武士 SP）：每級固定 5 SP，以獨立乘區平滑複利放大全隊終傷。</div>
+              <div class="mt-1"><strong class="text-purple-300">∞ 現實共鳴</strong>（軍團 SP）：每級固定 5 SP，在「生活超載 Buff」期間以獨立乘區平滑複利放大全隊終傷與轉生聖物點。</div>
+              <div class="mt-1"><strong class="text-amber-300">∞ 深淵超限</strong>（掠奪 SP）：每級固定 5 SP，獨立乘區平滑複利放大金幣掉落與轉生聖物點（不再受聖物加法稀釋）。</div>
+              <div class="mt-1"><strong class="text-emerald-300">∞ 自律超限</strong>（自律 AP）：每級固定 3 AP，以獨立乘區高階複利放大全隊終傷與轉生聖物點。</div>
             </div>
             <div class="text-[10px] font-bold text-fuchsia-300 uppercase tracking-wider pt-1">3 組雙流派共鳴（達門檻自動點亮）</div>
             <div class="rounded-lg p-2 bg-obsidian-900 border ${syn.samLegion ? 'border-purple-400/60' : 'border-slate-700'}"><strong class="text-purple-300">${syn.samLegion ? '⚡' : '🔒'} 人機合一</strong>（武士 ≥35 SP × 軍團 ≥35 SP）：武士每次暴擊，會縮短所有英雄 <strong>Lv.1000 獨特技能</strong>（苦無風暴／電磁貫穿／軌道光束／因果崩解／終焉超新星）冷卻 <strong>0.35 秒</strong>；離線則折算為週期技能 <strong>1.25×</strong> 期望傷害。</div>
@@ -10555,6 +10741,7 @@
       } else {
         SKILL_TREE_CATALOG.filter(s => s.currency === currency).forEach(s => { delete state.game.skillsTree[s.id]; });
       }
+      invalidatePerfCaches();
       saveState();
       updateHUD();
       renderBattleDrawer();
@@ -10573,6 +10760,7 @@
       const startGold = calcPrestigeStartGold(prestigeFromStage);
       const dustGain = typeof calcPrestigeDust === 'function' ? calcPrestigeDust(prestigeFromStage) : 0;
       const autoSmeltRes = typeof autoSmeltLadderOnPrestige === 'function' ? autoSmeltLadderOnPrestige() : null;
+      if (typeof ensureSingularityState === 'function') ensureSingularityState().prestigeSmeltCount = 0;
       state.game.relics = safeClampNum((state.game.relics || 0) + gain, 1e292);
       state.game.skillPointsEarned = (state.game.skillPointsEarned || 0) + spGain;
       if (dustGain > 0) state.game.abyssDust = (state.game.abyssDust || 0) + dustGain;
@@ -10605,7 +10793,7 @@
       }
       const dustNote = dustGain > 0 ? `、✦ +${fmtNum(dustGain)} 虛空星塵` : '';
       const autoSmeltNote = (autoSmeltRes && autoSmeltRes.cores > 0) ? `、🪙 自動鑄金 +${fmtNum(autoSmeltRes.cores)} 星金核` : '';
-      showToast(isFirst ? `首次轉生成功！起始金幣 ${fmtNum(startGold)} G，獲得 +${fmtNum(gain)} 聖物點、+${spGain} 天賦點 (SP)！已解鎖聖物與天賦樹${autoNote}` : `轉生成功！起始金幣 ${fmtNum(startGold)} G，獲得 +${fmtNum(gain)} 聖物點、+${spGain} SP${dustNote}${autoSmeltNote}${autoNote}`, 'gold');
+      showToast(isFirst ? `首次轉生成功！起始金幣 ${fmtNum(startGold)} G，獲得 +${fmtNum(gain)} 聖物點、+${fmtNum(spGain)} 天賦點 (SP)！已解鎖聖物與天賦樹${autoNote}` : `轉生成功！起始金幣 ${fmtNum(startGold)} G，獲得 +${fmtNum(gain)} 聖物點、+${fmtNum(spGain)} SP${dustNote}${autoSmeltNote}${autoNote}`, 'gold');
       battleDrawerTab = 'artifacts';
       renderCurrentView();
     }
@@ -16596,7 +16784,7 @@
       const cb = document.getElementById('header-chest-btn');
       if ((g.chests || 0) > 0) {
         cb.classList.remove('hidden'); cb.classList.add('flex');
-        _setTxtIfDiff(document.getElementById('header-chests'), `${g.chests} 寶箱`);
+        _setTxtIfDiff(document.getElementById('header-chests'), `${fmtNum(g.chests)} 寶箱`);
       } else { cb.classList.add('hidden'); cb.classList.remove('flex'); }
 
       const rb = document.getElementById('header-relics-btn');
@@ -16614,7 +16802,7 @@
       if (spBtn) {
         if ((spHdr.free || 0) > 0) {
           spBtn.classList.remove('hidden'); spBtn.classList.add('flex');
-          _setTxtIfDiff(document.getElementById('header-sp'), `${spHdr.free} SP`);
+          _setTxtIfDiff(document.getElementById('header-sp'), `${fmtNum(spHdr.free)} SP`);
         } else {
           spBtn.classList.add('hidden'); spBtn.classList.remove('flex');
         }
@@ -16623,7 +16811,7 @@
       if (apBtn) {
         if ((spHdr.apFree || 0) > 0) {
           apBtn.classList.remove('hidden'); apBtn.classList.add('flex');
-          _setTxtIfDiff(document.getElementById('header-ap'), `${spHdr.apFree} AP`);
+          _setTxtIfDiff(document.getElementById('header-ap'), `${fmtNum(spHdr.apFree)} AP`);
         } else {
           apBtn.classList.add('hidden'); apBtn.classList.remove('flex');
         }
@@ -16729,8 +16917,8 @@
       _setTxtIfDiff(document.getElementById('battle-stat-hero-dps'), `${fmtNum(getTotalHeroDps())}`);
       _setTxtIfDiff(document.getElementById('battle-stat-aps'), `${getSamuraiAps().toFixed(2)}`);
       _setTxtIfDiff(document.getElementById('battle-stat-crit-chance'), `${Math.round(getCritChance() * 100)}%`);
-      _setTxtIfDiff(document.getElementById('battle-stat-crit-mult'), `×${getCritMult().toFixed(1)}`);
-      _setTxtIfDiff(document.getElementById('battle-stat-gold'), `×${getGoldMult().toFixed(1)}`);
+      _setTxtIfDiff(document.getElementById('battle-stat-crit-mult'), fmtMultCompact(getCritMult()));
+      _setTxtIfDiff(document.getElementById('battle-stat-gold'), fmtMultCompact(getGoldMult()));
       if (battleDrawerTab === 'heroes') updateHeroUpgradeButtonsLive();
       updateBattleBuffBadgesLive();
       updateBattleSquadBadgeLive();
@@ -17918,6 +18106,15 @@
     function setCodexArtCatFilter(c) { codexArtCatFilter = c; renderCurrentView(); }
 
     const CHANGELOG_ENTRIES = [
+      {
+        ver: 'v6.83', date: '2027-01-02', title: '萬關長線成長管線全面打通、每轉奇點超熔、∞ 天賦快捷升級與大數字緊湊排版',
+        items: [
+          '<strong>聖物星界高階共鳴與萬關轉生反哺</strong>：無上限聖物於高階後自動啟動平滑共鳴成長，並補強萬關以上的轉生聖物點推進曲線，讓奇點核心、高維換匯與星界秘寶晶片帶來的聖物點倍率持續轉化為有感推關戰力（前中期體驗與既有存檔完全無損銜接）',
+          '<strong>奇點殿堂「每轉奇點超熔」全面解鎖</strong>：無需等待 108 階與封頂金庫即可在萬關進行循環超熔提煉星金核，支援「超熔 1 次」與「一鍵全熔」（次數隨轉生自動重置，里程碑同步擴容每轉次數，完成 108 階後額外提升超熔產量）；轉生確認視窗新增未用超熔次數提醒，星界秘寶轉蛋機的星金核彩蛋亦同步受奇點核心產量加成',
+          '<strong>四顆 ∞ 無上限天賦核心全面升級與快捷鈕</strong>：「∞ 超限核心／∞ 現實共鳴／∞ 深淵超限／∞ 自律超限」全數獨立乘算並採平滑複利成長（不再被舊加法桶稀釋），卡片底部直接新增「+1／+10／MAX」快捷升級按鈕，高關卡轉生配點一次到位',
+          '<strong>武士自動開階細化與大數字防爆版優化</strong>：細化武士高階自動開階與「下階」步進，避免金幣倍率卡階斷層並強化超高階安全保護；全面修復戰場金幣／暴傷倍率、總數值表、頂部列 SP／AP／寶箱、奇點殿堂、聖物與轉蛋晶片等大數字緊湊顯示與排版防溢出'
+        ]
+      },
       {
         ver: 'v6.82', date: '2027-01-01', title: '滿裝後無限轉蛋「星界秘寶轉蛋機」：24 顆純經濟晶片、四軌保底與天井商店',
         items: [
@@ -19745,7 +19942,7 @@
                 jump: { tab: 'battle', sub: 'artifacts', label: '前往聖物與轉生' },
                 points: [
                   '轉生會回到第 1 關，但完整保留裝備、聖物、天賦、稱號與全部生活紀錄；轉生後的初始金幣依關卡進度動態提升，且當次達第 3,000 關以上轉生還會額外獲得虛空星塵。',
-                  '30 件不重複遠古聖物依 100／1,000／3,000 關分波開放抽取，支援 x1／x10／x100／MAX 強化；已滿等聖物會自動排至底部並支援收合（超頻殿堂已達 OC+5 亦會自動沉底）。',
+                  '30 件不重複遠古聖物依 100／1,000／3,000 關分波開放抽取，支援 x1／x10／x100／MAX 強化；無上限聖物於高階後自動啟動星界高階共鳴，讓聖物點倍率持續轉為有感戰力！已滿等聖物會自動排至底部並支援收合（超頻殿堂已達 OC+5 亦會自動沉底）。',
                   '聖物星界超頻 2.0（第 5,000 關解鎖）：以聖物點為主、少量星塵為鑰匙，越往高階增幅越強！每件聖物達 OC+5 皆解鎖專屬覺醒與上限擴容（含機能與生活聖物的常駐戰鬥增益），並依已覺醒件數解鎖 6 階破規里程碑（轉生永久保留）。'
                 ]
               },
@@ -19755,8 +19952,8 @@
                 summary: '第 10,000 關解鎖，將溢出的金幣與虛空星塵轉化為聖物點、SP、AP 與純經濟飛輪。',
                 jump: { action: 'singularity_vault', unlockStage: 10000, label: '前往奇點殿堂' },
                 points: [
-                  '金幣雙段壓縮提煉：大後期溢出金幣可透過 108 階常規鑄造壓縮成永久通貨「星金核」，完成全部階數後自動開啟「每日封頂超熔」（清空當局金庫並搭配少量星塵提煉星金核，轉生永久保留進度）。',
-                  '4 條無上限純經濟核心與 5 階里程碑：完全不直接加傷害，改為放大轉生聖物點、轉生 SP 與換匯批產、怪物金幣與星金核產量、以及換匯效率折扣；達成總階數門檻可解鎖轉生自動鑄金、每日超熔擴容、星金核倍增與每週 AP 配額提升。',
+                  '雙軌提煉星金核：保留一次性 108 階常規階梯首破鑄造（轉生永久保留進度）；達萬關後即可同步使用「每轉奇點超熔」（支援一鍵全熔，轉生重置次數，完成 108 階後超熔產量額外提升）。',
+                  '4 條無上限純經濟核心與 5 階里程碑：完全不直接加傷害，改為放大轉生聖物點、轉生 SP 與換匯批產、怪物金幣與星金核產量（含轉蛋彩蛋）、以及換匯效率折扣；達成總階數門檻可解鎖轉生自動鑄金、每轉超熔擴容、星金核倍增與每週 AP 配額提升。',
                   '三軌防卡死高維換匯站：提供純星塵無限批量直換動態聖物點（即刻消化囤積星塵），以及星金核搭配星塵精煉永久 SP 與每週限量 AP（需外掛引擎非休眠狀態，每週一重置）。'
                 ]
               },
@@ -19768,7 +19965,7 @@
                 points: [
                   '24 顆五階秘寶晶片與無限升星：涵蓋 R／SR／SSR／UR／EX 幻彩原核五階稀有度，重複抽到自動轉為碎片無上限升星；全數聚焦金幣、聖物點、虛空星塵、轉生 SP、費用折扣、離線與生活便利（不直接加傷害）。',
                   '4 大陣營共鳴與四軌獨立保底：依「黃金財閥／輪迴聖殿／虛空工坊／自律共鳴」總星數點亮 5 階共鳴加成；內建 SR+／SSR+／UR+／EX 四條互不干擾的獨立保底，支援單抽／10 連／全開與略過動畫開關。',
-                  '必得星塵、歐氣彩蛋與天井自選：每抽必送 1 枚天井幣並保留基礎虛空星塵，有機率觸發動態聖物點暴擊與（萬關後）星金核大獎；天井商店可用積分兌換指定陣營 SSR+ 箱、自選 UR 與自選 EX 原核。'
+                  '必得星塵、歐氣彩蛋與天井自選：每抽必送 1 枚天井幣並保留基礎虛空星塵，有機率觸發動態聖物點暴擊與（萬關後）星金核大獎（同步受奇點核心產量強化）；天井商店可用積分兌換指定陣營 SSR+ 箱、自選 UR 與自選 EX 原核。'
                 ]
               },
               {
@@ -19778,7 +19975,7 @@
                 jump: { tab: 'battle', sub: 'skills', label: '前往四流派天賦樹' },
                 points: [
                   '雙軌點數：武士疾風／軍團統帥／深淵掠奪使用推關、階段里程碑、轉生與試煉獲得的 SP；自律覺醒流使用生活紀錄獲得的 AP（第 1 天即可開點，全面以獨立乘區計算）。',
-                  '四大終極核心與四顆 ∞ 無上限核心：武士「劍聖領域 / ∞ 超限核心」、軍團「星界齊射 / ∞ 現實共鳴」、掠奪「深淵收割者 / ∞ 深淵超限」、自律「輪迴超覺（獨立放大轉生 SP 與全隊終傷）/ ∞ 自律超限」。',
+                  '四大終極核心與四顆 ∞ 無上限核心：武士「劍聖領域 / ∞ 超限核心」、軍團「星界齊射 / ∞ 現實共鳴」、掠奪「深淵收割者 / ∞ 深淵超限」、自律「輪迴超覺（獨立放大轉生 SP 與全隊終傷）/ ∞ 自律超限」。全部 ∞ 核心皆為獨立乘區平滑複利成長，並提供 +1／+10／MAX 快捷升級鈕。',
                   '點擊電路板右上角「? 名詞說明」可隨時查閱每個終極核心與無限核心的白話效果。'
                 ]
               },
@@ -20332,8 +20529,13 @@
       const stageSkipBase = (getArtSum('stageSkip') + getSkillTreeSum('stageSkip') + getEquipStatSum('stageSkip') / 100 + ms.stageSkip + (skMsModal.l5_lv10 ? 0.15 : 0) + (afxUI.stageSkipAdd || 0)) * 100;
       const wavesNowUI = getWavesPerStage();
       const heroRatePct = (getArtSum('heroRate') + getSkillTreeSum('heroRate') + getEquipStatSum('heroRate') / 100 + sb.heroRate + ms.heroRate) * 100;
+      const infSkUI = getOverflowSkillMults();
       const allDmgMultUI = safeMulCap(
-        (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * (sb.allDmgIndepMult || 1) * apM.apAllFinalDmgMult * (1 + getEquipCodexBonusSummary().allDmg) * (1 + getArtSum('allFinalDmg')),
+        safeMulCap(
+          (1 + sb.allDmg + ms.allDmg + getSkillTreeSum('allDmg')) * (sb.allDmgIndepMult || 1) * (1 + getEquipCodexBonusSummary().allDmg) * (1 + getArtSum('allFinalDmg')),
+          safeMulCap(apM.apAllFinalDmgMult, infSkUI.infSpDmgMult, 1e80),
+          1e160
+        ),
         safeMulCap(ocTeamMultUI, awUI.allFinalMult, 1e140),
         1e200
       );
@@ -20344,7 +20546,8 @@
       if (ms.execute40 > 0) execParts.push(`40%血以下 ×${ms.execute40.toFixed(1)}`);
       if (afxUI.executeLowHpBonusMult > 1) execParts.push(`處決異能 ×${afxUI.executeLowHpBonusMult.toFixed(2)}`);
       const execLabel = execParts.length > 0 ? execParts.join(' · ') : '無';
-      const iaidoBonusPct = Math.round((getSkillTreeSum('iaido') + ms.iaidoMult) * 100);
+      const iaidoTotalPct = (getArtSum('iaido') + getSkillTreeSum('iaido') + ms.iaidoMult) * 100;
+      const iaidoLabelUI = iaidoTotalPct >= 10000 ? fmtMultCompact(1 + iaidoTotalPct / 100) : `+${fmtNum(Math.round(iaidoTotalPct))}%`;
       const flatCdrLabel = `暴擊 -${(ms.critCdrSec || 0).toFixed(1)}s · 擊殺 -${(sb.killCdrSec + ms.killCdrSec).toFixed(1)}s`;
 
       const goldMult = getGoldMult();
@@ -20360,8 +20563,16 @@
         1e120
       );
       const relicMult = safeMulCap(
-        (1 + getArtSum('relicGain') + getSkillTreeSum('relicGain') + getEquipStatSum('relicGain') / 100 + sb.relicGain + getMilestoneSummary().relicGain + getEquipCodexBonusSummary().relicGain) * apM.relicFinalMult * ovfUI.bonusChestToRelicMult,
-        safeMulCap(afxUI.relicFinalMultVal, safeMulCap(awUI.relicMult * ocMsUI.relicMult, safeMulCap(getDisciplineRelicMult(), agUI ? agUI.relicMult : 1, 1e100), 1e120), 1e160),
+        safeMulCap(
+          1 + getArtSum('relicGain') + getSkillTreeSum('relicGain') + getEquipStatSum('relicGain') / 100 + sb.relicGain + getMilestoneSummary().relicGain + getEquipCodexBonusSummary().relicGain,
+          infSkUI.infLooterRelicMult,
+          1e60
+        ),
+        safeMulCap(
+          safeMulCap(apM.relicFinalMult * ovfUI.bonusChestToRelicMult, afxUI.relicFinalMultVal, 1e120),
+          safeMulCap(awUI.relicMult * ocMsUI.relicMult, safeMulCap(getDisciplineRelicMult(), agUI ? agUI.relicMult : 1, 1e100), 1e120),
+          1e140
+        ),
         1e180
       );
       const bonusChest = Math.min(100, ovfUI.rawBonusChest * 100);
@@ -20400,9 +20611,9 @@
       if (lb.goldRushActive) boostPartsUI.push(`黃金${fmtMultCompact(lb.goldRushMult)}`);
 
       const row = (label, val, accent = 'text-white') => `
-        <div class="flex items-center justify-between py-1.5 px-2.5 rounded-lg bg-obsidian-950/80 border border-slate-800/70 text-xs">
-          <span class="text-slate-400">${label}</span>
-          <span class="font-mono font-bold ${accent}">${val}</span>
+        <div class="flex items-center justify-between gap-2 py-1.5 px-2.5 rounded-lg bg-obsidian-950/80 border border-slate-800/70 text-xs">
+          <span class="text-slate-400 shrink-0">${label}</span>
+          <span class="font-mono font-bold ${accent} min-w-0 text-right break-words">${val}</span>
         </div>
       `;
 
@@ -20447,7 +20658,7 @@
               ${row('綜合推估總 DPS', `${fmtNum(getTotalCombinedDps())} / 秒`, 'text-white')}
               ${row('暴擊機率 / 暴擊傷害', `${critChance.toFixed(1)}% · ${fmtMultCompact(critMult)}`, 'text-orange-300')}
               ${row('即時自律爆發', boostPartsUI.length > 0 ? boostPartsUI.join(' · ') + (lb.anyBoostActive ? `（總傷${fmtMultCompact(lb.dmgMult)}）` : '') : '未啟動', 'text-rose-300')}
-              ${row('對 Boss 傷害', `+${fmtNum(Math.round(bossDmg))}%${ovfUI.mobHpToBossDmgMult > 1 ? ` (溢出×${ovfUI.mobHpToBossDmgMult.toFixed(2)})` : ''}${dBossMultUI > 1 ? ' (屠王×2)' : ''}${awUI.bossMult > 1 ? ` (覺醒${fmtMultCompact(awUI.bossMult)})` : ''}`, 'text-rose-300')}
+              ${row('對 Boss 傷害', `${bossDmg >= 10000 ? fmtMultCompact(1 + bossDmg / 100) : `+${fmtNum(Math.round(bossDmg))}%`}${ovfUI.mobHpToBossDmgMult > 1 ? ` (溢出×${ovfUI.mobHpToBossDmgMult.toFixed(2)})` : ''}${dBossMultUI > 1 ? ' (屠王×2)' : ''}${awUI.bossMult > 1 ? ` (覺醒${fmtMultCompact(awUI.bossMult)})` : ''}`, 'text-rose-300')}
               ${row('Boss 時間', `${Math.round(bossSec)} 秒${getDisciplineBossTimeBonus() > 0 ? ' (含屠王+15s)' : ''}${afxUI.bossTimeAdd > 0 ? ` (粉碎+${afxUI.bossTimeAdd}s)` : ''}`, 'text-rose-300')}
               ${row('破甲削血', `-${mobHpDown.toFixed(1)}%`, 'text-rose-300')}
               ${row('處決傷害', execLabel, 'text-rose-300')}
@@ -20466,18 +20677,18 @@
               ${(() => {
                 const singS = typeof getSingularitySummary === 'function' ? getSingularitySummary() : null;
                 if (!singS || !singS.unlocked) return row('星界奇點經濟核心', '第 10,000 關解鎖', 'text-slate-400');
-                return row('星界奇點經濟核心', `🪙${fmtNum(singS.cores)} 核 · 總 ${singS.totalCoreLv} 階（聖${fmtMultCompact(singS.relicMult)} · SP${fmtMultCompact(singS.spMult)} · 金${fmtMultCompact(singS.goldMult)} · 套×${singS.arbitrageRelicMult.toFixed(2)}）`, 'text-amber-200');
+                return row('星界奇點經濟核心', `🪙${fmtNum(singS.cores)} 核 · 總 ${singS.totalCoreLv} 階（聖${fmtMultCompact(singS.relicMult)} · SP${fmtMultCompact(singS.spMult)} · 金${fmtMultCompact(singS.goldMult)} · 套${fmtMultCompact(singS.arbitrageRelicMult)}）`, 'text-amber-200');
               })()}
               ${(() => {
                 if (!agUI || !agUI.unlocked) return row('星界秘寶晶片', '100 件裝備全 Lv.10 解鎖', 'text-slate-400');
                 const agCoins = ensureAstralGachaState().sparkCoins || 0;
-                return row('星界秘寶晶片', `${agUI.ownedCount}/24 · ${agUI.totalStars}★ · 🪙${fmtNum(agCoins)} 幣（金${fmtMultCompact(agUI.goldMult)} · 聖${fmtMultCompact(agUI.relicMult)} · 塵×${agUI.dustMult.toFixed(2)}）`, 'text-fuchsia-200');
+                return row('星界秘寶晶片', `${agUI.ownedCount}/24 · ${agUI.totalStars}★ · 🪙${fmtNum(agCoins)} 幣（金${fmtMultCompact(agUI.goldMult)} · 聖${fmtMultCompact(agUI.relicMult)} · 塵${fmtMultCompact(agUI.dustMult)}）`, 'text-fuchsia-200');
               })()}
               ${row('額外寶箱率', `${bonusChest.toFixed(1)}%` + (ovfUI.bonusChestOver > 0 ? ` (溢出 +${(ovfUI.bonusChestOver * 100).toFixed(1)}%→聖物×${ovfUI.bonusChestToRelicMult.toFixed(2)})` : (bonusChest >= 100 ? ' (上限，保底+1)' : '')), 'text-violet-300')}
-              ${row('魔力上限／回魔', `${maxMp} MP · ${mpRegen.toFixed(2)}/秒`, 'text-violet-300')}
+              ${row('魔力上限／回魔', `${fmtNum(maxMp)} MP · ${mpRegen >= 1000 ? fmtNum(mpRegen) : mpRegen.toFixed(2)}/秒`, 'text-violet-300')}
               ${row('技能冷卻', `-${cdrPct.toFixed(1)}%`, 'text-violet-300')}
               ${row('暴擊／擊殺縮冷卻', flatCdrLabel, 'text-violet-300')}
-              ${row('居合必殺倍率', `+${iaidoBonusPct}%${ovfUI.cdrToSkillDmgMult > 1 ? ` (溢出×${ovfUI.cdrToSkillDmgMult.toFixed(2)})` : ''}${awUI.iaidoMult > 1 ? ` (覺醒×${awUI.iaidoMult.toFixed(1)})` : ''}`, 'text-violet-300')}
+              ${row('居合必殺倍率', `${iaidoLabelUI}${ovfUI.cdrToSkillDmgMult > 1 ? ` (溢出×${ovfUI.cdrToSkillDmgMult.toFixed(2)})` : ''}${awUI.iaidoMult > 1 ? ` (覺醒×${awUI.iaidoMult.toFixed(1)})` : ''}`, 'text-violet-300')}
             </div>
           </div>
 
@@ -20486,10 +20697,10 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
               ${row('自律共鳴等級', `Lv.${dStateUI.rank}【${dTierUI.name}】 · ${dHeatBadgeUI.text}`, 'text-emerald-300')}
               ${row('雙引擎膨脹倍率', `傷${fmtMultCompact(dDmgMUI)} · ^${dPwrEUI.toFixed(2)} · 金${fmtMultCompact(dGoldMUI)} · 聖${fmtMultCompact(dRelicMUI)}`, 'text-fuchsia-300')}
-              ${row('生活獎勵倍率', `${fmtNum(Math.round(lifeMult))}%（生活副槽自動生效）`, 'text-emerald-300')}
-              ${row('四大自律連勝總天數', `${hbAll.waterDays + hbAll.dietDays + hbAll.workoutDays + hbAll.journalDays} 天（連勝獨立 ×${apM.streakFinalMult.toFixed(2)}${hbAll.domainMult > 1 ? ' · 領域×1.5' : ''}）`, 'text-cyan-300')}
-              ${row('AP 獨立戰鬥／轉生乘區', `終傷×${apM.apAllFinalDmgMult.toFixed(2)} · 聖物×${apM.apRelicFinalMult.toFixed(2)} · SP×${apM.prestigeSpFinalMult.toFixed(2)}`, 'text-emerald-200')}
-              ${row('AP 獨立資源乘區', `金幣×${apM.goldFinalMult.toFixed(2)} · 星塵×${apM.abyssDustFinalMult.toFixed(2)} · 離線×${apM.offlineFinalMult.toFixed(2)}`, 'text-emerald-200')}
+              ${row('生活獎勵倍率', `${lifeMult >= 10000 ? fmtMultCompact(lifeMult / 100) : `${fmtNum(Math.round(lifeMult))}%`}（生活副槽自動生效）`, 'text-emerald-300')}
+              ${row('四大自律連勝總天數', `${hbAll.waterDays + hbAll.dietDays + hbAll.workoutDays + hbAll.journalDays} 天（連勝獨立 ${fmtMultCompact(apM.streakFinalMult)}${hbAll.domainMult > 1 ? ' · 領域×1.5' : ''}）`, 'text-cyan-300')}
+              ${row('AP 獨立戰鬥／轉生乘區', `終傷${fmtMultCompact(apM.apAllFinalDmgMult)} · 聖物${fmtMultCompact(apM.apRelicFinalMult)} · SP${fmtMultCompact(apM.prestigeSpFinalMult)}`, 'text-emerald-200')}
+              ${row('AP 獨立資源乘區', `金幣${fmtMultCompact(apM.goldFinalMult)} · 星塵${fmtMultCompact(apM.abyssDustFinalMult)} · 離線${fmtMultCompact(apM.offlineFinalMult)}`, 'text-emerald-200')}
             </div>
           </div>
 
@@ -20636,31 +20847,31 @@
                 <!-- Compact Dual DPS + 4-Cell Tactical Strip -->
                 <div class="rounded-xl bg-obsidian-950/90 border border-slate-800/90 overflow-hidden">
                   <div class="grid grid-cols-2 divide-x divide-slate-800/80 border-b border-slate-800/80">
-                    <div class="px-2.5 py-1.5 flex items-center justify-between gap-1.5 bg-cyan-500/5">
-                      <span class="text-[10px] font-bold text-cyan-200/90 truncate">武士 DPS</span>
-                      <span id="battle-stat-samurai-dps" class="text-xs sm:text-sm font-extrabold text-cyan-300 font-mono">${fmtNum(getSamuraiSlashDamage() * getSamuraiAps())}</span>
+                    <div class="px-2.5 py-1.5 flex items-center justify-between gap-1.5 bg-cyan-500/5 min-w-0">
+                      <span class="text-[10px] font-bold text-cyan-200/90 shrink-0">武士 DPS</span>
+                      <span id="battle-stat-samurai-dps" class="text-xs sm:text-sm font-extrabold text-cyan-300 font-mono truncate">${fmtNum(getSamuraiSlashDamage() * getSamuraiAps())}</span>
                     </div>
-                    <div class="px-2.5 py-1.5 flex items-center justify-between gap-1.5 bg-purple-500/5">
-                      <span class="text-[10px] font-bold text-purple-200/90 truncate">英雄 DPS</span>
-                      <span id="battle-stat-hero-dps" class="text-xs sm:text-sm font-extrabold text-purple-300 font-mono">${fmtNum(getTotalHeroDps())}</span>
+                    <div class="px-2.5 py-1.5 flex items-center justify-between gap-1.5 bg-purple-500/5 min-w-0">
+                      <span class="text-[10px] font-bold text-purple-200/90 shrink-0">英雄 DPS</span>
+                      <span id="battle-stat-hero-dps" class="text-xs sm:text-sm font-extrabold text-purple-300 font-mono truncate">${fmtNum(getTotalHeroDps())}</span>
                     </div>
                   </div>
                   <div class="grid grid-cols-4 divide-x divide-slate-800/80 text-center py-1">
-                    <div class="px-1">
+                    <div class="px-1 min-w-0">
                       <div class="text-[9px] text-slate-400">攻速</div>
-                      <div id="battle-stat-aps" class="text-[11px] font-extrabold text-teal-300 font-mono">${getSamuraiAps().toFixed(2)}</div>
+                      <div id="battle-stat-aps" class="text-[11px] font-extrabold text-teal-300 font-mono truncate">${getSamuraiAps().toFixed(2)}</div>
                     </div>
-                    <div class="px-1">
+                    <div class="px-1 min-w-0">
                       <div class="text-[9px] text-slate-400">暴率</div>
-                      <div id="battle-stat-crit-chance" class="text-[11px] font-extrabold text-orange-300 font-mono">${Math.round(getCritChance()*100)}%</div>
+                      <div id="battle-stat-crit-chance" class="text-[11px] font-extrabold text-orange-300 font-mono truncate">${Math.round(getCritChance()*100)}%</div>
                     </div>
-                    <div class="px-1">
+                    <div class="px-1 min-w-0">
                       <div class="text-[9px] text-slate-400">暴傷</div>
-                      <div id="battle-stat-crit-mult" class="text-[11px] font-extrabold text-rose-300 font-mono">×${getCritMult().toFixed(1)}</div>
+                      <div id="battle-stat-crit-mult" class="text-[11px] font-extrabold text-rose-300 font-mono truncate">${fmtMultCompact(getCritMult())}</div>
                     </div>
-                    <div class="px-1">
+                    <div class="px-1 min-w-0">
                       <div class="text-[9px] text-slate-400">金幣</div>
-                      <div id="battle-stat-gold" class="text-[11px] font-extrabold text-amber-300 font-mono">×${getGoldMult().toFixed(1)}</div>
+                      <div id="battle-stat-gold" class="text-[11px] font-extrabold text-amber-300 font-mono truncate">${fmtMultCompact(getGoldMult())}</div>
                     </div>
                   </div>
                 </div>
@@ -21613,7 +21824,7 @@
                   <span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold border ${bestLifeUI.mountedCount > 0 ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200' : 'bg-slate-800/80 border-slate-700 text-slate-400'}">${bestLifeUI.mountedCount > 0 ? '自動生效中（免穿戴）' : '開箱解鎖後自動生效'}</span>
                 </div>
                 <div class="mt-1.5 flex items-center gap-x-3 gap-y-1 flex-wrap text-[11px]">
-                  <span class="text-slate-300">生活獎勵倍率 <strong class="font-mono font-extrabold text-emerald-300">${fmtNum(Math.round(lifeTotalMultUI))}%</strong></span>
+                  <span class="text-slate-300">生活獎勵倍率 <strong class="font-mono font-extrabold text-emerald-300">${lifeTotalMultUI >= 10000 ? fmtMultCompact(lifeTotalMultUI / 100) : `${fmtNum(Math.round(lifeTotalMultUI))}%`}</strong></span>
                   <span class="text-slate-400 font-mono text-[10px]">副槽掛載 ${bestLifeUI.mountedCount}/4 · 光環套裝 ${bestLifeUI.activeLifeSets.length}/5</span>
                 </div>
               </div>
@@ -22081,6 +22292,19 @@
           const unit = sk.currency === 'ap' ? 'AP' : 'SP';
           const borderCol = lv > 0 ? meta.color : (tierUnlocked ? 'rgba(100,116,139,0.55)' : 'rgba(51,65,85,0.45)');
           const boxGlow = lv > 0 ? `0 0 14px ${meta.glow}` : 'none';
+          const maxAff = sk.isOverflow ? Math.floor(avail / Math.max(1, cost)) : 0;
+          const topActionHtml = (sk.isOverflow && tierUnlocked)
+            ? `<span class="text-[9.5px] font-mono text-slate-400 shrink-0">${cost} ${unit}/級</span>`
+            : `<button onclick="upgradeSkillNode('${sk.id}')" ${!tierUnlocked || isMax ? 'disabled' : ''} class="px-2 py-1 rounded-lg text-[10px] font-extrabold shrink-0 transition ${isMax ? 'bg-emerald-500/20 text-emerald-300' : canBuy ? 'text-obsidian-950 hover:brightness-110' : 'bg-slate-800 text-slate-500'}" style="${canBuy ? `background:${meta.color}` : ''}">
+                  ${isMax ? 'MAX' : !tierUnlocked ? `需${reqPts}點` : `${cost} ${unit}`}
+                </button>`;
+          const overflowBtnsHtml = (sk.isOverflow && tierUnlocked)
+            ? `<div class="grid grid-cols-3 gap-1.5 mt-2">
+                <button onclick="upgradeSkillNode('${sk.id}', 1)" ${avail >= cost ? '' : 'disabled'} class="py-1 px-1 rounded-lg text-[10px] font-extrabold transition ${avail >= cost ? 'text-obsidian-950 hover:brightness-110' : 'bg-slate-800 text-slate-500'}" style="${avail >= cost ? `background:${meta.color}` : ''}">+1 · ${cost}${unit}</button>
+                <button onclick="upgradeSkillNode('${sk.id}', 10)" ${avail >= cost * 10 ? '' : 'disabled'} class="py-1 px-1 rounded-lg text-[10px] font-extrabold transition ${avail >= cost * 10 ? 'text-obsidian-950 hover:brightness-110' : 'bg-slate-800 text-slate-500'}" style="${avail >= cost * 10 ? `background:${meta.color}` : ''}">+10 · ${fmtNum(cost * 10)}${unit}</button>
+                <button onclick="upgradeSkillNode('${sk.id}', 'MAX')" ${maxAff > 0 ? '' : 'disabled'} class="py-1 px-1 rounded-lg text-[10px] font-extrabold transition truncate ${maxAff > 0 ? 'bg-gradient-to-r from-amber-400 to-fuchsia-400 text-obsidian-950 hover:brightness-110' : 'bg-slate-800 text-slate-500'}">MAX${maxAff > 0 ? ` (+${fmtNum(maxAff)})` : ''}</button>
+              </div>`
+            : '';
           return `
             <div class="pcb-chip pcb-pin-left pcb-pin-right rounded-xl p-2.5 bg-obsidian-950/92 border ${wide ? 'max-w-[300px] mx-auto w-full' : ''} ${!tierUnlocked ? 'opacity-60' : ''}" style="border-color:${borderCol}; box-shadow:${boxGlow}">
               <div class="flex items-start justify-between gap-1.5">
@@ -22089,13 +22313,12 @@
                     ${sk.isOverflow ? `<span class="text-[9px] px-1.5 py-0.5 rounded font-extrabold bg-fuchsia-500/30 text-fuchsia-200 border border-fuchsia-400/50">∞ 溢出</span>` : sk.isKeystone ? `<span class="text-[9px] px-1.5 py-0.5 rounded font-extrabold text-obsidian-950" style="background:${meta.color}">終極</span>` : `<span class="text-[9px] px-1 py-0.5 rounded bg-slate-800 text-slate-300 font-mono">T${sk.tier}</span>`}
                     <span class="text-xs font-extrabold text-white truncate">${esc(sk.name)}</span>
                   </div>
-                  <div class="text-[10px] font-mono mt-0.5" style="color:${lv > 0 ? meta.color : '#94A3B8'}">Lv.${lv} / ${sk.maxLv > 0 ? sk.maxLv : '∞'}</div>
+                  <div class="text-[10px] font-mono mt-0.5" style="color:${lv > 0 ? meta.color : '#94A3B8'}">Lv.${fmtNum(lv)} / ${sk.maxLv > 0 ? sk.maxLv : '∞'}</div>
                 </div>
-                <button onclick="upgradeSkillNode('${sk.id}')" ${!tierUnlocked || isMax ? 'disabled' : ''} class="px-2 py-1 rounded-lg text-[10px] font-extrabold shrink-0 transition ${isMax ? 'bg-emerald-500/20 text-emerald-300' : canBuy ? 'text-obsidian-950 hover:brightness-110' : 'bg-slate-800 text-slate-500'}" style="${canBuy ? `background:${meta.color}` : ''}">
-                  ${isMax ? 'MAX' : !tierUnlocked ? `需${reqPts}點` : `${cost} ${unit}`}
-                </button>
+                ${topActionHtml}
               </div>
               <div class="text-[10px] text-slate-300 mt-1.5 leading-snug">${colorizeStatText(effectText)}</div>
+              ${overflowBtnsHtml}
               ${sk.milestones ? `
                 <div class="mt-1.5 pt-1.5 border-t border-slate-800/80 space-y-0.5">
                   ${sk.milestones.map(msItem => {
@@ -22156,7 +22379,7 @@
                 <span class="text-[11px] font-bold text-indigo-300">天賦點 (SP)</span>
                 <button onclick="resetSkillTree('sp')" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300">重置</button>
               </div>
-              <div class="text-base font-extrabold text-white font-mono">${sp.free} <span class="text-[11px] text-slate-400 font-normal">/ ${sp.total}</span></div>
+              <div class="text-base font-extrabold text-white font-mono truncate">${fmtNum(sp.free)} <span class="text-[11px] text-slate-400 font-normal">/ ${fmtNum(sp.total)}</span></div>
               <div class="text-[10px] text-slate-400 flex items-center">取得方式${infoTipBtn('battle_sp')}</div>
             </div>
             <div class="glass-card rounded-xl p-2.5 border-emerald-500/35 space-y-1">
@@ -22164,7 +22387,7 @@
                 <span class="text-[11px] font-bold text-emerald-300">自律專屬點 (AP)</span>
                 <button onclick="resetSkillTree('ap')" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300">重置</button>
               </div>
-              <div class="text-base font-extrabold text-white font-mono">${sp.apFree} <span class="text-[11px] text-slate-400 font-normal">/ ${sp.apTotal}</span></div>
+              <div class="text-base font-extrabold text-white font-mono truncate">${fmtNum(sp.apFree)} <span class="text-[11px] text-slate-400 font-normal">/ ${fmtNum(sp.apTotal)}</span></div>
               <div class="text-[10px] text-slate-400 flex items-center">取得方式${infoTipBtn('battle_ap')}</div>
             </div>
           </div>
@@ -22345,7 +22568,7 @@
             <div class="grid grid-cols-2 gap-1.5">
               <button onclick="setBattleDrawer('skills')" class="p-2 rounded-xl bg-obsidian-950/80 hover:bg-slate-800/80 border border-slate-800 text-left">
                 <div class="text-[10px] text-slate-400">電路板天賦樹</div>
-                <div class="text-xs font-bold font-mono text-indigo-300 mt-0.5">SP ${sp.spent}/${sp.total} · AP ${sp.apSpent}/${sp.apTotal}</div>
+                <div class="text-xs font-bold font-mono text-indigo-300 mt-0.5 truncate">SP ${fmtNum(sp.spent)}/${fmtNum(sp.total)} · AP ${fmtNum(sp.apSpent)}/${fmtNum(sp.apTotal)}</div>
               </button>
               <button onclick="setBattleDrawer('artifacts')" class="p-2 rounded-xl bg-obsidian-950/80 hover:bg-slate-800/80 border border-slate-800 text-left">
                 <div class="text-[10px] text-slate-400">遠古聖物收藏</div>
@@ -22460,9 +22683,9 @@
           const sPlan = previewSingularityLadderSmelt(state.game.gold, Infinity);
           if (sPlan.tiers > 0) {
             if (singSum.autoSmeltOnPrestige) {
-              singHintHtml = `<div class="mb-3 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-400/35 text-[11px] font-bold text-emerald-300">✓ 輪迴自動鑄金：轉生將同步免費提煉 +${fmtNum(sPlan.totalCores)} 🪙 星金核（${sPlan.tiers} 階）</div>`;
+              singHintHtml += `<div class="mb-3 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-400/35 text-[11px] font-bold text-emerald-300">✓ 輪迴自動鑄金：轉生將同步免費提煉 +${fmtNum(sPlan.totalCores)} 🪙 星金核（${sPlan.tiers} 階）</div>`;
             } else {
-              singHintHtml = `
+              singHintHtml += `
                 <div class="mb-3 px-3 py-2 rounded-xl bg-fuchsia-500/10 border border-fuchsia-400/45 flex items-center justify-between gap-2 flex-wrap">
                   <span class="text-[11px] text-fuchsia-100">轉生前尚可鑄造 <strong class="text-amber-200 font-mono">${sPlan.tiers} 階</strong>（🪙+${fmtNum(sPlan.totalCores)} 星金核）</span>
                   <button type="button" onclick="openSingularityVaultModal('core')" class="px-2.5 py-1 rounded-lg bg-fuchsia-500 hover:bg-fuchsia-400 text-white text-[11px] font-extrabold shrink-0 transition">🌌 先前往奇點鑄造</button>
@@ -22471,11 +22694,24 @@
             }
           }
         }
+        if (singSum.unlocked && state.game.stage >= SINGULARITY_UNLOCK_STAGE && singSum.overmeltRem > 0 && typeof previewSingularityOvermelt === 'function') {
+          const omAll = previewSingularityOvermelt(true);
+          if (omAll.canMelt) {
+            singHintHtml += `
+              <div class="mb-3 px-3 py-2 rounded-xl bg-rose-500/12 border border-rose-400/45 flex items-center justify-between gap-2 flex-wrap">
+                <span class="text-[11px] text-rose-100">本輪尚有 <strong class="text-amber-200 font-mono">${singSum.overmeltRem}/${singSum.overmeltLimit}</strong> 次奇點超熔未用（可立即提煉 🪙+${fmtNum(omAll.totalCores)} 星金核）</span>
+                <button type="button" onclick="openSingularityVaultModal('core')" class="px-2.5 py-1 rounded-lg bg-rose-500 hover:bg-rose-400 text-white text-[11px] font-extrabold shrink-0 transition">🔥 先前往超熔</button>
+              </div>
+            `;
+          } else {
+            singHintHtml += `<div class="mb-3 px-3 py-1.5 rounded-xl bg-slate-800/80 border border-slate-700/70 text-[10.5px] text-slate-300">提示：本輪尚餘 ${singSum.overmeltRem} 次奇點超熔（達金幣門檻與星塵即可提煉，轉生將重置次數）</div>`;
+          }
+        }
       }
       openModal(`
         <h3 class="text-lg font-bold text-white mb-2">確認執行輪迴轉生？</h3>
         <p class="text-xs text-slate-300 leading-relaxed mb-3">
-          將從第 1 關重新出發，並立即獲得 <strong class="text-violet-300">+${fmtNum(gain)} 聖物點</strong>、<strong class="text-indigo-300">+${spGain} 天賦點 (SP)</strong>${dustGain > 0 ? ` 與 <strong class="text-amber-300">✦ +${fmtNum(dustGain)} 虛空星塵</strong>` : ''}！<br>
+          將從第 1 關重新出發，並立即獲得 <strong class="text-violet-300">+${fmtNum(gain)} 聖物點</strong>、<strong class="text-indigo-300">+${fmtNum(spGain)} 天賦點 (SP)</strong>${dustGain > 0 ? ` 與 <strong class="text-amber-300">✦ +${fmtNum(dustGain)} 虛空星塵</strong>` : ''}！<br>
           你的所有<strong>裝備造型、聖物、天賦、稱號與生活管理資料</strong>都會完整保留。
         </p>
         ${goldHintHtml}
