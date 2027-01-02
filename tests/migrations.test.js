@@ -26,22 +26,40 @@ describe('State Migrations & StorageAdapter Invariance', () => {
     expect(demo.notes.length).toBeGreaterThanOrEqual(1);
   });
 
-  it('migrates schemaVersion 0, 11, 12, and 13 cleanly and idempotently to 14', () => {
-    for (const startVer of [0, 11, 12, 13]) {
+  it('migrates schemaVersion 0, 11, 12, 13, and 14 cleanly and idempotently to 15', () => {
+    for (const startVer of [0, 11, 12, 13, 14]) {
       const raw = legacyApi.createDefaultState(true);
       raw.schemaVersion = startVer;
       if (startVer < 13) delete raw.game.singularity;
       if (startVer < 14) delete raw.game.astralGacha;
+      if (startVer === 14) {
+        raw.notes = [{ id: 'legacy_n1', title: '舊筆記', content: '保留內容', pinned: true, updatedAt: '2026-12-20' }];
+      }
       const migrated = legacyApi.runStateMigrations(legacyApi.deepMergeState(legacyApi.createDefaultState(true), raw));
-      expect(migrated.schemaVersion).toBe(14);
+      expect(migrated.schemaVersion).toBe(15);
       expect(migrated.game.singularity).toBeTruthy();
       expect(migrated.game.astralGacha).toBeTruthy();
       expect(migrated.game.astralGacha.chips).toEqual({});
+      if (startVer === 14) {
+        expect(migrated.notes).toHaveLength(1);
+        expect(migrated.notes[0]).toMatchObject({
+          id: 'legacy_n1',
+          title: '舊筆記',
+          content: '保留內容',
+          pinned: true,
+          tags: [],
+          category: '靈感',
+          createdAt: '2026-12-20',
+          updatedAt: '2026-12-20',
+          source: 'manual',
+        });
+      }
 
       // Idempotency check
       const again = legacyApi.runStateMigrations(JSON.parse(JSON.stringify(migrated)));
-      expect(again.schemaVersion).toBe(14);
+      expect(again.schemaVersion).toBe(15);
       expect(again.game.astralGacha).toEqual(migrated.game.astralGacha);
+      expect(again.notes).toEqual(migrated.notes);
     }
   });
 

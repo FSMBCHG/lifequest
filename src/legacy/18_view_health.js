@@ -214,8 +214,15 @@
                 </div>
               ` : ''}
 
+              <!-- AI Diet Photo / Voice Shortcuts -->
+              <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800">
+                <button type="button" onclick="openCaptureModal({ mode: 'diet' })" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 text-xs font-bold flex items-center gap-1 transition">📷 拍飲食</button>
+                <button type="button" onclick="openCaptureModal({ mode: 'diet', autoStartVoice: true })" class="px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 text-xs font-bold flex items-center gap-1 transition">🎙️ 說餐點</button>
+                <span class="text-[10px] text-slate-500">AI 自動估算熱量／蛋白，含價格同步拆記帳</span>
+              </div>
+
               <!-- Manual Meal Form -->
-              <form onsubmit="addMeal(event)" class="space-y-2.5 pt-2 border-t border-slate-800">
+              <form onsubmit="addMeal(event)" class="space-y-2.5 pt-1">
                 <div class="grid grid-cols-3 gap-2">
                   <select id="meal-type" class="px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white">${getMealTypes().map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('')}</select>
                   <input id="meal-cal" type="number" min="0" placeholder="熱量 kcal" class="px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white" />

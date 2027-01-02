@@ -1604,6 +1604,8 @@
               </div>
             </div>
 
+            ${typeof window.renderAiSettingsSectionHtml === 'function' ? window.renderAiSettingsSectionHtml() : ''}
+
             <div class="space-y-2 pt-1">
               <div class="text-[11px] font-bold text-sky-300 uppercase tracking-wider">資料與系統</div>
               <div class="grid grid-cols-2 gap-2">
@@ -1680,6 +1682,7 @@
       if (twRaw !== '') state.settings.targetWeight = +Math.max(30, Math.min(200, Number(twRaw) || 70)).toFixed(2);
       state.settings.monthlyBudget = Math.max(1000, Number(document.getElementById('set-budget').value) || 25000);
       if (!state.settings.showDamageNumbers && !state.settings.showHeroDamageNumbers) floatTexts.length = 0;
+      if (typeof window.saveAiSettingsFromModal === 'function') window.saveAiSettingsFromModal();
       saveState();
       updateHUD();
       closeModal();

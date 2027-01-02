@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import '../src/core/bootstrapGlobals.js';
 import { bindWindowGlobals } from 'virtual:lq-legacy-core';
+import { registerPhase2Globals } from '../src/ai/phase2Bridge.js';
 
 const excludeHandlers = new Set([
   'if', 'for', 'while', 'switch', 'return', 'typeof', 'Number', 'String', 'Boolean',
@@ -28,8 +29,9 @@ function extractHandlers(text) {
 }
 
 describe('Inline HTML Handler Global Bindings Audit', () => {
-  it('binds 100% of referenced inline handlers (and golden fixture handlers) on window', () => {
+  it('binds 100% of referenced inline handlers (legacy + Phase 2 + golden fixture) on window', () => {
     bindWindowGlobals();
+    registerPhase2Globals();
 
     const root = process.cwd();
     const allReferenced = new Set();
@@ -37,16 +39,19 @@ describe('Inline HTML Handler Global Bindings Audit', () => {
     const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
     for (const h of extractHandlers(indexHtml)) allReferenced.add(h);
 
-    const legacyDir = path.join(root, 'src', 'legacy');
-    for (const file of fs.readdirSync(legacyDir).filter((f) => f.endsWith('.js'))) {
-      const content = fs.readFileSync(path.join(legacyDir, file), 'utf8');
-      for (const h of extractHandlers(content)) allReferenced.add(h);
+    for (const sub of ['legacy', 'life', 'ai']) {
+      const dir = path.join(root, 'src', sub);
+      if (!fs.existsSync(dir)) continue;
+      for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.js'))) {
+        const content = fs.readFileSync(path.join(dir, file), 'utf8');
+        for (const h of extractHandlers(content)) allReferenced.add(h);
+      }
     }
 
     const golden = JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/v683-golden.json'), 'utf8'));
     for (const h of golden.inlineHandlers) allReferenced.add(h);
 
-    expect(allReferenced.size).toBeGreaterThanOrEqual(260);
+    expect(allReferenced.size).toBeGreaterThanOrEqual(280);
     const missing = Array.from(allReferenced).filter((name) => typeof window[name] !== 'function').sort();
     expect(missing).toEqual([]);
   });

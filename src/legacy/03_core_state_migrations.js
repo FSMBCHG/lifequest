@@ -316,8 +316,11 @@
         id: 'n_1',
         title: '賽博武士萬關養成指南',
         category: '系統秘笈',
+        tags: ['指南'],
         pinned: true,
+        createdAt: today,
         updatedAt: today,
+        source: 'manual',
         content: '全自動攻速斬擊免狂點螢幕！先推到第 100 關完成「首次轉生」，即可解鎖 30 件無等級遠古聖物（100 / 1,000 / 3,000 關分波開放）與四流派天賦樹；裝備靠重複自動升級至 Lv.10 滿級移出卡池，第 100 / 500 / 800 關分別解鎖 S / SR / SSR 裝備，第 2,000 關進一步提高 SSR 機率！'
       }];
       return base;
@@ -984,7 +987,7 @@
       return 80 + Math.min(r - 1, 20) * 6;
     }
 
-    const DATA_SCHEMA_VERSION = 14;
+    const DATA_SCHEMA_VERSION = 15;
     const STATE_MIGRATIONS = [
       // v0 -> v1: Legacy equipment + baseline schemaVersion stamp
       (st) => migrateLegacyEquip(st),
@@ -1411,6 +1414,38 @@
           totalJackpotCores: toNonNegInt(ag.totalJackpotCores),
           skipAnim: !!ag.skipAnim
         };
+        return st;
+      },
+      // v14 -> v15: Quick Notes (靈感匣) schema normalization (pure life tool, zero reward change, TDZ-safe)
+      (st) => {
+        if (!st || typeof st !== 'object') return st;
+        const today = (typeof getTodayStr === 'function') ? getTodayStr() : '2027-01-01';
+        const validSources = { manual: true, voice: true, ai: true, share: true };
+        const rawNotes = Array.isArray(st.notes) ? st.notes : [];
+        st.notes = rawNotes
+          .filter(n => n && typeof n === 'object')
+          .map((n, idx) => {
+            const content = typeof n.content === 'string' ? n.content : '';
+            const rawTitle = typeof n.title === 'string' ? n.title.trim() : '';
+            const title = rawTitle || (content.trim() ? content.trim().slice(0, 28) : '未命名筆記');
+            const tags = Array.isArray(n.tags)
+              ? Array.from(new Set(n.tags.map(t => String(t || '').trim().replace(/^#/, '')).filter(Boolean))).slice(0, 10)
+              : [];
+            const updatedAt = (typeof n.updatedAt === 'string' && n.updatedAt.trim()) ? n.updatedAt.trim() : today;
+            const createdAt = (typeof n.createdAt === 'string' && n.createdAt.trim()) ? n.createdAt.trim() : updatedAt;
+            const source = (typeof n.source === 'string' && validSources[n.source]) ? n.source : 'manual';
+            return {
+              id: (typeof n.id === 'string' && n.id.trim()) ? n.id.trim() : `n_mig_${idx}_${Date.now().toString(36)}`,
+              title,
+              content,
+              tags,
+              category: (typeof n.category === 'string' && n.category.trim()) ? n.category.trim() : '靈感',
+              pinned: !!n.pinned,
+              createdAt,
+              updatedAt,
+              source
+            };
+          });
         return st;
       }
     ];

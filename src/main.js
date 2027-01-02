@@ -1,14 +1,23 @@
 import './styles/main.css';
 import './core/bootstrapGlobals.js';
 import { bindWindowGlobals, bootLegacyApp } from 'virtual:lq-legacy-core';
+import { registerPhase2Globals } from './ai/phase2Bridge.js';
+import { mountAiFab, handleStartupCaptureQuery } from './ai/captureUi.js';
 import { registerSW } from 'virtual:pwa-register';
 
 bindWindowGlobals();
+registerPhase2Globals();
+
+function bootAll() {
+  bootLegacyApp();
+  mountAiFab();
+  handleStartupCaptureQuery();
+}
 
 if (document.readyState === 'loading') {
-  window.addEventListener('DOMContentLoaded', () => bootLegacyApp());
+  window.addEventListener('DOMContentLoaded', () => bootAll());
 } else {
-  bootLegacyApp();
+  bootAll();
 }
 
 function showPwaUpdateBanner(onUpdate) {

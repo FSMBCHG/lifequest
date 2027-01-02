@@ -93,8 +93,23 @@
       const diaryText = existing ? (existing.content !== undefined ? existing.content : [existing.wins, existing.reflect, existing.next].filter(Boolean).join('\n\n')) : '';
       const sortedList = [...(state.journals || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 
+      const noteCount = Array.isArray(state.notes) ? state.notes.length : 0;
+      const reviewTabsHtml = `
+        <div class="inline-flex p-1 rounded-xl bg-obsidian-900 border border-slate-800 gap-1">
+          <button type="button" onclick="setReviewSubtab('daily')" class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition ${currentReviewSubtab !== 'notes' ? 'bg-violet-600 text-white shadow' : 'text-slate-400 hover:text-white'}">每日日記</button>
+          <button type="button" onclick="setReviewSubtab('notes')" class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition ${currentReviewSubtab === 'notes' ? 'bg-cyan-600 text-white shadow' : 'text-slate-400 hover:text-white'}">快速筆記 (${noteCount})</button>
+        </div>
+      `;
+
+      if (currentReviewSubtab === 'notes') {
+        const notesHtml = typeof window.renderQuickNotesPanelHtml === 'function' ? window.renderQuickNotesPanelHtml() : '';
+        root.innerHTML = `<div class="space-y-4">${reviewTabsHtml}${notesHtml}</div>`;
+        return;
+      }
+
       root.innerHTML = `
         <div class="space-y-4">
+          ${reviewTabsHtml}
           <!-- Top Diary Streak Banner -->
           <div class="glass-card rounded-2xl p-4 border-violet-500/35 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
@@ -104,7 +119,8 @@
                 <div class="text-[11px] text-slate-400 flex items-center">暴擊傷害 <strong class="text-violet-300 ml-1">${fmtBonusLabel(hb.journalCritDmg)}</strong>${infoTipBtn('journal')}</div>
               </div>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="openCaptureModal({ mode: 'note', autoStartVoice: true })" class="px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 text-xs font-bold">🎙️ 語音記點子</button>
               <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${hb.journalDoneToday ? 'bg-emerald-500/20 border border-emerald-400/40 text-emerald-300' : 'bg-slate-800 text-slate-300'}">${hb.journalDoneToday ? '今日日記已完成 ✓' : '今日尚未撰寫'}</span>
               ${activeDate !== today ? `<button onclick="selectJournalDate('${today}')" class="px-2.5 py-1 rounded-lg bg-violet-600/80 text-white text-xs font-semibold">回今日</button>` : ''}
             </div>

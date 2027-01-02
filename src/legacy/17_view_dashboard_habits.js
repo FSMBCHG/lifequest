@@ -152,6 +152,9 @@
             </div>
           </section>
 
+          <!-- 4.5 Quick Notes Inbox (Pure Life Tool) -->
+          ${typeof window.renderDashboardQuickNotesCardHtml === 'function' ? window.renderDashboardQuickNotesCardHtml() : ''}
+
           <!-- 5. Dual Executive Analytics Charts (No 5-Stat Radar) -->
           <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div class="glass-card rounded-2xl p-4 sm:p-5">

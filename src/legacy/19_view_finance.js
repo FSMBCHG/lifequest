@@ -160,6 +160,10 @@
             <!-- Add Form + Transaction List -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
               <div class="lg:col-span-5 glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" onclick="openCaptureModal({ mode: 'receipt' })" class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-200 text-xs font-bold transition">🧾 拍收據</button>
+                  <button type="button" onclick="openCaptureModal({ mode: 'receipt', autoStartVoice: true })" class="px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 text-xs font-bold transition">🎙️ 說記帳</button>
+                </div>
                 <div class="grid grid-cols-2 gap-2">
                   <button type="button" onclick="setFinanceType('expense')" class="py-2 rounded-xl text-sm font-semibold border ${financeTypeInput === 'expense' ? 'bg-rose-500/20 border-rose-500/50 text-rose-300' : 'bg-obsidian-950 border-slate-800 text-slate-400'}">支出</button>
                   <button type="button" onclick="setFinanceType('income')" class="py-2 rounded-xl text-sm font-semibold border ${financeTypeInput === 'income' ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300' : 'bg-obsidian-950 border-slate-800 text-slate-400'}">收入</button>

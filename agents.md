@@ -7,10 +7,10 @@
 ## 1. 專案總覽
 
 - **專案名稱**：LifeQuest OS
-- **目前正式版本**：**v6.84**（`2027-01-02`，Schema `v14`，零數值變動）
+- **目前正式版本**：**v7.0**（`2027-01-02`，Schema `v15`）
 - **架構**：**Vite 6 + Tailwind CSS v3 + 標準離線 PWA（`vite-plugin-pwa`）+ Vitest**
   - 既有核心邏輯切分為 `src/legacy/` 下 **22 個領域模組**，透過 `scripts/vite-plugin-lq-legacy.js` 以 `MagicString.Bundle` 虛擬組裝為 `virtual:lq-legacy-core`（含 source map 與 HMR）。
-  - 所有新模組（`src/core/storageAdapter.js`、`src/core/bootstrapGlobals.js`、`src/main.js`、後續 Phase 2 `src/life/*`、`src/ai/*`）皆採純 **ES Modules**。
+  - 所有新模組（`src/core/*`、`src/life/*`、`src/ai/*`、`src/main.js`）皆採純 **ES Modules**。
   - 相依套件全數本地打包並由 Workbox 預快取（無執行期 CDN 依賴，支援離線開啟與桌面長按捷徑）。
 - **部署網址**：`https://fsmbchg.github.io/lifequest/`（GitHub Actions 自動測試、建置 `dist/` 並部署至 GitHub Pages）
 - **語言與用語**：繁體中文（台灣慣用語）
@@ -47,13 +47,14 @@
 
 ---
 
-## 3. 目前系統速覽（v6.84 / Schema `v14`）
+## 3. 目前系統速覽（v7.0 / Schema `v15`）
 
 > 完整數值公式、各版改動細節與遷移紀錄請見 [docs/version-history.md](docs/version-history.md)。
 
 - **戰場與大後期**：真 2.5D PBR 3D 戰場（Three.js + `monsterPool` + 2D 自動降級）、雙匯流排沉穩賽博電漿重低音音效、6 階段怪物／金幣曲線（`log10` 防溢位）、0.20s 最低擊殺間隔、溢傷跳關上限 `15→30`、動態離線推關上限（60%/85%）、1,000 關深淵裂隙＆星界超限、3,000 關雙星界詞條重鑄、5,000 關聖物星界超頻 2.0、10,000 關奇點殿堂（含每轉奇點超熔與三軌換匯）、滿裝 100/100 星界秘寶轉蛋機（24 顆五階純經濟晶片＋四軌保底＋天井商店）。
 - **裝備與流派**：4 格戰鬥槽＋4 格全自動生活副槽（5 套生活裝收藏永久疊加）、3 大戰鬥流派預設組。
 - **自律與引導**：雙引擎超級膨脹（`game.discipline`）、外掛引擎熱度（2 模組維護＋首日保護）、精簡 7 步核心新手引導＋全長線條件解鎖＋動態六階段路線圖＋20 組 `ⓘ` 微提示。
+- **AI 萬用紀錄與快速筆記（v7.0）**：Google Gemini BYOK（金鑰獨立存於 `lifequest_os_ai_config_v1`，絕不進 `state`／備份）、雙軌語音（`MediaRecorder` 直傳／離線 Web Speech API 降級）、零落地拍照壓縮（≤1024px JPEG 解析完即清除）、右下角 AI 懸浮球＋PWA 4 捷徑、批次預填確認卡（飲食含價格自動雙卡）、純生活工具快速筆記靈感匣（零遊戲資源獎勵）。
 - **PWA 與測試**：靜態 `public/icons/*`、`dist/manifest.webmanifest`（含 4 桌面長按捷徑與 `share_target`）、Workbox 離線快取、Vitest 黃金快照（`tests/fixtures/v683-golden.json`）。
 
 ---
@@ -61,8 +62,7 @@
 ## 4. 已否決／暫緩清單
 
 - **已否決（不要再提）**：T4 天賦雙選一 Keystone 切換。
-- **暫緩／待選**：提醒機制（`.ics`／`Notification` API）、賽博無盡高塔、英雄 ★5 以上超越、商業化／App Store 上架。
-- **下一步已核准計畫**：Phase 2 — Google Gemini 多模態 AI 萬用紀錄（雙軌語音、零落地拍照飲食／收據、批次預填確認卡）與快速筆記（整合進日記子分頁與總覽靈感匣，純生活工具零額外遊戲獎勵）。
+- **暫緩／待選**：提醒機制（`.ics`／`Notification` API）、賽博無盡高塔、英雄 ★5 以上超越、商業化／App Store 上架、雲端同步與多人後端代理（已預留 `StorageAdapter` 與 `AIProvider` 介面）。
 
 ---
 
@@ -74,13 +74,23 @@
 | `vite.config.js` / `tailwind.config.js` / `postcss.config.js` | Vite 建置、`base: '/lifequest/'`、PWA Manifest/Workbox、手動 chunk 與 Vitest 設定 |
 | `scripts/vite-plugin-lq-legacy.js` | 將 `src/legacy/*.js` 虛擬組裝為 `virtual:lq-legacy-core`（`bindWindowGlobals` / `bootLegacyApp` / `legacyApi`） |
 | `scripts/generate-icons.mjs` | 由原賽博浪人 SVG 產出 `public/icons/*` 靜態 PWA 圖示 |
-| `src/main.js` | ESM 啟動入口（載入 CSS → `bootstrapGlobals` → 綁定全域 → 安全啟動 → PWA 更新橫幅） |
+| `src/main.js` | ESM 啟動入口（載入 CSS → `bootstrapGlobals` → 綁定 legacy & Phase 2 全域 → 啟動 → 懸浮球與捷徑路由 → PWA 更新橫幅） |
 | `src/styles/main.css` | Tailwind 指令＋全站賽博霓虹、摺疊排版與啟動動畫樣式 |
 | `src/core/storageAdapter.js` | `StorageAdapter` 抽象介面與 `LocalIdbStorageAdapter`（保留既有鍵名） |
 | `src/core/bootstrapGlobals.js` | 掛載 `window.THREE`、`Chart`（`chart.js/auto`）、`lucide`（含 `{ icons }`）、`confetti`、`__LQ_STORAGE__` |
+| `src/life/lifeActions.js` | 共用程式化生活寫入層（飲水／飲食／體重／運動／記帳與 `commitParsedBatch`） |
+| `src/life/quickNotes.js` | 快速筆記靈感匣 CRUD、搜尋／標籤／置頂、轉小目標、併入日記（零遊戲獎勵） |
+| `src/ai/aiProvider.js` | 可擴充 `AIProvider` 註冊中心與獨立 BYOK 設定（`lifequest_os_ai_config_v1`） |
+| `src/ai/capturePrompts.js` | 動態個人分類 Prompt、嚴格 Gemini OpenAPI 3.0 `responseSchema` 與安全正規化 |
+| `src/ai/geminiProvider.js` | Google Gemini REST 多模態解析與連線測試（`x-goog-api-key` header） |
+| `src/ai/voiceRecorder.js` | 雙軌語音（`MediaRecorder` 音量條與釋放＋Web Speech API 離線備軌） |
+| `src/ai/imageCompressor.js` | 零落地離屏 Canvas JPEG 壓縮（≤1024px，純記憶體暫存） |
+| `src/ai/batchConfirmModal.js` | 可勾選／可編輯批次預填確認卡（含動態記帳分類連動） |
+| `src/ai/captureUi.js` | 右下角 AI 懸浮球、萬用捕捉面板、URL 捷徑路由與設定頁 Gemini UI |
+| `src/ai/phase2Bridge.js` | 集中註冊 Phase 2 所有 HTML 內嵌事件所需 `window.*` 函式 |
 | `src/legacy/01_catalogs_equip.js` | 儲存鍵常數、`TIER_INFO`、`EQUIPMENT_CATALOG`、`EQUIP_SETS` |
 | `src/legacy/02_catalogs_heroes_artifacts_skills.js` | 英雄、聖物、天賦樹、稱號、成就圖鑑與 2D 怪物定義 |
-| `src/legacy/03_core_state_migrations.js` | 快取失效、防溢位工具、`createDefaultState`、`STATE_MIGRATIONS`（v1→v14）、`loadState`/`saveState`/`initLegacyState` |
+| `src/legacy/03_core_state_migrations.js` | 快取失效、防溢位工具、`createDefaultState`、`STATE_MIGRATIONS`（v1→v15）、`loadState`/`saveState`/`initLegacyState` |
 | `src/legacy/04_core_audio.js` | 煙火、分頁切換暫停與雙匯流排賽博重低音音效引擎 |
 | `src/legacy/05_game_overdrive_singularity.js` | 5,000 關聖物超頻 2.0、10,000 關奇點殿堂與每轉超熔 |
 | `src/legacy/06_game_astral_gacha.js` | 滿裝 100/100 星界秘寶轉蛋機與天井商店 |
@@ -90,17 +100,17 @@
 | `src/legacy/10_render_battle2d.js` | 2D 像素賽博武士、裝備光環與特效 |
 | `src/legacy/11a_render_battle3d_engine.js` | `Battle3DEngine`（Three.js PBR、3D 武士／英雄／怪／試煉王、`monsterPool`） |
 | `src/legacy/11b_render_battle_loop.js` | 戰場主繪製迴圈與試煉王降臨演出 |
-| `src/legacy/12_render_hud_nav.js` | 全域 HUD、DOM diff 節流、Toast、Modal（含 `bindModalRootClick`）與導覽切換 |
+| `src/legacy/12_render_hud_nav.js` | 全域 HUD、DOM diff 節流、Toast、Modal（含 `bindModalRootClick`、AI 球顯隱與清理）與導覽切換 |
 | `src/legacy/13_view_battle_arena.js` | 戰場頁版面、流派預設組與卡王橫條 |
 | `src/legacy/14_docs_roadmap_changelog_guide.js` | `ROADMAP_STAGES`、`CHANGELOG_ENTRIES`、`guideSections`、`statGroups` |
 | `src/legacy/15_view_allstats_drawer.js` | 總數值表、頭像離線快取、戰鬥抽屜渲染與轉生確認視窗 |
 | `src/legacy/16_view_onboarding_quests.js` | 兩層式新手引導、條件教學與任務中心 |
-| `src/legacy/17_view_dashboard_habits.js` | 總覽與習慣／短期目標／專案視圖 |
-| `src/legacy/18_view_health.js` | 健康頁（飲水、體重、飲食、運動、圖表與自訂管理） |
-| `src/legacy/19_view_finance.js` | 記帳頁（明細、冷卻區、預算、固定收支與圖表） |
-| `src/legacy/20_view_review.js` | 每日日記視圖與月曆詳情 |
-| `src/legacy/21_view_titles_rift_forge_settings.js` | 稱號炫耀卡、每週試煉、深淵裂隙、裝備超限重鑄、設定與備份／CSV 匯出 |
-| `tests/` | `formulas.test.js`（黃金快照）、`migrations.test.js`、`globalsAudit.test.js`、`boot.test.js` |
+| `src/legacy/17_view_dashboard_habits.js` | 總覽（含靈感收件匣）與習慣／短期目標／專案視圖 |
+| `src/legacy/18_view_health.js` | 健康頁（飲水、體重、飲食含拍照／語音捷徑、運動、圖表與自訂管理） |
+| `src/legacy/19_view_finance.js` | 記帳頁（明細含拍收據／語音捷徑、冷卻區、預算、固定收支與圖表） |
+| `src/legacy/20_view_review.js` | 每日日記｜快速筆記雙子分頁視圖與月曆詳情 |
+| `src/legacy/21_view_titles_rift_forge_settings.js` | 稱號炫耀卡、每週試煉、深淵裂隙、裝備超限重鑄、設定（含 Gemini BYOK）與備份／CSV 匯出 |
+| `tests/` | `formulas.test.js`（黃金快照）、`migrations.test.js`、`globalsAudit.test.js`、`boot.test.js`、`aiParser.test.js` |
 | `.github/workflows/deploy.yml` | Push `main` → `npm ci` → `TZ=UTC npm test` → `npm run build` → Deploy Pages |
 
 ---
