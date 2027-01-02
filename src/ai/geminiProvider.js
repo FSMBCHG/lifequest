@@ -69,6 +69,7 @@ export const GeminiProvider = {
     imageBase64 = null,
     imageMimeType = 'image/jpeg',
     hint = 'auto',
+    targetDate = null,
     state = null,
     config = null,
     fetchImpl = fetch,
@@ -107,7 +108,7 @@ export const GeminiProvider = {
     const url = `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent`;
     const body = {
       systemInstruction: {
-        parts: [{ text: buildCaptureSystemPrompt(state, { hint }) }],
+        parts: [{ text: buildCaptureSystemPrompt(state, { hint, targetDate }) }],
       },
       contents: [{ role: 'user', parts }],
       generationConfig: {
@@ -158,7 +159,7 @@ export const GeminiProvider = {
       throw new Error('AI 回傳格式異常，請重試。');
     }
 
-    return normalizeParsedCapture(parsed, state);
+    return normalizeParsedCapture(parsed, state, { fallbackDate: targetDate || undefined, hint });
   },
 
   async testConnection({ apiKey, model = DEFAULT_GEMINI_MODEL, fetchImpl = fetch } = {}) {

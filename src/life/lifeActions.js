@@ -5,6 +5,7 @@ const KIND_LABELS = {
   meal: '飲食',
   transaction: '記帳',
   note: '快記',
+  journal: '日記',
   water: '飲水',
   workout: '運動',
   weight: '體重',
@@ -173,6 +174,95 @@ export function recordTransaction(
   return true;
 }
 
+function normalizeGratitudesList(list) {
+  const arr = Array.isArray(list) ? list : [];
+  const cleaned = arr.map((s) => String(s || '').trim()).filter(Boolean).slice(0, 3);
+  while (cleaned.length < 3) cleaned.push('');
+  return cleaned;
+}
+
+export function recordJournal(
+  { date, content = '', vision = '', gratitudes = [], mergeMode = 'append' } = {},
+  { batchMode = false } = {}
+) {
+  const st = getState();
+  const cleanContent = String(content || '').trim();
+  const cleanVision = String(vision || '').trim();
+  const normalizedGrats = normalizeGratitudesList(gratitudes);
+  const hasNewGrats = normalizedGrats.some(Boolean);
+  if (!st || (!cleanContent && !cleanVision && !hasNewGrats)) return false;
+
+  const targetDate = date || legacyApi.getTodayStr();
+  if (!Array.isArray(st.journals)) st.journals = [];
+  if (!st.journalRewarded) st.journalRewarded = {};
+
+  const existing = st.journals.find((j) => j && j.date === targetDate);
+  if (existing) {
+    if (mergeMode === 'overwrite') {
+      const nextContent = cleanContent || (existing.content !== undefined ? existing.content : [existing.wins, existing.reflect, existing.next].filter(Boolean).join('\n\n'));
+      existing.content = nextContent;
+      existing.wins = nextContent;
+      if (cleanVision) existing.vision = cleanVision;
+      if (hasNewGrats) existing.gratitudes = normalizedGrats;
+    } else {
+      const prevContent = (existing.content !== undefined
+        ? String(existing.content || '')
+        : [existing.wins, existing.reflect, existing.next].filter(Boolean).join('\n\n')).trim();
+      if (cleanContent) {
+        const mergedContent = prevContent ? `${prevContent}\n\n${cleanContent}` : cleanContent;
+        existing.content = mergedContent;
+        existing.wins = mergedContent;
+      }
+      if (cleanVision) {
+        const prevVision = String(existing.vision || '').trim();
+        if (!prevVision) existing.vision = cleanVision;
+        else if (!prevVision.includes(cleanVision)) existing.vision = `${prevVision}\n${cleanVision}`;
+      }
+      if (hasNewGrats) {
+        const prevGrats = Array.isArray(existing.gratitudes)
+          ? existing.gratitudes.map((s) => String(s || '').trim()).filter(Boolean)
+          : [];
+        const merged = [...prevGrats];
+        for (const g of normalizedGrats) {
+          if (g && !merged.includes(g) && merged.length < 3) merged.push(g);
+        }
+        while (merged.length < 3) merged.push('');
+        existing.gratitudes = merged;
+      }
+    }
+    if (!batchMode) {
+      legacyApi.saveState();
+      legacyApi.showToast(`已更新 ${targetDate} 的日記`, 'success');
+      legacyApi.renderCurrentView();
+    }
+    return true;
+  }
+
+  const finalContent = cleanContent || normalizedGrats.filter(Boolean).join('；') || cleanVision;
+  st.journals.unshift({
+    id: legacyApi.uid('jr'),
+    kind: 'daily',
+    date: targetDate,
+    vision: cleanVision,
+    gratitudes: normalizedGrats,
+    content: finalContent,
+    wins: finalContent,
+    reflect: '',
+    next: '',
+  });
+  if (!st.journalRewarded[targetDate]) {
+    st.journalRewarded[targetDate] = true;
+    legacyApi.grantDisciplineExp(20, 'journal', 1);
+    legacyApi.grantLifeReward({ gold: 50, mana: 15, stat: 'spi', statGain: 1, reason: `撰寫每日日記 (${targetDate})` });
+    legacyApi.checkHealthStreakMilestones('journal');
+  } else if (!batchMode) {
+    legacyApi.saveState();
+    legacyApi.showToast(`已儲存 ${targetDate} 的日記`, 'success');
+  }
+  if (!batchMode) legacyApi.renderCurrentView();
+  return true;
+}
+
 export function commitParsedBatch(items = []) {
   const byKind = {};
   let total = 0;
@@ -209,6 +299,9 @@ export function commitParsedBatch(items = []) {
         break;
       case 'transaction':
         ok = recordTransaction(item, { batchMode: true, skipDietFollowup: true });
+        break;
+      case 'journal':
+        ok = recordJournal(item, { batchMode: true });
         break;
       case 'note':
         ok = !!addQuickNote(

@@ -1,5 +1,6 @@
 import { legacyApi, getState } from 'virtual:lq-legacy-core';
 import { addQuickNote } from '../life/quickNotes.js';
+import { recordJournal } from '../life/lifeActions.js';
 import {
   GEMINI_MODELS,
   loadAiConfig,
@@ -15,6 +16,7 @@ import { openBatchConfirmModal } from './batchConfirmModal.js';
 
 // Transient in-memory state ONLY — NEVER persisted to localStorage or IndexedDB
 let _captureMode = 'auto';
+let _captureTargetDate = null;
 let _pendingImage = null;
 let _pendingAudio = null;
 let _activeRecorder = null;
@@ -46,6 +48,7 @@ function clearTransientMedia() {
 export function cleanupCaptureModal() {
   clearTransientMedia();
   _isParsing = false;
+  _captureTargetDate = null;
 }
 
 export function syncAiFabVisibility() {
@@ -65,11 +68,12 @@ function updateActionBarUi() {
   if (!bar) return;
   const hasKey = hasAiApiKey();
   const online = isOnline();
+  const isJournalMode = _captureMode === 'journal';
 
   if (_isParsing) {
     bar.innerHTML = `
-      <button type="button" disabled class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-cyan-600 to-violet-600 text-white text-sm font-extrabold opacity-80 cursor-wait">
-        ✨ AI 智慧解析中...
+      <button type="button" disabled class="w-full py-3.5 rounded-2xl ${isJournalMode ? 'bg-gradient-to-r from-violet-600 to-indigo-600' : 'bg-gradient-to-r from-cyan-600 to-violet-600'} text-white text-sm font-extrabold opacity-80 cursor-wait">
+        ${isJournalMode ? '✨ AI 輕度順稿整理日記中...' : '✨ AI 智慧解析中...'}
       </button>
     `;
     return;
@@ -81,7 +85,7 @@ function updateActionBarUi() {
         <button type="button" onclick="restartCaptureVoice()" class="px-3.5 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold shrink-0">重錄</button>
         <button type="button" onclick="closeModal()" class="px-3.5 py-3.5 rounded-2xl bg-slate-800/80 hover:bg-slate-700 text-slate-400 text-xs font-semibold shrink-0">取消</button>
         <button id="lq-cap-primary-btn" type="button" onclick="finishVoiceAndAutoParse()" class="flex-1 py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-500 border border-rose-300/60 text-white text-sm font-extrabold animate-pulse transition">
-          ⏹ 說完了・立即 AI 解析（${_recordingSec}s）
+          ${isJournalMode ? `⏹ 說完了・順稿整理日記（${_recordingSec}s）` : `⏹ 說完了・立即 AI 解析（${_recordingSec}s）`}
         </button>
       </div>
     `;
@@ -98,11 +102,35 @@ function updateActionBarUi() {
   }
 
   if (!hasKey || !online) {
+    if (isJournalMode) {
+      bar.innerHTML = `
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="toggleCaptureVoice()" class="px-3.5 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-violet-200 text-xs font-bold shrink-0">🎙️ 語音</button>
+          <button id="lq-cap-primary-btn" type="button" onclick="saveCaptureDirectAsJournal()" class="flex-1 py-3.5 rounded-2xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-extrabold transition">
+            📖 存入日記
+          </button>
+        </div>
+      `;
+      return;
+    }
     bar.innerHTML = `
       <div class="flex items-center gap-2">
         <button type="button" onclick="toggleCaptureVoice()" class="px-3.5 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-cyan-200 text-xs font-bold shrink-0">🎙️ 語音</button>
         <button id="lq-cap-primary-btn" type="button" onclick="saveCaptureDirectAsNote()" class="flex-1 py-3.5 rounded-2xl bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-extrabold transition">
           💡 存入快速筆記
+        </button>
+      </div>
+    `;
+    return;
+  }
+
+  if (isJournalMode) {
+    bar.innerHTML = `
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="toggleCaptureVoice()" class="px-3 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-violet-200 text-xs font-bold shrink-0">🎙️ 語音</button>
+        <button type="button" onclick="saveCaptureDirectAsJournal()" class="px-3 py-3.5 rounded-2xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold shrink-0">📖 直接存日記</button>
+        <button id="lq-cap-primary-btn" type="button" onclick="runCaptureAiParse()" class="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white text-sm font-extrabold transition">
+          ✨ AI 順稿存入日記
         </button>
       </div>
     `;
@@ -125,11 +153,12 @@ function updateVoiceUi() {
   const timerEl = document.getElementById('lq-cap-voice-timer');
   const meterEl = document.getElementById('lq-cap-meter-fill');
   const boxEl = document.getElementById('lq-cap-voice-box');
+  const isJournalMode = _captureMode === 'journal';
 
   if (boxEl) {
     boxEl.className = _isRecording
       ? 'space-y-1.5 p-3 rounded-2xl bg-rose-950/35 border border-rose-400/50 transition'
-      : 'space-y-1.5 p-3 rounded-2xl bg-obsidian-950/85 border border-cyan-500/30 transition';
+      : `space-y-1.5 p-3 rounded-2xl bg-obsidian-950/85 border ${isJournalMode ? 'border-violet-500/40' : 'border-cyan-500/30'} transition`;
   }
   if (timerEl) {
     timerEl.textContent = _isRecording
@@ -138,20 +167,32 @@ function updateVoiceUi() {
   }
   if (statusEl) {
     if (_isParsing) {
-      statusEl.textContent = '正在交由 Gemini 多模態解析內容...';
+      statusEl.textContent = isJournalMode
+        ? '正在輕度順稿並整理今日日記與感恩／願景...'
+        : '正在交由 Gemini 多模態解析內容...';
     } else if (_isRecording) {
       statusEl.textContent = _activeVoiceTrack === 'audio'
-        ? '聆聽中... 講完點下方按鈕即刻自動 AI 解析'
-        : '離線語音轉文字中... 停止後可檢視與存入快記';
+        ? (isJournalMode
+          ? '聆聽中... 講完點下方按鈕即刻順稿整理成日記'
+          : '聆聽中... 講完點下方按鈕即刻自動 AI 解析')
+        : (isJournalMode
+          ? '離線語音轉文字中... 停止後可檢視並直接存入日記'
+          : '離線語音轉文字中... 停止後可檢視與存入快記');
     } else if (_pendingAudio) {
-      statusEl.textContent = `已完成 ${_pendingAudio.durationSec} 秒錄音，可按「AI 智慧解析」或補拍照片。`;
+      statusEl.textContent = isJournalMode
+        ? `已完成 ${_pendingAudio.durationSec} 秒錄音，可按「AI 順稿存入日記」。`
+        : `已完成 ${_pendingAudio.durationSec} 秒錄音，可按「AI 智慧解析」或補拍照片。`;
     } else {
       const cfg = loadAiConfig();
       const track = chooseVoiceTrack({ hasApiKey: hasAiApiKey(), voiceMode: cfg.voiceMode, isOnline: isOnline() });
       statusEl.textContent = track === 'audio'
-        ? 'Gemini 直錄就緒・拍飲食／拍收據也會直接自動解析'
+        ? (isJournalMode
+          ? '日記直錄就緒・講完輕度順稿，不亂拆其他卡片'
+          : 'Gemini 直錄就緒・拍飲食／拍收據也會直接自動解析')
         : track === 'speech'
-          ? '離線語音轉文字模式（存入快記不需 API Key）'
+          ? (isJournalMode
+            ? '離線語音轉文字模式（可直接存進日記，接續附加不覆蓋）'
+            : '離線語音轉文字模式（存入快記不需 API Key）')
           : '此瀏覽器不支援語音錄製，可改用打字或拍照。';
     }
   }
@@ -182,11 +223,13 @@ function updateImagePreviewUi() {
 
 export function setCaptureMode(mode) {
   _captureMode = mode || 'auto';
+  const targetStr = _captureTargetDate || legacyApi.getTodayStr();
   const map = {
-    auto: '一句話或一張圖，自動拆出飲食・記帳・快記・飲水・運動',
+    auto: '一句話或一張圖，自動拆出飲食・記帳・日記・快記・飲水・運動',
     diet: '飲食模式：含價格時自動同步拆出記帳卡片',
     receipt: '記帳模式：餐飲收據自動同步拆出飲食卡片',
     note: '快記模式：靈感直接整理成快速筆記（不影響遊戲資源）',
+    journal: `寫日記模式（目標日期：${targetStr}）：整段內容輕度順稿收成一篇日記`,
     voice: '直錄模式：講完點一下即自動 AI 解析',
   };
   const label = document.getElementById('lq-cap-mode-hint');
@@ -422,6 +465,7 @@ export async function runCaptureAiParse() {
   const localAudio = _pendingAudio;
   const localImage = _pendingImage;
   const localMode = _captureMode;
+  const localTargetDate = _captureTargetDate;
   const usedVoice = !!localAudio;
 
   try {
@@ -432,6 +476,7 @@ export async function runCaptureAiParse() {
       imageBase64: localImage ? localImage.base64 : null,
       imageMimeType: localImage ? localImage.mimeType : 'image/jpeg',
       hint: localMode,
+      targetDate: localTargetDate,
       state: getState(),
       config: loadAiConfig(),
     });
@@ -442,7 +487,7 @@ export async function runCaptureAiParse() {
     _isParsing = false;
     openBatchConfirmModal(parsed, {
       source: usedVoice ? 'voice' : 'ai',
-      onBack: () => openCaptureModal({ mode: localMode, initialText: localText }),
+      onBack: () => openCaptureModal({ mode: localMode, initialText: localText, targetDate: localTargetDate }),
     });
   } catch (err) {
     _isParsing = false;
@@ -464,27 +509,40 @@ export function saveCaptureDirectAsNote() {
   legacyApi.closeModal();
 }
 
-export function openCaptureModal({ mode = 'auto', autoStartVoice = false, initialText = '' } = {}) {
+export function saveCaptureDirectAsJournal() {
+  const textEl = document.getElementById('lq-cap-text');
+  const text = textEl ? textEl.value.trim() : '';
+  if (!text) {
+    legacyApi.showToast('請先輸入或說出日記內容', 'info');
+    return;
+  }
+  const targetDate = _captureTargetDate || legacyApi.getTodayStr();
+  recordJournal({ date: targetDate, content: text, mergeMode: 'append' });
+  clearTransientMedia();
+  _captureTargetDate = null;
+  legacyApi.closeModal();
+}
+
+export function openCaptureModal({ mode = 'auto', autoStartVoice = false, initialText = '', targetDate = null } = {}) {
   clearTransientMedia();
   _captureMode = mode || 'auto';
+  _captureTargetDate = targetDate || null;
   const esc = legacyApi.esc;
   const hasKey = hasAiApiKey();
   const online = isOnline();
-
-  legacyApi.openModal(
-    `
-    <div class="space-y-3">
-      <div class="mx-auto w-10 h-1 rounded-full bg-slate-700/90 -mt-1 mb-1"></div>
-      <div class="flex items-center justify-between gap-2">
-        <div class="min-w-0">
-          <h3 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-1.5">
-            <span>✨</span><span>AI 萬用快記</span>
-          </h3>
-          <div id="lq-cap-mode-hint" class="text-[11px] text-cyan-300 truncate"></div>
-        </div>
-        <button type="button" onclick="closeModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-400 hover:text-white text-xs shrink-0">✕</button>
+  const isJournalMode = _captureMode === 'journal';
+  const topToolbarHtml = isJournalMode
+    ? `
+      <div class="grid grid-cols-2 gap-1.5">
+        <button type="button" onclick="switchCaptureToTextMode()" class="py-2 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold transition whitespace-nowrap">
+          ✍️ 改用打字補充
+        </button>
+        <button type="button" onclick="openCaptureModal({ mode: 'auto' })" class="py-2 px-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 text-xs font-bold transition whitespace-nowrap">
+          ✨ 切回萬用快記
+        </button>
       </div>
-
+    `
+    : `
       <div class="grid grid-cols-4 gap-1.5">
         <label class="cursor-pointer py-2 px-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 text-xs font-bold text-center transition whitespace-nowrap">
           📷 拍飲食
@@ -502,8 +560,29 @@ export function openCaptureModal({ mode = 'auto', autoStartVoice = false, initia
           ✍️ 打字
         </button>
       </div>
+    `;
 
-      <div id="lq-cap-voice-box" class="space-y-1.5 p-3 rounded-2xl bg-obsidian-950/85 border border-cyan-500/30 transition">
+  const placeholderText = isJournalMode
+    ? '說說今天的經歷、心情或感恩的事（同日已有日記時預設會接續附加保留原文）...'
+    : '可補文字或直接說：午餐雞胸便當 150 元、喝水 500、今天心情很好想記日記、想到週末買跑鞋...';
+
+  legacyApi.openModal(
+    `
+    <div class="space-y-3">
+      <div class="mx-auto w-10 h-1 rounded-full bg-slate-700/90 -mt-1 mb-1"></div>
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h3 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-1.5">
+            <span>${isJournalMode ? '📖' : '✨'}</span><span>${isJournalMode ? '語音寫日記' : 'AI 萬用快記'}</span>
+          </h3>
+          <div id="lq-cap-mode-hint" class="text-[11px] ${isJournalMode ? 'text-violet-300' : 'text-cyan-300'} truncate"></div>
+        </div>
+        <button type="button" onclick="closeModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-400 hover:text-white text-xs shrink-0">✕</button>
+      </div>
+
+      ${topToolbarHtml}
+
+      <div id="lq-cap-voice-box" class="space-y-1.5 p-3 rounded-2xl bg-obsidian-950/85 border ${isJournalMode ? 'border-violet-500/40' : 'border-cyan-500/30'} transition">
         <div class="flex items-center justify-between gap-2 text-[11px]">
           <span id="lq-cap-voice-status" class="text-slate-300 font-semibold"></span>
           <span id="lq-cap-voice-timer" class="font-mono font-bold text-rose-300 shrink-0"></span>
@@ -514,12 +593,12 @@ export function openCaptureModal({ mode = 'auto', autoStartVoice = false, initia
       <div id="lq-cap-img-preview" class="hidden"></div>
 
       <div>
-        <textarea id="lq-cap-text" rows="2" placeholder="可補文字或直接說：午餐雞胸便當 150 元、喝水 500、想到週末要買跑鞋..." class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-xs sm:text-sm text-white leading-relaxed focus:border-cyan-400 outline-none">${esc(initialText)}</textarea>
+        <textarea id="lq-cap-text" rows="${isJournalMode ? '3' : '2'}" placeholder="${placeholderText}" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-xs sm:text-sm text-white leading-relaxed focus:border-cyan-400 outline-none">${esc(initialText)}</textarea>
       </div>
 
       ${(!hasKey || !online) ? `
         <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-400/35 text-[11px] text-amber-200">
-          <span>${!online ? '目前離線中，可先存入快速筆記。' : '尚未設定 Gemini 金鑰（可先離線記快記）。'}</span>
+          <span>${!online ? (isJournalMode ? '目前離線中，可直接語音轉文字存入日記。' : '目前離線中，可先存入快速筆記。') : (isJournalMode ? '尚未設定 Gemini 金鑰（仍可離線直接存入日記）。' : '尚未設定 Gemini 金鑰（可先離線記快記）。')}</span>
           ${!hasKey ? `<button type="button" onclick="openSettingsModal()" class="px-2.5 py-1 rounded-lg bg-amber-500/25 hover:bg-amber-500/35 border border-amber-300/40 text-amber-100 font-bold shrink-0">前往設定金鑰</button>` : ''}
         </div>
       ` : ''}
@@ -560,6 +639,7 @@ export function handleStartupCaptureQuery() {
     else if (capture === 'diet') openCaptureModal({ mode: 'diet' });
     else if (capture === 'receipt') openCaptureModal({ mode: 'receipt' });
     else if (capture === 'note') openCaptureModal({ mode: 'note', initialText });
+    else if (capture === 'journal') openCaptureModal({ mode: 'journal', autoStartVoice: true, initialText });
     else if (capture === 'share') openCaptureModal({ mode: 'auto', initialText });
   }, 350);
   return true;

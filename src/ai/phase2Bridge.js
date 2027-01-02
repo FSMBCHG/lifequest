@@ -30,6 +30,7 @@ import {
   restartCaptureVoice,
   runCaptureAiParse,
   saveCaptureDirectAsNote,
+  saveCaptureDirectAsJournal,
   cleanupCaptureModal,
   syncAiFabVisibility,
   renderAiSettingsSectionHtml,
@@ -41,6 +42,8 @@ import {
 } from './captureUi.js';
 import {
   onBatchTxTypeChange,
+  onBatchJournalDateChange,
+  toggleBatchNoteJournalKind,
   updateBatchConfirmCount,
   retryCaptureFromBatch,
   submitBatchConfirm,
@@ -71,6 +74,7 @@ export function registerPhase2Globals() {
     restartCaptureVoice,
     runCaptureAiParse,
     saveCaptureDirectAsNote,
+    saveCaptureDirectAsJournal,
     renderAiSettingsSectionHtml,
     toggleAiKeyVisibility,
     toggleAiKeyHelpTip,
@@ -87,6 +91,8 @@ export function registerPhase2Globals() {
     __syncAiFabVisibility: syncAiFabVisibility,
     // Batch Pre-fill Confirm Card
     onBatchTxTypeChange,
+    onBatchJournalDateChange,
+    toggleBatchNoteJournalKind,
     updateBatchConfirmCount,
     retryCaptureFromBatch,
     submitBatchConfirm,

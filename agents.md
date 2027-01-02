@@ -7,7 +7,7 @@
 ## 1. 專案總覽
 
 - **專案名稱**：LifeQuest OS
-- **目前正式版本**：**v7.3.0**（`2027-01-02`，Schema `v16`）
+- **目前正式版本**：**v7.4.0**（`2027-01-02`，Schema `v16`）
 - **架構**：**Vite 6 + Tailwind CSS v3 + 標準離線 PWA（`vite-plugin-pwa`）+ Vitest**
   - 既有核心邏輯切分為 `src/legacy/` 下 **22 個領域模組**，透過 `scripts/vite-plugin-lq-legacy.js` 以 `MagicString.Bundle` 虛擬組裝為 `virtual:lq-legacy-core`（含 source map 與 HMR）。
   - 所有新模組（`src/core/*`、`src/life/*`、`src/ai/*`、`src/main.js`）皆採純 **ES Modules**。
@@ -47,14 +47,14 @@
 
 ---
 
-## 3. 目前系統速覽（v7.3.0 / Schema `v16`）
+## 3. 目前系統速覽（v7.4.0 / Schema `v16`）
 
 > 完整數值公式、各版改動細節與遷移紀錄請見 [docs/version-history.md](docs/version-history.md)。
 
 - **戰場與大後期**：真 2.5D PBR 3D 戰場（Three.js + `monsterPool` + 2D 自動降級）、雙匯流排沉穩賽博電漿重低音音效、6 階段怪物／金幣曲線（`log10` 防溢位）、0.20s 最低擊殺間隔、溢傷跳關上限 `15→30`、動態離線推關上限（60%/85%）、1,000 關深淵裂隙＆星界超限、3,000 關雙星界詞條重鑄與 `art_27` 雙軌破界核心（上限 Lv.25 / OC+5 Lv.40）、5,000 關聖物星界超頻 2.0、每週 Boss Rush T1–T5＋EX 無盡破界階（EX-1～EX-21，含永久 `allTimeBestTier`、萬關後星金核獎勵與兩枚 SSR 稱號）、10,000 關奇點殿堂（含每轉奇點超熔與三軌換匯）、滿裝 100/100 星界秘寶轉蛋機（24 顆五階純經濟晶片＋四軌保底＋天井商店）。
 - **裝備與流派**：4 格戰鬥槽＋4 格全自動生活副槽（5 套生活裝收藏永久疊加）、3 大戰鬥流派預設組。
 - **自律與引導**：雙引擎超級膨脹（`game.discipline`）、外掛引擎熱度（2 模組維護＋首日保護）、精簡 7 步核心新手引導＋全長線條件解鎖＋動態六階段路線圖＋20 組 `ⓘ` 微提示。
-- **AI 萬用紀錄與快速筆記（v7.0–v7.1）**：全裝置統一底部對稱 Dock（戰場・習慣・日記｜中央凸起 AI 快記｜總覽・健康・記帳，移除左側欄與右下角懸浮球）、一鍵直錄底部抽屜（同手勢同步啟動麥克風、停錄／拍照即自動送 AI 解析）、設定頁就地展開「ⓘ 如何取得免費金鑰？」提示卡、Google Gemini BYOK（金鑰獨立存於 `lifequest_os_ai_config_v1`）、雙軌語音、零落地拍照壓縮、批次預填確認卡與純生活工具快速筆記靈感匣（零遊戲資源獎勵）。
+- **AI 萬用紀錄、語音寫日記與快速筆記（v7.0–v7.4）**：全裝置統一底部對稱 Dock（戰場・習慣・日記｜中央凸起 AI 快記｜總覽・健康・記帳，移除左側欄與右下角懸浮球）、一鍵直錄底部抽屜（同手勢同步啟動麥克風、停錄／拍照即自動送 AI 解析）、雙軌 AI 語音寫日記（中央 AI 自動辨識日記 vs 快記且支援多卡拆解；日記頁頂部「🎙️ 語音寫日記」綁定選定日期專注輕度順稿與離線直存；確認卡支援「日記⇄快記」1 鍵互換、願景／感恩智慧展開與同日「接續附加／覆蓋」切換）、升級 Gemini 模型清單與 `AQ.` 金鑰診斷引導（v7.2.1）、Google Gemini BYOK（金鑰獨立存於 `lifequest_os_ai_config_v1`）、零落地拍照壓縮與純生活工具快速筆記靈感匣（零遊戲資源獎勵）。
 - **PWA 自動更新與頂部個人中樞（v7.2–v7.2.2）**：靜態 `public/icons/*`、`dist/manifest.webmanifest`（含 4 桌面長按捷徑與 `share_target`）、Workbox 離線快取與靜默自動更新（`autoUpdate` + `skipWaiting` + `clientsClaim`，已移除底部更新懸浮列）、開啟 App 自動彈出版本更新字卡（每版一次、智慧避讓其他視窗與捷徑、`lifequest_os_last_seen_ver_v1` 獨立存放）、極簡頂部頁首與左上角「自律等級 LV 徽章」（階級外框・超細 EXP 條・降載警示脈衝・合併待領角標，點開統一三頁籤「個人中樞」智慧切頁）、Vitest 黃金快照（`tests/fixtures/v683-golden.json`）。
 
 ---
@@ -80,19 +80,19 @@
 | `src/core/bootstrapGlobals.js` | 掛載 `window.THREE`、`Chart`（`chart.js/auto`）、`lucide`（含 `{ icons }`）、`confetti`、`__LQ_STORAGE__` |
 | `src/core/pwaUpdater.js` | 設定頁手動強制更新檢查（僅清除靜態 Cache Storage，絕不清除存檔） |
 | `src/core/updateNotice.js` | 開啟 App 版本更新字卡（每版一次、避讓其他視窗與捷徑、`lifequest_os_last_seen_ver_v1` 獨立存放） |
-| `src/life/lifeActions.js` | 共用程式化生活寫入層（飲水／飲食／體重／運動／記帳與 `commitParsedBatch`） |
+| `src/life/lifeActions.js` | 共用程式化生活寫入層（飲水／飲食／體重／運動／記帳／日記 `recordJournal` 與 `commitParsedBatch`） |
 | `src/life/quickNotes.js` | 快速筆記靈感匣 CRUD、搜尋／標籤／置頂、轉小目標、併入日記（零遊戲獎勵） |
 | `src/ai/aiProvider.js` | 可擴充 `AIProvider` 註冊中心與獨立 BYOK 設定（`lifequest_os_ai_config_v1`） |
-| `src/ai/capturePrompts.js` | 動態個人分類 Prompt、嚴格 Gemini OpenAPI 3.0 `responseSchema` 與安全正規化 |
+| `src/ai/capturePrompts.js` | 動態個人分類與雙軌日記 Prompt、嚴格 Gemini OpenAPI 3.0 `responseSchema` 與安全正規化 |
 | `src/ai/geminiProvider.js` | Google Gemini REST 多模態解析與連線測試（`x-goog-api-key` header） |
 | `src/ai/voiceRecorder.js` | 雙軌語音（`MediaRecorder` 音量條與釋放＋Web Speech API 離線備軌） |
 | `src/ai/imageCompressor.js` | 零落地離屏 Canvas JPEG 壓縮（≤1024px，純記憶體暫存） |
-| `src/ai/batchConfirmModal.js` | 可勾選／可編輯批次預填確認卡（含動態記帳分類連動） |
-| `src/ai/captureUi.js` | 一鍵直錄底部抽屜、拍照即自動解析、URL 捷徑路由與設定頁 Gemini UI（含就地金鑰小提示） |
+| `src/ai/batchConfirmModal.js` | 可勾選／可編輯批次預填確認卡（含動態記帳分類、日記⇄快記 1 鍵互換、願景感恩智慧展開與同日附加／覆蓋切換） |
+| `src/ai/captureUi.js` | 一鍵直錄底部抽屜（萬用＋專注語音寫日記與離線直存）、拍照即自動解析、URL 捷徑路由與設定頁 Gemini UI |
 | `src/ai/phase2Bridge.js` | 集中註冊 Phase 2 所有 HTML 內嵌事件所需 `window.*` 函式 |
 | `src/legacy/01_catalogs_equip.js` | 儲存鍵常數、`TIER_INFO`、`EQUIPMENT_CATALOG`、`EQUIP_SETS` |
 | `src/legacy/02_catalogs_heroes_artifacts_skills.js` | 英雄、聖物、天賦樹、稱號、成就圖鑑與 2D 怪物定義 |
-| `src/legacy/03_core_state_migrations.js` | 快取失效、防溢位工具、`createDefaultState`、`STATE_MIGRATIONS`（v1→v15）、`loadState`/`saveState`/`initLegacyState` |
+| `src/legacy/03_core_state_migrations.js` | 快取失效、防溢位工具、`createDefaultState`、`STATE_MIGRATIONS`（v1→v16）、`loadState`/`saveState`/`initLegacyState` |
 | `src/legacy/04_core_audio.js` | 煙火、分頁切換暫停與雙匯流排賽博重低音音效引擎 |
 | `src/legacy/05_game_overdrive_singularity.js` | 5,000 關聖物超頻 2.0、10,000 關奇點殿堂與每轉超熔 |
 | `src/legacy/06_game_astral_gacha.js` | 滿裝 100/100 星界秘寶轉蛋機與天井商店 |
@@ -110,9 +110,9 @@
 | `src/legacy/17_view_dashboard_habits.js` | 總覽（含靈感收件匣）與習慣／短期目標／專案視圖 |
 | `src/legacy/18_view_health.js` | 健康頁（飲水、體重、飲食含拍照／語音捷徑、運動、圖表與自訂管理） |
 | `src/legacy/19_view_finance.js` | 記帳頁（明細含拍收據／語音捷徑、冷卻區、預算、固定收支與圖表） |
-| `src/legacy/20_view_review.js` | 每日日記｜快速筆記雙子分頁視圖與月曆詳情 |
+| `src/legacy/20_view_review.js` | 每日日記（含綁定選定日期之「語音寫日記」捷徑）｜快速筆記雙子分頁視圖與月曆詳情 |
 | `src/legacy/21_view_titles_rift_forge_settings.js` | 稱號炫耀卡、每週試煉、深淵裂隙、裝備超限重鑄、設定（含 Gemini BYOK）與備份／CSV 匯出 |
-| `tests/` | `formulas.test.js`（黃金快照）、`migrations.test.js`、`globalsAudit.test.js`、`boot.test.js`、`aiParser.test.js` |
+| `tests/` | `formulas.test.js`、`migrations.test.js`、`globalsAudit.test.js`、`boot.test.js`、`aiParser.test.js`、`updateNotice.test.js`、`trialBreakerAndBossRushEx.test.js`、`aiJournal.test.js` |
 | `.github/workflows/deploy.yml` | Push `main` → `npm ci` → `TZ=UTC npm test` → `npm run build` → Deploy Pages |
 
 ---

@@ -120,7 +120,7 @@
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <button type="button" onclick="openCaptureModal({ mode: 'note', autoStartVoice: true })" class="px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 text-xs font-bold">🎙️ 語音記點子</button>
+              <button type="button" onclick="openCaptureModal({ mode: 'journal', autoStartVoice: true, targetDate: '${esc(activeDate)}' })" class="px-2.5 py-1 rounded-lg bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/45 text-violet-100 text-xs font-bold">🎙️ 語音寫日記</button>
               <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${hb.journalDoneToday ? 'bg-emerald-500/20 border border-emerald-400/40 text-emerald-300' : 'bg-slate-800 text-slate-300'}">${hb.journalDoneToday ? '今日日記已完成 ✓' : '今日尚未撰寫'}</span>
               ${activeDate !== today ? `<button onclick="selectJournalDate('${today}')" class="px-2.5 py-1 rounded-lg bg-violet-600/80 text-white text-xs font-semibold">回今日</button>` : ''}
             </div>
