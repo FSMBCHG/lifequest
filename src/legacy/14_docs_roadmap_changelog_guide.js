@@ -255,6 +255,19 @@
 
     const CHANGELOG_ENTRIES = [
       {
+        ver: 'v7.2.1', date: '2027-01-02', title: '升級 Gemini 模型清單、強化 API 連線診斷與新版 AQ. 金鑰引導',
+        highlights: [
+          '<strong>升級內建 Gemini 模型清單</strong>：新增支援 Gemini 3.5 Flash-Lite、Gemini 3.8 Flash 與 Gemini Helium，舊設定會自動無縫切換',
+          '<strong>強化 API 連線測試診斷</strong>：直接顯示 Google 錯誤代碼與具體排查建議，並加入逾時保護與金鑰引號／換行自動清理',
+          '<strong>更新免費金鑰取得提示</strong>：說明改為 Google AI Studio 新版 <code class="text-cyan-200">AQ.</code> 授權金鑰流程與約 1 分鐘生效提醒'
+        ],
+        items: [
+          '<strong>升級內建 Gemini 模型清單</strong>：移除已停用／受限的舊版 2.5 模型選項，改提供免費額度充沛且支援語音與拍照多模態辨識的 Gemini 3.5 Flash-Lite（推薦）、Gemini 3.8 Flash 與 Gemini Helium；原本已儲存舊模型的裝置會自動無縫切換至推薦模型',
+          '<strong>強化 API 連線測試診斷</strong>：連線測試失敗時不再只顯示籠統的狀態碼，改為明確呈現 Google 回傳的錯誤原因代碼與對應處理步驟，同時加入 15 秒連線逾時保護、提高回覆額度避免推理型模型回覆被截斷，並自動清除貼上時不小心帶入的引號或換行符號',
+          '<strong>更新「ⓘ 如何取得免費金鑰？」提示</strong>：同步更新為 Google AI Studio 新版 <code class="text-cyan-200">AQ.</code> 授權金鑰建立步驟，提醒避開 Vertex AI 金鑰、新建後等待約 1 分鐘生效，以及若持續 401 可透過建立新專案重產金鑰排查'
+        ]
+      },
+      {
         ver: 'v7.2', date: '2027-01-02', title: '移除更新懸浮列，改為開啟 App 自動顯示版本更新字卡',
         highlights: [
           '<strong>移除底部更新懸浮按鈕</strong>：新版改於背景靜默自動下載套用，不再遮擋畫面操作',

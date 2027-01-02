@@ -591,14 +591,14 @@ export function renderAiSettingsSectionHtml() {
               <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-cyan-300 hover:text-cyan-200 underline font-bold shrink-0">開啟 Google AI Studio ↗</a>
             </div>
             <ol class="list-decimal list-inside space-y-0.5 text-[10.5px] text-slate-300">
-              <li>點上方連結並登入你的 Google 帳號</li>
-              <li>點選「Create API key」建立一組 <code class="text-cyan-200">AIza...</code> 開頭的金鑰</li>
-              <li>複製貼回下方欄位，點「測試連線」確認出現綠勾</li>
+              <li>點上方連結並登入你的 Google 帳號（請在 Google AI Studio 建立，勿使用 Vertex AI 金鑰）</li>
+              <li>點選「Create API key」建立一組 <code class="text-cyan-200">AQ.</code> 開頭的金鑰（舊版為 <code class="text-cyan-200">AIza...</code>），並用「複製按鈕」完整複製</li>
+              <li>新金鑰最多需等待約 1 分鐘生效；貼回下方點「測試連線」確認出現綠勾（若持續 401，請至 AI Studio 建立「新專案」重產金鑰）</li>
               <li>按視窗最下方「儲存設定」即完成（個人日常免費額度非常夠用）</li>
             </ol>
           </div>
           <div class="flex gap-1.5">
-            <input id="set-ai-key" type="password" autocomplete="off" value="${esc(cfg.apiKey)}" placeholder="貼上 AIza... 金鑰（留空則僅使用離線語音快記）" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-violet-400 outline-none" />
+            <input id="set-ai-key" type="password" autocomplete="off" value="${esc(cfg.apiKey)}" placeholder="貼上 AQ... 或 AIza... 金鑰（留空則僅使用離線語音快記）" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-violet-400 outline-none" />
             <button type="button" onclick="toggleAiKeyVisibility()" class="px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-xs shrink-0" title="顯示/隱藏金鑰">👁</button>
           </div>
         </div>
@@ -620,7 +620,7 @@ export function renderAiSettingsSectionHtml() {
         <div class="flex flex-wrap items-center gap-2 pt-0.5">
           <button type="button" onclick="runAiConnectionTest()" class="px-3 py-1.5 rounded-lg bg-violet-600/80 hover:bg-violet-500 text-white text-xs font-bold">測試連線</button>
           <button type="button" onclick="clearAiKeyFromSettings()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600/30 text-rose-300 text-xs font-semibold">清除金鑰</button>
-          <span id="set-ai-test-status" class="text-[11px] text-slate-400"></span>
+          <span id="set-ai-test-status" class="block w-full text-[11px] leading-relaxed break-words text-slate-400"></span>
         </div>
         <div class="text-[10px] text-slate-500 leading-relaxed">
           安全說明：API Key 獨立存放於本機瀏覽器，不會寫入遊戲存檔或 JSON 備份。拍攝的餐點與收據照片僅用於單次辨識，解析完立即清除不佔儲存空間。
@@ -655,18 +655,18 @@ export async function runAiConnectionTest() {
   const apiKey = keyEl ? keyEl.value.trim() : loadAiConfig().apiKey;
   const model = modelEl ? modelEl.value : loadAiConfig().model;
   if (statusEl) {
-    statusEl.className = 'text-[11px] text-cyan-300';
+    statusEl.className = 'block w-full text-[11px] leading-relaxed break-words text-cyan-300';
     statusEl.textContent = '連線測試中...';
   }
   try {
     await GeminiProvider.testConnection({ apiKey, model });
     if (statusEl) {
-      statusEl.className = 'text-[11px] text-emerald-300 font-bold';
+      statusEl.className = 'block w-full text-[11px] leading-relaxed break-words text-emerald-300 font-bold';
       statusEl.textContent = '✓ 連線成功！記得按下方「儲存設定」';
     }
   } catch (err) {
     if (statusEl) {
-      statusEl.className = 'text-[11px] text-rose-300 font-semibold';
+      statusEl.className = 'block w-full text-[11px] leading-relaxed break-words text-rose-300 font-semibold';
       statusEl.textContent = (err && err.message) || '連線失敗';
     }
   }

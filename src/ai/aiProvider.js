@@ -6,19 +6,30 @@
  */
 export const AI_CONFIG_KEY = 'lifequest_os_ai_config_v1';
 
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+
 export const GEMINI_MODELS = Object.freeze([
-  { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash（推薦・辨識最穩）' },
-  { id: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash-Lite（極速省量）' },
+  { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite（推薦・極速高免費額度）' },
+  { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash（高精度・語音拍照辨識強）' },
+  { id: 'gemini-helium', label: 'Gemini Helium（最新一代・高智慧均衡）' },
 ]);
 
 const DEFAULT_AI_CONFIG = Object.freeze({
   provider: 'gemini',
   apiKey: '',
-  model: 'gemini-2.5-flash',
+  model: DEFAULT_GEMINI_MODEL,
   voiceMode: 'auto', // 'auto' | 'speech'
 });
 
 const _providers = new Map();
+
+export function sanitizeApiKey(raw) {
+  return String(raw ?? '')
+    .replace(/[\r\n]/g, '')
+    .trim()
+    .replace(/^["'“”]+|["'“”]+$/g, '')
+    .trim();
+}
 
 export function loadAiConfig() {
   try {
@@ -29,7 +40,7 @@ export function loadAiConfig() {
     const validModel = GEMINI_MODELS.some((m) => m.id === parsed.model) ? parsed.model : DEFAULT_AI_CONFIG.model;
     return {
       provider: typeof parsed.provider === 'string' && parsed.provider ? parsed.provider : 'gemini',
-      apiKey: typeof parsed.apiKey === 'string' ? parsed.apiKey.trim() : '',
+      apiKey: typeof parsed.apiKey === 'string' ? sanitizeApiKey(parsed.apiKey) : '',
       model: validModel,
       voiceMode: parsed.voiceMode === 'speech' ? 'speech' : 'auto',
     };
@@ -42,7 +53,7 @@ export function saveAiConfig(patch = {}) {
   const cur = loadAiConfig();
   const next = {
     provider: patch.provider !== undefined ? String(patch.provider || 'gemini') : cur.provider,
-    apiKey: patch.apiKey !== undefined ? String(patch.apiKey || '').trim() : cur.apiKey,
+    apiKey: patch.apiKey !== undefined ? sanitizeApiKey(patch.apiKey) : cur.apiKey,
     model: patch.model !== undefined && GEMINI_MODELS.some((m) => m.id === patch.model) ? patch.model : cur.model,
     voiceMode: patch.voiceMode === 'speech' ? 'speech' : (patch.voiceMode === 'auto' ? 'auto' : cur.voiceMode),
   };

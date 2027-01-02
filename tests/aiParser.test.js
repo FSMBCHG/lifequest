@@ -15,7 +15,7 @@ HTMLCanvasElement.prototype.getContext = vi.fn(() => null);
 
 import '../src/core/bootstrapGlobals.js';
 import { legacyApi, getState, setState, bindWindowGlobals } from 'virtual:lq-legacy-core';
-import { AI_CONFIG_KEY, saveAiConfig, loadAiConfig, clearAiApiKey } from '../src/ai/aiProvider.js';
+import { AI_CONFIG_KEY, DEFAULT_GEMINI_MODEL, saveAiConfig, loadAiConfig, clearAiApiKey, sanitizeApiKey } from '../src/ai/aiProvider.js';
 import { normalizeParsedCapture, CAPTURE_RESPONSE_SCHEMA } from '../src/ai/capturePrompts.js';
 import { GeminiProvider } from '../src/ai/geminiProvider.js';
 import { chooseVoiceTrack } from '../src/ai/voiceRecorder.js';
@@ -123,7 +123,7 @@ describe('Phase 2: AI Capture, Gemini Provider, Security & Quick Notes', () => {
       imageMimeType: 'image/jpeg',
       hint: 'diet',
       state: getState(),
-      config: { apiKey: 'AIzaMockKey', model: 'gemini-2.5-flash' },
+      config: { apiKey: 'AIzaMockKey', model: 'gemini-3.5-flash-lite' },
       fetchImpl: mockFetch,
     });
     expect(mockFetch).toHaveBeenCalledTimes(1);
@@ -134,7 +134,7 @@ describe('Phase 2: AI Capture, Gemini Provider, Security & Quick Notes', () => {
     await expect(GeminiProvider.parseCapture({
       text: 'hi',
       state: getState(),
-      config: { apiKey: 'AIzaBad', model: 'gemini-2.5-flash' },
+      config: { apiKey: 'AIzaBad', model: 'gemini-3.5-flash-lite' },
       fetchImpl: fail401,
     })).rejects.toThrow(/驗證失敗/);
 
@@ -142,15 +142,16 @@ describe('Phase 2: AI Capture, Gemini Provider, Security & Quick Notes', () => {
     await expect(GeminiProvider.parseCapture({
       text: 'hi',
       state: getState(),
-      config: { apiKey: 'AIzaBad', model: 'gemini-2.5-flash' },
+      config: { apiKey: 'AIzaBad', model: 'gemini-3.5-flash-lite' },
       fetchImpl: fail429,
     })).rejects.toThrow(/額度上限|429/);
   });
 
   it('keeps BYOK API key strictly isolated from game state and backup exports', () => {
     const secret = 'AIzaTestSecretKey12345';
-    saveAiConfig({ apiKey: secret, model: 'gemini-2.5-flash-lite', voiceMode: 'auto' });
+    saveAiConfig({ apiKey: secret, model: 'gemini-3.8-flash', voiceMode: 'auto' });
     expect(loadAiConfig().apiKey).toBe(secret);
+    expect(loadAiConfig().model).toBe('gemini-3.8-flash');
 
     const stateJson = JSON.stringify(getState());
     expect(stateJson).not.toContain(secret);
@@ -265,7 +266,7 @@ describe('Phase 2: AI Capture, Gemini Provider, Security & Quick Notes', () => {
   });
 
   it('auto-parses photo via Gemini when online + API key set, and toggles API key help tip in-place', async () => {
-    saveAiConfig({ apiKey: 'AIzaPhotoAutoParseKey', model: 'gemini-2.5-flash' });
+    saveAiConfig({ apiKey: 'AIzaPhotoAutoParseKey', model: 'gemini-3.5-flash-lite' });
     const parseSpy = vi.spyOn(GeminiProvider, 'parseCapture').mockResolvedValueOnce({
       transcript: '雞胸肉便當 150 元',
       summary: '拆出飲食 1 筆・記帳 1 筆',
@@ -314,9 +315,102 @@ describe('Phase 2: AI Capture, Gemini Provider, Security & Quick Notes', () => {
     const helpEl = document.getElementById('set-ai-key-help');
     expect(helpEl).toBeTruthy();
     expect(helpEl.innerHTML).toContain('https://aistudio.google.com/apikey');
+    expect(helpEl.innerHTML).toContain('AQ.');
     expect(helpEl.classList.contains('hidden')).toBe(true);
     window.toggleAiKeyHelpTip();
     expect(helpEl.classList.contains('hidden')).toBe(false);
     expect(document.getElementById('modal-root').classList.contains('hidden')).toBe(false);
+  });
+
+  it('auto-migrates deprecated 2.5 models to default model and sanitizes pasted AQ. keys', () => {
+    for (const legacyModel of ['gemini-2.5-flash', 'gemini-2.5-flash-lite']) {
+      localStorage.setItem(AI_CONFIG_KEY, JSON.stringify({
+        provider: 'gemini',
+        apiKey: '  "AQ.SampleKey\nLine2"  ',
+        model: legacyModel,
+        voiceMode: 'auto',
+      }));
+      const cfg = loadAiConfig();
+      expect(cfg.model).toBe(DEFAULT_GEMINI_MODEL);
+      expect(cfg.model).toBe('gemini-3.5-flash-lite');
+      expect(cfg.apiKey).toBe('AQ.SampleKeyLine2');
+    }
+
+    expect(sanitizeApiKey('“AQ.CurlyQuoted\r\nKey”')).toBe('AQ.CurlyQuotedKey');
+    expect(sanitizeApiKey(" 'AQ.SingleQuoted' ")).toBe('AQ.SingleQuoted');
+  });
+
+  it('surfaces detailed diagnostics in testConnection for 401/403/400/404 and network errors', async () => {
+    const okFetch = vi.fn(async (url, opts) => {
+      expect(url).toContain('/gemini-3.5-flash-lite:generateContent');
+      expect(opts.headers['x-goog-api-key']).toBe('AQ.CleanKey');
+      const reqBody = JSON.parse(opts.body);
+      expect(reqBody.generationConfig.maxOutputTokens).toBe(256);
+      expect(reqBody.generationConfig.temperature).toBeUndefined();
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ candidates: [{ content: { parts: [{ text: 'OK' }] } }] }),
+      };
+    });
+    const okRes = await GeminiProvider.testConnection({ apiKey: ' "AQ.CleanKey\n" ', fetchImpl: okFetch });
+    expect(okRes.ok).toBe(true);
+
+    const err401 = vi.fn(async () => ({
+      ok: false,
+      status: 401,
+      text: async () => JSON.stringify({
+        error: {
+          code: 401,
+          status: 'UNAUTHENTICATED',
+          message: 'API key not valid.',
+          details: [{ reason: 'ACCESS_TOKEN_TYPE_UNSUPPORTED' }],
+        },
+      }),
+    }));
+    await expect(GeminiProvider.testConnection({ apiKey: 'AQ.Bad', fetchImpl: err401 }))
+      .rejects.toThrow(/ACCESS_TOKEN_TYPE_UNSUPPORTED.*新專案/s);
+
+    const err403 = vi.fn(async () => ({
+      ok: false,
+      status: 403,
+      text: async () => JSON.stringify({
+        error: {
+          code: 403,
+          status: 'PERMISSION_DENIED',
+          details: [{ reason: 'API_KEY_SERVICE_BLOCKED' }],
+        },
+      }),
+    }));
+    await expect(GeminiProvider.testConnection({ apiKey: 'AQ.Vertex', fetchImpl: err403 }))
+      .rejects.toThrow(/API_KEY_SERVICE_BLOCKED/);
+
+    const err400 = vi.fn(async () => ({
+      ok: false,
+      status: 400,
+      text: async () => JSON.stringify({
+        error: {
+          code: 400,
+          status: 'INVALID_ARGUMENT',
+          details: [{ reason: 'API_KEY_INVALID' }],
+        },
+      }),
+    }));
+    await expect(GeminiProvider.testConnection({ apiKey: 'AQ.Broken', fetchImpl: err400 }))
+      .rejects.toThrow(/API_KEY_INVALID/);
+
+    const err404 = vi.fn(async () => ({
+      ok: false,
+      status: 404,
+      text: async () => JSON.stringify({ error: { code: 404, message: 'Model not found' } }),
+    }));
+    await expect(GeminiProvider.testConnection({ apiKey: 'AQ.Key', fetchImpl: err404 }))
+      .rejects.toThrow(/HTTP 404/);
+
+    const errNet = vi.fn(async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    await expect(GeminiProvider.testConnection({ apiKey: 'AQ.Key', fetchImpl: errNet }))
+      .rejects.toThrow(/無法連線至 Gemini/);
   });
 });

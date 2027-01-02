@@ -7,7 +7,7 @@
 ## 1. 專案總覽
 
 - **專案名稱**：LifeQuest OS
-- **目前正式版本**：**v7.2**（`2027-01-02`，Schema `v15`）
+- **目前正式版本**：**v7.2.1**（`2027-01-02`，Schema `v15`）
 - **架構**：**Vite 6 + Tailwind CSS v3 + 標準離線 PWA（`vite-plugin-pwa`）+ Vitest**
   - 既有核心邏輯切分為 `src/legacy/` 下 **22 個領域模組**，透過 `scripts/vite-plugin-lq-legacy.js` 以 `MagicString.Bundle` 虛擬組裝為 `virtual:lq-legacy-core`（含 source map 與 HMR）。
   - 所有新模組（`src/core/*`、`src/life/*`、`src/ai/*`、`src/main.js`）皆採純 **ES Modules**。
@@ -47,7 +47,7 @@
 
 ---
 
-## 3. 目前系統速覽（v7.2 / Schema `v15`）
+## 3. 目前系統速覽（v7.2.1 / Schema `v15`）
 
 > 完整數值公式、各版改動細節與遷移紀錄請見 [docs/version-history.md](docs/version-history.md)。
 
